@@ -20,9 +20,11 @@ export type MarketProposalInput = {
   };
 };
 
+export type ProposalStatus = "PENDING_APPROVAL" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED";
+
 export type StoredMarketProposal = MarketProposalInput & {
   id: string;
-  status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+  status: ProposalStatus;
   submittedAt: string;
   onchainMarketId?: string | null;
   onchainTxHash?: string | null;
@@ -32,7 +34,14 @@ export type StoredMarketProposal = MarketProposalInput & {
   visibility?: "PRIVATE" | "PUBLIC";
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
+  /** The reviewer's reason when changes were requested or the proposal was rejected. Visible only to the proposer and reviewers. */
+  reviewNote?: string | null;
+  /** When changes were requested. The proposer has a limited time from this moment to resubmit. */
+  changesRequestedAt?: string | null;
 };
+
+/** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
+export const CHANGES_WINDOW_MINUTES = 60;
 
 function compactErrorMessage(value: unknown, fallback = "Request failed. Try again."): string {
   if (typeof value !== "string" || !value.trim()) return fallback;
@@ -76,6 +85,29 @@ async function request<T>(
     );
   }
 
+  return data as T;
+}
+
+/**
+ * Like request(), but keeps the server's own message. Used for the review workflow, where the
+ * messages are written for the user (for example "The time to make changes has passed").
+ */
+async function requestWithServerMessage<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const activeSession = getStoredWalletSession();
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
+      ...options.headers,
+    },
+  });
+  const data = await response.json().catch(() => null);
+  if (response.status === 401 && activeSession) clearWalletSession();
+  if (!response.ok) {
+    const serverMessage = typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, 240) : "";
+    throw new Error(serverMessage || `Request failed (${response.status}).`);
+  }
   return data as T;
 }
 
@@ -433,6 +465,41 @@ export async function decideManualMarketProposal(
   );
 }
 
+/**
+ * Review workflow: a reviewer (owner or market maker) sends a pending proposal back with a written reason.
+ * A paid proposal's fee stays in escrow while the proposer makes changes.
+ */
+export async function requestProposalChanges(
+  id: string,
+  address: string,
+  note: string,
+  signMessage: (message: string) => Promise<string>,
+) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ message: string; proposal: StoredMarketProposal }>(
+    `/api/proposal-review/${encodeURIComponent(id)}/request-changes`,
+    { method: "POST", body: JSON.stringify({ address, note }) },
+  );
+}
+
+/** Attach the reviewer's reason to a rejection so the proposer can see why. */
+export async function saveProposalReviewNote(
+  id: string,
+  address: string,
+  note: string,
+  signMessage: (message: string) => Promise<string>,
+) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ message: string; proposal: StoredMarketProposal }>(
+    `/api/proposal-review/${encodeURIComponent(id)}/note`,
+    { method: "POST", body: JSON.stringify({ address, note }) },
+  );
+}
+
+// Proposals this browser loaded from "My proposals" that are waiting for the proposer's changes.
+// Editing one of these goes through the time-limited resubmit route instead of the normal edit route.
+const awaitingChangesIds = new Set<string>();
+
 export async function updateMarketProposal(
   id: string,
   proposal: MarketProposalInput,
@@ -440,6 +507,15 @@ export async function updateMarketProposal(
   signMessage: (message: string) => Promise<string>,
 ) {
   await ensureWalletSession(address, signMessage);
+  if (awaitingChangesIds.has(id)) {
+    return requestWithServerMessage<{
+      message: string;
+      proposal: StoredMarketProposal;
+    }>(`/api/proposal-review/${encodeURIComponent(id)}/resubmit`, {
+      method: "PUT",
+      body: JSON.stringify({ proposal, address }),
+    });
+  }
   return request<{
     message: string;
     proposal: StoredMarketProposal;
@@ -465,13 +541,18 @@ export async function listPublishedMarkets() {
 }
 
 export async function getMyProposals(address: string) {
-  return request<{
+  const result = await request<{
     proposals: StoredMarketProposal[];
     count: number;
   }>("/api/markets/proposals/mine/session", {
     method: "POST",
     body: JSON.stringify({ address }),
   });
+  awaitingChangesIds.clear();
+  for (const proposal of result.proposals ?? []) {
+    if (proposal.status === "CHANGES_REQUESTED") awaitingChangesIds.add(proposal.id);
+  }
+  return result;
 }
 
 
