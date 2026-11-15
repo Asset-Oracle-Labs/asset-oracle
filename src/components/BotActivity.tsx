@@ -48,6 +48,12 @@ const COLOR: Record<StepState, string> = {
   pending: "#8a8f98",
   problem: "#d64545",
 };
+const STATE_WORD: Record<StepState, string> = {
+  done: "Done",
+  waiting: "In progress or waiting",
+  pending: "Not started",
+  problem: "Needs attention",
+};
 
 type Props = {
   proposal: StoredMarketProposal;
@@ -69,6 +75,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
   const [verification, setVerification] = useState<MarketResolutionVerification | null>(null);
 
   const closeMs = Date.parse(proposal.closesAt);
+  const closePassed = now >= closeMs;
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -138,7 +145,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
 
   // Resolution details (recommendation, votes, payouts) only exist after close.
   useEffect(() => {
-    if (!published || !(now >= closeMs)) return;
+    if (!published || !closePassed) return;
     let cancelled = false;
     async function load() {
       try {
@@ -151,7 +158,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     void load();
     const timer = window.setInterval(() => void load(), 30_000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [published, closeMs, now >= closeMs]);
+  }, [published, closePassed]);
 
   const steps = useMemo<Step[]>(() => {
     const list: Step[] = [];
@@ -275,7 +282,8 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
         {steps.map((step) => (
           <li key={step.key} style={{ display: "grid", gridTemplateColumns: "24px 1fr", gap: 8, alignItems: "start" }}>
             <span
-              aria-hidden="true"
+              role="img"
+              aria-label={STATE_WORD[step.state]}
               style={{
                 width: 22, height: 22, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center",
                 fontSize: 13, fontWeight: 700, color: "#fff", background: COLOR[step.state],
@@ -283,7 +291,6 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
             >{MARK[step.state]}</span>
             <div>
               <strong>{step.title}</strong>
-              <span className="visually-hidden"> {step.state === "done" ? "(done)" : step.state === "waiting" ? "(in progress or waiting)" : step.state === "problem" ? "(needs attention)" : "(not started)"}</span>
               <div style={{ fontSize: "0.9em", opacity: 0.85 }}>
                 {step.detail}
                 {step.link && <> <a href={step.link.href} target="_blank" rel="noreferrer">{step.link.label}</a></>}
