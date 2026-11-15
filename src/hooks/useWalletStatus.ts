@@ -2,10 +2,10 @@ import { friendlyError } from "../utils/friendlyError";
 import { useAccountModal, useConnectModal } from "@rainbow-me/rainbowkit";
 import { useAccount, useDisconnect } from "wagmi";
 import { useEffect, useRef, useState } from "react";
-import { assetChainTestnet } from "../config/assetChain";
+import { assetChain } from "../config/assetChain";
 import {
   displayChainId,
-  isTestnet,
+  isConfiguredChain,
   normalizeChainId,
 } from "../utils/chain";
 
@@ -42,7 +42,7 @@ async function requestAssetChainSwitch(
 ): Promise<void> {
   if (!connector) throw new Error("No active wallet connector");
   const provider = await connector.getProvider() as Eip1193Provider;
-  const chainId = `0x${assetChainTestnet.id.toString(16)}`;
+  const chainId = `0x${assetChain.id.toString(16)}`;
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
@@ -58,10 +58,10 @@ async function requestAssetChainSwitch(
       method: "wallet_addEthereumChain",
       params: [{
         chainId,
-        chainName: assetChainTestnet.name,
-        nativeCurrency: assetChainTestnet.nativeCurrency,
-        rpcUrls: [...assetChainTestnet.rpcUrls.default.http],
-        blockExplorerUrls: [assetChainTestnet.blockExplorers.default.url],
+        chainName: assetChain.name,
+        nativeCurrency: assetChain.nativeCurrency,
+        rpcUrls: [...assetChain.rpcUrls.default.http],
+        blockExplorerUrls: [assetChain.blockExplorers.default.url],
       }],
     });
     await provider.request({
@@ -122,7 +122,7 @@ export function useWalletStatus() {
       ? unknownChainTimedOut
         ? "wrong"
         : "detecting"
-      : isTestnet(wallet.chainId)
+      : isConfiguredChain(wallet.chainId)
         ? "correct"
         : "wrong";
 
@@ -164,12 +164,12 @@ export function useWalletStatus() {
     if (networkState === "detecting") {
       setWalletMessage("Detecting network...");
     } else if (networkState === "correct") {
-      setWalletMessage("Wallet connected to Asset Chain Testnet.");
+      setWalletMessage(`Wallet connected to ${assetChain.name}.`);
     } else if (wallet.chainId !== null) {
       setWalletMessage(
         `Wallet connected on chain ID ${displayChainId(
           wallet.chainId,
-        )}. Switch to Asset Chain Testnet to continue.`,
+        )}. Switch to ${assetChain.name} to continue.`,
       );
     }
     // Keep wallet status messages synchronized with account/network changes.
@@ -216,7 +216,7 @@ export function useWalletStatus() {
       networkSwitchTimerRef.current = setTimeout(() => {
         networkSwitchTimerRef.current = null;
         setWalletMessage(
-          "No wallet approval prompt was received. Reopen your wallet and switch to Asset Chain Testnet (Chain ID: 42421), then return here and reconnect. You can also tap Switch network to retry.",
+          `No wallet approval prompt was received. Reopen your wallet and switch to ${assetChain.name} (Chain ID: ${assetChain.id}), then return here and reconnect. You can also tap Switch network to retry.`,
         );
       }, 45000);
     } catch (error) {
@@ -225,11 +225,11 @@ export function useWalletStatus() {
 
       if (/user rejected|user denied|user cancelled/i.test(errorMessage)) {
         setWalletMessage(
-          "Network switch was cancelled. Try again, or switch to Asset Chain Testnet in your wallet.",
+          `Network switch was cancelled. Try again, or switch to ${assetChain.name} in your wallet.`,
         );
       } else {
         setWalletMessage(
-          "The wallet did not switch networks. Open your wallet app, check for a pending request, or add Asset Chain Testnet manually (Chain ID: 42421).",
+          `The wallet did not switch networks. Open your wallet app, check for a pending request, or add ${assetChain.name} manually (Chain ID: ${assetChain.id}).`,
         );
       }
     } finally {
