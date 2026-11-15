@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
-import { getMarketResolutionVerification, listPublishedMarkets, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
+import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import {
@@ -70,6 +70,14 @@ function isChallengeStage(status: number) {
   return status === MARKET_STATUS.DISPUTED || status === MARKET_STATUS.ARBITRATION;
 }
 
+function marketKey(market: ChainMarket) {
+  return market.managerAddress.toLowerCase() + "-" + market.id.toString();
+}
+
+function recommendedOutcome(recommendation: MarketResolutionVerification): 1 | 2 {
+  return recommendation.proposedOutcome === "YES" ? 1 : 2;
+}
+
 export default function ValidatorDashboard() {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
@@ -97,39 +105,17 @@ export default function ValidatorDashboard() {
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
   const [resolutionRecommendations, setResolutionRecommendations] = useState<Record<string, MarketResolutionVerification>>({});
+  const [recommendationsLoaded, setRecommendationsLoaded] = useState(false);
   const [sourceUrls, setSourceUrls] = useState<Record<string, string>>({});
   const [pendingSource, setPendingSource] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; sourceUrl: string } | null>(null);
   const [savingSource, setSavingSource] = useState(false);
   const handledEvidenceHash = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [activeValidatorSection, setActiveValidatorSection] = useState<"voting" | "automated" | "finalization" | "evidence">("voting");
+  const [activeValidatorSection, setActiveValidatorSection] = useState<"voting" | "manual" | "finalization" | "evidence">("voting");
   const [refreshingMarkets, setRefreshingMarkets] = useState(false);
   const [actionType, setActionType] = useState<"close" | "vote" | "finalize" | null>(null);
   const [pendingVote, setPendingVote] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; evidenceHash: `0x${string}` } | null>(null);
   const handledCloseHash = useRef<string | null>(null);
-  // On-chain ids of markets the bot generated. If this cannot be loaded the set stays empty,
-  // so every market still shows under "Review & vote" and voting is never blocked.
-  const [automatedMarketIds, setAutomatedMarketIds] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadAutomatedIds() {
-      try {
-        const result = await listPublishedMarkets();
-        if (cancelled) return;
-        setAutomatedMarketIds(new Set(
-          (result.markets ?? [])
-            .filter((market) => market.origin === "AUTOMATED" && market.onchainMarketId != null)
-            .map((market) => String(market.onchainMarketId)),
-        ));
-      } catch {
-        /* keep the previous set; voting stays available */
-      }
-    }
-    void loadAutomatedIds();
-    const timer = window.setInterval(() => void loadAutomatedIds(), 60_000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, []);
 
   const managerDiagnostics = managers.map((managerAddress, index) => {
     const read = managerCountReads.data?.[index];
@@ -152,11 +138,25 @@ export default function ValidatorDashboard() {
     })
     .sort((a, b) => Number(a.closeTime - b.closeTime)), [marketReads.data, marketContracts]);
 
+  /**
+   * A market needs an independent manual check when the API produced no result for it, or when a
+   * validator has already voted for a different outcome or source than the API's. Everything else
+   * is approved with one click.
+   */
+  function needsManualCheck(market: ChainMarket) {
+    const recommendation = resolutionRecommendations[marketKey(market)];
+    if (!recommendation) return true;
+    const outcome = recommendedOutcome(recommendation);
+    return recommendation.validators.some((vote) =>
+      vote.outcome !== outcome || vote.sourceUrl.trim() !== recommendation.sourceUrl.trim());
+  }
+
   const sectionMarkets = markets.filter((market) => {
     if (activeValidatorSection === "finalization") return isChallengeStage(market.status);
     if (isChallengeStage(market.status)) return false;
-    const isAutomated = automatedMarketIds.has(market.id.toString());
-    return activeValidatorSection === "automated" ? isAutomated : !isAutomated;
+    // Until the API results have loaded, show markets under "Review & vote" rather than hiding them.
+    const manual = recommendationsLoaded && needsManualCheck(market);
+    return activeValidatorSection === "manual" ? manual : !manual;
   });
   useEffect(() => {
     let cancelled = false;
@@ -167,11 +167,30 @@ export default function ValidatorDashboard() {
           return result.verification ? [market.managerAddress.toLowerCase() + "-" + market.id.toString(), result.verification] as const : null;
         } catch { return null; }
       }));
-      if (!cancelled) setResolutionRecommendations(Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)));
+      if (!cancelled) {
+        setResolutionRecommendations(Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)));
+        setRecommendationsLoaded(true);
+      }
     }
-    if (markets.length) void loadRecommendations(); else setResolutionRecommendations({});
+    if (markets.length) void loadRecommendations(); else { setResolutionRecommendations({}); setRecommendationsLoaded(true); }
     return () => { cancelled = true; };
   }, [markets]);
+
+  // Pre-fill each market's decision and source link from the API result, so approving is one click.
+  useEffect(() => {
+    const entries = Object.entries(resolutionRecommendations);
+    if (!entries.length) return;
+    setOutcomes((current) => {
+      const next = { ...current };
+      for (const [key, recommendation] of entries) if (next[key] === undefined) next[key] = recommendedOutcome(recommendation);
+      return next;
+    });
+    setSourceUrls((current) => {
+      const next = { ...current };
+      for (const [key, recommendation] of entries) if (next[key] === undefined) next[key] = recommendation.sourceUrl;
+      return next;
+    });
+  }, [resolutionRecommendations]);
 
   // The evidence fingerprint a vote would use: the validator's source link, or the market's published evidence source.
   const evidenceHashFor = (market: ChainMarket): `0x${string}` => {
@@ -362,7 +381,7 @@ export default function ValidatorDashboard() {
         <div>
           <span className="eyebrow"><ShieldCheck size={14} /> PRIVATE VALIDATOR WORKSPACE</span>
           <h1>Validator settlement</h1>
-          <p>Vote on closed markets, then finalize matching consensus after the challenge period ends. Disputed results appear under Challenge & finalization for a second vote. Payouts remain claim-based.</p>
+          <p>When the API result is ready, approve it with one click. Two matching validator approvals settle the market. Markets where the API has no result, or where validators disagree, move to Needs manual check. Disputed results appear under Challenge & finalization. Payouts remain claim-based.</p>
         </div>
         <button className="secondary-button refresh-action-button" type="button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}>
           <RefreshCw size={16} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh"}
@@ -375,7 +394,7 @@ export default function ValidatorDashboard() {
       </div>
       <nav className="page-section-tabs" aria-label="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
-        <button type="button" className={activeValidatorSection === "automated" ? "active" : ""} aria-pressed={activeValidatorSection === "automated"} onClick={() => setActiveValidatorSection("automated")}>Automated markets</button>
+        <button type="button" className={activeValidatorSection === "manual" ? "active" : ""} aria-pressed={activeValidatorSection === "manual"} onClick={() => setActiveValidatorSection("manual")}>Needs manual check</button>
         <button type="button" className={activeValidatorSection === "finalization" ? "active" : ""} aria-pressed={activeValidatorSection === "finalization"} onClick={() => setActiveValidatorSection("finalization")}>Challenge & finalization</button>
         <button type="button" className={activeValidatorSection === "evidence" ? "active" : ""} aria-pressed={activeValidatorSection === "evidence"} onClick={() => setActiveValidatorSection("evidence")}>Provider evidence</button>
       </nav>
@@ -385,7 +404,7 @@ export default function ValidatorDashboard() {
       {receipt.isSuccess && txHash && <p className="wallet-message" role="status">{actionType === "close" ? "Market close transaction confirmed. Refresh the list to load it for voting." : actionType === "finalize" ? "Market finalized on-chain. Participants can now claim eligible payouts." : "Vote transaction confirmed."} <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a> <button type="button" className="secondary-button refresh-action-button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}><RefreshCw size={13} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh list"}</button></p>}
       {managerCountReads.isPending || marketReads.isPending ? <p>Loading on-chain markets…</p>
         : managerCountReads.isError || marketReads.isError ? <p role="alert">Unable to load markets from the canonical manager.</p>
-        : sectionMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "finalization" ? "No markets awaiting finalization or re-review" : activeValidatorSection === "automated" ? "No automated markets awaiting validation" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "finalization" ? "Markets in their challenge period, and disputed markets awaiting a second vote, appear here." : activeValidatorSection === "automated" ? "Closed bot-created markets appear here when they are ready for validator voting." : "Closed or expired manual markets appear here when they are ready for validator review."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
+        : sectionMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "finalization" ? "No markets awaiting finalization or re-review" : activeValidatorSection === "manual" ? "No markets need a manual check" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "finalization" ? "Markets in their challenge period, and disputed markets awaiting a second vote, appear here." : activeValidatorSection === "manual" ? "A market appears here only when the API has no result for it or validators disagree." : "Closed markets with an API result appear here, ready to approve with one click."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
         : <div className="validator-market-list">
           {sectionMarkets.map((market) => {
             const index = markets.findIndex((entry) => entry.id === market.id && entry.managerAddress.toLowerCase() === market.managerAddress.toLowerCase());
@@ -400,6 +419,9 @@ export default function ValidatorDashboard() {
             const countRead = (isArbitration ? disputeVoteCountReads : voteCountReads).data?.[voteIndex];
             const matchingVotes = Number(countRead?.status === "success" ? countRead.result ?? 0n : 0n);
             const evidence = market.evidenceSource.trim();
+            const marketRecommendation = resolutionRecommendations[market.managerAddress.toLowerCase() + "-" + id];
+            // One-click mode: the API result is ready and nobody disagrees with it.
+            const quickApprove = activeValidatorSection === "voting" && !!marketRecommendation && market.status !== MARKET_STATUS.DISPUTED && !isArbitration;
             return <article className="validator-market-card" key={`${market.managerAddress.toLowerCase()}-${id}`}>
               <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : isArbitration ? "Disputed · validators re-reviewing" : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
               <h2>{market.question}</h2>
@@ -409,24 +431,27 @@ export default function ValidatorDashboard() {
                 <span>Published evidence</span>
                 {evidence ? <a href={/^https?:\/\//i.test(evidence) ? evidence : undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}
               </div>
+              {activeValidatorSection === "manual" && !marketRecommendation && <p className="disabled-note">The API has not produced a result for this market. Check it independently, then enter your decision and source link below.</p>}
+              {activeValidatorSection === "manual" && marketRecommendation && <p className="disabled-note">A validator has already voted differently from the API result. Check the source yourself before voting.</p>}
               {isArbitration && <p className="disabled-note">A staker disputed this result. Their evidence link is stored on-chain only as a fingerprint, so ask them to share it with the group. Review the evidence yourself, then vote. Two validators must submit the same outcome and the same source link. If you cannot agree within 7 days, all stakes become refundable.</p>}
-              {resolutionRecommendations[market.managerAddress.toLowerCase() + "-" + id] && market.status !== MARKET_STATUS.DISPUTED && (() => {
-                const recommendation = resolutionRecommendations[market.managerAddress.toLowerCase() + "-" + id];
+              {marketRecommendation && market.status !== MARKET_STATUS.DISPUTED && (() => {
+                const recommendation = marketRecommendation;
                 return <div className="validator-evidence">
-                  <span>API recommendation · human confirmation required</span>
+                  <span>{quickApprove ? "API verified result" : "API recommendation · human confirmation required"}</span>
                   <strong>{recommendation.proposedOutcome} · {recommendation.provider}</strong>
                   <p>{recommendation.metric}: {recommendation.observedValue.toLocaleString()} · Rule {recommendation.comparison.replace("_", " ")} {recommendation.targetValue.toLocaleString()}</p>
                   <p>Fetched {new Date(recommendation.retrievedAt).toLocaleString()}</p>
-                  <a href={recommendation.sourceUrl} target="_blank" rel="noreferrer">Inspect exact provider source <ArrowUpRight size={13} /></a>
+                  <a href={recommendation.sourceUrl} target="_blank" rel="noreferrer">Verification source: {recommendation.sourceUrl} <ArrowUpRight size={13} /></a>
                   <p>Evidence reference: {recommendation.evidenceHash.slice(0, 12)}…{recommendation.evidenceHash.slice(-8)}</p>
-                  <button className="secondary-button" type="button" disabled={hasVoted || isPending || receipt.isLoading} onClick={() => {
+                  {!quickApprove && <button className="secondary-button" type="button" disabled={hasVoted || isPending || receipt.isLoading} onClick={() => {
                     const key = market.managerAddress.toLowerCase() + "-" + id;
                     setOutcomes((current) => ({ ...current, [key]: recommendation.proposedOutcome === "YES" ? 1 : 2 }));
                     setSourceUrls((current) => ({ ...current, [key]: recommendation.sourceUrl }));
                     setNotice("API recommendation loaded into your vote form. Review it and submit your own validator vote.");
-                  }}>Use recommendation in vote form</button>
+                  }}>Use recommendation in vote form</button>}
                 </div>;
               })()}
+              {!quickApprove && <>
               <label htmlFor={`validator-outcome-${id}`}>Your decision</label>
               <BrandedSelect
                 className="validator-outcome-select"
@@ -451,8 +476,9 @@ export default function ValidatorDashboard() {
                   required
                 />
               </>}
+              </>}
               <p className="validator-vote-count">{market.status === MARKET_STATUS.DISPUTED ? `Challenge period ends ${new Date(Number(challengeEndsAt) * 1000).toLocaleString()}` : `Matching votes: ${matchingVotes}/2`}</p>
-              {market.status === MARKET_STATUS.DISPUTED ? <button className="primary-button" type="button" disabled={!canFinalize || isPending || receipt.isLoading} onClick={() => finalizeMarket(market)}>{isPending && actionType === "finalize" ? "Confirm finalization in wallet…" : receipt.isLoading && actionType === "finalize" ? "Finalizing market…" : canFinalize ? "Finalize market" : "Challenge period active"}</button> : hasVoted ? <p role="status">Your vote is recorded on-chain.</p> : <button className="primary-button" type="button" disabled={!evidence || !(sourceUrls[market.managerAddress.toLowerCase() + "-" + id] ?? "").trim() || isPending || receipt.isLoading || savingSource} onClick={() => submitVote(market)}>{isPending && actionType === "close" ? "Confirm closing in wallet…" : receipt.isLoading && actionType === "close" ? "Closing market…" : isPending && actionType === "vote" ? "Confirm vote in wallet…" : receipt.isLoading && actionType === "vote" ? "Recording vote…" : savingSource ? "Saving source link…" : `${isArbitration ? "Re-review vote" : "Vote"} ${selectedOutcome === 1 ? "YES" : selectedOutcome === 2 ? "NO" : "INVALID"}`}</button>}
+              {market.status === MARKET_STATUS.DISPUTED ? <button className="primary-button" type="button" disabled={!canFinalize || isPending || receipt.isLoading} onClick={() => finalizeMarket(market)}>{isPending && actionType === "finalize" ? "Confirm finalization in wallet…" : receipt.isLoading && actionType === "finalize" ? "Finalizing market…" : canFinalize ? "Finalize market" : "Challenge period active"}</button> : hasVoted ? <p role="status">Your vote is recorded on-chain.</p> : <button className="primary-button" type="button" disabled={!evidence || !(sourceUrls[market.managerAddress.toLowerCase() + "-" + id] ?? "").trim() || isPending || receipt.isLoading || savingSource} onClick={() => submitVote(market)}>{isPending && actionType === "close" ? "Confirm closing in wallet…" : receipt.isLoading && actionType === "close" ? "Closing market…" : isPending && actionType === "vote" ? "Confirm vote in wallet…" : receipt.isLoading && actionType === "vote" ? "Recording vote…" : savingSource ? "Saving source link…" : quickApprove ? `Approve API result: ${selectedOutcome === 1 ? "YES" : "NO"}` : `${isArbitration ? "Re-review vote" : "Vote"} ${selectedOutcome === 1 ? "YES" : selectedOutcome === 2 ? "NO" : "INVALID"}`}</button>}
             </article>;
           })}
         </div>}
