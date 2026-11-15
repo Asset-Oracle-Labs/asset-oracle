@@ -39,13 +39,8 @@ jobs:
             "vite.config.ts"
             "src/main.tsx"
             "src/App.tsx"
-            "src/wallet.ts"
             "src/style.css"
-            "src/markets/validateMarket.ts"
-            "src/data/marketSourceUtils.ts"
             "src/components/MarketDetailPage.tsx"
-            "src/components/MarketSourcePanel.tsx"
-            "src/components/BitcoinPriceCard.tsx"
           )
 
           for file in "${files[@]}"; do
@@ -59,17 +54,8 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Verify wallet exports
-        run: |
-          grep -q "export async function connectWallet" src/wallet.ts
-          grep -q "export async function switchToAssetChainTestnet" src/wallet.ts
-          grep -q "export const ASSET_CHAIN_TESTNET" src/wallet.ts
-          echo "Wallet exports verified."
-
-      - name: Verify market source utility
-        run: |
-          grep -q "export function findMarketSource" src/data/marketSourceUtils.ts
-          echo "Market source utility verified."
+      - name: Run unit tests
+        run: npm test
 
       - name: Build application
         run: npm run build

@@ -47,8 +47,7 @@ The active market-manager contract address is pinned in `src/contracts/assetOrac
 src/
   pages/        Top-level pages (Home, Markets, Account, Referrals, ...)
   components/   UI components, admin/validator dashboards, on-chain actions
-  markets/      Market API client, types and validation
-  data/         Market data-source helpers and price feeds
+  markets/      Market API client
   contracts/    Contract addresses and ABIs
   config/       Environment and chain configuration
   hooks/, utils/
