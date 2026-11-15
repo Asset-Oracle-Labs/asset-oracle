@@ -9,6 +9,7 @@ import { SITE_URL } from "./config/env";
 import { NETWORK, ensureFeeTokenDecimals } from "./config/network";
 import "@rainbow-me/rainbowkit/styles.css";
 import "./style.css";
+import "./proposalReview.css";
 
 const queryClient = new QueryClient();
 
