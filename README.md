@@ -26,11 +26,28 @@ npm run dev            # http://localhost:5173
 
 | Variable | Purpose |
 | --- | --- |
+| `VITE_NETWORK` | `testnet` (default) or `mainnet`. Picks chain, token, explorer, contract and copy. See [Networks](#networks). |
 | `VITE_REOWN_PROJECT_ID` | Public Reown Cloud project ID used for WalletConnect. |
-| `VITE_API_URL` | Backend API base URL. Defaults to the hosted testnet backend if unset. |
+| `VITE_API_URL` | Backend API base URL. Testnet defaults to the hosted testnet backend; **required** on mainnet. |
+| `VITE_MARKET_MANAGER_ADDRESS` | Mainnet only, **required**: the mainnet `AssetOracleMarketManager`. |
 | `VITE_ADMIN_WALLET_ADDRESSES` | Comma-separated public admin wallet addresses (UI gating only; the backend enforces real permissions). |
 
-The active market-manager contract address is pinned in `src/contracts/assetOracle.ts`.
+All network values live in `src/config/network.ts`. The testnet market-manager address is pinned there.
+
+### Networks
+
+The same code builds two separate sites:
+
+| | `VITE_NETWORK=testnet` (default) | `VITE_NETWORK=mainnet` |
+| --- | --- | --- |
+| Chain | Asset Chain Enugu testnet, 42421 | Asset Chain mainnet, 42420 |
+| Token | USDC `0xc337…11a2` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
+| Proposal fee | 10 USDC | 10 USDT |
+| Manager | pinned `0xa3c1…feD2` | `VITE_MARKET_MANAGER_ADDRESS` |
+| API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
+| Site | testnet.assetoracleapp.xyz (asset-oracle-bzmn.onrender.com until DNS moves) | assetoracleapp.xyz |
+
+`npm run build` refuses to build for mainnet if `VITE_API_URL` or `VITE_MARKET_MANAGER_ADDRESS` is missing, so a mainnet site can never quietly talk to the testnet backend.
 
 ## Scripts
 

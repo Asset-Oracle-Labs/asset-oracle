@@ -1,3 +1,6 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || "https://asset-oracle-testnet-backend.onrender.com";
-export const ASSET_CHAIN_RPC_URL = "https://enugu-rpc.assetchain.org";
-export const SITE_URL = "https://asset-oracle-bzmn.onrender.com";
+import { NETWORK } from "./network";
+
+/** API base URL for the selected network (VITE_API_URL overrides; required on mainnet). */
+export const API_BASE_URL = NETWORK.apiBaseUrl ?? "";
+export const ASSET_CHAIN_RPC_URL = NETWORK.rpcUrl;
+export const SITE_URL = NETWORK.siteUrl;

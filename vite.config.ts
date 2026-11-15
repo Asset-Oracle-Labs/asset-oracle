@@ -1,16 +1,27 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
+import { buildNetwork, networkBuildErrors } from "./src/config/network";
 
-export default defineConfig({
-  // Serve assets from the origin root on every clean URL route.
-  base: "/",
-  plugins: [react()],
-  server: {
-    host: "0.0.0.0",
-    port: 5173,
-  },
-  preview: {
-    host: "0.0.0.0",
-    port: 4173,
-  },
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const network = buildNetwork(env);
+  // A mainnet build must never ship without its own API and contract address.
+  const errors = networkBuildErrors(env);
+  if (command === "build" && errors.length > 0) {
+    throw new Error(`Refusing to build for VITE_NETWORK=${network.name}:\n- ${errors.join("\n- ")}`);
+  }
+
+  return {
+    // Serve assets from the origin root on every clean URL route.
+    base: "/",
+    plugins: [react()],
+    server: {
+      host: "0.0.0.0",
+      port: 5173,
+    },
+    preview: {
+      host: "0.0.0.0",
+      port: 4173,
+    },
+  };
 });
