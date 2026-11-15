@@ -17,12 +17,15 @@ import {
   useWriteContract,
 } from "wagmi";
 import {
-  ASSET_CHAIN_TESTNET_EXPLORER,
-  ASSET_CHAIN_TESTNET_ID,
+  EXPLORER_URL,
+  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAddress,
-  TESTNET_USDC_ADDRESS,
-  TESTNET_USDC_DECIMALS,
+  FEE_TOKEN_ADDRESS,
+  FEE_TOKEN_STABLECOIN_INDEX,
+  FEE_TOKEN_SYMBOL,
+  feeTokenDecimals,
 } from "../contracts/assetOracle";
+import { NETWORK } from "../config/network";
 import { recordMarketPublication, type StoredMarketProposal } from "../markets/marketApi";
 
 const marketPublisherAbi = [
@@ -161,15 +164,15 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     address: manager,
     abi: marketPublisherAbi,
     functionName: "stablecoins",
-    args: [0],
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID },
+    args: [FEE_TOKEN_STABLECOIN_INDEX],
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
   });
 
   const validatorRoster = useReadContract({
     address: manager,
     abi: marketPublisherAbi,
     functionName: "validatorRosterConfigured",
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
   });
 
   // Fail closed unless the configured manager exposes the expected audited-manager interface.
@@ -177,14 +180,14 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     address: manager,
     abi: marketPublisherAbi,
     functionName: "DISPUTE_RESOLUTION_TIMEOUT",
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
   });
   const disputeConsensusProbe = useReadContract({
     address: manager,
     abi: marketPublisherAbi,
     functionName: "disputeConsensusReached",
     args: [0n],
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
   });
 
   // This role getter exists on the current manager and is absent from the retired interface.
@@ -192,7 +195,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     address: manager,
     abi: marketPublisherAbi,
     functionName: "AUTOMATED_MARKET_CREATOR_ROLE",
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
   });
 
   const marketCreatorRole = useReadContract({
@@ -203,7 +206,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       keccak256(toBytes("MARKET_CREATOR_ROLE")),
       (address ?? "0x0000000000000000000000000000000000000000") as Address,
     ],
-    query: { enabled: Boolean(manager && address) && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID },
   });
 
   const automatedMarketCreatorRole = useReadContract({
@@ -214,7 +217,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       keccak256(toBytes("AUTOMATED_MARKET_CREATOR_ROLE")),
       (address ?? "0x0000000000000000000000000000000000000000") as Address,
     ],
-    query: { enabled: Boolean(manager && address && proposal.origin === "AUTOMATED") && chainId === ASSET_CHAIN_TESTNET_ID },
+    query: { enabled: Boolean(manager && address && proposal.origin === "AUTOMATED") && chainId === CONFIGURED_CHAIN_ID },
   });
   const requiredRole = proposal.origin === "AUTOMATED" ? automatedMarketCreatorRole : marketCreatorRole;
 
@@ -224,7 +227,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     async function verify() {
       setCheckingContract(true);
       setContractVerified(false);
-      if (!client || !manager || !isAddress(manager) || chainId !== ASSET_CHAIN_TESTNET_ID) {
+      if (!client || !manager || !isAddress(manager) || chainId !== CONFIGURED_CHAIN_ID) {
         setCheckingContract(false);
         return;
       }
@@ -296,8 +299,8 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     tokenConfig.data &&
     tokenConfig.data[2] &&
     isAddress(tokenConfig.data[0]) &&
-    tokenConfig.data[0].toLowerCase() === TESTNET_USDC_ADDRESS.toLowerCase() &&
-    Number(tokenConfig.data[1]) === TESTNET_USDC_DECIMALS
+    tokenConfig.data[0].toLowerCase() === FEE_TOKEN_ADDRESS.toLowerCase() &&
+    Number(tokenConfig.data[1]) === feeTokenDecimals()
   );
 
   const closeTimestamp = useMemo(
@@ -334,9 +337,9 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       setError("Connect the authorized market-creator wallet, then click Publish again.");
       return;
     }
-    if (chainId !== ASSET_CHAIN_TESTNET_ID) {
+    if (chainId !== CONFIGURED_CHAIN_ID) {
       setPublishConfirmation(false);
-      setError("Switch your wallet to Asset Chain Enugu testnet (Chain ID 42421), then click Publish again.");
+      setError(`Switch your wallet to ${NETWORK.label} (Chain ID ${CONFIGURED_CHAIN_ID}), then click Publish again.`);
       return;
     }
     if (checkingContract || !contractVerified) {
@@ -361,7 +364,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     }
     if (tokenConfig.isError || !stablecoinReady) {
       setPublishConfirmation(false);
-      setError("Cannot publish: the configured manager does not confirm the approved USDC token and decimals. Check the canonical manager configuration.");
+      setError(`Cannot publish: the configured manager does not confirm the approved ${FEE_TOKEN_SYMBOL} token and decimals. Check the canonical manager configuration.`);
       return;
     }
     if (validatorRoster.isError || validatorRoster.data !== true) {
@@ -390,7 +393,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
         abi: marketPublisherAbi,
         functionName: proposal.origin === "AUTOMATED" ? "createAutomatedMarket" : "createMarket",
         args: [
-          0,
+          FEE_TOKEN_STABLECOIN_INDEX,
           proposal.question,
           rules,
           proposal.resolutionRule.sourceId,
@@ -417,21 +420,21 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       {marketId ? (
         <>
           <p role="status">Market created on-chain. Market ID: <strong>{marketId}</strong></p>
-          {txHash && <p><a href={`${ASSET_CHAIN_TESTNET_EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer">View confirmed transaction</a></p>}
+          {txHash && <p><a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">View confirmed transaction</a></p>}
           <p className="disabled-note">{publicationSaved ? "Publication verified and saved to Asset Oracle." : "The chain transaction is confirmed, but backend publication tracking is not yet saved."}</p>
           {!publicationSaved && marketId && txHash && <button className="primary-button" type="button" disabled={savingPublication || !address} onClick={() => void savePublication(marketId, txHash)}>{savingPublication ? "Saving publication…" : "Retry saving publication"}</button>}
         </>
       ) : (
         <>
           <p className="disabled-note" role="status">
-            {checkingContract ? "Checking the configured testnet contract…" :
+            {checkingContract ? `Checking the configured ${NETWORK.shortLabel.toLowerCase()} contract…` :
               !address || !isConnected ? "Connect the wallet authorized to publish markets." :
-              chainId !== ASSET_CHAIN_TESTNET_ID ? "Switch your wallet to Asset Chain Enugu testnet (Chain ID 42421)." :
+              chainId !== CONFIGURED_CHAIN_ID ? `Switch your wallet to ${NETWORK.label} (Chain ID ${CONFIGURED_CHAIN_ID}).` :
               !manager ? "Unavailable: no market-manager address is configured." :
               !contractVerified ? "Blocked: contract bytecode has not been verified on this network." :
-              tokenConfig.isLoading ? "Checking the manager's approved USDC configuration…" :
-              tokenConfig.isError ? "Unable to read the manager's USDC configuration. Check the network/RPC and retry." :
-              !stablecoinReady ? "Blocked: testnet USDC is not enabled on the configured manager." :
+              tokenConfig.isLoading ? `Checking the manager's approved ${FEE_TOKEN_SYMBOL} configuration…` :
+              tokenConfig.isError ? `Unable to read the manager's ${FEE_TOKEN_SYMBOL} configuration. Check the network/RPC and retry.` :
+              !stablecoinReady ? `Blocked: ${FEE_TOKEN_SYMBOL} is not enabled on the configured manager.` :
               validatorRoster.isLoading ? "Checking validator configuration…" :
               validatorRoster.isError ? "Unable to read validator configuration from the manager." :
               validatorRoster.data !== true ? "Blocked: the configured manager does not report a configured validator roster." :
@@ -442,12 +445,12 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
                 : "Blocked: connected wallet lacks the on-chain market-creator role.") :
               proposal.status !== "APPROVED" ? "Only owner-approved proposals can be published." :
               !Number.isFinite(closeTimestamp) || closeTimestamp <= Math.floor(Date.now() / 1000) ? "The proposal closing time has passed; it cannot be published as-is." :
-              "Ready to publish to the configured Asset Chain testnet market manager. Approval alone does not publish a market."}
+              `Ready to publish to the configured ${NETWORK.chainName} market manager. Approval alone does not publish a market.`}
           </p>
           {txHash && (
             <p role="status">
               A transaction is already associated with this proposal:{" "}
-              <a href={`${ASSET_CHAIN_TESTNET_EXPLORER}/tx/${txHash}`} target="_blank" rel="noreferrer">check its status on the explorer</a>.
+              <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">check its status on the explorer</a>.
               Do not submit another transaction until its result is verified.
             </p>
           )}
@@ -459,12 +462,12 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
             disabled={isPending || receipt.isLoading || Boolean(txHash) || Boolean(marketId) || publishInFlight.current}
             onClick={() => void publish()}
           >
-            {isPending ? "Confirm in wallet…" : receipt.isLoading ? "Confirming on-chain…" : "Publish on testnet"}
+            {isPending ? "Confirm in wallet…" : receipt.isLoading ? "Confirming on-chain…" : `Publish on ${NETWORK.shortLabel.toLowerCase()}`}
           </button>
         </>
       )}
       {(error || walletError) && <p role="alert">{error || "Wallet transaction failed or was rejected."}</p>}
-      <p className="disabled-note">Testnet only. The wallet must have the contract’s on-chain market-creator permission and the contract must be independently verified before use.</p>
+      <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}The wallet must have the contract’s on-chain market-creator permission and the contract must be independently verified before use.</p>
       {publishConfirmation && createPortal((
         <div
           className="approval-modal-backdrop"
@@ -484,12 +487,12 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
             <span className="approval-modal-eyebrow">ON-CHAIN ACTION · ASSET ORACLE</span>
             <h2 id="publish-modal-title">Publish this market?</h2>
             <p id="publish-modal-description">
-              This will submit the approved proposal to Asset Chain Enugu testnet. Your connected wallet will open next so you can review and confirm the blockchain transaction.
+              This will submit the approved proposal to {NETWORK.label}. Your connected wallet will open next so you can review and confirm the blockchain transaction.
             </p>
             <div className="approval-modal-proposal">
               <span>APPROVED PROPOSAL</span>
               <strong>{proposal.question}</strong>
-              <small>Asset Chain Enugu · Testnet only</small>
+              <small>{NETWORK.isTestnet ? "Asset Chain Enugu · Testnet only" : NETWORK.label}</small>
             </div>
             <div className="approval-modal-actions">
               <button
