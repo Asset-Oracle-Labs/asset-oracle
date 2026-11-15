@@ -39,6 +39,7 @@ The active market-manager contract address is pinned in `src/contracts/assetOrac
 | `npm run dev` | Start the Vite dev server. |
 | `npm run build` | Type-check and build to `dist/`. |
 | `npm run preview` | Serve the production build locally. |
+| `npm test` | Run the unit tests in `tests/` (Node's built-in test runner, no extra packages; needs Node 22.18+). CI runs them on every pull request. |
 
 ## Project layout
 
