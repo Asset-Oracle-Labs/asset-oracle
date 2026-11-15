@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "../config/env";
+import { NETWORK } from "../config/network";
 import {
   ArrowUpRight,
   ChartNoAxesCombined,
@@ -405,7 +406,7 @@ export default function HomePage({
           <article className="trust-clarity-card">
             <span className="trust-clarity-index">01 · PUBLICATION</span>
             <h3>Listed markets only</h3>
-            <p>Published markets shown here must include an on-chain market ID, creation transaction, manager address, and Asset Chain testnet reference.</p>
+            <p>Published markets shown here must include an on-chain market ID, creation transaction, manager address, and {NETWORK.isTestnet ? "Asset Chain testnet" : NETWORK.label} reference.</p>
           </article>
           <article className="trust-clarity-card">
             <span className="trust-clarity-index">02 · RULES</span>
@@ -418,7 +419,7 @@ export default function HomePage({
             <p>For settled markets, the verification view shows outcome and evidence references recorded by the contract. A record is not an independent audit.</p>
           </article>
         </div>
-        <p className="trust-clarity-footnote">Asset Chain testnet is a development environment. Always confirm the network and on-chain record; this interface does not claim independent verification beyond the data it displays.</p>
+        <p className="trust-clarity-footnote">{NETWORK.isTestnet ? "Asset Chain testnet is a development environment. " : ""}Always confirm the network and on-chain record; this interface does not claim independent verification beyond the data it displays.</p>
       </section>
 
       <section className="home-faq" aria-labelledby="home-faq-title">
@@ -442,7 +443,9 @@ export default function HomePage({
           </details>
           <details>
             <summary>Is Asset Chain currently mainnet?</summary>
-            <p>The current interface identifies Asset Chain as a testnet development environment. Testnet activity should not be mistaken for mainnet deployment.</p>
+            <p>{NETWORK.isTestnet
+              ? "The current interface identifies Asset Chain as a testnet development environment. Testnet activity should not be mistaken for mainnet deployment."
+              : `This interface runs on Asset Chain mainnet. Stakes and fees use real ${NETWORK.feeToken.symbol}; always confirm the network and contract before signing.`}</p>
           </details>
         </div>
       </section>
