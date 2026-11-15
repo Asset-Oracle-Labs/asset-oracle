@@ -61,7 +61,7 @@ export default function OnchainMarketStatus() {
       ) : verificationPending ? (
         <p>Checking the deployed market manager, contract code, and {NETWORK.feeToken.symbol} configuration…</p>
       ) : verificationFailed ? (
-        <p role="status">Contract or token verification failed through the configured RPC. No transaction actions are enabled.</p>
+        <p role="status">Contract or token verification failed through the configured RPC. Please try again shortly.</p>
       ) : (
         <>
           <div className="market-detail-grid">
@@ -72,7 +72,6 @@ export default function OnchainMarketStatus() {
           {assetOracleMarketManagerAddress && <p><a href={EXPLORER_URL + "/address/" + assetOracleMarketManagerAddress} target="_blank" rel="noreferrer">View market manager on {NETWORK.isTestnet ? "testnet " : ""}explorer</a></p>}
         </>
       )}
-      <p className="disabled-note">Read-only {NETWORK.isTestnet ? "testnet " : ""}integration. Transaction actions remain disabled until the deployed contract is verified and transaction-flow testing is complete.</p>
     </section>
   );
 }
