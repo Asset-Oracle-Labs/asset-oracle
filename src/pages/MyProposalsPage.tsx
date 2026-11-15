@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { StoredMarketProposal, WalletRoleResponse } from "../markets/marketApi";
+import { useEffect, useState } from "react";
+import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
 import { categoryLabel, formatDate } from "../utils/format";
 
 type MyProposalsPageProps = {
@@ -17,6 +17,28 @@ type MyProposalsPageProps = {
   onchainValidatorRosterConfigured: boolean | null;
 };
 
+const STATUS_LABELS: Record<StoredMarketProposal["status"], string> = {
+  PENDING_APPROVAL: "PENDING APPROVAL",
+  CHANGES_REQUESTED: "CHANGES REQUESTED",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED",
+};
+
+/** Milliseconds left for the proposer to resubmit, or 0 when the time has passed. */
+function changesTimeLeftMs(proposal: StoredMarketProposal, now: number): number {
+  if (proposal.status !== "CHANGES_REQUESTED" || !proposal.changesRequestedAt) return 0;
+  const started = Date.parse(proposal.changesRequestedAt);
+  if (Number.isNaN(started)) return 0;
+  return Math.max(0, started + CHANGES_WINDOW_MINUTES * 60_000 - now);
+}
+
+function formatCountdown(ms: number): string {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export default function MyProposalsPage({
   walletConnected,
   proposals,
@@ -32,6 +54,16 @@ export default function MyProposalsPage({
   onchainValidatorRosterConfigured,
 }: MyProposalsPageProps) {
   const [activeProposalsSection, setActiveProposalsSection] = useState<"submissions" | "permissions">("submissions");
+  const [now, setNow] = useState(() => Date.now());
+  const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
+  const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
+
+  useEffect(() => {
+    if (!hasOpenChangeRequest) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasOpenChangeRequest]);
+
   return (
     <section className="page-section account-page">
       <div className="section-heading">
@@ -75,9 +107,9 @@ export default function MyProposalsPage({
             <article className="account-summary-card">
               <span>Proposal review</span>
               <strong>
-                {walletRole?.permissions.approveOrRejectProposals
-                  ? "Can approve or reject"
-                  : "Owner approval required"}
+                {walletRole?.isOwner || walletRole?.role === "MARKET_CREATOR" || walletRole?.permissions.approveOrRejectProposals
+                  ? "Can approve, reject or request changes"
+                  : "Owner or market creator approval required"}
               </strong>
             </article>
             <article className="account-summary-card">
@@ -112,10 +144,10 @@ export default function MyProposalsPage({
               {walletRole.humanValidator
                 ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${onchainValidatorStatus === true && onchainValidatorRosterConfigured === true ? "The active 2-of-3 contract confirms this wallet is authorized." : onchainValidatorStatus === false || onchainValidatorRosterConfigured === false ? "The active contract does not currently confirm this validator; settlement voting remains unavailable." : "Checking the active contract before confirming settlement-voting access."}`
                 : walletRole.isOwner
-                  ? "Owner permissions: review, approve, and reject proposals."
+                  ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
                   : walletRole.role === "MARKET_CREATOR"
-                    ? "Market creator permissions: submit proposals and track your own submissions. Approval and rejection remain owner-only."
-                    : "Standard wallet: submit proposals and track your own submissions. Approval and rejection remain owner-only."}
+                    ? "Market creator permissions: submit proposals, and approve, reject or request changes on other people's proposals. Publishing to testnet is owner-only."
+                    : "Standard wallet: submit proposals and track your own submissions. Approval and rejection are done by the owner or a market creator."}
             </p>
           )}
 
@@ -151,20 +183,51 @@ export default function MyProposalsPage({
 
           {!loading && !error && loaded && proposals.length > 0 ? (
           <div className="market-grid my-proposal-grid">
-            {proposals.map((proposal) => (
+            {proposals.map((proposal) => {
+              const unpublished = !proposal.onchainMarketId && !proposal.onchainTxHash;
+              const awaitingChanges = proposal.status === "CHANGES_REQUESTED";
+              const timeLeft = changesTimeLeftMs(proposal, now);
+              const changeWindowOpen = awaitingChanges && timeLeft > 0;
+              // People who pay to propose can edit only when a reviewer asked for changes, and only inside the time window.
+              // Market makers and the owner keep the normal edit option for their own free proposals.
+              const canEdit = unpublished && (awaitingChanges ? changeWindowOpen : canCreateFree && proposal.status !== "REJECTED");
+              return (
               <article className="market-card" key={proposal.id}>
                 <div className="market-card-top">
                   <span className="market-category">
                     {categoryLabel(proposal.category)}
                   </span>
                   <span className={`market-status proposal-status proposal-status-${proposal.status.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
-                    {proposal.status.replace(/_/g, " ")}
+                    {STATUS_LABELS[proposal.status] ?? proposal.status.replace(/_/g, " ")}
                   </span>
                 </div>
 
-                {!proposal.onchainMarketId && !proposal.onchainTxHash && (
+                {awaitingChanges && (
+                  <div className="proposal-review-note" role="status">
+                    <strong>A reviewer asked for changes</strong>
+                    {proposal.reviewNote && <p>{proposal.reviewNote}</p>}
+                    {changeWindowOpen ? (
+                      <p>
+                        Edit and resubmit within <strong>{formatCountdown(timeLeft)}</strong>. If you do not, this proposal closes
+                        {canCreateFree ? "." : " and your 10 USDC fee is refunded to your wallet."}
+                      </p>
+                    ) : (
+                      <p>The time to make changes has passed. This proposal is closed{canCreateFree ? "." : " and your fee is being refunded to your wallet."}</p>
+                    )}
+                  </div>
+                )}
+
+                {proposal.status === "REJECTED" && (
+                  <div className="proposal-review-note" role="status">
+                    <strong>Rejected</strong>
+                    {proposal.reviewNote ? <p>{proposal.reviewNote}</p> : <p>No reason was added by the reviewer.</p>}
+                    {!canCreateFree && <p>Any proposal fee you paid is refunded to your wallet. You can submit a new proposal at any time.</p>}
+                  </div>
+                )}
+
+                {canEdit && (
                   <div className="proposal-edit-actions">
-                    {Date.parse(proposal.closesAt) <= Date.now() && (
+                    {!awaitingChanges && Date.parse(proposal.closesAt) <= Date.now() && (
                       <p className="disabled-note" role="status">
                         This proposal's closing time has passed. Edit it with a future closing time and resubmit for approval.
                       </p>
@@ -204,7 +267,8 @@ export default function MyProposalsPage({
                   <span>{proposal.id.slice(0, 8)}…</span>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
           ) : null}
           </>}

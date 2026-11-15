@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ShieldCheck, RefreshCw, Check, X } from "lucide-react";
+import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ValidatorDashboard from "./ValidatorDashboard";
@@ -22,6 +22,9 @@ import {
   getPrivateAutomatedMarkets,
   decideAutomatedMarket,
   decideManualMarketProposal,
+  requestProposalChanges,
+  saveProposalReviewNote,
+  CHANGES_WINDOW_MINUTES,
   type StoredMarketProposal,
   listGeneratedMarketCandidates,
   decideGeneratedMarketCandidate,
@@ -31,6 +34,12 @@ import {
 import { NETWORK } from "../config/network";
 
 const API = API_BASE_URL;
+
+/** Reviewer reasons must be long enough to be useful and short enough to read. Matches the server's limits. */
+const MIN_NOTE_LENGTH = 10;
+const MAX_NOTE_LENGTH = 500;
+
+type Decision = "APPROVED" | "REJECTED" | "CHANGES";
 
 type Props = {
   address?: string;
@@ -51,8 +60,13 @@ export default function AdminDashboard({
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [confirmation, setConfirmation] = useState<{ id: string; status: "APPROVED" | "REJECTED" } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ id: string; status: Decision } | null>(null);
+  const [reviewNote, setReviewNote] = useState("");
+  const [noteError, setNoteError] = useState("");
   const [activeSection, setActiveSection] = useState<"proposals" | "automated" | "candidates" | "validators" | "referrals" | "evidence">("proposals");
+  // Only the owner can press "Publish to testnet". The lifecycle bot publishes approved markets automatically;
+  // the owner is the backup when the bot has not done it.
+  const canPublish = role === "OWNER";
 
   useEffect(() => {
     if (role === "MARKET_CREATOR") setActiveSection("proposals");
@@ -188,33 +202,69 @@ export default function AdminDashboard({
     setError("");
   }, [address]);
 
-  function decide(id: string, status: "APPROVED" | "REJECTED") {
+  function decide(id: string, status: Decision) {
+    setReviewNote("");
+    setNoteError("");
     setConfirmation({ id, status });
+  }
+
+  function closeConfirmation() {
+    setConfirmation(null);
+    setReviewNote("");
+    setNoteError("");
   }
 
   async function confirmDecision() {
     if (!confirmation) return;
     const { id, status } = confirmation;
-    setConfirmation(null);
+    const selected = proposals.find((proposal) => proposal.id === id) ?? automatedProposals.find((proposal) => proposal.id === id);
+    const isAutomated = selected?.origin === "AUTOMATED";
+    const note = reviewNote.trim();
 
+    // A reason is required when sending a proposal back, and when rejecting someone's proposal.
+    const needsNote = status === "CHANGES" || (status === "REJECTED" && !isAutomated);
+    if (needsNote && (note.length < MIN_NOTE_LENGTH || note.length > MAX_NOTE_LENGTH)) {
+      setNoteError(`Write a reason of ${MIN_NOTE_LENGTH} to ${MAX_NOTE_LENGTH} characters so the proposer knows what to fix.`);
+      return;
+    }
+
+    closeConfirmation();
     setBusyId(id);
     setError("");
     setNotice("");
 
     try {
       await authenticate();
-      const selected = proposals.find((proposal) => proposal.id === id) ?? automatedProposals.find((proposal) => proposal.id === id);
-      if (selected?.origin === "AUTOMATED") {
+      if (status === "CHANGES") {
+        const result = await requestProposalChanges(id, address!, note, signMessage);
+        setProposals((current) => current.map((proposal) => proposal.id === id ? result.proposal : proposal));
+        setNotice(result.message);
+      } else if (isAutomated) {
         const result = await decideAutomatedMarket(id, address!, status);
         setAutomatedProposals((current) => current.map((proposal) => proposal.id === id ? result.proposal : proposal));
         setNotice(`Automated market ${status.toLowerCase()} successfully.`);
       } else {
         const result = await decideManualMarketProposal(id, address!, status, signMessage);
-        setProposals((current) => current.map((proposal) => proposal.id === id ? result.proposal : proposal)
+        let decided = result.proposal;
+        let noteSaved = true;
+        if (status === "REJECTED" && note) {
+          try {
+            const saved = await saveProposalReviewNote(id, address!, note, signMessage);
+            decided = saved.proposal;
+          } catch {
+            noteSaved = false;
+          }
+        }
+        setProposals((current) => current.map((proposal) => proposal.id === id ? decided : proposal)
           .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
-        setNotice(status === "APPROVED"
-          ? `Proposal approved. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been released to Treasury.`
-          : `Proposal rejected. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been refunded to its original wallet.`);
+        if (status === "APPROVED") {
+          setNotice(`Proposal approved. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been released to Treasury.`);
+        } else {
+          setNotice(
+            `Proposal rejected. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been refunded to its original wallet.` +
+            (noteSaved ? " The reason was saved for the proposer." : " The reason could not be saved, so the proposer will not see it. Try saving it again."),
+          );
+        }
       }
     } catch (err) {
       setError(friendlyError(err, "Decision failed."));
@@ -226,9 +276,23 @@ export default function AdminDashboard({
   const pending = proposals.filter(
     (proposal) => proposal.status === "PENDING_APPROVAL",
   );
+  const waitingForChanges = proposals.filter(
+    (proposal) => proposal.status === "CHANGES_REQUESTED",
+  );
   const pendingAutomated = automatedProposals.filter(
     (proposal) => proposal.status === "PENDING_APPROVAL",
   );
+
+  function publishArea(proposal: StoredMarketProposal) {
+    if (proposal.status !== "APPROVED") return null;
+    if (canPublish) return <PublishApprovedMarket proposal={proposal} signMessage={signMessage} />;
+    if (proposal.onchainMarketId) return null;
+    return (
+      <p className="disabled-note" role="status">
+        Approved. The automation bot publishes approved markets to testnet. If it has not, the owner publishes it.
+      </p>
+    );
+  }
 
   return (
     <section className="page-section admin-dashboard">
@@ -259,6 +323,10 @@ export default function AdminDashboard({
         <article className="account-summary-card">
           <span>Pending review</span>
           <strong>{pending.length}</strong>
+        </article>
+        <article className="account-summary-card">
+          <span>Waiting for changes</span>
+          <strong>{waitingForChanges.length}</strong>
         </article>
         <article className="account-summary-card">
           <span>Approved</span>
@@ -320,9 +388,33 @@ export default function AdminDashboard({
                   className="text-action"
                   type="button"
                   disabled={!!busyId || loading}
+                  onClick={() => decide(proposal.id, "CHANGES")}
+                >
+                  <MessageSquareWarning size={16} /> Request changes
+                </button>
+                <button
+                  className="text-action"
+                  type="button"
+                  disabled={!!busyId || loading}
                   onClick={() => decide(proposal.id, "REJECTED")}
                 >
                   <X size={16} /> Reject
+                </button>
+              </div>
+            )}
+
+            {proposal.status === "CHANGES_REQUESTED" && (
+              <div className="hero-actions admin-proposal-actions">
+                <p className="disabled-note" role="status">
+                  Sent back to the proposer. They have {CHANGES_WINDOW_MINUTES} minutes to resubmit. If they do not, it closes and any fee is refunded automatically.
+                </p>
+                <button
+                  className="text-action"
+                  type="button"
+                  disabled={!!busyId || loading}
+                  onClick={() => decide(proposal.id, "REJECTED")}
+                >
+                  <X size={16} /> Reject now
                 </button>
               </div>
             )}
@@ -331,10 +423,14 @@ export default function AdminDashboard({
             <p className="market-description">{proposal.description}</p>
             <div className="market-meta"><span>Resolution rule</span><span>{proposal.resolutionRule?.description || "Not provided"}</span></div>
             <div className="market-meta"><span>Evidence source ID</span><span>{proposal.resolutionRule?.sourceId || "Not provided"}</span></div>
-
-            {proposal.status === "APPROVED" && (
-              <PublishApprovedMarket proposal={proposal} signMessage={signMessage} />
+            {proposal.reviewNote && (proposal.status === "CHANGES_REQUESTED" || proposal.status === "REJECTED") && (
+              <div className="proposal-review-note">
+                <strong>{proposal.status === "REJECTED" ? "Reason for rejection" : "Changes requested"}</strong>
+                <p>{proposal.reviewNote}</p>
+              </div>
             )}
+
+            {publishArea(proposal)}
 
             <div className="market-meta">
               <span>Submitted</span>
@@ -375,7 +471,7 @@ export default function AdminDashboard({
             <h3>{proposal.question}</h3><p className="market-description">{proposal.description}</p>
             <div className="market-meta"><span>Source ID</span><span>{proposal.resolutionRule?.sourceId || "Not provided"}</span></div>
             <div className="market-meta"><span>Visibility</span><span>{proposal.visibility}</span></div>
-            {proposal.status === "APPROVED" && <PublishApprovedMarket proposal={proposal} signMessage={signMessage} />}
+            {publishArea(proposal)}
             <div className="market-meta"><span>Submitted</span><span>{new Date(proposal.submittedAt).toLocaleDateString()}</span></div>
             <div className="market-meta"><span>Closes</span><span>{formatProposalTime(proposal.closesAt)}</span></div>
             <div className="market-meta"><span>Resolves</span><span>{formatProposalTime(proposal.resolvesAt)}</span></div>
@@ -429,10 +525,13 @@ export default function AdminDashboard({
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);
         const approving = confirmation.status === "APPROVED";
+        const requestingChanges = confirmation.status === "CHANGES";
+        const automated = selectedProposal?.origin === "AUTOMATED";
+        const needsNote = requestingChanges || (!approving && !automated);
         return (
           <div
             className="approval-modal-backdrop"
-            onClick={() => setConfirmation(null)}
+            onClick={closeConfirmation}
           >
             <section
               className="approval-modal"
@@ -443,20 +542,28 @@ export default function AdminDashboard({
               onClick={(event) => event.stopPropagation()}
             >
               <div className="approval-modal-icon" aria-hidden="true">
-                {approving ? <ShieldCheck size={25} /> : <X size={25} />}
+                {approving ? <ShieldCheck size={25} /> : requestingChanges ? <MessageSquareWarning size={25} /> : <X size={25} />}
               </div>
               <span className="approval-modal-eyebrow">ADMIN REVIEW · ASSET ORACLE</span>
               <h2 id="approval-modal-title">
-                {selectedProposal?.origin === "AUTOMATED"
+                {automated
                   ? (approving ? "Approve automated market?" : "Reject automated market?")
-                  : (approving ? "Approve market proposal?" : "Reject market proposal?")}
+                  : approving
+                    ? "Approve market proposal?"
+                    : requestingChanges
+                      ? "Request changes?"
+                      : "Reject market proposal?"}
               </h2>
               <p id="approval-modal-description">
                 {approving
-                  ? (selectedProposal?.origin === "AUTOMATED"
-                    ? "One authorized market maker can approve this API-generated market. It stays private until the on-chain publication is confirmed."
+                  ? (automated
+                    ? "One authorized market maker or the owner can approve this API-generated market. It stays private until the on-chain publication is confirmed."
                     : "This proposal will move to the approved stage and can then proceed to on-chain publication.")
-                  : "This market will be rejected and will remain private."}
+                  : requestingChanges
+                    ? `The proposer gets your reason and ${CHANGES_WINDOW_MINUTES} minutes to edit and resubmit. If they do not, the proposal closes and any fee they paid is refunded automatically.`
+                    : automated
+                      ? "This market will be rejected and will remain private."
+                      : "This proposal will be rejected and any fee will be refunded. The proposer will see your reason."}
               </p>
               {selectedProposal && (
                 <div className="approval-modal-proposal">
@@ -465,11 +572,26 @@ export default function AdminDashboard({
                   <small>{selectedProposal.category}</small>
                 </div>
               )}
+              {needsNote && (
+                <div className="approval-modal-reason">
+                  <label htmlFor="review-note">{requestingChanges ? "What should the proposer change?" : "Why is it being rejected?"}</label>
+                  <textarea
+                    id="review-note"
+                    rows={4}
+                    maxLength={MAX_NOTE_LENGTH}
+                    value={reviewNote}
+                    onChange={(event) => { setReviewNote(event.target.value); setNoteError(""); }}
+                    placeholder={requestingChanges ? "For example: Name the exact data source and say what happens if the match is postponed." : "For example: The question cannot be verified from a public source."}
+                  />
+                  <small>{reviewNote.trim().length}/{MAX_NOTE_LENGTH} characters (at least {MIN_NOTE_LENGTH})</small>
+                  {noteError && <p role="alert">{noteError}</p>}
+                </div>
+              )}
               <div className="approval-modal-actions">
                 <button
                   className="approval-modal-cancel"
                   type="button"
-                  onClick={() => setConfirmation(null)}
+                  onClick={closeConfirmation}
                 >
                   Cancel
                 </button>
@@ -478,8 +600,8 @@ export default function AdminDashboard({
                   type="button"
                   onClick={() => void confirmDecision()}
                 >
-                  {approving ? <Check size={16} /> : <X size={16} />}
-                  {approving ? "Confirm approval" : "Confirm rejection"}
+                  {approving ? <Check size={16} /> : requestingChanges ? <MessageSquareWarning size={16} /> : <X size={16} />}
+                  {approving ? "Confirm approval" : requestingChanges ? "Send back to proposer" : "Confirm rejection"}
                 </button>
               </div>
             </section>

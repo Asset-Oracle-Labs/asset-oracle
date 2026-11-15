@@ -1,0 +1,57 @@
+/* Reviewer note shown to proposers and reviewers, and the reason box in the review dialog. */
+.proposal-review-note {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid #1d6675;
+  border-left: 4px solid #12d9f5;
+  border-radius: 10px;
+  background: rgba(18, 217, 245, 0.07);
+  color: #f2fcff;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.proposal-review-note strong {
+  color: #63f3ff;
+}
+
+.proposal-review-note p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.approval-modal-reason {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 4px;
+  text-align: left;
+}
+
+.approval-modal-reason label {
+  color: #8da9b3;
+  font-size: 13px;
+}
+
+.approval-modal-reason textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #1d6675;
+  border-radius: 10px;
+  background: #071a24;
+  color: #f2fcff;
+  font: inherit;
+  resize: vertical;
+}
+
+.approval-modal-reason small {
+  color: #8da9b3;
+}
+
+.approval-modal-reason p {
+  margin: 0;
+  color: #ffb4a9;
+  font-size: 13px;
+}
