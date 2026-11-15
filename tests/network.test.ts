@@ -47,7 +47,7 @@ test("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
   assert.equal(n.feeToken.decimals, null);
   assert.equal(n.feeToken.stablecoinIndex, 1);
   assert.equal(n.marketManagerAddress, MANAGER);
-  assert.equal(n.siteUrl, "https://assetoracleapp.xyz");
+  assert.equal(n.siteUrl, "https://app.assetoracleapp.xyz");
   assert.equal(explorerTxUrl("0xabc", n), "https://scan.assetchain.org/tx/0xabc");
 });
 
