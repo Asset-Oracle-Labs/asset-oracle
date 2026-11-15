@@ -3,8 +3,9 @@ import { ArrowLeft, ExternalLink, ShieldCheck, FileCheck2, WalletCards } from "l
 import { getValidatorSourceLinks, getMarketResolutionVerification, type ValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { useAccount, useReadContract } from "wagmi";
 import { formatUnits } from "viem";
-import { assetOracleMarketManagerAbi, MARKET_OUTCOME, ASSET_CHAIN_TESTNET_EXPLORER, TESTNET_USDC_DECIMALS } from "../contracts/assetOracle";
+import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, feeTokenDecimals } from "../contracts/assetOracle";
 import type { DisplayMarket } from "../pages/HomePage";
+import { NETWORK } from "../config/network";
 
 type Props = {
   market: DisplayMarket;
@@ -129,9 +130,9 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
           </>}
           <article className="verification-detail-card">
             <span className="verification-detail-label">On-chain proof</span>
-            <strong>Asset Chain testnet</strong>
-            {managerAddress && <a href={`${ASSET_CHAIN_TESTNET_EXPLORER}/address/${managerAddress}`} target="_blank" rel="noreferrer">View market contract <ExternalLink size={14} /></a>}
-            <p>Market creation transaction: {market.onchainTxHash ? <a href={`${ASSET_CHAIN_TESTNET_EXPLORER}/tx/${market.onchainTxHash}`} target="_blank" rel="noreferrer">{shortHash(market.onchainTxHash)} <ExternalLink size={13} /></a> : "Not recorded"}</p>
+            <strong>{NETWORK.isTestnet ? "Asset Chain testnet" : NETWORK.label}</strong>
+            {managerAddress && <a href={`${EXPLORER_URL}/address/${managerAddress}`} target="_blank" rel="noreferrer">View market contract <ExternalLink size={14} /></a>}
+            <p>Market creation transaction: {market.onchainTxHash ? <a href={`${EXPLORER_URL}/tx/${market.onchainTxHash}`} target="_blank" rel="noreferrer">{shortHash(market.onchainTxHash)} <ExternalLink size={13} /></a> : "Not recorded"}</p>
           </article>
         </div>
       </section>}
@@ -145,7 +146,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
                 <span className="verification-detail-label">Validator {link.validatorAddress.slice(0, 6)}…{link.validatorAddress.slice(-4)}</span>
                 <strong>{link.outcome === 1 ? "YES" : link.outcome === 2 ? "NO" : "INVALID"} vote evidence</strong>
                 <a href={normalizedHttpUrl(link.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{link.sourceUrl} <ExternalLink size={14} /></a>
-                <p>Vote transaction: <a href={ASSET_CHAIN_TESTNET_EXPLORER + "/tx/" + link.transactionHash} target="_blank" rel="noreferrer">{shortHash(link.transactionHash)} <ExternalLink size={13} /></a></p>
+                <p>Vote transaction: <a href={EXPLORER_URL + "/tx/" + link.transactionHash} target="_blank" rel="noreferrer">{shortHash(link.transactionHash)} <ExternalLink size={13} /></a></p>
                 <p>Recorded {new Date(link.recordedAt).toLocaleString()}</p>
               </article>
             ))}
@@ -156,7 +157,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
         {!address ? <div className="verification-empty-position"><p>Connect your wallet to view your position in this market.</p></div> : position.isLoading ? <div className="verification-empty-position"><p>Loading your on-chain position…</p></div> : position.isError ? <div className="verification-empty-position"><p>Your position could not be loaded. Try again later.</p></div> : totalPosition === 0n ? <div className="verification-empty-position"><p>You did not stake in this market with the connected wallet.</p></div> : (
           <div className="verification-position-grid">
             <article className="verification-detail-card"><span className="verification-detail-label">Your prediction</span><strong>{userPrediction}</strong></article>
-            <article className="verification-detail-card"><span className="verification-detail-label">Your stake</span><strong>{formatUnits(totalPosition, TESTNET_USDC_DECIMALS)} USDC</strong></article>
+            <article className="verification-detail-card"><span className="verification-detail-label">Your stake</span><strong>{formatUnits(totalPosition, feeTokenDecimals())} {NETWORK.feeToken.symbol}</strong></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Your result</span><strong className={userResult === "WON" ? "outcome-yes" : userResult === "LOST" ? "outcome-no" : ""}>{userResult}</strong></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Payout status</span><strong>{claimed ? "Claimed" : userResult === "WON" || userResult === "REFUNDED" ? "Available to claim, if contract rules permit" : "No winning payout"}</strong></article>
           </div>

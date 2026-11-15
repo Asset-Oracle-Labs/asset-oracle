@@ -10,6 +10,7 @@ import {
 
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
+import { NETWORK, explorerTxUrl } from "../config/network";
 
 type ResolutionRule = {
   sourceId: string;
@@ -83,7 +84,7 @@ function MarketDetailPage({
           <span className="eyebrow">{category}</span>
           <span className={`market-detail-chain-badge${validOnchainMarketId ? " is-listed" : ""}`}>
             <span className="market-detail-chain-dot" aria-hidden="true" />
-            {validOnchainMarketId ? `On-chain · Testnet · #${validOnchainMarketId}` : "Not listed on-chain"}
+            {validOnchainMarketId ? `On-chain · ${NETWORK.shortLabel} · #${validOnchainMarketId}` : "Not listed on-chain"}
           </span>
         </div>
 
@@ -101,7 +102,7 @@ function MarketDetailPage({
         {onchainTxHash && /^0x[0-9a-fA-F]{64}$/.test(onchainTxHash) && (
           <p className="market-network-note">
             <span>Market creation transaction</span>
-            <a href={`https://scan-testnet.assetchain.org/tx/${onchainTxHash}`} target="_blank" rel="noreferrer">
+            <a href={explorerTxUrl(onchainTxHash)} target="_blank" rel="noreferrer">
               {onchainTxHash.slice(0, 12)}…{onchainTxHash.slice(-8)}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
