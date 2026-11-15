@@ -6,11 +6,12 @@ import { getMarketResolutionVerification, recordValidatorSourceLink, type Market
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import {
-  ASSET_CHAIN_TESTNET_ID,
+  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAbi,
   assetOracleMarketManagerAddress,
   MARKET_STATUS,
 } from "../contracts/assetOracle";
+import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 
 type ChainMarket = {
   id: bigint;
@@ -61,7 +62,7 @@ function voteKey(outcome: number, evidenceHash: `0x${string}`) {
 }
 
 function explorerTx(hash?: `0x${string}`) {
-  return hash ? `https://scan-testnet.assetchain.org/tx/${hash}` : undefined;
+  return hash ? explorerTxUrl(hash) : undefined;
 }
 
 export default function ValidatorDashboard() {
@@ -72,12 +73,12 @@ export default function ValidatorDashboard() {
   const managers = useMemo(() => [assetOracleMarketManagerAddress], []);
   const validatorReads = useReadContracts({
     contracts: address ? managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "isValidator" as const, args: [address] as const })) : [],
-    query: { enabled: Boolean(address && chainId === ASSET_CHAIN_TESTNET_ID), refetchInterval: 15_000 },
+    query: { enabled: Boolean(address && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
   });
   const authorizedValidator = Boolean(address && validatorReads.data?.some((read) => read.status === "success" && read.result === true));
   const managerCountReads = useReadContracts({
     contracts: managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const })),
-    query: { enabled: Boolean(authorizedValidator && chainId === ASSET_CHAIN_TESTNET_ID), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
   });
   const marketContracts = useMemo(() => managers.flatMap((managerAddress, managerIndex) => {
     const count = Number(managerCountReads.data?.[managerIndex]?.status === "success" ? managerCountReads.data[managerIndex].result ?? 0n : 0n);
@@ -85,7 +86,7 @@ export default function ValidatorDashboard() {
   }), [managers, managerCountReads.data]);
   const marketReads = useReadContracts({
     contracts: marketContracts,
-    query: { enabled: Boolean(authorizedValidator && chainId === ASSET_CHAIN_TESTNET_ID && marketContracts.length > 0), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID && marketContracts.length > 0), refetchInterval: 15_000 },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
@@ -217,7 +218,7 @@ export default function ValidatorDashboard() {
   }
 
   function finalizeMarket(market: ChainMarket) {
-    if (!address || !authorizedValidator || chainId !== ASSET_CHAIN_TESTNET_ID) return;
+    if (!address || !authorizedValidator || chainId !== CONFIGURED_CHAIN_ID) return;
     if (market.status !== MARKET_STATUS.DISPUTED) return;
     const challengeEndsAt = market.resolvedAt + market.challengePeriod;
     if (BigInt(Math.floor(Date.now() / 1000)) < challengeEndsAt) {
@@ -232,7 +233,7 @@ export default function ValidatorDashboard() {
   }
 
   function submitVote(market: ChainMarket) {
-    if (!address || !authorizedValidator || chainId !== ASSET_CHAIN_TESTNET_ID) return;
+    if (!address || !authorizedValidator || chainId !== CONFIGURED_CHAIN_ID) return;
     const evidence = market.evidenceSource.trim();
     if (!evidence) {
       setNotice(`Market #${market.id.toString()} cannot be voted on because its published evidence source is missing.`);
@@ -277,7 +278,7 @@ export default function ValidatorDashboard() {
   }
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
-  if (chainId !== ASSET_CHAIN_TESTNET_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to Asset Chain Testnet (Chain ID 42421).</p></section>;
+  if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
   if (!authorizedValidator) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This dashboard is available only to the designated validator wallets. Connect one of the authorized validator wallets.</p></section>;
 
   return (
@@ -295,7 +296,7 @@ export default function ValidatorDashboard() {
       <div className="validator-access-card">
         <span>Authorized validator</span>
         <strong>{address}</strong>
-        <span>2 of 3 votes required · Asset Chain Testnet</span>
+        <span>2 of 3 votes required · {NETWORK.chainName}</span>
       </div>
       <nav className="page-section-tabs" aria-label="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
@@ -324,7 +325,7 @@ export default function ValidatorDashboard() {
               <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
               <h2>{market.question}</h2>
               <p>{displayResolutionRules(market.resolutionRules)}</p>
-              <div className="validator-market-meta"><span>Closed {new Date(Number(market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(market.totalStaked) / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 2 })} USDC</span></div>
+              <div className="validator-market-meta"><span>Closed {new Date(Number(market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
               <div className="validator-evidence">
                 <span>Published evidence</span>
                 {evidence ? <a href={/^https?:\/\//i.test(evidence) ? evidence : undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}

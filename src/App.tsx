@@ -14,9 +14,11 @@ import {
 import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
+import { NETWORK } from "./config/network";
+import { SITE_URL } from "./config/env";
 import { isAddress } from "viem";
 import {
-  ASSET_CHAIN_TESTNET_ID,
+  CONFIGURED_CHAIN_ID,
 } from "./contracts/assetOracle";
 
 import Header from "./components/Header";
@@ -222,7 +224,7 @@ export default function App() {
     (market) =>
       market.onchainMarketId &&
       market.onchainManagerAddress &&
-      market.onchainChainId === ASSET_CHAIN_TESTNET_ID,
+      market.onchainChainId === CONFIGURED_CHAIN_ID,
   );
   const marketStatusReads = useReadContracts({
     contracts: onchainPublishedMarkets.map((market) => ({
@@ -359,7 +361,7 @@ const loadMarkets = useCallback(async () => {
     if (!isMountedRef.current) return;
 
     // Only expose markets whose publication metadata is complete and matches
-    // the configured Enugu manager. Approval alone is not on-chain publication.
+    // the configured network manager. Approval alone is not on-chain publication.
     const markets: DisplayMarket[] = result.markets
       .filter((market) =>
         market.status === "APPROVED" &&
@@ -370,7 +372,7 @@ const loadMarkets = useCallback(async () => {
         typeof market.onchainManagerAddress === "string" &&
         isAddress(market.onchainManagerAddress) &&
         market.onchainManagerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase() &&
-        market.onchainChainId === ASSET_CHAIN_TESTNET_ID
+        market.onchainChainId === CONFIGURED_CHAIN_ID
       )
       .map((market) => ({
         id: market.id,
@@ -800,7 +802,7 @@ useEffect(() => {
       return;
     }
     if (networkState !== "correct") {
-      setReferralMessage("Switch to Asset Chain testnet before continuing.");
+      setReferralMessage(`Switch to ${NETWORK.chainName} before continuing.`);
       return;
     }
 
@@ -837,7 +839,7 @@ useEffect(() => {
       return;
     }
     if (networkState !== "correct") {
-      setReferralMessage("Switch to Asset Chain testnet before continuing.");
+      setReferralMessage(`Switch to ${NETWORK.chainName} before continuing.`);
       return;
     }
     if (!referralCode) {
@@ -896,15 +898,15 @@ useEffect(() => {
       if (!panel || panel === dialog) return;
       const guide = document.createElement("section");
       guide.className = "ao-rainbowkit-guide";
-      guide.innerHTML = '<div class="ao-rainbowkit-guide-heading"><span class="ao-rainbowkit-guide-icon">◎</span><div><h3>Wallet not connecting?</h3><p>Copy the official site link and open it in your wallet browser.</p></div></div><p>Copy <strong>https://asset-oracle-bzmn.onrender.com</strong>, then open MetaMask, Trust Wallet, or OKX Wallet. Go to its Browser or Discover tab and paste the link.</p><button type="button" class="ao-wallet-copy-link">Copy https://asset-oracle-bzmn.onrender.com</button><p class="ao-rainbowkit-guide-safety">Never share your recovery phrase or private keys.</p>';
+      guide.innerHTML = `<div class="ao-rainbowkit-guide-heading"><span class="ao-rainbowkit-guide-icon">◎</span><div><h3>Wallet not connecting?</h3><p>Copy the official site link and open it in your wallet browser.</p></div></div><p>Copy <strong>${SITE_URL}</strong>, then open MetaMask, Trust Wallet, or OKX Wallet. Go to its Browser or Discover tab and paste the link.</p><button type="button" class="ao-wallet-copy-link">Copy ${SITE_URL}</button><p class="ao-rainbowkit-guide-safety">Never share your recovery phrase or private keys.</p>`;
       const copyButton = guide.querySelector<HTMLButtonElement>(".ao-wallet-copy-link");
       copyButton?.addEventListener("click", async () => {
         try {
-          await navigator.clipboard.writeText("https://asset-oracle-bzmn.onrender.com");
+          await navigator.clipboard.writeText(SITE_URL);
           copyButton.textContent = "Copied!";
         } catch {
           const field = document.createElement("textarea");
-          field.value = "https://asset-oracle-bzmn.onrender.com";
+          field.value = SITE_URL;
           field.setAttribute("readonly", "");
           field.style.position = "fixed";
           field.style.opacity = "0";
@@ -1184,7 +1186,7 @@ useEffect(() => {
               {networkState === "detecting"
                 ? "Detecting network..."
                 : networkState === "correct"
-                  ? "Asset Chain Testnet"
+                  ? NETWORK.chainName
                   : "Wallet connected · Wrong network"}
             </strong>
             <p>
@@ -1328,7 +1330,7 @@ useEffect(() => {
                 <span className="help-topic-number">03</span>
                 <div>
                   <h3>Sign in to continue</h3>
-                  <p>Use a wallet you control and check every request before approving it. The app is configured for Asset Chain Testnet (Chain ID 42421). Never share your recovery phrase or private keys.</p>
+                  <p>Use a wallet you control and check every request before approving it. The app is configured for {NETWORK.chainName} (Chain ID {NETWORK.chainId}). Never share your recovery phrase or private keys.</p>
                 </div>
               </article>
               <article className="help-topic">
@@ -1342,7 +1344,9 @@ useEffect(() => {
                 <span className="help-topic-number">05</span>
                 <div>
                   <h3>Stay safe</h3>
-                  <p>Asset Oracle is a developing testnet platform. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Testnet assets may have no real-world value. This platform is not financial advice.</p>
+                  <p>{NETWORK.isTestnet
+                    ? "Asset Oracle is a developing testnet platform. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Testnet assets may have no real-world value. This platform is not financial advice."
+                    : `Asset Oracle runs on Asset Chain mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
                 </div>
               </article>
             </div>

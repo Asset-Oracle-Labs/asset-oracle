@@ -28,7 +28,8 @@ export function normalizeChainId(
   return normalized;
 }
 
-export function isTestnet(chainId: string | null): boolean {
+/** True when the wallet is on the chain this build targets (testnet or mainnet). */
+export function isConfiguredChain(chainId: string | null): boolean {
   if (chainId === null) {
     return false;
   }

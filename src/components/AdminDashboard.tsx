@@ -28,6 +28,7 @@ import {
   type GeneratedMarketCandidate,
   type WalletRole,
 } from "../markets/marketApi";
+import { NETWORK } from "../config/network";
 
 const API = API_BASE_URL;
 
@@ -212,8 +213,8 @@ export default function AdminDashboard({
         setProposals((current) => current.map((proposal) => proposal.id === id ? result.proposal : proposal)
           .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
         setNotice(status === "APPROVED"
-          ? "Proposal approved. Any escrowed $10 USDC fee has been released to Treasury."
-          : "Proposal rejected. Any escrowed $10 USDC fee has been refunded to its original wallet.");
+          ? `Proposal approved. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been released to Treasury.`
+          : `Proposal rejected. Any escrowed 10 ${NETWORK.feeToken.symbol} fee has been refunded to its original wallet.`);
       }
     } catch (err) {
       setError(friendlyError(err, "Decision failed."));

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, RefreshCw, ShieldAlert } from "lucide-react";
 import { ensureWalletSession } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
+import { NETWORK, explorerTxUrl } from "../config/network";
+import { API_BASE_URL } from "../config/env";
 
-const API = "https://asset-oracle-backend.onrender.com";
+// Testnet keeps the backend URL this panel has always used; mainnet uses the configured API.
+const API = NETWORK.isTestnet ? "https://asset-oracle-backend.onrender.com" : API_BASE_URL;
 
 type Props = {
   address?: string;
@@ -108,7 +111,7 @@ export default function ReferralReviewPanel({ address, signMessage }: Props) {
           </div>
           <div className="market-meta"><span>Invited wallet</span><strong>{item.invitedWallet.slice(0, 10)}…{item.invitedWallet.slice(-8)}</strong></div>
           <div className="market-meta"><span>Referrer wallet</span><strong>{item.referrerWallet.slice(0, 10)}…{item.referrerWallet.slice(-8)}</strong></div>
-          <div className="market-meta"><span>First stake</span><a href={`https://scan-testnet.assetchain.org/tx/${item.firstPredictionTransaction}`} target="_blank" rel="noreferrer">View verified transaction</a></div>
+          <div className="market-meta"><span>First stake</span><a href={explorerTxUrl(item.firstPredictionTransaction)} target="_blank" rel="noreferrer">View verified transaction</a></div>
           <div className="hero-actions">
             <button className="primary-button" type="button" disabled={!!busyWallet || loading} onClick={() => review(item, "APPROVE")}>
               <Check size={16} />{busyWallet === item.invitedWallet ? "Processing…" : "Approve referral"}

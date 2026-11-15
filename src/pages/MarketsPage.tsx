@@ -10,6 +10,7 @@ import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import BrandedSelect from "../components/BrandedSelect";
+import { NETWORK, feeTokenDecimals } from "../config/network";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -250,7 +251,7 @@ export default function MarketsPage({
         })()}
         <div className="market-card-statistics" aria-label="Market participation statistics">
           <span><Users size={15} aria-hidden="true" /> {market.participantCount === null || market.participantCount === undefined ? "—" : market.participantCount.toLocaleString()} participants</span>
-          <span>Total staked: {market.totalStaked === null || market.totalStaked === undefined ? "—" : `${formatUnits(BigInt(market.totalStaked), 6)} USDC`}</span>
+          <span>Total staked: {market.totalStaked === null || market.totalStaked === undefined ? "—" : `${formatUnits(BigInt(market.totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</span>
         </div>
         <div className="market-card-bottom">
           <span className="market-status-note">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : `Closes ${formatMarketTime(market.closesAt)}`}</span>
@@ -412,7 +413,7 @@ export default function MarketsPage({
       )}
 
       <p className="market-disclaimer">
-        Published proposals come from the approved public-market API. On-chain markets and participation are shown separately when the verified Enugu testnet contract is configured.
+        Published proposals come from the approved public-market API. On-chain markets and participation are shown separately when the verified {NETWORK.isTestnet ? "Enugu testnet" : NETWORK.label} contract is configured.
       </p>
       </>}
       {activeMarketSection === "propose" && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}

@@ -13,6 +13,7 @@ import {
   type MarketProposalInput,
   type StoredMarketProposal,
 } from "../markets/marketApi";
+import { NETWORK } from "../config/network";
 
 type Props = {
   address: string;
@@ -251,7 +252,7 @@ export function MarketProposalForm({
                   Proposal submission fee
                 </strong>
                 <span style={{ display: "block", marginTop: 4, fontSize: 14 }}>
-                  External users: <strong>10 USDC</strong> on Asset Chain Enugu Testnet.
+                  External users: <strong>10 {NETWORK.feeToken.symbol}</strong> on {NETWORK.label}.
                   Admin and authorised market creator wallets: <strong>Free</strong>.
                 </span>
                 <span style={{ display: "block", marginTop: 5, color: "#8DA9B3", fontSize: 12 }}>
@@ -502,7 +503,7 @@ export function MarketProposalForm({
 
           <p style={{ color: "#8DA9B3", fontSize: 12, lineHeight: 1.7 }}>
             Submissions are subject to review. Submitting a proposal
-            does not publish a market or guarantee approval. For new proposals, configured market makers submit for free; regular users pay exactly 10 USDC on Asset Chain Testnet. {initialProposal ? "Saving changes returns it to pending approval." : ""}
+            does not publish a market or guarantee approval. For new proposals, configured market makers submit for free; regular users pay exactly 10 {NETWORK.feeToken.symbol} on {NETWORK.chainName}. {initialProposal ? "Saving changes returns it to pending approval." : ""}
           </p>
         </form>
       </section>

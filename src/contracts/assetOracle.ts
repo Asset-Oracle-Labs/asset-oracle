@@ -1,25 +1,34 @@
 import type { Address } from "viem";
 import { ASSET_CHAIN_RPC_URL } from "../config/env";
+import { NETWORK, feeTokenDecimals } from "../config/network";
 
-export const ASSET_CHAIN_TESTNET_ID = 42421;
-export const ASSET_CHAIN_TESTNET_RPC = ASSET_CHAIN_RPC_URL;
-export const ASSET_CHAIN_TESTNET_EXPLORER = "https://scan-testnet.assetchain.org";
+/** Chain this build targets: Enugu testnet (42421) or Asset Chain mainnet (42420), from VITE_NETWORK. */
+export const CONFIGURED_CHAIN_ID = NETWORK.chainId;
+export const CONFIGURED_RPC_URL = ASSET_CHAIN_RPC_URL;
+export const EXPLORER_URL = NETWORK.explorerUrl;
+export const NETWORK_LABEL = NETWORK.label;
 
-/** Approved Enugu testnet USDC. Contract deployment must independently verify code and decimals. */
-export const TESTNET_USDC_ADDRESS = "0xc33741fddEBeA854d265db6F9707900Efb0211a2" as Address;
-export const TESTNET_USDC_DECIMALS = 6;
+/**
+ * The only stake/fee token for this network: test USDC on Enugu, USDT on mainnet.
+ * Contract deployment and the UI independently verify code and decimals on-chain.
+ */
+export const FEE_TOKEN_ADDRESS = NETWORK.feeToken.address;
+export const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
+/** AssetOracleMarketManager.Stablecoin enum value for FEE_TOKEN (USDC = 0, USDT = 1). */
+export const FEE_TOKEN_STABLECOIN_INDEX = NETWORK.feeToken.stablecoinIndex;
+export { feeTokenDecimals };
 
 /**
  * Canonical Asset Oracle manager implementing the 2-of-3 human-validator flow.
- * Asset Chain Enugu testnet only (chain ID 42421).
+ * Testnet: pinned Enugu deployment. Mainnet: VITE_MARKET_MANAGER_ADDRESS (required at build time).
  */
 export const CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS =
-  "0xa3c11C6141689050c83f2b53f7e5892BF2fffeD2" as Address;
+  (NETWORK.marketManagerAddress ?? "") as Address;
 
 export const assetOracleMarketManagerAddress: Address =
   CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS;
 
-export const isAssetOracleContractConfigured = true;
+export const isAssetOracleContractConfigured = Boolean(CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS);
 
 export const assetOracleMarketManagerAbi = [
   {
@@ -283,7 +292,7 @@ export const assetOracleMarketManagerAbi = [
   },
 ] as const;
 
-export const erc20TestnetAbi = [
+export const feeTokenAbi = [
   {
     type: "function",
     name: "name",
