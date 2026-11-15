@@ -14,11 +14,11 @@ import { NETWORK, feeTokenDecimals } from "../config/network";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
-  if (!source || /[\\s<>"']/u.test(source)) return null;
+  if (!source || /[\s<>"']/u.test(source)) return null;
   try {
     // Validators sometimes record a domain such as "FireScreener.com" rather
     // than a fully qualified URL. Treat bare domains as HTTPS source links.
-    const candidate = /^[a-z][a-z\\d+.-]*:\/\//i.test(source) ? source : `https://${source}`;
+    const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(source) ? source : `https://${source}`;
     const url = new URL(candidate);
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
     if (!url.hostname.includes(".") || url.hostname.startsWith(".") || url.hostname.endsWith(".")) return null;
@@ -259,7 +259,7 @@ export default function MarketsPage({
                 <span>Verified source</span>
                 {sourceUrl ? (
                   <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" aria-label={`Open verified source ${sourceUrl.hostname} in a new tab`}>
-                    {sourceUrl.hostname.replace(/^www\\./i, "")} <ArrowUpRight size={14} aria-hidden="true" />
+                    {sourceUrl.hostname.replace(/^www\./i, "")} <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 ) : (
                   <strong>{marketEvidenceSources.get(market.id)?.trim() || "Source not recorded on-chain"}</strong>
