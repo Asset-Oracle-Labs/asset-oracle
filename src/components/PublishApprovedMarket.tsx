@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShieldCheck } from "lucide-react";
 import {
@@ -27,6 +27,7 @@ import {
 } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { recordMarketPublication, type StoredMarketProposal } from "../markets/marketApi";
+import BotActivity from "./BotActivity";
 
 const marketPublisherAbi = [
   {
@@ -146,6 +147,14 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
   });
 
   const pendingPublicationStorageKey = "asset-oracle:pending-publication:" + proposal.id;
+
+  // The bot publishes approved markets automatically. When it has done so, show that instead of the manual controls.
+  const handleBotPublished = useCallback((botMarketId: string, botTxHash: string) => {
+    setMarketId((current) => current ?? botMarketId);
+    setTxHash((current) => current ?? (botTxHash as `0x${string}`));
+    setPublicationSaved(true);
+    setError("");
+  }, []);
 
   useEffect(() => {
     if (txHash || proposal.onchainTxHash || typeof window === "undefined") return;
@@ -417,6 +426,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
   return (
     <div className="resolution-preview" style={{ marginTop: 16 }}>
       <h4>On-chain publication</h4>
+      <BotActivity proposal={proposal} address={address} onPublished={handleBotPublished} />
       {marketId ? (
         <>
           <p role="status">Market created on-chain. Market ID: <strong>{marketId}</strong></p>
@@ -426,6 +436,9 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
         </>
       ) : (
         <>
+          <p className="disabled-note" role="status">
+            The bot publishes approved markets by itself about every 10 minutes. Use the button below only if the bot has not done it and you need it published sooner.
+          </p>
           <p className="disabled-note" role="status">
             {checkingContract ? `Checking the configured ${NETWORK.shortLabel.toLowerCase()} contract…` :
               !address || !isConnected ? "Connect the wallet authorized to publish markets." :

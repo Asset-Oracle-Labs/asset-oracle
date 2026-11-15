@@ -223,9 +223,10 @@ export default function MarketsPage({
               <span className="market-status market-status-settled">SETTLED</span>
             ) : liveMarketIds.has(market.id) ? (
               <span className="market-status market-status-live"><span className="live-indicator" aria-hidden="true" />LIVE</span>
-            ) : market.onchainLifecycleStatus && market.onchainLifecycleStatus !== "CLOSED" ? (
+            ) : market.onchainLifecycleStatus && market.onchainLifecycleStatus !== "CLOSED" && market.onchainLifecycleStatus !== "OPEN" ? (
               <span className="market-status">{market.onchainLifecycleStatus}</span>
             ) : (
+              // A market that is not live has passed its closing time, even if the bot has not yet recorded the close on-chain.
               <span className="market-status">CLOSED</span>
             )}
           </div>
