@@ -25,7 +25,7 @@ import {
   feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
-import { ensureWalletSession } from "../markets/marketApi";
+import { ensureWalletSession, getPublicWalletRole } from "../markets/marketApi";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
@@ -59,11 +59,28 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [referralQualificationAttempted, setReferralQualificationAttempted] = useState<string | null>(null);
   const [referralAttributionReady, setReferralAttributionReady] = useState(false);
   const [referralPreparing, setReferralPreparing] = useState(false);
+  // Closing an expired market is for the owner, market makers and validators. The automation bot also closes
+  // expired markets, so everyone else only sees a note. This hides the button; the contract itself stays open.
+  const [canManageMarkets, setCanManageMarkets] = useState(false);
   const manager = managerAddress == null ||
     (isAddress(managerAddress) && managerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase())
     ? assetOracleMarketManagerAddress
     : undefined;
   const isCurrentManager = Boolean(manager);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCanManageMarkets(false);
+    if (!address) return;
+    getPublicWalletRole(address)
+      .then((role) => {
+        if (!cancelled) setCanManageMarkets(role.isOwner || role.role === "MARKET_CREATOR" || role.humanValidator);
+      })
+      .catch(() => {
+        if (!cancelled) setCanManageMarkets(false);
+      });
+    return () => { cancelled = true; };
+  }, [address]);
 
   const managerCode = useMemo(() => manager, [manager]);
   useEffect(() => {
@@ -478,7 +495,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
             {balance.data !== undefined && totalRequired > balance.data && <p role="alert">Insufficient {FEE_TOKEN_SYMBOL} balance for the stake plus trading fee.</p>}
           </>}
-          {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>}
+          {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && (canManageMarkets
+            ? <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>
+            : <p className="disabled-note">Staking has ended for this market. It is closed automatically shortly after its closing time.</p>)}
           {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p className="disabled-note">This market is closed.</p>}
           {Number(marketData?.status) === MARKET_STATUS.SETTLED && <button className="primary-button" type="button" disabled={!canClaim || isWalletPending || receipt.isLoading} onClick={() => submitAction("claim")}>Claim settlement</button>}
           {marketStatus === MARKET_STATUS.DISPUTED && <div className="dispute-panel">
