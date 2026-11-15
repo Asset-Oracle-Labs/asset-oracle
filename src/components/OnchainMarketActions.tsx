@@ -1,7 +1,7 @@
 import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 import { useEffect, useMemo, useState } from "react";
-import { formatUnits, isAddress, parseUnits, type Address } from "viem";
+import { formatUnits, isAddress, keccak256, parseUnits, toBytes, type Address } from "viem";
 import { useSignMessage } from "wagmi";
 import {
   useAccount,
@@ -54,7 +54,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [managerCompatible, setManagerCompatible] = useState(false);
   const [codeCheckDone, setCodeCheckDone] = useState(false);
   const [message, setMessage] = useState("");
-  const [lastAction, setLastAction] = useState<"approve" | "stake" | "close" | "claim" | "refund" | "timeout" | null>(null);
+  const [lastAction, setLastAction] = useState<"approve" | "stake" | "close" | "claim" | "refund" | "timeout" | "dispute" | null>(null);
+  const [disputeUrl, setDisputeUrl] = useState("");
   const [referralQualificationAttempted, setReferralQualificationAttempted] = useState<string | null>(null);
   const [referralAttributionReady, setReferralAttributionReady] = useState(false);
   const [referralPreparing, setReferralPreparing] = useState(false);
@@ -140,6 +141,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "participantCountByMarket",
+    args: [marketId],
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+  });
+  const disputeConsensus = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "disputeConsensusReached",
     args: [marketId],
     query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
@@ -256,6 +264,28 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     Number(marketData?.status) === MARKET_STATUS.CLOSED &&
     Date.now() / 1000 >= closeTime + Number(marketData?.challengePeriod ?? 0n);
 
+  // Dispute: a staker may challenge a validator result while its challenge window is open.
+  // The contract allows one dispute per market; after the validators re-review it, the result cannot be disputed again.
+  const marketStatus = Number(marketData?.status);
+  const challengeEndsAt = marketData ? Number(marketData.resolvedAt + marketData.challengePeriod) : 0;
+  const challengeOpen = Date.now() / 1000 < challengeEndsAt;
+  const disputeAlreadyDecided = disputeConsensus.data === true;
+  const disputeUrlValid = (() => {
+    try {
+      const parsed = new URL(disputeUrl.trim());
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch { return false; }
+  })();
+  const canDispute = safe && isConnected && hasPosition &&
+    marketStatus === MARKET_STATUS.DISPUTED && challengeOpen && !disputeAlreadyDecided && disputeUrlValid;
+  const resultLabel = Number(marketData?.outcome) === MARKET_OUTCOME.YES
+    ? "YES"
+    : Number(marketData?.outcome) === MARKET_OUTCOME.NO
+      ? "NO"
+      : Number(marketData?.outcome) === MARKET_OUTCOME.INVALID
+        ? "INVALID"
+        : "not set";
+
 
   useEffect(() => {
     if (receipt.isSuccess && receipt.data?.status === "success") {
@@ -263,6 +293,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
         setAmount("");
         setStakeSuccessHandled(txHash);
+      } else if (lastAction === "dispute") {
+        setMessage("Dispute filed on-chain. The validators will now review this result again. Share your evidence link with them.");
+        setDisputeUrl("");
       } else if (lastAction !== "stake" && lastAction !== "approve") {
         setMessage("Transaction confirmed. Refreshing your on-chain position and balance.");
       }
@@ -271,6 +304,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       void balance.refetch();
       void allowance.refetch();
       void tokenConfig.refetch();
+      void disputeConsensus.refetch();
     } else if (receipt.isError) {
       setMessage("Transaction receipt failed. Check the transaction in the explorer.");
     }
@@ -347,6 +381,20 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           ? "refundTimedOutMarket"
           : "refundCancelled",
       args: [marketId],
+    });
+  }
+
+  function submitDispute() {
+    if (!manager || !canDispute) return;
+    setMessage("");
+    reset();
+    setLastAction("dispute");
+    // The contract stores a fingerprint of the evidence link, which validators can check against the link you share.
+    writeContract({
+      address: manager,
+      abi: assetOracleMarketManagerAbi,
+      functionName: "disputeResolution",
+      args: [marketId, keccak256(toBytes(disputeUrl.trim()))],
     });
   }
 
@@ -433,6 +481,22 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>}
           {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p className="disabled-note">This market is closed.</p>}
           {Number(marketData?.status) === MARKET_STATUS.SETTLED && <button className="primary-button" type="button" disabled={!canClaim || isWalletPending || receipt.isLoading} onClick={() => submitAction("claim")}>Claim settlement</button>}
+          {marketStatus === MARKET_STATUS.DISPUTED && <div className="dispute-panel">
+            <p>The validators decided <strong>{resultLabel}</strong>. {challengeOpen
+              ? `The challenge window ends ${new Date(challengeEndsAt * 1000).toLocaleString()}.`
+              : "The challenge window has ended. The result is finalized automatically within about 10 minutes, then payouts follow."}</p>
+            {disputeAlreadyDecided && <p className="disabled-note">The validators have already re-reviewed this result, so it cannot be disputed again.</p>}
+            {challengeOpen && !disputeAlreadyDecided && !hasPosition && <p className="disabled-note">Only people who staked in this market can dispute its result.</p>}
+            {challengeOpen && !disputeAlreadyDecided && hasPosition && <>
+              <label htmlFor={`dispute-url-${marketId}`}>Evidence link for your dispute</label>
+              <input id={`dispute-url-${marketId}`} type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/evidence" value={disputeUrl} onChange={(event) => setDisputeUrl(event.target.value)} disabled={isWalletPending || receipt.isLoading} />
+              <button className="secondary-button" type="button" disabled={!canDispute || isWalletPending || receipt.isLoading} onClick={submitDispute}>
+                {isWalletPending && lastAction === "dispute" ? "Confirm dispute in wallet…" : receipt.isLoading && lastAction === "dispute" ? "Filing dispute…" : "Dispute this result"}
+              </button>
+              <p className="disabled-note">Disputing sends the result to the validators for a second review. You can dispute once. If the validators cannot agree within 7 days, every stake becomes refundable.</p>
+            </>}
+          </div>}
+          {marketStatus === MARKET_STATUS.ARBITRATION && <p>This result was disputed and the validators are reviewing it again. If they cannot agree within 7 days, every stake becomes refundable.</p>}
           {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p>This market has closed but has not been resolved. After the contract timeout, an eligible participant can enable refunds.</p>}
           {Number(marketData?.status) === MARKET_STATUS.CLOSED && <button className="primary-button" type="button" disabled={!canStartTimeoutRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("timeout")}>Enable timeout refunds</button>}
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
