@@ -3,7 +3,8 @@ import react from "@vitejs/plugin-react";
 import { buildNetwork, networkBuildErrors } from "./src/config/network";
 
 export default defineConfig(({ command, mode }) => {
-  const env = loadEnv(mode, process.cwd(), "VITE_");
+  // "." is the project root (where npm runs vite); avoids needing Node typings for process.cwd().
+  const env = loadEnv(mode, ".", "VITE_");
   const network = buildNetwork(env);
   // A mainnet build must never ship without its own API and contract address.
   const errors = networkBuildErrors(env);
