@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
-import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
+import { getMarketResolutionVerification, listPublishedMarkets, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import {
@@ -102,11 +102,34 @@ export default function ValidatorDashboard() {
   const [savingSource, setSavingSource] = useState(false);
   const handledEvidenceHash = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [activeValidatorSection, setActiveValidatorSection] = useState<"voting" | "finalization" | "evidence">("voting");
+  const [activeValidatorSection, setActiveValidatorSection] = useState<"voting" | "automated" | "finalization" | "evidence">("voting");
   const [refreshingMarkets, setRefreshingMarkets] = useState(false);
   const [actionType, setActionType] = useState<"close" | "vote" | "finalize" | null>(null);
   const [pendingVote, setPendingVote] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; evidenceHash: `0x${string}` } | null>(null);
   const handledCloseHash = useRef<string | null>(null);
+  // On-chain ids of markets the bot generated. If this cannot be loaded the set stays empty,
+  // so every market still shows under "Review & vote" and voting is never blocked.
+  const [automatedMarketIds, setAutomatedMarketIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadAutomatedIds() {
+      try {
+        const result = await listPublishedMarkets();
+        if (cancelled) return;
+        setAutomatedMarketIds(new Set(
+          (result.markets ?? [])
+            .filter((market) => market.origin === "AUTOMATED" && market.onchainMarketId != null)
+            .map((market) => String(market.onchainMarketId)),
+        ));
+      } catch {
+        /* keep the previous set; voting stays available */
+      }
+    }
+    void loadAutomatedIds();
+    const timer = window.setInterval(() => void loadAutomatedIds(), 60_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
 
   const managerDiagnostics = managers.map((managerAddress, index) => {
     const read = managerCountReads.data?.[index];
@@ -129,7 +152,12 @@ export default function ValidatorDashboard() {
     })
     .sort((a, b) => Number(a.closeTime - b.closeTime)), [marketReads.data, marketContracts]);
 
-  const sectionMarkets = markets.filter((market) => activeValidatorSection === "finalization" ? isChallengeStage(market.status) : !isChallengeStage(market.status));
+  const sectionMarkets = markets.filter((market) => {
+    if (activeValidatorSection === "finalization") return isChallengeStage(market.status);
+    if (isChallengeStage(market.status)) return false;
+    const isAutomated = automatedMarketIds.has(market.id.toString());
+    return activeValidatorSection === "automated" ? isAutomated : !isAutomated;
+  });
   useEffect(() => {
     let cancelled = false;
     async function loadRecommendations() {
@@ -347,6 +375,7 @@ export default function ValidatorDashboard() {
       </div>
       <nav className="page-section-tabs" aria-label="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
+        <button type="button" className={activeValidatorSection === "automated" ? "active" : ""} aria-pressed={activeValidatorSection === "automated"} onClick={() => setActiveValidatorSection("automated")}>Automated markets</button>
         <button type="button" className={activeValidatorSection === "finalization" ? "active" : ""} aria-pressed={activeValidatorSection === "finalization"} onClick={() => setActiveValidatorSection("finalization")}>Challenge & finalization</button>
         <button type="button" className={activeValidatorSection === "evidence" ? "active" : ""} aria-pressed={activeValidatorSection === "evidence"} onClick={() => setActiveValidatorSection("evidence")}>Provider evidence</button>
       </nav>
@@ -356,7 +385,7 @@ export default function ValidatorDashboard() {
       {receipt.isSuccess && txHash && <p className="wallet-message" role="status">{actionType === "close" ? "Market close transaction confirmed. Refresh the list to load it for voting." : actionType === "finalize" ? "Market finalized on-chain. Participants can now claim eligible payouts." : "Vote transaction confirmed."} <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a> <button type="button" className="secondary-button refresh-action-button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}><RefreshCw size={13} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh list"}</button></p>}
       {managerCountReads.isPending || marketReads.isPending ? <p>Loading on-chain markets…</p>
         : managerCountReads.isError || marketReads.isError ? <p role="alert">Unable to load markets from the canonical manager.</p>
-        : sectionMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "finalization" ? "No markets awaiting finalization or re-review" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "finalization" ? "Markets in their challenge period, and disputed markets awaiting a second vote, appear here." : "Closed or expired markets appear here when they are ready for validator review."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
+        : sectionMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "finalization" ? "No markets awaiting finalization or re-review" : activeValidatorSection === "automated" ? "No automated markets awaiting validation" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "finalization" ? "Markets in their challenge period, and disputed markets awaiting a second vote, appear here." : activeValidatorSection === "automated" ? "Closed bot-created markets appear here when they are ready for validator voting." : "Closed or expired manual markets appear here when they are ready for validator review."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
         : <div className="validator-market-list">
           {sectionMarkets.map((market) => {
             const index = markets.findIndex((entry) => entry.id === market.id && entry.managerAddress.toLowerCase() === market.managerAddress.toLowerCase());
