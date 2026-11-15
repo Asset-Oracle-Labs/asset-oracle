@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, Download } from "lucide-react";
 import { collectProviderEvidence, listProviderEvidence, type ProviderMarketEvidence, type StoredMarketProposal } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
+import BotRefundSetup from "./BotRefundSetup";
 
 type Props = {
   address?: string;
@@ -108,7 +109,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
         <div>
           <span className="eyebrow">OWNER OPERATIONS</span>
           <h2>Collect provider evidence</h2>
-          <p>Evidence is loaded automatically. Once a provider response is stored, collection is locked to prevent accidental repeats. Use “Collect new evidence” only when you intentionally need another provider observation. Validators review evidence separately.</p>
+          <p>The bot collects evidence by itself about every 15 minutes (crypto prices every 3 hours) and validators see it under their evidence tab, so you normally do not need to collect anything here. Evidence is loaded automatically. Once a provider response is stored, collection is locked to prevent accidental repeats. Use “Collect new evidence” only when you intentionally need another provider observation.</p>
         </div>
       </div>
       {!address && <p role="alert">Connect the configured owner wallet to collect provider evidence.</p>}
@@ -154,6 +155,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
           ))}
         </div>
       )}
+      <BotRefundSetup />
     </section>
   );
 }
