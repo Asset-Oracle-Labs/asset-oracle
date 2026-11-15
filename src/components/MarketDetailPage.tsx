@@ -117,7 +117,6 @@ function MarketDetailPage({
       </nav>
       {activeMarketDetailSection === "status" && <>
       <div className="market-detail-onchain">
-        <OnchainMarketStatus />
         {validOnchainMarketId && validCloseTime !== undefined && (
           <OnchainMarketActions
             marketId={BigInt(validOnchainMarketId)}
@@ -125,6 +124,7 @@ function MarketDetailPage({
             closeTime={validCloseTime}
           />
         )}
+        <OnchainMarketStatus />
       </div>
 
       {!validOnchainMarketId && (
