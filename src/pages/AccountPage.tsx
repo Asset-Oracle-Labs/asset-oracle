@@ -3,11 +3,12 @@ import { isAddress, type Address } from "viem";
 import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import {
-  ASSET_CHAIN_TESTNET_ID,
-  ASSET_CHAIN_TESTNET_EXPLORER,
+  CONFIGURED_CHAIN_ID,
+  NETWORK_LABEL,
+  EXPLORER_URL,
   assetOracleMarketManagerAbi,
   assetOracleMarketManagerAddress,
-  erc20TestnetAbi,
+  feeTokenAbi,
 } from "../contracts/assetOracle";
 import type { WalletAccountData, WalletHistoryRecord, WalletPositionRecord } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
@@ -97,8 +98,8 @@ function AccountPage({
       setActionError("Verified market manager or wallet connection is unavailable.");
       return;
     }
-    if (chainId !== ASSET_CHAIN_TESTNET_ID) {
-      setActionError("Switch your wallet to Asset Chain Enugu Testnet before claiming.");
+    if (chainId !== CONFIGURED_CHAIN_ID) {
+      setActionError(`Switch your wallet to ${NETWORK_LABEL} before claiming.`);
       return;
     }
     // Backward-compatible during rollout: old API responses only describe the current manager.
@@ -106,7 +107,7 @@ function AccountPage({
     const allowedManagers = [assetOracleMarketManagerAddress];
     if (!managerAddress || !isAddress(managerAddress) ||
         !allowedManagers.some((value) => value.toLowerCase() === managerAddress.toLowerCase())) {
-      setActionError("This position belongs to a retired testnet deployment and cannot be claimed here.");
+      setActionError("This position belongs to a retired deployment and cannot be claimed here.");
       return;
     }
     const claimManager = managerAddress as Address;
@@ -166,7 +167,7 @@ function AccountPage({
       const verifiedTokenCode = await publicClient.getBytecode({ address: tokenAddress });
       const verifiedDecimals = await publicClient.readContract({
         address: tokenAddress,
-        abi: erc20TestnetAbi,
+        abi: feeTokenAbi,
         functionName: "decimals",
       });
       if (!verifiedTokenCode || verifiedTokenCode === "0x" || Number(verifiedDecimals) !== tokenDecimals) {
@@ -180,7 +181,7 @@ function AccountPage({
           abi: assetOracleMarketManagerAbi,
           functionName: "finalizeMarket",
           args: [BigInt(position.marketId)],
-          chainId: ASSET_CHAIN_TESTNET_ID,
+          chainId: CONFIGURED_CHAIN_ID,
         });
         const finalizeReceipt = await publicClient.waitForTransactionReceipt({ hash: finalizeHash });
         if (finalizeReceipt.status !== "success") throw new Error("Market finalization failed on-chain.");
@@ -194,7 +195,7 @@ function AccountPage({
         abi: assetOracleMarketManagerAbi,
         functionName,
         args: [BigInt(position.marketId)],
-        chainId: ASSET_CHAIN_TESTNET_ID,
+        chainId: CONFIGURED_CHAIN_ID,
       });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The claim transaction failed on-chain.");
@@ -218,7 +219,7 @@ function AccountPage({
         {item.managerAddress && <small>Manager: {item.managerAddress.slice(0, 8)}…{item.managerAddress.slice(-6)}</small>}
         <strong>{item.amount ? `Amount: ${item.amount}` : item.outcome !== null ? outcomeLabels[item.outcome] ?? "Outcome recorded" : "On-chain event"}</strong>
         <small>{formatTimestamp(item.timestamp)}</small>
-        <a href={`${ASSET_CHAIN_TESTNET_EXPLORER}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
+        <a href={`${EXPLORER_URL}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
           {shortHash(item.transactionHash)} <ExternalLink size={13} />
         </a>
       </article>

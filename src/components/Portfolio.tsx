@@ -14,21 +14,25 @@ import {
   WalletCards,
   ExternalLink,
 } from "lucide-react";
+import { NETWORK } from "../config/network";
 
 type PortfolioProps = {
   address?: Address;
   onConnect: () => void;
 };
 
-const TESTNET_CHAIN_ID = 42421;
-const TESTNET_RPC = "https://enugu-rpc.assetchain.org";
-const TESTNET_EXPLORER = "https://scan-testnet.assetchain.org";
-
-const USDC_ADDRESS =
-  "0xc33741fddEBeA854d265db6F9707900Efb0211a2" as Address;
+const CHAIN_ID = NETWORK.chainId;
+const RPC_URL = NETWORK.rpcUrl;
+const EXPLORER = NETWORK.explorerUrl;
+const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
+const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
+// On-chain symbols accepted for the fee token. Testnet keeps the two symbols it always accepted.
+const EXPECTED_TOKEN_SYMBOLS = NETWORK.isTestnet
+  ? ["usdc", "ausdc.e"]
+  : [FEE_TOKEN_SYMBOL.toLowerCase()];
 
 const publicClient = createPublicClient({
-  transport: http(TESTNET_RPC, {
+  transport: http(RPC_URL, {
     timeout: 12_000,
     retryCount: 0,
   }),
@@ -146,36 +150,36 @@ export default function Portfolio({
       try {
         const chainId = await publicClient.getChainId();
 
-        if (chainId !== TESTNET_CHAIN_ID) {
+        if (chainId !== CHAIN_ID) {
           throw new Error(
-            `RPC returned chain ID ${chainId}; expected ${TESTNET_CHAIN_ID}.`,
+            `RPC returned chain ID ${chainId}; expected ${CHAIN_ID}.`,
           );
         }
 
         const code = await publicClient.getBytecode({
-          address: USDC_ADDRESS,
+          address: FEE_TOKEN_ADDRESS,
         });
 
         if (!code || code === "0x") {
           throw new Error(
-            "No contract code found at the configured USDC address.",
+            `No contract code found at the configured ${FEE_TOKEN_SYMBOL} address.`,
           );
         }
 
         const [rawBalance, decimals, symbol] = await Promise.all([
           publicClient.readContract({
-            address: USDC_ADDRESS,
+            address: FEE_TOKEN_ADDRESS,
             abi: ERC20_ABI,
             functionName: "balanceOf",
             args: [address],
           }),
           publicClient.readContract({
-            address: USDC_ADDRESS,
+            address: FEE_TOKEN_ADDRESS,
             abi: ERC20_ABI,
             functionName: "decimals",
           }),
           publicClient.readContract({
-            address: USDC_ADDRESS,
+            address: FEE_TOKEN_ADDRESS,
             abi: ERC20_ABI,
             functionName: "symbol",
           }),
@@ -185,11 +189,9 @@ export default function Portfolio({
           setData({
             balance: formatUnits(rawBalance, decimals),
             loading: false,
-            error:
-              symbol.trim().toLowerCase() === "usdc" ||
-              symbol.trim().toLowerCase() === "ausdc.e"
-                ? ""
-                : "Token check failed.",
+            error: EXPECTED_TOKEN_SYMBOLS.includes(symbol.trim().toLowerCase())
+              ? ""
+              : "Token check failed.",
           });
         }
       } catch (error) {
@@ -222,8 +224,8 @@ export default function Portfolio({
       setRwaData({ balance: "", loading: true, error: "" });
       try {
         const chainId = await publicClient.getChainId();
-        if (chainId !== TESTNET_CHAIN_ID) {
-          throw new Error(`RPC returned chain ID ${chainId}; expected ${TESTNET_CHAIN_ID}.`);
+        if (chainId !== CHAIN_ID) {
+          throw new Error(`RPC returned chain ID ${chainId}; expected ${CHAIN_ID}.`);
         }
         // RWA is the native Asset Chain testnet gas asset, so read the wallet's
         // native balance rather than querying an ERC-20 contract.
@@ -245,7 +247,7 @@ export default function Portfolio({
           <span className="eyebrow">YOUR ASSETS</span>
           <h1>Your portfolio</h1>
           <p>
-            View your USDC and RWA testnet balances on Asset Chain.
+            View your {FEE_TOKEN_SYMBOL} and RWA {NETWORK.isTestnet ? "testnet " : ""}balances on Asset Chain.
           </p>
         </div>
         <div className="account-page-icon">
@@ -256,14 +258,14 @@ export default function Portfolio({
       <div className="portfolio-network-banner">
         <span className="network-dot" />
         <div>
-          <strong>Asset Chain Testnet</strong>
-          <p>Chain ID: {TESTNET_CHAIN_ID}</p>
+          <strong>{NETWORK.chainName}</strong>
+          <p>Chain ID: {CHAIN_ID}</p>
         </div>
         <a
-          href={TESTNET_EXPLORER}
+          href={EXPLORER}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Open Asset Chain Testnet explorer"
+          aria-label={`Open ${NETWORK.chainName} explorer`}
         >
           <ExternalLink size={17} />
         </a>
@@ -276,7 +278,7 @@ export default function Portfolio({
           </div>
           <h2>Sign in to continue</h2>
           <p>
-            Sign in to view your USDC and RWA balances.
+            Sign in to view your {FEE_TOKEN_SYMBOL} and RWA balances.
           </p>
           <button
             className="primary-button"
@@ -323,6 +325,7 @@ export default function Portfolio({
             <article className="portfolio-token-card" aria-busy={data.loading}>
               <div className="portfolio-token-identity">
              
+{FEE_TOKEN_SYMBOL === "USDC" ? (
 <div className="portfolio-token-icon portfolio-token-usdc">
   <svg
     viewBox="0 0 48 48"
@@ -356,10 +359,18 @@ export default function Portfolio({
     />
   </svg>
 </div>
+) : (
+<div className="portfolio-token-icon" aria-hidden="true">
+  <svg viewBox="0 0 48 48" width="42" height="42">
+    <circle cx="24" cy="24" r="24" fill="#1F2A37" />
+    <text x="24" y="29" textAnchor="middle" fontSize="13" fontWeight="700" fill="#FFFFFF">{FEE_TOKEN_SYMBOL}</text>
+  </svg>
+</div>
+)}
 
                 <div>
-                  <strong>USDC</strong>
-                  <p>Bridged USD Coin</p>
+                  <strong>{FEE_TOKEN_SYMBOL}</strong>
+                  <p>{FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
                 </div>
               </div>
 
@@ -372,7 +383,7 @@ export default function Portfolio({
                       ? "Unavailable"
                       : formatBalance(data.balance)}
                 </strong>
-                {!data.loading && !data.error && <small>USDC</small>}
+                {!data.loading && !data.error && <small>{FEE_TOKEN_SYMBOL}</small>}
               </div>
 
               {data.error && (
@@ -383,7 +394,7 @@ export default function Portfolio({
 
               <a
                 className="portfolio-token-link"
-                href={`${TESTNET_EXPLORER}/address/${USDC_ADDRESS}`}
+                href={`${EXPLORER}/address/${FEE_TOKEN_ADDRESS}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -411,7 +422,7 @@ export default function Portfolio({
               {rwaData.error && (
                 <p className="portfolio-token-error" role="status">{rwaData.error}</p>
               )}
-              <a className="portfolio-token-link" href={`${TESTNET_EXPLORER}/address/${address}`} target="_blank" rel="noopener noreferrer">View wallet <ExternalLink size={14} /></a>
+              <a className="portfolio-token-link" href={`${EXPLORER}/address/${address}`} target="_blank" rel="noopener noreferrer">View wallet <ExternalLink size={14} /></a>
             </article>
           </div>
 
@@ -443,13 +454,12 @@ export default function Portfolio({
                   </article>;
                 })}</div>}
             {accountData?.positionsStatus === "PARTIAL_ONCHAIN_POSITIONS" && <p className="portfolio-token-error" role="status">Some manager data could not be read. Refresh before relying on this list.</p>}
-            <p className="portfolio-disclaimer">*Profit/loss is shown as available payout minus recorded YES/NO stake. Token amounts follow the original market's settlement token units. Testnet tokens may have no monetary value.</p>
+            <p className="portfolio-disclaimer">*Profit/loss is shown as available payout minus recorded YES/NO stake. Token amounts follow the original market's settlement token units.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}</p>
           </section>
 
           </>}
           <p className="portfolio-disclaimer">
-            Balance is read from Asset Chain Testnet. Testnet tokens
-            may have no monetary value.
+            Balance is read from {NETWORK.chainName}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}
           </p>
         </>
       )}
