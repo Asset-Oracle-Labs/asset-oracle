@@ -76,8 +76,8 @@ export function buildNetwork(env: Env): FrontendNetwork {
       },
       marketManagerAddress: TESTNET_MARKET_MANAGER_ADDRESS,
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
-      // Switch to https://testnet.assetoracleapp.xyz once its DNS points at this site.
-      siteUrl: "https://asset-oracle-bzmn.onrender.com",
+      // The old asset-oracle-bzmn.onrender.com address keeps working and is still allowed by the backend.
+      siteUrl: "https://testnet.assetoracleapp.xyz",
     };
   }
 
