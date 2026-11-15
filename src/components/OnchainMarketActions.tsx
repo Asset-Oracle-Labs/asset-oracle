@@ -12,20 +12,25 @@ import {
   useWaitForTransactionReceipt,
 } from "wagmi";
 import {
-  ASSET_CHAIN_TESTNET_ID,
+  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAbi,
   assetOracleMarketManagerAddress,
-  erc20TestnetAbi,
+  feeTokenAbi,
   MARKET_OUTCOME,
   MARKET_STATUS,
-  TESTNET_USDC_ADDRESS,
-  TESTNET_USDC_DECIMALS,
+  FEE_TOKEN_ADDRESS,
+  FEE_TOKEN_STABLECOIN_INDEX,
+  FEE_TOKEN_SYMBOL,
+  EXPLORER_URL,
+  feeTokenDecimals,
 } from "../contracts/assetOracle";
+import { NETWORK, wholeTokens } from "../config/network";
 import { ensureWalletSession } from "../markets/marketApi";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
-const MINIMUM_STAKE = 5_000_000n; // 5 USDC with the approved 6-decimal testnet token.
+/** 5 whole fee tokens (5 USDC on testnet, 5 USDT on mainnet) in atomic units. */
+const minimumStake = () => wholeTokens(5n);
 const TRADING_FEE_BPS = 100n;
 const BPS_DENOMINATOR = 10_000n;
 
@@ -65,13 +70,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     setCodeCheckDone(false);
     setCodeVerified(false);
     setManagerCompatible(false);
-    if (!client || !managerCode || chainId !== ASSET_CHAIN_TESTNET_ID || !isAddress(TESTNET_USDC_ADDRESS)) {
+    if (!client || !managerCode || chainId !== CONFIGURED_CHAIN_ID || !isAddress(FEE_TOKEN_ADDRESS)) {
       setCodeCheckDone(true);
       return;
     }
     Promise.all([
       client.getBytecode({ address: managerCode }),
-      client.getBytecode({ address: TESTNET_USDC_ADDRESS as Address }),
+      client.getBytecode({ address: FEE_TOKEN_ADDRESS as Address }),
     ]).then(async ([managerBytecode, tokenBytecode]) => {
       if (cancelled) return;
       const codeExists = Boolean(managerBytecode && managerBytecode !== "0x" && tokenBytecode && tokenBytecode !== "0x");
@@ -129,55 +134,55 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
   const participantCount = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "participantCountByMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
   const tokenConfig = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "stablecoins",
-    args: [0],
-    query: { enabled: Boolean(manager) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 30_000 },
+    args: [FEE_TOKEN_STABLECOIN_INDEX],
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const tokenDecimals = useReadContract({
-    address: TESTNET_USDC_ADDRESS,
-    abi: erc20TestnetAbi,
+    address: FEE_TOKEN_ADDRESS,
+    abi: feeTokenAbi,
     functionName: "decimals",
-    query: { enabled: chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 60_000 },
+    query: { enabled: chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000 },
   });
   const position = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "positions",
     args: [marketId, address!],
-    query: { enabled: Boolean(manager && address) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
   const balance = useReadContract({
-    address: TESTNET_USDC_ADDRESS,
-    abi: erc20TestnetAbi,
+    address: FEE_TOKEN_ADDRESS,
+    abi: feeTokenAbi,
     functionName: "balanceOf",
     args: [address!],
-    query: { enabled: Boolean(address) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
   const parsedAmount = (() => {
     try {
       if (!amount.trim() || !/^\d+(\.\d{1,6})?$/.test(amount.trim())) return 0n;
-      return parseUnits(amount.trim(), TESTNET_USDC_DECIMALS);
+      return parseUnits(amount.trim(), feeTokenDecimals());
     } catch { return 0n; }
   })();
   const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
   const allowance = useReadContract({
-    address: TESTNET_USDC_ADDRESS,
-    abi: erc20TestnetAbi,
+    address: FEE_TOKEN_ADDRESS,
+    abi: feeTokenAbi,
     functionName: "allowance",
     args: [address!, manager!],
-    query: { enabled: Boolean(address && manager) && chainId === ASSET_CHAIN_TESTNET_ID, refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 10_000 },
   });
 
   const { writeContract, data: txHash, isPending: isWalletPending, error: writeError, reset } = useWriteContract();
@@ -186,15 +191,15 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const stablecoinVerified = Boolean(
     tokenConfig.data &&
     tokenConfig.data[2] &&
-    tokenConfig.data[0].toLowerCase() === TESTNET_USDC_ADDRESS.toLowerCase() &&
-    Number(tokenConfig.data[1]) === TESTNET_USDC_DECIMALS &&
-    tokenDecimals.data === TESTNET_USDC_DECIMALS
+    tokenConfig.data[0].toLowerCase() === FEE_TOKEN_ADDRESS.toLowerCase() &&
+    Number(tokenConfig.data[1]) === feeTokenDecimals() &&
+    tokenDecimals.data === feeTokenDecimals()
   );
   const marketData = market.data;
   const marketVerified = Boolean(
     marketData &&
     marketData.id === marketId &&
-    Number(marketData.stablecoin) === 0 &&
+    Number(marketData.stablecoin) === FEE_TOKEN_STABLECOIN_INDEX &&
     Number(marketData.closeTime) === closeTime
   );
   const positionYes = position.data?.[0] ?? 0n;
@@ -202,27 +207,27 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const claimed = position.data?.[2] ?? true;
   const hasPosition = positionYes > 0n || positionNo > 0n;
   const safe = Boolean(
-    isCurrentManager && manager && chainId === ASSET_CHAIN_TESTNET_ID && codeCheckDone && codeVerified &&
+    isCurrentManager && manager && chainId === CONFIGURED_CHAIN_ID && codeCheckDone && codeVerified &&
     managerCompatible && stablecoinVerified && marketVerified && !market.isError && !tokenConfig.isError &&
     !tokenDecimals.isError && !position.isError && !balance.isError && !allowance.isError &&
     balance.data !== undefined && allowance.data !== undefined
   );
   const canStake = safe && managerCompatible && isConnected && Boolean(address) &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
-    Date.now() / 1000 < closeTime && parsedAmount >= MINIMUM_STAKE &&
+    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
     balance.data !== undefined && totalRequired <= balance.data;
   const stakeDisabledReason = !isConnected
     ? "Connect your wallet to stake."
-    : chainId !== ASSET_CHAIN_TESTNET_ID
-      ? "Switch your wallet to Asset Chain Testnet (Chain ID 42421)."
+    : chainId !== CONFIGURED_CHAIN_ID
+      ? `Switch your wallet to ${NETWORK.chainName} (Chain ID ${CONFIGURED_CHAIN_ID}).`
       : !codeCheckDone
-        ? "Verifying the market and USDC contracts…"
+        ? `Verifying the market and ${FEE_TOKEN_SYMBOL} contracts…`
         : !codeVerified
-          ? "Staking is blocked because the configured market manager or USDC contract could not be verified."
+          ? `Staking is blocked because the configured market manager or ${FEE_TOKEN_SYMBOL} contract could not be verified.`
           : market.isPending || tokenConfig.isPending || tokenDecimals.isPending
-            ? "Waiting for on-chain market and USDC verification…"
+            ? `Waiting for on-chain market and ${FEE_TOKEN_SYMBOL} verification…`
             : !stablecoinVerified
-              ? "Staking is blocked because the approved USDC configuration is not verified."
+              ? `Staking is blocked because the approved ${FEE_TOKEN_SYMBOL} configuration is not verified.`
               : !marketVerified
                 ? "Staking is blocked because this market's on-chain details do not match the listing."
                 : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError || balance.isError || allowance.isError
@@ -235,10 +240,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                         ? ""
                         : parsedAmount <= 0n
                           ? "Enter a valid amount greater than zero (up to 6 decimal places)."
-                          : parsedAmount < MINIMUM_STAKE
-                            ? "Minimum stake is 5 USDC."
+                          : parsedAmount < minimumStake()
+                            ? `Minimum stake is 5 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
-                            ? `You need ${formatUnits(totalRequired, TESTNET_USDC_DECIMALS)} USDC including the 1% trading fee.`
+                            ? `You need ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} including the 1% trading fee.`
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
   const canClose = safe && managerCompatible && isConnected && Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 >= closeTime;
@@ -255,7 +260,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   useEffect(() => {
     if (receipt.isSuccess && receipt.data?.status === "success") {
       if (lastAction === "stake" && txHash && stakeSuccessHandled !== txHash) {
-        setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, TESTNET_USDC_DECIMALS)} USDC on ${pendingStakeSide}.`);
+        setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
         setAmount("");
         setStakeSuccessHandled(txHash);
       } else if (lastAction !== "stake" && lastAction !== "approve") {
@@ -267,7 +272,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       void allowance.refetch();
       void tokenConfig.refetch();
     } else if (receipt.isError) {
-      setMessage("Transaction receipt failed. Check the transaction in the testnet explorer.");
+      setMessage("Transaction receipt failed. Check the transaction in the explorer.");
     }
   }, [receipt.isSuccess, receipt.isError, receipt.data?.status, lastAction, txHash, stakeSuccessHandled, pendingStakeAmount, pendingStakeSide, parsedAmount]);
 
@@ -304,8 +309,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if ((allowance.data ?? 0n) < totalRequired) {
       setLastAction("approve");
       writeContract({
-        address: TESTNET_USDC_ADDRESS,
-        abi: erc20TestnetAbi,
+        address: FEE_TOKEN_ADDRESS,
+        abi: feeTokenAbi,
         functionName: "approve",
         args: [manager, totalRequired],
       });
@@ -349,7 +354,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   useEffect(() => {
     if (!receipt.isSuccess || !txHash || !manager || !lastAction) return;
     if (lastAction === "approve" && (allowance.data ?? 0n) < parsedAmount) {
-      setMessage("USDC approval confirmed. Press Stake again to submit the stake transaction.");
+      setMessage(`${FEE_TOKEN_SYMBOL} approval confirmed. Press Stake again to submit the stake transaction.`);
     }
   }, [receipt.isSuccess, txHash, manager, lastAction, allowance.data, parsedAmount]);
 
@@ -384,46 +389,46 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
 
   return (
     <section className="resolution-preview onchain-status" aria-live="polite">
-      <span className="eyebrow">TESTNET PARTICIPATION</span>
+      <span className="eyebrow">{NETWORK.isTestnet ? "TESTNET PARTICIPATION" : "MARKET PARTICIPATION"}</span>
       <div className="onchain-market-title-row">
       <div>
         <span className="eyebrow">ON-CHAIN MARKET ID</span>
         <h3 className="onchain-market-id">#{marketId.toString()}</h3>
       </div>
-      <span className="onchain-market-asset">USDC · TESTNET</span>
+      <span className="onchain-market-asset">{FEE_TOKEN_SYMBOL} · {NETWORK.shortLabel.toUpperCase()}</span>
     </div>
       {!manager ? <p>Transactions are disabled: this market belongs to a retired deployment or has no verified manager.</p>
-      : chainId !== ASSET_CHAIN_TESTNET_ID ? <p>Switch to Asset Chain Testnet (Chain ID 42421).</p>
+      : chainId !== CONFIGURED_CHAIN_ID ? <p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p>
       : !codeCheckDone ? <p>Verifying deployed contract bytecode…</p>
-      : !codeVerified ? <p>Transactions blocked: market manager or USDC contract has no deployed bytecode at the configured address.</p>
-      : tokenConfig.isPending || tokenDecimals.isPending || market.isPending || (address && position.isPending) ? <p>Verifying on-chain market, USDC configuration, and wallet position…</p>
-      : !stablecoinVerified ? <p>Transactions blocked: the manager must explicitly enable the approved testnet USDC address with 6 decimals.</p>
-      : !marketVerified ? <p>Transactions blocked: on-chain market ID, USDC asset, or close time does not match the displayed market record.</p>
+      : !codeVerified ? <p>Transactions blocked: market manager or {FEE_TOKEN_SYMBOL} contract has no deployed bytecode at the configured address.</p>
+      : tokenConfig.isPending || tokenDecimals.isPending || market.isPending || (address && position.isPending) ? <p>Verifying on-chain market, {FEE_TOKEN_SYMBOL} configuration, and wallet position…</p>
+      : !stablecoinVerified ? <p>Transactions blocked: the manager must explicitly enable the approved {FEE_TOKEN_SYMBOL} address with its on-chain decimals.</p>
+      : !marketVerified ? <p>Transactions blocked: on-chain market ID, {FEE_TOKEN_SYMBOL} asset, or close time does not match the displayed market record.</p>
       : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError ? <p>Transactions blocked because one or more verification reads failed.</p>
-      : !isConnected ? <p>Sign in on Asset Chain Testnet to check your position and participate.</p>
+      : !isConnected ? <p>Sign in on {NETWORK.chainName} to check your position and participate.</p>
       : <>
-          {!managerCompatible && <p role="alert">Market actions are blocked because the configured manager does not match the current Asset Oracle contract interface. Legacy contracts are not supported; verify the canonical testnet manager before retrying.</p>}
+          {!managerCompatible && <p role="alert">Market actions are blocked because the configured manager does not match the current Asset Oracle contract interface. Legacy contracts are not supported; verify the canonical {NETWORK.shortLabel.toLowerCase()} manager before retrying.</p>}
           <div className="market-detail-grid">
             <article className="detail-info-card"><span>Participants</span><strong>{participantCount.data === undefined ? "Unavailable" : participantCount.data.toString()}</strong></article>
-            <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, TESTNET_USDC_DECIMALS)} USDC`}</strong></article>
-            <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, 6)} USDC</strong></article>
-            <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, 6)} USDC</strong></article>
-            <article className="detail-info-card"><span>USDC balance</span><strong>{balance.data === undefined ? "Unavailable" : formatUnits(balance.data, 6)}</strong></article>
+            <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}`}</strong></article>
+            <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
+            <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
+            <article className="detail-info-card"><span>{FEE_TOKEN_SYMBOL} balance</span><strong>{balance.data === undefined ? "Unavailable" : formatUnits(balance.data, feeTokenDecimals())}</strong></article>
             <article className="detail-info-card"><span>Position status</span><strong>{claimed ? (hasPosition ? "Already claimed" : "No active position") : hasPosition ? "Unclaimed" : "No position"}</strong></article>
           </div>
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
-            <label htmlFor={`onchain-amount-${marketId}`}>Stake amount (test USDC · minimum 5 USDC)</label>
-            <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Minimum 5.00 USDC" disabled={isWalletPending || receipt.isLoading || referralPreparing} />
+            <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 5 {FEE_TOKEN_SYMBOL})</label>
+            <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 5.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
             <div className="outcome-preview">
               <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES</button>
               <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO</button>
             </div>
             <button className="primary-button" type="button" disabled={!canStake || isWalletPending || receipt.isLoading || referralPreparing || !amount.trim()} onClick={submitStake}>
-              {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, TESTNET_USDC_DECIMALS)} USDC (including fee)` : `Stake ${amount || "USDC"} on ${yesSide ? "YES" : "NO"}`}
+              {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
             </button>
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
-            {balance.data !== undefined && totalRequired > balance.data && <p role="alert">Insufficient USDC balance for the stake plus trading fee.</p>}
+            {balance.data !== undefined && totalRequired > balance.data && <p role="alert">Insufficient {FEE_TOKEN_SYMBOL} balance for the stake plus trading fee.</p>}
           </>}
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>}
           {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p className="disabled-note">This market is closed.</p>}
@@ -433,10 +438,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
           {Number(marketData?.outcome) === MARKET_OUTCOME.INVALID && <p>Invalid outcome: the contract returns the net stake through the settlement claim path.</p>}
         </>}
-      {txHash && <p>Transaction: <a href={`https://scan-testnet.assetchain.org/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
+      {txHash && <p>Transaction: <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
       {message && <p role="status">{message}</p>}
       {writeError && <p role="alert">Wallet transaction failed or was rejected.</p>}
-      <p className="disabled-note">Testnet only. Approval covers the stake plus the 1% trading fee. Review the transaction in your wallet before confirming.</p>
+      <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}Approval covers the stake plus the 1% trading fee. Review the transaction in your wallet before confirming.</p>
     </section>
   );
 }
