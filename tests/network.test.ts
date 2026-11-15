@@ -32,7 +32,7 @@ test("default build is the live Enugu testnet, unchanged", () => {
   });
   assert.equal(n.marketManagerAddress, "0xa3c11C6141689050c83f2b53f7e5892BF2fffeD2");
   assert.equal(n.apiBaseUrl, "https://asset-oracle-testnet-backend.onrender.com");
-  assert.equal(n.siteUrl, "https://asset-oracle-bzmn.onrender.com");
+  assert.equal(n.siteUrl, "https://testnet.assetoracleapp.xyz");
   assert.equal(feeTokenDecimals(), 6);
   assert.deepEqual(networkBuildErrors({}), []);
 });
