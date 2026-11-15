@@ -102,7 +102,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
     marketManagerAddress: isAddressLike(manager) ? manager : null,
     // No fallback: a mainnet build must never talk to the testnet API.
     apiBaseUrl: str("VITE_API_URL") ?? null,
-    siteUrl: "https://assetoracleapp.xyz",
+    siteUrl: "https://app.assetoracleapp.xyz",
   };
 }
 
