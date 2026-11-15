@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config/env";
+import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
 import { encodeFunctionData, getAddress } from "viem";
 
 export type MarketProposalInput = {
@@ -262,7 +263,7 @@ async function waitForConfirmedWalletTransaction(provider: InjectedWalletProvide
     }
     await new Promise((resolve) => window.setTimeout(resolve, 2000));
   }
-  throw new Error("Transaction confirmation timed out. Check the transaction on the Asset Chain Testnet explorer before retrying.");
+  throw new Error(`Transaction confirmation timed out. Check the transaction on the ${NETWORK.chainName} explorer before retrying.`);
 }
 
 const proposalEscrowAbi = [
@@ -270,17 +271,14 @@ const proposalEscrowAbi = [
   { type: "function", name: "approveAndRelease", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
   { type: "function", name: "rejectAndRefund", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
 ] as const;
-const usdcApprovalAbi = [
+const feeTokenApprovalAbi = [
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ name: "", type: "bool" }] },
 ] as const;
 
 /**
- * Submit a regular user's proposal after paying exactly 10 USDC on Asset Chain Testnet.
+ * Submit a regular user's proposal after paying exactly 10 fee tokens (USDC on testnet, USDT on mainnet).
  * The fee is approved to and transferred into the escrow contract, never directly to Treasury.
  */
-/** Project-approved Asset Chain Enugu testnet USDC. Do not replace without explicit approval. */
-export const ASSET_CHAIN_TESTNET_USDC_ADDRESS =
-  "0xc33741fddEBeA854d265db6F9707900Efb0211a2";
 
 export async function createPaidMarketProposal(
   proposal: MarketProposalInput,
@@ -288,33 +286,31 @@ export async function createPaidMarketProposal(
   signMessage: (message: string) => Promise<string>,
 ) {
   const provider = (window as Window & { ethereum?: InjectedWalletProvider }).ethereum;
-  if (!provider) throw new Error("Connect a wallet that supports Asset Chain Testnet payments.");
+  if (!provider) throw new Error(`Connect a wallet that supports ${NETWORK.chainName} payments.`);
   const chainIdValue = await provider.request({ method: "eth_chainId" });
   const chainId = typeof chainIdValue === "string" ? Number.parseInt(chainIdValue, 16) : Number.NaN;
-  if (chainId !== 42421) throw new Error("Switch your wallet to Asset Chain Testnet (chain ID 42421) before paying.");
+  if (chainId !== NETWORK.chainId) throw new Error(`Switch your wallet to ${NETWORK.chainName} (chain ID ${NETWORK.chainId}) before paying.`);
   const accountsValue = await provider.request({ method: "eth_accounts" });
   if (!Array.isArray(accountsValue) || !accountsValue.some((account) => typeof account === "string" && account.toLowerCase() === address.toLowerCase())) {
     throw new Error("The connected wallet account does not match the proposal creator.");
   }
 
   const quote = await request<{
-    quoteId: string; network: "TESTNET"; token: "USDC"; tokenAddress: string;
+    quoteId: string; network: "TESTNET" | "MAINNET"; token: FeeTokenSymbol; tokenAddress: string;
     tokenDecimals: number; amountAtomic: string; expiresAtMs: number;
   }>("/api/markets/paid-submissions/quote", {
     method: "POST",
-    body: JSON.stringify({ token: "USDC", walletAuth: await signedWalletAuth(address, signMessage) }),
+    body: JSON.stringify({ token: NETWORK.feeToken.symbol, walletAuth: await signedWalletAuth(address, signMessage) }),
   });
-  if (quote.network !== "TESTNET" || quote.token !== "USDC" ||
-      quote.tokenAddress.toLowerCase() !== ASSET_CHAIN_TESTNET_USDC_ADDRESS.toLowerCase() ||
-      quote.tokenDecimals !== 6 || quote.amountAtomic !== "10000000") {
-    throw new Error("The server returned an invalid or unapproved testnet USDC proposal fee quote.");
+  if (!isExpectedFeePayment(quote)) {
+    throw new Error(`The server returned an invalid or unapproved ${NETWORK.feeToken.symbol} proposal fee quote.`);
   }
 
   const intent = await request<{
     submissionId: string;
     proposal: { id: string; question: string; status: "PENDING_APPROVAL"; submittedAt: string };
     payment: {
-      network: "TESTNET"; token: "USDC"; tokenAddress: string; tokenDecimals: number;
+      network: "TESTNET" | "MAINNET"; token: FeeTokenSymbol; tokenAddress: string; tokenDecimals: number;
       amountAtomic: string; escrowAddress: string; proposalIdHash: string; expiresAtMs: number;
     };
   }>("/api/markets/paid-submissions/intent", {
@@ -322,13 +318,11 @@ export async function createPaidMarketProposal(
     body: JSON.stringify({ proposal, quoteId: quote.quoteId, walletAuth: await signedWalletAuth(address, signMessage) }),
   });
 
-  if (intent.payment.network !== "TESTNET" || intent.payment.token !== "USDC" ||
-      intent.payment.tokenAddress.toLowerCase() !== ASSET_CHAIN_TESTNET_USDC_ADDRESS.toLowerCase() ||
+  if (!isExpectedFeePayment(intent.payment) ||
       intent.payment.tokenAddress.toLowerCase() !== quote.tokenAddress.toLowerCase() ||
-      intent.payment.amountAtomic !== "10000000" || intent.payment.tokenDecimals !== 6 ||
       !/^0x[0-9a-fA-F]{40}$/.test(intent.payment.escrowAddress) ||
       !/^0x[0-9a-fA-F]{64}$/.test(intent.payment.proposalIdHash)) {
-    throw new Error("The payment intent does not match the 10 USDC testnet escrow policy.");
+    throw new Error(`The payment intent does not match the 10 ${NETWORK.feeToken.symbol} escrow policy.`);
   }
   const tokenAddress = getAddress(intent.payment.tokenAddress);
   const escrowAddress = getAddress(intent.payment.escrowAddress);
@@ -337,20 +331,20 @@ export async function createPaidMarketProposal(
   const currentChainValue = await provider.request({ method: "eth_chainId" });
   const currentChainId = typeof currentChainValue === "string" ? Number.parseInt(currentChainValue, 16) : Number.NaN;
   const currentAccounts = await provider.request({ method: "eth_accounts" });
-  if (currentChainId !== 42421 || !Array.isArray(currentAccounts) ||
+  if (currentChainId !== NETWORK.chainId || !Array.isArray(currentAccounts) ||
       !currentAccounts.some((account) => typeof account === "string" && account.toLowerCase() === address.toLowerCase())) {
-    throw new Error("Wallet account or network changed. Reconnect to the proposal wallet on Asset Chain Testnet and try again.");
+    throw new Error(`Wallet account or network changed. Reconnect to the proposal wallet on ${NETWORK.chainName} and try again.`);
   }
 
   const approvalData = encodeFunctionData({
-    abi: usdcApprovalAbi, functionName: "approve", args: [escrowAddress, amount],
+    abi: feeTokenApprovalAbi, functionName: "approve", args: [escrowAddress, amount],
   });
   const approvalHash = await provider.request({
     method: "eth_sendTransaction",
     params: [{ from: address, to: tokenAddress, data: approvalData, value: "0x0" }],
   });
   if (typeof approvalHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(approvalHash)) {
-    throw new Error("Wallet did not return a valid USDC approval transaction hash.");
+    throw new Error(`Wallet did not return a valid ${NETWORK.feeToken.symbol} approval transaction hash.`);
   }
   await waitForConfirmedWalletTransaction(provider, approvalHash);
 
@@ -376,7 +370,7 @@ export async function createPaidMarketProposal(
   });
 
   return {
-    message: "10 USDC secured in escrow. Your proposal is pending admin review; the fee will reach Treasury only if approved.",
+    message: `10 ${NETWORK.feeToken.symbol} secured in escrow. Your proposal is pending admin review; the fee will reach Treasury only if approved.`,
     proposal: {
       ...proposal, id: intent.proposal.id, status: "PENDING_APPROVAL" as const,
       submittedAt: intent.proposal.submittedAt,
@@ -410,9 +404,9 @@ export async function decideManualMarketProposal(
     const chainValue = await provider.request({ method: "eth_chainId" });
     const chainId = typeof chainValue === "string" ? Number.parseInt(chainValue, 16) : Number.NaN;
     const accounts = await provider.request({ method: "eth_accounts" });
-    if (chainId !== 42421 || !Array.isArray(accounts) ||
+    if (chainId !== NETWORK.chainId || !Array.isArray(accounts) ||
         !accounts.some((account) => typeof account === "string" && account.toLowerCase() === address.toLowerCase())) {
-      throw new Error("Connect the authorised reviewer wallet on Asset Chain Enugu Testnet.");
+      throw new Error(`Connect the authorised reviewer wallet on ${NETWORK.label}.`);
     }
     const data = encodeFunctionData({
       abi: proposalEscrowAbi,
