@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, RefreshCw, ShieldAlert } from "lucide-react";
 import { ensureWalletSession } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
-import { NETWORK, explorerTxUrl } from "../config/network";
+import { explorerTxUrl } from "../config/network";
 import { API_BASE_URL } from "../config/env";
 
-// Testnet keeps the backend URL this panel has always used; mainnet uses the configured API.
-const API = NETWORK.isTestnet ? "https://asset-oracle-backend.onrender.com" : API_BASE_URL;
+// Use the same configured API as the rest of the app on every network.
+const API = API_BASE_URL;
 
 type Props = {
   address?: string;
