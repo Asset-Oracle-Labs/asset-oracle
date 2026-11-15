@@ -1,5 +1,5 @@
 // Node module-resolution hook used only by `npm test`.
-// The app's source uses Vite-style extensionless imports ("./marketTypes").
+// The app's source uses Vite-style extensionless imports ("./marketApi").
 // Node's ESM loader needs a file extension, so for relative imports that
 // cannot be resolved as written, retry with ".ts".
 export async function resolve(specifier, context, nextResolve) {
