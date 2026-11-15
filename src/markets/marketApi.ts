@@ -291,7 +291,8 @@ async function waitForConfirmedWalletTransaction(provider: InjectedWalletProvide
       const receiptBlock = Number.parseInt(receipt.blockNumber || "0x0", 16);
       const latestBlockValue = await provider.request({ method: "eth_blockNumber" });
       const latestBlock = typeof latestBlockValue === "string" ? Number.parseInt(latestBlockValue, 16) : 0;
-      if (latestBlock - receiptBlock + 1 >= 2) return;
+      // One confirmation: the block that contains the transaction is enough.
+      if (latestBlock - receiptBlock + 1 >= 1) return;
     }
     await new Promise((resolve) => window.setTimeout(resolve, 2000));
   }
