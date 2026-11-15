@@ -86,6 +86,22 @@ function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | 
   return null;
 }
 
+// Shown when a token logo is unavailable or fails to load, so a card never shows just a number.
+const COIN_TICKERS: Record<string, string> = {
+  bitcoin: "BTC",
+  ethereum: "ETH",
+  binancecoin: "BNB",
+  solana: "SOL",
+  ripple: "XRP",
+};
+
+function getMarketTicker(market: DisplayMarket): string | null {
+  const coinId = market.resolutionRule?.query?.coinId?.trim().toLowerCase();
+  return coinId ? COIN_TICKERS[coinId] ?? null : null;
+}
+
+const tickerBadgeStyle = { fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.02em" } as const;
+
 type MarketsPageProps = {
   categories: MarketFilter[];
   activeCategory: MarketFilter;
@@ -168,6 +184,7 @@ export default function MarketsPage({
         ? "tennis"
         : "football");
     const identityVisual = getMarketIdentityVisual(market);
+    const ticker = getMarketTicker(market);
     return (
       <article className="market-card market-card-compact" key={market.id}>
         <div className="market-card-top">
@@ -193,10 +210,12 @@ export default function MarketsPage({
               />
             ) : sportsMarket ? (
               <SportIcon sport={sportKind} size={25} />
+            ) : ticker ? (
+              <span style={tickerBadgeStyle}>{ticker}</span>
             ) : (
               `#${categoryIndex + 1}`
             )}
-            {identityVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : `#${categoryIndex + 1}`}</span>}
+            {identityVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : ticker ? <span style={tickerBadgeStyle}>{ticker}</span> : `#${categoryIndex + 1}`}</span>}
           </span>
           <div className="market-card-badges">
             <span className="market-category">{market.label}</span>
