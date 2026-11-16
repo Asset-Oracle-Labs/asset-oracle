@@ -1,5 +1,6 @@
 import { useState } from "react";
 import "./MatchBanner.css";
+import { isUploadedImage } from "../utils/proposalImage";
 
 export type MatchIdentity = {
   home: { name: string; crest: string | null };
@@ -19,7 +20,8 @@ const KICKOFF_AFTER_CLOSE_MS = 10 * 60_000;
 const TIPOFF_AFTER_CLOSE_MS = 5 * 60_000;
 
 function trustedCrest(value: unknown): string | null {
-  return typeof value === "string" && TRUSTED_CREST.test(value) ? value : null;
+  // A small picture uploaded with a person's own proposal is also accepted.
+  return typeof value === "string" && (TRUSTED_CREST.test(value) || isUploadedImage(value)) ? value : null;
 }
 
 type MarketWithQuery = {
@@ -56,7 +58,8 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
       away: { name: away, crest: trustedCrest(query?.awayCrest) },
       competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
       sport: basketball ? "basketball" : "football",
-      kickoffMs: kickoffFromClose(market.closesAt, basketball ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
+      // A person's own proposal closes whenever they chose, so its closing time says nothing about kickoff.
+      kickoffMs: sourceId === "human-validation" ? undefined : kickoffFromClose(market.closesAt, basketball ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
     };
   }
   const legacy = market.teamIdentity;

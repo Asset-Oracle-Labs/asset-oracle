@@ -14,6 +14,11 @@ import {
   type StoredMarketProposal,
 } from "../markets/marketApi";
 import { NETWORK } from "../config/network";
+import ProposalImagePicker from "./ProposalImagePicker";
+import "./ProposalImagePicker.css";
+
+/** The picture fields a proposal may carry inside its resolution rule's query. */
+type PictureQuery = { image?: string; homeTeam?: string; awayTeam?: string; homeCrest?: string; awayCrest?: string };
 
 type Props = {
   address: string;
@@ -71,6 +76,35 @@ export function MarketProposalForm({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(1);
+  const initialPictures = (initialProposal?.resolutionRule as { query?: PictureQuery } | undefined)?.query;
+  // One picture for most markets; two team or player pictures (with their names) for Sports.
+  const [image, setImage] = useState(initialPictures?.image ?? "");
+  const [homeName, setHomeName] = useState(initialPictures?.homeTeam ?? "");
+  const [awayName, setAwayName] = useState(initialPictures?.awayTeam ?? "");
+  const [homeImage, setHomeImage] = useState(initialPictures?.homeCrest ?? "");
+  const [awayImage, setAwayImage] = useState(initialPictures?.awayCrest ?? "");
+  const sideLabels = sport === "tennis" ? ["Player 1", "Player 2"] : ["Home team", "Away team"];
+
+  /** Problems with the sports names and pictures, or an empty list. Names are needed whenever a picture is used. */
+  function pictureErrors(): string[] {
+    if (category !== "Sports") return [];
+    const home = homeName.trim();
+    const away = awayName.trim();
+    if (!home && !away && !homeImage && !awayImage) return [];
+    if (!home || !away) return [`Enter both names (${sideLabels[0]} and ${sideLabels[1]}), or leave the names and pictures empty.`];
+    return [];
+  }
+
+  /** The picture fields to send with the proposal, or nothing when no picture was chosen. */
+  function pictureQuery(): PictureQuery | undefined {
+    if (category === "Sports") {
+      const home = homeName.trim();
+      const away = awayName.trim();
+      if (!home || !away) return undefined;
+      return { homeTeam: home, awayTeam: away, ...(homeImage ? { homeCrest: homeImage } : {}), ...(awayImage ? { awayCrest: awayImage } : {}) };
+    }
+    return image ? { image } : undefined;
+  }
 
   function continueStep() {
     setErrors([]);
@@ -80,6 +114,7 @@ export function MarketProposalForm({
       if (question.trim().length < 15) nextErrors.push("Write a market question with at least 15 characters.");
       if (description.trim().length < 20) nextErrors.push("Add at least 20 characters of context.");
       if (category === "Sports" && !sport) nextErrors.push("Choose a sport for this market.");
+      nextErrors.push(...pictureErrors());
       if (nextErrors.length) { setErrors(nextErrors); return; }
     }
     if (step === 2) {
@@ -101,6 +136,13 @@ export function MarketProposalForm({
 
     if (category === "Sports" && !sport) {
       setErrors(["Choose Football, Basketball, or Tennis for this sports market."]);
+      return;
+    }
+
+    const pictureProblems = pictureErrors();
+    if (pictureProblems.length) {
+      setErrors(pictureProblems);
+      setStep(1);
       return;
     }
 
@@ -133,6 +175,7 @@ export function MarketProposalForm({
         targetValue: 1,
         observationTime: toIsoDate(resolvesAt),
         description: resolutionCriteria.trim(),
+        ...(pictureQuery() ? { query: pictureQuery() } : {}),
       },
     };
 
@@ -231,35 +274,6 @@ export function MarketProposalForm({
             <h2 id="proposal-title" style={{ margin: 0, fontSize: 26 }}>
               {initialProposal ? "Edit and resubmit proposal" : "Propose a market"}
             </h2>
-            <p style={{ color: "#8DA9B3", lineHeight: 1.7 }}>
-              Create a clear market question and explain exactly what must happen for each outcome.
-            </p>
-            {!initialProposal && (
-              <div
-                role="note"
-                aria-label="Proposal submission fee"
-                style={{
-                  marginTop: 14,
-                  padding: "14px 16px",
-                  border: "1px solid #12D9F5",
-                  borderRadius: 12,
-                  background: "linear-gradient(120deg, rgba(18,217,245,.12), rgba(0,184,169,.08))",
-                  color: "#F2FCFF",
-                  lineHeight: 1.65,
-                }}
-              >
-                <strong style={{ display: "block", color: "#63F3FF", fontSize: 15 }}>
-                  Proposal submission fee
-                </strong>
-                <span style={{ display: "block", marginTop: 4, fontSize: 14 }}>
-                  External users: <strong>10 {NETWORK.feeToken.symbol}</strong> on {NETWORK.label}.
-                  Admin and authorised market creator wallets: <strong>Free</strong>.
-                </span>
-                <span style={{ display: "block", marginTop: 5, color: "#8DA9B3", fontSize: 12 }}>
-                  The $10 fee is held in escrow while the proposal is reviewed. Approval releases it to Treasury; rejection automatically refunds the original wallet. Admin and authorised market creator wallets are exempt.
-                </span>
-              </div>
-            )}
           </div>
 
           <button
@@ -278,6 +292,36 @@ export function MarketProposalForm({
             ✕
           </button>
         </div>
+
+        <p style={{ margin: "12px 0 0", color: "#8DA9B3", lineHeight: 1.7 }}>
+          Create a clear market question and explain exactly what must happen for each outcome.
+        </p>
+        {!initialProposal && (
+          <div
+            role="note"
+            aria-label="Proposal submission fee"
+            style={{
+              margin: "14px 0 22px",
+              padding: "14px 16px",
+              border: "1px solid #12D9F5",
+              borderRadius: 12,
+              background: "linear-gradient(120deg, rgba(18,217,245,.12), rgba(0,184,169,.08))",
+              color: "#F2FCFF",
+              lineHeight: 1.65,
+            }}
+          >
+            <strong style={{ display: "block", color: "#63F3FF", fontSize: 15 }}>
+              Proposal submission fee
+            </strong>
+            <span style={{ display: "block", marginTop: 4, fontSize: 14 }}>
+              External users: <strong>10 {NETWORK.feeToken.symbol}</strong> on {NETWORK.label}.
+              Admin and authorised market creator wallets: <strong>Free</strong>.
+            </span>
+            <span style={{ display: "block", marginTop: 5, color: "#8DA9B3", fontSize: 12 }}>
+              The $10 fee is held in escrow while the proposal is reviewed. Approval releases it to Treasury; rejection automatically refunds the original wallet. Admin and authorised market creator wallets are exempt.
+            </span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} style={{ display: "grid", gap: 17 }}>
           <div aria-label="Proposal steps" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 2 }}>
@@ -332,6 +376,12 @@ export function MarketProposalForm({
                 const nextCategory = value as MarketProposalInput["category"];
                 setCategory(nextCategory);
                 if (nextCategory !== "Sports") setSport("");
+                // The picture fields differ between Sports and everything else, so start fresh when the category changes.
+                setImage("");
+                setHomeName("");
+                setAwayName("");
+                setHomeImage("");
+                setAwayImage("");
               }}
               options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item }))}
               ariaLabel="Market category"
@@ -397,6 +447,39 @@ export function MarketProposalForm({
             </fieldset>
           )}
 
+          {category !== "Sports" && (
+            <ProposalImagePicker
+              label="Market image (optional)"
+              hint="Shown on the market card. It is shrunk automatically, so any picture from your gallery works."
+              value={image}
+              onChange={setImage}
+              disabled={busy}
+            />
+          )}
+
+          {category === "Sports" && sport && (
+            <fieldset className="proposal-team-fieldset" aria-label="Teams and pictures">
+              <legend>{sport === "tennis" ? "Players (optional)" : "Teams (optional)"}</legend>
+              <div className="proposal-team-grid">
+                <div className="proposal-team-card">
+                  <label className="proposal-team-name">
+                    {sideLabels[0]}
+                    <input type="text" maxLength={80} value={homeName} onChange={(event) => setHomeName(event.target.value)} placeholder={sport === "tennis" ? "Player name" : "Team name"} style={fieldStyle} />
+                  </label>
+                  <ProposalImagePicker label={`${sideLabels[0]} picture`} value={homeImage} onChange={setHomeImage} disabled={busy} />
+                </div>
+                <div className="proposal-team-card">
+                  <label className="proposal-team-name">
+                    {sideLabels[1]}
+                    <input type="text" maxLength={80} value={awayName} onChange={(event) => setAwayName(event.target.value)} placeholder={sport === "tennis" ? "Player name" : "Team name"} style={fieldStyle} />
+                  </label>
+                  <ProposalImagePicker label={`${sideLabels[1]} picture`} value={awayImage} onChange={setAwayImage} disabled={busy} />
+                </div>
+              </div>
+              <p className="proposal-image-hint">Add both names to show the two sides on the market card, with a picture for each if you like.</p>
+            </fieldset>
+          )}
+
           </>}
           {step === 2 && <>
           <p style={{ margin: 0, color: "#8DA9B3", fontSize: 13, lineHeight: 1.6 }}>Set when predictions stop and when the outcome should be determined. Times are shown in West Africa Time (WAT).</p>
@@ -443,7 +526,7 @@ export function MarketProposalForm({
           </>}
           {step === 3 && <section aria-labelledby="proposal-review-title" style={{ display: "grid", gap: 14, padding: 16, border: "1px solid #1D6675", borderRadius: 14, background: "linear-gradient(145deg, #102F3A, #0B2A35)" }}>
             <div><p style={{ margin: "0 0 5px", color: "#12D9F5", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>FINAL CHECK</p><h3 id="proposal-review-title" style={{ margin: 0, fontSize: 20 }}>Review your proposal</h3><p style={{ marginBottom: 0, color: "#8DA9B3", fontSize: 13, lineHeight: 1.6 }}>Check the wording and schedule before sending it for review.</p></div>
-            {[{ label: "Question", value: question }, { label: "Category", value: category + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
+            {[{ label: "Question", value: question }, { label: "Category", value: category + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Pictures", value: category === "Sports" ? (homeName.trim() && awayName.trim() ? `${homeName.trim()} vs ${awayName.trim()}${homeImage || awayImage ? " · " + [homeImage, awayImage].filter(Boolean).length + " picture(s)" : ""}` : "") : (image ? "1 picture attached" : "") }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
           </section>}
           {errors.length > 0 && (
             <div

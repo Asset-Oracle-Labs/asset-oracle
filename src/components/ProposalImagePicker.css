@@ -1,0 +1,138 @@
+.proposal-image-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.proposal-image-label {
+  color: #8da9b3;
+  font-size: 13px;
+}
+
+.proposal-image-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.proposal-image-preview {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px dashed #1d6675;
+  border-radius: 12px;
+  background: #071a24;
+  color: #8da9b3;
+  font-size: 24px;
+}
+
+.proposal-image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.proposal-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The real file input stays in the page for screen readers, but the styled button is what people tap. */
+.proposal-image-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.proposal-image-button,
+.proposal-image-remove {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #1d6675;
+  border-radius: 10px;
+  background: #0b2a35;
+  color: #f2fcff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.proposal-image-remove {
+  background: transparent;
+  color: #8da9b3;
+  font-weight: 600;
+}
+
+.proposal-image-button:hover:not(:disabled),
+.proposal-image-remove:hover:not(:disabled) {
+  border-color: #12d9f5;
+}
+
+.proposal-image-button:disabled,
+.proposal-image-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.proposal-image-hint,
+.proposal-image-error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.proposal-image-hint { color: #8da9b3; }
+.proposal-image-error { color: #ffb4a9; }
+
+/* Sports: two sides, each with a name and a picture, side by side on wide screens and stacked on phones. */
+.proposal-team-fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #1d6675;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #102f3a, #0b2a35);
+}
+
+.proposal-team-fieldset legend {
+  padding: 0 6px;
+  color: #8da9b3;
+  font-size: 13px;
+}
+
+.proposal-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.proposal-team-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(29, 102, 117, 0.55);
+  border-radius: 10px;
+  background: #071a24;
+}
+
+.proposal-team-name {
+  display: grid;
+  gap: 7px;
+  color: #8da9b3;
+  font-size: 13px;
+}

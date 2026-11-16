@@ -14,6 +14,7 @@ import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK } from "../config/network";
 import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
+import { isUploadedImage } from "../utils/proposalImage";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -54,6 +55,11 @@ function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | 
   }
   const rule = market.resolutionRule;
   const query = rule?.query;
+  // A picture the proposer attached comes before any logo guessed from the market's wording.
+  const uploadedImage = (query as { image?: unknown } | undefined)?.image;
+  if (isUploadedImage(uploadedImage)) {
+    return { imageUrl: uploadedImage, alt: "Market image", kind: "asset" };
+  }
   const marketText = `${market.question} ${market.description} ${query?.search ?? ""}`.toLowerCase();
   const coinId = query?.coinId?.trim().toLowerCase();
 
