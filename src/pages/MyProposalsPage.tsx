@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
 import { categoryLabel, formatDate } from "../utils/format";
+import { NETWORK } from "../config/network";
 
 type MyProposalsPageProps = {
   walletConnected: boolean;
@@ -135,7 +136,7 @@ export default function MyProposalsPage({
               onClick={onLoad}
               disabled={loading}
             >
-              {loading ? "Verifying wallet..." : "Load my proposals"}
+              {loading ? "Verifying wallet..." : loaded ? "Refresh my proposals" : "Load my proposals"}
             </button>
           </div>
 
@@ -146,7 +147,7 @@ export default function MyProposalsPage({
                 : walletRole.isOwner
                   ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
                   : walletRole.role === "MARKET_CREATOR"
-                    ? "Market creator permissions: submit proposals, and approve, reject or request changes on other people's proposals. Publishing to testnet is owner-only."
+                    ? "Market creator permissions: submit proposals, and approve, reject or request changes on other people's proposals. Publishing is owner-only."
                     : "Standard wallet: submit proposals and track your own submissions. Approval and rejection are done by the owner or a market creator."}
             </p>
           )}
@@ -209,7 +210,7 @@ export default function MyProposalsPage({
                     {changeWindowOpen ? (
                       <p>
                         Edit and resubmit within <strong>{formatCountdown(timeLeft)}</strong>. If you do not, this proposal closes
-                        {canCreateFree ? "." : " and your 10 USDC fee is refunded to your wallet."}
+                        {canCreateFree ? "." : ` and your 10 ${NETWORK.feeToken.symbol} fee is refunded to your wallet.`}
                       </p>
                     ) : (
                       <p>The time to make changes has passed. This proposal is closed{canCreateFree ? "." : " and your fee is being refunded to your wallet."}</p>
