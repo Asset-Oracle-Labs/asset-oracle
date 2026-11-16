@@ -75,7 +75,7 @@ export default function BotRefundSetup() {
     <div className="resolution-preview" style={{ marginTop: 24 }}>
       <h4>Bot refunds (one-time setup)</h4>
       <p className="disabled-note">
-        This lets the bot refund a proposer's 10 USDC when they do not answer a change request within the time limit.
+        This lets the bot refund a proposer's 10 {NETWORK.feeToken.symbol} when they do not answer a change request within the time limit.
         Use the owner wallet. Paste the escrow contract address and the bot wallet address. This sends one blockchain transaction.
       </p>
       <label htmlFor="bot-refund-escrow">Escrow contract address</label>
