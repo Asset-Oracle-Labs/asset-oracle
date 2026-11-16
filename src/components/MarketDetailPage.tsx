@@ -8,9 +8,10 @@ import {
   LockKeyhole,
 } from "lucide-react";
 
+import { formatUnits } from "viem";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
-import { NETWORK, explorerTxUrl } from "../config/network";
+import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 
 type ResolutionRule = {
   sourceId: string;
@@ -34,6 +35,9 @@ type MarketDetailPageProps = {
   onchainCloseTime?: number;
   onchainTxHash?: string | null;
   marketClosed?: boolean;
+  participantCount?: number | null;
+  totalStaked?: string | null;
+  stakeSplit?: { hasSideStake: boolean; yesPercent: number; noPercent: number };
   backLabel?: string;
   onBack: () => void;
 };
@@ -50,6 +54,9 @@ function MarketDetailPage({
   onchainCloseTime,
   onchainTxHash,
   marketClosed = false,
+  participantCount,
+  totalStaked,
+  stakeSplit,
   backLabel = "Back to markets",
   onBack,
 }: MarketDetailPageProps) {
@@ -109,6 +116,25 @@ function MarketDetailPage({
           </p>
         )}
       </header>
+
+      <section className="market-activity" aria-label="Market activity">
+        {stakeSplit && (
+          <div className="market-sentiment" aria-label={stakeSplit.hasSideStake ? `Current stake split: YES ${stakeSplit.yesPercent.toFixed(1)}%, NO ${stakeSplit.noPercent.toFixed(1)}%` : "No stakes yet"}>
+            <div className={`market-sentiment-track${stakeSplit.hasSideStake ? "" : " market-sentiment-empty"}`} role="img" aria-label={stakeSplit.hasSideStake ? `YES ${stakeSplit.yesPercent.toFixed(1)}%, NO ${stakeSplit.noPercent.toFixed(1)}%` : "No stakes yet"}>
+              <div className="market-sentiment-yes" style={{ width: `${stakeSplit.yesPercent}%` }} />
+              <div className="market-sentiment-no" style={{ width: `${stakeSplit.noPercent}%` }} />
+            </div>
+            <div className="market-sentiment-labels">
+              <span className="market-sentiment-yes-label">YES {stakeSplit.hasSideStake ? `${stakeSplit.yesPercent.toFixed(1)}%` : "—"}</span>
+              <span className="market-sentiment-no-label">NO {stakeSplit.hasSideStake ? `${stakeSplit.noPercent.toFixed(1)}%` : "—"}</span>
+            </div>
+          </div>
+        )}
+        <div className="market-activity-stats">
+          <span><strong>{participantCount === null || participantCount === undefined ? "—" : participantCount.toLocaleString()}</strong> participants</span>
+          <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</strong></span>
+        </div>
+      </section>
 
       <nav className="page-section-tabs" aria-label="Market detail sections">
         <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>

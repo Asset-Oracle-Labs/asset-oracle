@@ -3,9 +3,7 @@ import {
   ArrowUpRight,
   Search,
   ShieldCheck,
-  Users,
 } from "lucide-react";
-import { formatUnits } from "viem";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
@@ -13,7 +11,8 @@ import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon"
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import BrandedSelect from "../components/BrandedSelect";
-import { NETWORK, feeTokenDecimals } from "../config/network";
+import { NETWORK } from "../config/network";
+import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -29,22 +28,6 @@ function safeEvidenceUrl(value: string | undefined): URL | null {
   } catch {
     return null;
   }
-}
-
-function formatMarketTime(value: string | undefined): string {
-  if (!value) return "date unavailable";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "date unavailable";
-  return new Intl.DateTimeFormat("en-NG", {
-    timeZone: "Africa/Lagos",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZoneName: "short",
-  }).format(date).replace("GMT+1", "WAT");
 }
 
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" };
@@ -137,7 +120,6 @@ type MarketsPageProps = {
   settledMarketIds: Set<string>;
   marketOutcomes: Map<string, number>;
   marketEvidenceSources: Map<string, string>;
-  marketStakeDistribution: Map<string, { yesPercent: number; noPercent: number; hasSideStake: boolean }>;
   onVerify: (market: DisplayMarket) => void;
   marketsLoading: boolean;
   marketsError: string;
@@ -161,7 +143,6 @@ export default function MarketsPage({
   settledMarketIds,
   marketOutcomes,
   marketEvidenceSources,
-  marketStakeDistribution,
   onVerify,
   marketsLoading,
   marketsError,
@@ -224,6 +205,7 @@ export default function MarketsPage({
     // When the data panel carries the logo, the card's corner shows a small category mark instead.
     const headerEconomicKind = dataPanel ? null : economicKind;
     const headerVisual = dataPanel ? null : identityVisual;
+    const cardSource = sourceName(market.resolutionRule?.sourceId);
     return (
       <article className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}`} key={market.id}>
         <div className="market-card-top">
@@ -256,12 +238,12 @@ export default function MarketsPage({
             )}
             {headerVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : ticker ? <span style={tickerBadgeStyle}>{ticker}</span> : `#${categoryIndex + 1}`}</span>}
           </span>
+          <span className="market-category market-card-kicker">{categoryLine(market.label, sportsMarket ? sportKind : null)}</span>
           <div className="market-card-badges">
-            <span className="market-category">{market.label}</span>
             {settledMarketIds.has(market.id) ? (
               <span className="market-status market-status-settled">SETTLED</span>
             ) : liveMarketIds.has(market.id) ? (
-              <span className="market-status market-status-live"><span className="live-indicator" aria-hidden="true" />LIVE</span>
+              <span className="market-status market-status-live">OPEN</span>
             ) : market.onchainLifecycleStatus && market.onchainLifecycleStatus !== "CLOSED" && market.onchainLifecycleStatus !== "OPEN" ? (
               <span className="market-status">{market.onchainLifecycleStatus}</span>
             ) : (
@@ -282,23 +264,7 @@ export default function MarketsPage({
           />
         )}
         <h3>{market.question}</h3>
-        {liveMarketIds.has(market.id) && (() => {
-          const distribution = marketStakeDistribution.get(market.id);
-          if (!distribution) return null;
-          const { yesPercent, noPercent, hasSideStake } = distribution;
-          return (
-            <div className="market-sentiment" aria-label={`Current stake distribution: YES ${hasSideStake ? yesPercent.toFixed(1) + "%" : "no stakes"}, NO ${hasSideStake ? noPercent.toFixed(1) + "%" : "no stakes"}`}>
-              <div className={`market-sentiment-track${hasSideStake ? "" : " market-sentiment-empty"}`} role="img" aria-label={hasSideStake ? `YES ${yesPercent.toFixed(1)}%, NO ${noPercent.toFixed(1)}%` : "No stakes yet"}>
-                <div className="market-sentiment-yes" style={{ width: `${yesPercent}%` }} />
-                <div className="market-sentiment-no" style={{ width: `${noPercent}%` }} />
-              </div>
-              <div className="market-sentiment-labels">
-                <span className="market-sentiment-yes-label">YES {hasSideStake ? `${yesPercent.toFixed(1)}%` : "—"}</span>
-                <span className="market-sentiment-no-label">NO {hasSideStake ? `${noPercent.toFixed(1)}%` : "—"}</span>
-              </div>
-            </div>
-          );
-        })()}
+        {market.description?.trim() && <p className="market-card-desc">{market.description}</p>}
         {settledMarketIds.has(market.id) && (() => {
           const outcome = marketOutcomes.get(market.id);
           const label = outcome === 1 ? "YES" : outcome === 2 ? "NO" : outcome === 3 ? "INVALID" : "Outcome pending";
@@ -319,25 +285,25 @@ export default function MarketsPage({
             </div>
           );
         })()}
-        <div className="market-card-statistics" aria-label="Market participation statistics">
-          <span><Users size={15} aria-hidden="true" /> {market.participantCount === null || market.participantCount === undefined ? "—" : market.participantCount.toLocaleString()} participants</span>
-          <span>Total staked: {market.totalStaked === null || market.totalStaked === undefined ? "—" : `${formatUnits(BigInt(market.totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</span>
-        </div>
-        <div className="market-card-bottom">
-          <span className="market-status-note">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : `Closes ${formatMarketTime(market.closesAt)}`}</span>
+        <div className="market-card-footline">
+          <span className="market-card-closes">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : formatClosesIn(market.closesAt)}</span>
+          {cardSource && <span className="market-card-source">Source: {cardSource}</span>}
         </div>
         <div className="market-card-action-row">
           {settledMarketIds.has(market.id) ? (
-            <button className="primary-button open-market-button verify-market-button" type="button" onClick={() => onVerify(market)}><ShieldCheck size={15} /> Verify</button>
+            <button className="market-card-link" type="button" onClick={() => onVerify(market)}>
+              <span>Verify result</span>
+              <ShieldCheck size={16} aria-hidden="true" />
+            </button>
           ) : (
             <button
-              className="primary-button open-market-button"
+              className="market-card-link"
               type="button"
               onClick={() => onOpenMarket(market)}
               title={liveMarketIds.has(market.id) ? "Open market details and participate while open." : "View closed market details; staking is unavailable."}
             >
-              {liveMarketIds.has(market.id) ? "Open Market" : "View Details"}
-              <ArrowUpRight size={15} />
+              <span>{liveMarketIds.has(market.id) ? "Open market" : "View details"}</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
             </button>
           )}
         </div>

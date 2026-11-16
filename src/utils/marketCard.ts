@@ -1,0 +1,38 @@
+/** Small helpers for the text on a market card. Pure functions so they are easy to test. */
+
+/** "2d 5h", "5h 10m" or "40m" until the market closes; "Closed" once the time has passed. */
+export function formatClosesIn(closesAt: string | undefined, now: number = Date.now()): string {
+  if (!closesAt) return "Closing time unavailable";
+  const closes = Date.parse(closesAt);
+  if (Number.isNaN(closes)) return "Closing time unavailable";
+  const minutes = Math.floor((closes - now) / 60000);
+  if (minutes <= 0) return "Closed";
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return `Closes in ${days}d ${hours}h`;
+  if (hours > 0) return `Closes in ${hours}h ${mins}m`;
+  return `Closes in ${mins}m`;
+}
+
+const SOURCE_NAMES: Record<string, string> = {
+  coingecko: "CoinGecko",
+  defillama: "DeFiLlama",
+  fred: "FRED",
+  exchangerate: "ExchangeRate-API",
+  "world-bank": "World Bank",
+  "football-data": "football-data",
+  "api-nba": "API-NBA",
+};
+
+/** A reader-friendly name for the data source a market resolves from; empty when unknown. */
+export function sourceName(sourceId: string | undefined): string {
+  const key = (sourceId ?? "").trim().toLowerCase();
+  return SOURCE_NAMES[key] ?? "";
+}
+
+/** The small line at the top of a card, such as "SPORTS · FOOTBALL" or "ECONOMICS". */
+export function categoryLine(label: string, sport: string | null): string {
+  const base = label.trim().toUpperCase();
+  return sport ? `${base} · ${sport.toUpperCase()}` : base;
+}

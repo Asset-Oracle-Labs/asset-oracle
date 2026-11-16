@@ -10,6 +10,7 @@ import { NETWORK, ensureFeeTokenDecimals } from "./config/network";
 import "@rainbow-me/rainbowkit/styles.css";
 import "./style.css";
 import "./proposalReview.css";
+import "./marketCardLayout.css";
 
 const queryClient = new QueryClient();
 
