@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Search,
   ShieldCheck,
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
-import { bundledTokenLogo } from "../utils/tokenLogos";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
@@ -55,8 +54,6 @@ function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | 
   }
   const rule = market.resolutionRule;
   const query = rule?.query;
-  const bundled = bundledTokenLogo(query);
-  if (bundled) return { imageUrl: bundled.logoUrl, alt: bundled.name, kind: "asset" };
   const marketText = `${market.question} ${market.description} ${query?.search ?? ""}`.toLowerCase();
   const coinId = query?.coinId?.trim().toLowerCase();
 
@@ -174,6 +171,8 @@ export default function MarketsPage({
   // Sports and Digital Assets have sub-tabs (game or kind of token). Choosing another category starts again at "All".
   const subTabs = subTabsFor(activeCategory);
   const [subTab, setSubTab] = useState("all");
+  // Choosing another category starts again at "All".
+  useEffect(() => { setSubTab("all"); }, [activeCategory]);
   const activeSubTab = subTabs.some((tab) => tab.key === subTab) ? subTab : "all";
   const subTabCounts = new Map<string, number>();
   for (const market of markets) {
@@ -479,7 +478,7 @@ export default function MarketsPage({
       )}
 
       <p className="market-disclaimer">
-        Published proposals come from the approved public-market API. On-chain markets and participation are shown separately when the verified {NETWORK.isTestnet ? "Enugu testnet" : NETWORK.label} contract is configured.
+        Every market is reviewed before it is published. Read a market's rules before you predict{NETWORK.isTestnet ? ", and remember that testnet tokens have no real-world value" : ""}.
       </p>
       </>}
       {activeMarketSection === "propose" && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}

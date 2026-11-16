@@ -107,20 +107,20 @@ export default function ReferralsPage({
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Users size={19} /></span>
           <span>Your verified referrals</span>
-          <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : "Connect once to load"}</strong>
+          <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : "Connect to load"}</strong>
           <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : "Generate your referral link to load private stats"}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Medal size={19} /></span>
           <span>Your leaderboard rank</span>
-          <strong>{walletEntry ? `#${walletEntry.rank}` : address ? "Not ranked yet" : "Connect once to load"}</strong>
+          <strong>{walletEntry ? `#${walletEntry.rank}` : address ? "Not ranked yet" : "Connect to load"}</strong>
           <small>{"Your all-time rank by earned activity points"}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Gift size={19} /></span>
           <span>Referral points earned</span>
           <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : "Connect to load"}</strong>
-          <small>5 points are awarded for each verified referral. {personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : "Connect your wallet to load your personal referral totals."}</small>
+          <small>{personalStats ? "5 points for each verified referral." : "Connect your wallet to load your totals."}</small>
         </article>
       </div>
 
@@ -207,7 +207,7 @@ export default function ReferralsPage({
             )}
           </div>
         )}
-        <div className="referral-table-footer"><ShieldCheck size={16} />Referral counts include qualified referrals only. Points come from backend-verified proposals, on-chain participation, and qualified referrals.</div>
+        <div className="referral-table-footer"><ShieldCheck size={16} />Only qualified referrals and verified activity earn points.</div>
       </section>
       <section className="referral-rules-card">
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>Points schedule</h2></div>
@@ -240,7 +240,7 @@ export default function ReferralsPage({
 
       </>}
       <p className="market-disclaimer">
-        Referral qualification is verified by the backend. Points are separate from token payouts; no cash or token payout is implied by a points balance.
+        Points are not a token or cash payout, and a points balance does not promise one.
       </p>
     </section>
   );

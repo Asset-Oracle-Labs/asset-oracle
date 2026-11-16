@@ -42,6 +42,15 @@ type MarketDetailPageProps = {
   onBack: () => void;
 };
 
+/** Shows an ISO timestamp as a readable UTC date and time; anything else is shown as it was written. */
+function formatObservationTime(value: string): string {
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) return value;
+  return new Date(time).toLocaleString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", timeZoneName: "short",
+  });
+}
+
 function MarketDetailPage({
   question,
   category,
@@ -180,11 +189,6 @@ function MarketDetailPage({
             <span className="detail-info-label">Resolution deadline</span>
             <strong>{endDate || "Not configured"}</strong>
           </article>
-          <article className="detail-info-card">
-            <span className="detail-info-icon"><LockKeyhole size={19} aria-hidden="true" /></span>
-            <span className="detail-info-label">Market record</span>
-            <strong>{validOnchainMarketId ? `ID #${validOnchainMarketId}` : "Not linked"}</strong>
-          </article>
         </div>
       </section>}
       {activeMarketDetailSection === "rules" && <section className="resolution-preview">
@@ -209,13 +213,13 @@ function MarketDetailPage({
             </div>
             <div>
               <dt>Observation time</dt>
-              <dd>{resolutionRule.observationTime}</dd>
+              <dd>{formatObservationTime(resolutionRule.observationTime)}</dd>
             </div>
           </dl>
         )}
       </section>}
       <p className="market-disclaimer">
-        Transparency notice: this interface does not claim that a market has been deployed, verified, or settled. Confirmed results and transaction details must come from the implemented verification workflow and on-chain records.
+        Read the resolution rules before you predict. A result is final only after its on-chain settlement is confirmed.
       </p>
     </section>
   );
