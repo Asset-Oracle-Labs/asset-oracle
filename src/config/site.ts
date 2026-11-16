@@ -6,7 +6,7 @@ export const SITE = {
   /** Shown on pages. Change to the registered name (for example "Asset Oracle Limited") once registration is complete. */
   legalName: "Asset Oracle",
   /** The public contact address. Support, API access, partnerships and security reports all go here. */
-  contactEmail: "",
+  contactEmail: "assetoraclee@gmail.com",
   /** How long we promise to take to reply. */
   replyTime: "3 business days",
   social: {
