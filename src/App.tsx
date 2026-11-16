@@ -22,6 +22,7 @@ import {
 } from "./contracts/assetOracle";
 
 import Header from "./components/Header";
+import Footer from "./components/Footer";
 import {
   BottomNav,
   type NavItem,
@@ -77,6 +78,7 @@ import {
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
 import "./style.css";
+import "./components/Footer.css";
 
 const categories: MarketFilter[] = [
   "All Markets",
@@ -1246,66 +1248,11 @@ useEffect(() => {
         {renderContent()}
       </main>
 
-      <footer className="footer">
-        <div>
-          <strong>ASSET ORACLE</strong>
-          <p>REAL-WORLD TRUTH, ON-CHAIN.</p>
-        </div>
-
-        <span>Building on Asset Chain</span>
-        <button className="footer-legal-link footer-help-button" type="button" onClick={() => setHelpOpen(true)}>
-          <CircleHelp size={15} aria-hidden="true" /> Help
-        </button>
-        <a className="footer-legal-link" href="/developers">Developers</a>
-        <a className="footer-legal-link" href="/contact">Contact</a>
-        <a className="footer-legal-link" href="/terms">Terms of Service</a>
-        <a className="footer-legal-link" href="/privacy">Privacy</a>
-
-        <div className="footer-socials" aria-label="Official social channels">
-          <a
-            href="https://x.com/assetoracle"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Asset Oracle on X"
-            title="Follow Asset Oracle on X"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-8-7 8H1.9l7.3-8.4L1.3 2h6.5l4.4 7.4L18.9 2Zm-1.1 17.9h1.7L6.8 4H5L17.8 19.9Z"
-              />
-            </svg>
-          </a>
-          <a
-            href="https://t.me/assetoracle"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Join Asset Oracle on Telegram"
-            title="Join Asset Oracle on Telegram"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M21.9 3.4 18.7 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6.1 13.6l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.8 2c.9-.3 1.7.2 1.1 1.4Z"
-              />
-            </svg>
-          </a>
-          <a
-            href="https://discord.gg/2HfFcsWEFq"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Join Asset Oracle on Discord"
-            title="Join Asset Oracle on Discord"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M19.7 5.2A18 18 0 0 0 15.3 4l-.5 1a16 16 0 0 0-5.6 0l-.5-1a18 18 0 0 0-4.4 1.2C1.5 9.4.7 13.5 1.1 17.5a18 18 0 0 0 5.4 2.7l1.2-2a11 11 0 0 1-1.9-.9l.5-.4a13 13 0 0 0 11.4 0l.5.4a11 11 0 0 1-1.9.9l1.2 2a18 18 0 0 0 5.4-2.7c.5-4.6-.8-8.7-3.2-12.3ZM8.8 14.7c-1.1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.4 0c-1.1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"
-              />
-            </svg>
-          </a>
-        </div>
-      </footer>
+      <Footer
+        pathFor={pathForPage}
+        onNavigate={navigateTo}
+        onOpenHelp={() => setHelpOpen(true)}
+      />
 
 
 
