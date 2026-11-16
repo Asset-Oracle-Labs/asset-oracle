@@ -1,0 +1,289 @@
+import { useId, useState, type ReactNode } from "react";
+import "./MarketDataPanel.css";
+
+/** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
+export type PanelMarket = {
+  label: string;
+  resolutionRule?: {
+    sourceId?: string;
+    metric?: string;
+    comparison?: string;
+    targetValue?: number;
+    currency?: string;
+    query?: unknown;
+  };
+  assetIdentity?: { name: string; logoUrl: string } | null;
+};
+
+type Snapshot = { value: number; change24h?: number; trend?: number[] };
+
+export type DataPanelModel = {
+  tag: string;
+  source: string;
+  title: string;
+  subtitle: string;
+  accent: string;
+  /** The big number: the value at listing when known, otherwise the target. */
+  headline: { label: string; value: string };
+  changePercent?: number;
+  trend?: number[];
+  gauge?: {
+    nowPos: number;
+    targetPos: number;
+    nowText: string;
+    targetText: string;
+  };
+  targetText: string;
+};
+
+const ACCENTS = { digital: "#12D9F5", rwa: "#00B8A9", economics: "#F5B93A" } as const;
+
+const CURRENCY_NAMES: Record<string, string> = {
+  NGN: "Naira", GHS: "Cedi", ZAR: "Rand", KES: "Shilling", USD: "US Dollar", EUR: "Euro", GBP: "Pound",
+};
+
+const FRED_SERIES: Record<string, { title: string; tag: string; kind: "percent" | "usd" | "plain" }> = {
+  DGS10: { title: "10-Year Treasury Yield", tag: "YIELD", kind: "percent" },
+  DFF: { title: "Fed Funds Rate", tag: "RATE", kind: "percent" },
+  DCOILWTICO: { title: "WTI Crude Oil", tag: "OIL PRICE", kind: "usd" },
+  DCOILBRENTEU: { title: "Brent Crude Oil", tag: "OIL PRICE", kind: "usd" },
+  VIXCLS: { title: "VIX Volatility Index", tag: "VOLATILITY", kind: "plain" },
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+  coingecko: "COINGECKO", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+};
+
+const COMPARISON_TEXT: Record<string, string> = {
+  ABOVE: "above", AT_LEAST: "at least", BELOW: "below", EQUALS: "equal to",
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function readSnapshot(query: Record<string, unknown>): Snapshot | null {
+  const raw = asRecord(query.snapshot);
+  if (typeof raw.value !== "number" || !Number.isFinite(raw.value)) return null;
+  const trend = Array.isArray(raw.trend)
+    ? raw.trend.filter((point): point is number => typeof point === "number" && Number.isFinite(point))
+    : [];
+  return {
+    value: raw.value,
+    ...(typeof raw.change24h === "number" && Number.isFinite(raw.change24h) ? { change24h: raw.change24h } : {}),
+    ...(trend.length >= 2 ? { trend } : {}),
+  };
+}
+
+function usd(value: number, alwaysCompact: boolean): string {
+  const abs = Math.abs(value);
+  if (abs >= 1e12) return `$${(value / 1e12).toFixed(2)}T`;
+  if (abs >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6 && (alwaysCompact || abs >= 1e8)) return `$${(value / 1e6).toFixed(2)}M`;
+  if (abs >= 1000) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  if (abs >= 1) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  return `$${value.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
+}
+
+function plainNumber(value: number): string {
+  return Math.abs(value) >= 100
+    ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
+    : value.toLocaleString("en-US", { maximumSignificantDigits: 5 });
+}
+
+function titleFromSlug(slug: string): string {
+  return slug.split(/[-_]+/).filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join(" ");
+}
+
+/**
+ * Works out what the data panel shows for a Digital Assets, RWA or Economics market, or null for any other
+ * market. Everything comes from the market's own saved data; nothing is fetched.
+ */
+export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
+  const label = market.label.trim().toLowerCase();
+  const kind: keyof typeof ACCENTS | null =
+    label.includes("digital") || label.includes("crypto") ? "digital"
+      : label.includes("rwa") || label.includes("real-world") ? "rwa"
+        : label.includes("economic") ? "economics"
+          : null;
+  const rule = market.resolutionRule;
+  if (!kind || !rule || typeof rule.targetValue !== "number" || !Number.isFinite(rule.targetValue)) return null;
+
+  const query = asRecord(rule.query);
+  const source = (rule.sourceId ?? "").trim().toLowerCase();
+  const metric = (rule.metric ?? "").trim();
+  const snapshot = readSnapshot(query);
+  const series = typeof query.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
+  const fred = FRED_SERIES[series];
+
+  let tag = "DATA";
+  let title = market.assetIdentity?.name ?? "";
+  let subtitle = "";
+  let format: (value: number) => string = plainNumber;
+
+  if (source === "coingecko") {
+    tag = "PRICE";
+    const coinId = typeof query.coinId === "string" ? query.coinId : "";
+    title ||= titleFromSlug(coinId) || "Digital asset";
+    subtitle = "Price in US dollars";
+    format = (value) => usd(value, false);
+  } else if (source === "defillama") {
+    const protocol = typeof query.protocol === "string" ? query.protocol : "";
+    if (metric === "price") {
+      tag = "PRICE";
+      subtitle = "Token price";
+      format = (value) => usd(value, false);
+    } else if (metric === "rwa_total_tvl") {
+      tag = "TOTAL TVL";
+      subtitle = "All tracked real-world assets";
+      format = (value) => usd(value, true);
+    } else {
+      tag = "TVL";
+      subtitle = "Total value locked";
+      format = (value) => usd(value, true);
+    }
+    title ||= protocol ? titleFromSlug(protocol) : "Real-world assets";
+  } else if (source === "exchangerate") {
+    const base = typeof query.base === "string" ? query.base : "";
+    const quote = typeof query.quote === "string" ? query.quote : "";
+    tag = "FX RATE";
+    title = `${base} → ${CURRENCY_NAMES[quote] ?? quote}`;
+    subtitle = `${base}/${quote} · daily rate`;
+    format = (value) => value.toLocaleString("en-US", { maximumFractionDigits: value < 1 ? 6 : 4 });
+  } else if (source === "fred") {
+    tag = fred?.tag ?? "MACRO";
+    title = fred?.title ?? (series || "Economic series");
+    subtitle = "Daily series";
+    if (fred?.kind === "percent") format = (value) => `${value.toFixed(2)}%`;
+    else if (fred?.kind === "usd") format = (value) => `$${value.toFixed(2)}`;
+  } else if (source === "world-bank") {
+    tag = "INDICATOR";
+    title = (typeof query.indicator === "string" && query.indicator) || "World Bank indicator";
+    subtitle = typeof query.country === "string" ? query.country.toUpperCase() : "";
+  } else {
+    title ||= "Market data";
+  }
+
+  const target = rule.targetValue;
+  const comparison = COMPARISON_TEXT[rule.comparison ?? ""] ?? "";
+  const targetText = format(target);
+  const model: DataPanelModel = {
+    tag,
+    source: SOURCE_LABELS[source] ?? source.toUpperCase(),
+    title,
+    subtitle,
+    accent: ACCENTS[kind],
+    headline: snapshot ? { label: "At listing", value: format(snapshot.value) } : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
+    targetText,
+  };
+
+  if (snapshot) {
+    if (snapshot.change24h !== undefined) model.changePercent = snapshot.change24h;
+    if (snapshot.trend) model.trend = snapshot.trend;
+    // The track is as wide as the gap on either side of the two values, so "now" and the target sit apart.
+    const gap = Math.abs(target - snapshot.value);
+    const low = Math.min(target, snapshot.value) - gap;
+    const high = Math.max(target, snapshot.value) + gap;
+    const position = (value: number) => (gap === 0 ? 50 : ((value - low) / (high - low)) * 100);
+    const delta = snapshot.value !== 0 ? ((target - snapshot.value) / Math.abs(snapshot.value)) * 100 : null;
+    model.gauge = {
+      nowPos: position(snapshot.value),
+      targetPos: position(target),
+      nowText: format(snapshot.value),
+      targetText: delta === null ? targetText : `${targetText} (${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%)`,
+    };
+  }
+  return model;
+}
+
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min;
+  const step = 300 / (values.length - 1);
+  const points = values.map((value, index) => `${(index * step).toFixed(1)} ${(range === 0 ? 23 : 42 - ((value - min) / range) * 38).toFixed(1)}`);
+  const line = `M${points.join(" L")}`;
+  return (
+    <svg className="data-panel-spark" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.4" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L300 46 L0 46Z`} fill={`url(#${uid}-fill)`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function initialsOf(text: string): string {
+  const words = text.split(/[\s→/-]+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : text.slice(0, 3)).toUpperCase();
+}
+
+type PanelProps = {
+  model: DataPanelModel;
+  /** The logo or flag, when there is one. */
+  imageUrl?: string;
+  imageAlt?: string;
+  imageKind?: "asset" | "flag";
+  /** A drawn icon (Economics), used instead of an image. */
+  icon?: ReactNode;
+  /** Shown when there is no image, or it fails to load. */
+  fallbackText?: string;
+};
+
+/** The data panel for Digital Assets, RWA and Economics market cards. */
+export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind = "asset", icon, fallbackText }: PanelProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const up = (model.changePercent ?? 0) >= 0;
+  return (
+    <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
+      <div className="data-panel-head">
+        <span className="data-panel-tag">{model.tag}</span>
+        <span className="data-panel-source">{model.source}</span>
+      </div>
+      <div className="data-panel-identity">
+        <span className={`data-panel-disc${icon ? " is-icon" : ""}${imageKind === "flag" ? " is-flag" : ""}`}>
+          {icon ? icon : imageUrl && !imageFailed ? (
+            <img src={imageUrl} alt={imageAlt ?? model.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          ) : (
+            <span className="data-panel-initials" aria-hidden="true">{fallbackText ?? initialsOf(model.title)}</span>
+          )}
+        </span>
+        <span className="data-panel-names">
+          <strong>{model.title}</strong>
+          {model.subtitle && <span>{model.subtitle}</span>}
+        </span>
+        <span className="data-panel-value">
+          <small>{model.headline.label}</small>
+          <strong>{model.headline.value}</strong>
+          {model.changePercent !== undefined && (
+            <span className={`data-panel-change ${up ? "is-up" : "is-down"}`}>
+              {up ? "▲" : "▼"} {Math.abs(model.changePercent).toFixed(1)}% 24h
+            </span>
+          )}
+        </span>
+      </div>
+      {model.trend && <Sparkline values={model.trend} color={model.accent} />}
+      {model.gauge && (
+        <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
+          <div className="data-panel-track">
+            <span
+              className="data-panel-fill"
+              style={{ left: `${Math.min(model.gauge.nowPos, model.gauge.targetPos)}%`, width: `${Math.abs(model.gauge.targetPos - model.gauge.nowPos)}%` }}
+            />
+            <span className="data-panel-now" style={{ left: `${model.gauge.nowPos}%` }} />
+            <span className="data-panel-target" style={{ left: `${model.gauge.targetPos}%` }} />
+          </div>
+          <div className="data-panel-gauge-labels">
+            <span>At listing <b>{model.gauge.nowText}</b></span>
+            <span>Target <b>{model.gauge.targetText}</b></span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

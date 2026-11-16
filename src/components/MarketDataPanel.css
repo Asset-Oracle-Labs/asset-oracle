@@ -1,0 +1,224 @@
+.data-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 12px 14px 14px;
+  overflow: hidden;
+  border: 1px solid #1D667577;
+  border-radius: 14px;
+  background: var(--background, #071A24);
+}
+
+.data-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 12% 30%, color-mix(in srgb, var(--panel-accent) 50%, transparent) 0, transparent 52%);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.data-panel > * {
+  position: relative;
+}
+
+.data-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.data-panel-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--accent, #12D9F5);
+  color: #04222c;
+}
+
+.data-panel-source {
+  color: var(--muted, #8DA9B3);
+  text-align: right;
+}
+
+.data-panel-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The logo sits on a white disc, as the football crests do. */
+.data-panel-disc {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--panel-accent) 60%, transparent);
+}
+
+.data-panel-disc img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+
+.data-panel-disc.is-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Economics icons are drawn on a dark disc so their own colours show. */
+.data-panel-disc.is-icon {
+  width: 52px;
+  height: 52px;
+  background: #0B2A35;
+  border: 1px solid #1D667577;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--panel-accent) 45%, transparent);
+}
+
+.data-panel-disc.is-icon svg {
+  width: 80%;
+  height: 80%;
+}
+
+.data-panel-initials {
+  color: #04222c;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.data-panel-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.data-panel-names strong {
+  font-size: 15px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.data-panel-names span {
+  color: var(--muted, #8DA9B3);
+  font-size: 11px;
+}
+
+.data-panel-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.data-panel-value small {
+  color: var(--muted, #8DA9B3);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.data-panel-value strong {
+  font-size: 19px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.data-panel-change {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.data-panel-change.is-up {
+  background: #46e39a1f;
+  color: #46e39a;
+}
+
+.data-panel-change.is-down {
+  background: #ff7a8e1f;
+  color: #ff7a8e;
+}
+
+.data-panel-spark {
+  display: block;
+  width: 100%;
+  height: 46px;
+}
+
+.data-panel-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff14;
+}
+
+.data-panel-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--panel-accent), var(--accent, #12D9F5));
+}
+
+.data-panel-now,
+.data-panel-target {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.data-panel-now {
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--background, #071A24);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.data-panel-target {
+  top: -5px;
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--accent, #12D9F5);
+  box-shadow: 0 0 8px var(--accent, #12D9F5);
+}
+
+.data-panel-gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--muted, #8DA9B3);
+  font-size: 10px;
+}
+
+.data-panel-gauge-labels b {
+  color: var(--text, #F2FCFF);
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .data-panel-value strong {
+    font-size: 17px;
+  }
+}
