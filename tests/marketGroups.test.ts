@@ -16,6 +16,10 @@ test("regional tokens come from DexScreener", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will X exceed $1?", resolutionRule: { sourceId: "dexscreener" } }), "regional");
 });
 
+test("Asset Chain token markets are regional tokens", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will WNT have at least 500 transfers?", resolutionRule: { sourceId: "assetchain" } }), "regional");
+});
+
 test("stablecoins are recognised by wording", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will USDT stay above $0.99?", resolutionRule: { sourceId: "coingecko" } }), "stablecoin");
 });

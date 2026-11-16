@@ -35,10 +35,10 @@ export function sportOf(market: Groupable): "football" | "basketball" | "tennis"
   return "football";
 }
 
-/** The kind of digital asset: regional tokens come from DexScreener, stablecoins are recognised by wording. */
+/** The kind of digital asset: regional tokens come from Asset Chain (and the regional token feed), stablecoins are recognised by wording. */
 export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
-  if (source === "dexscreener") return "regional";
+  if (source === "dexscreener" || source === "assetchain") return "regional";
   const coinId = (market.resolutionRule?.query?.coinId ?? "").trim().toLowerCase();
   if (STABLECOIN_IDS.has(coinId)) return "stablecoin";
   if (/\b(stablecoins?|usdt|usdc|dai|tether|pegged?|depeg)\b/.test(text(market))) return "stablecoin";
