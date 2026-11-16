@@ -41,6 +41,9 @@ import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
 import TermsOfServicePage from "./pages/TermsOfServicePage";
+import DevelopersPage from "./pages/DevelopersPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import ContactPage from "./pages/ContactPage";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import {
   listPublishedMarkets,
@@ -122,6 +125,9 @@ function pathForPage(page: Page, marketId?: string): string {
     "Market Creators": "/market-creators",
     Validators: "/validators",
     "Terms of Service": "/terms",
+    Developers: "/developers",
+    Privacy: "/privacy",
+    Contact: "/contact",
   };
 
   return paths[page];
@@ -177,6 +183,9 @@ function parseRoutePath(pathname: string): {
     "market-creators": "Market Creators",
     validators: "Validators",
     terms: "Terms of Service",
+    developers: "Developers",
+    privacy: "Privacy",
+    contact: "Contact",
   };
 
   return {
@@ -437,7 +446,7 @@ useEffect(() => {
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
-    if (page === "Terms of Service") {
+    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact") {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [page]);
@@ -1010,6 +1019,7 @@ useEffect(() => {
           onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
+          onOpenDevelopers={() => navigateTo("Developers")}
         />
       );
     }
@@ -1107,6 +1117,18 @@ useEffect(() => {
 
     if (page === "Terms of Service") {
       return <TermsOfServicePage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "Developers") {
+      return <DevelopersPage onBack={() => navigateTo("Home")} onOpenContact={() => navigateTo("Contact")} />;
+    }
+
+    if (page === "Privacy") {
+      return <PrivacyPage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "Contact") {
+      return <ContactPage onBack={() => navigateTo("Home")} />;
     }
 
     if (page === "Validators") {
@@ -1234,7 +1256,10 @@ useEffect(() => {
         <button className="footer-legal-link footer-help-button" type="button" onClick={() => setHelpOpen(true)}>
           <CircleHelp size={15} aria-hidden="true" /> Help
         </button>
+        <a className="footer-legal-link" href="/developers">Developers</a>
+        <a className="footer-legal-link" href="/contact">Contact</a>
         <a className="footer-legal-link" href="/terms">Terms of Service</a>
+        <a className="footer-legal-link" href="/privacy">Privacy</a>
 
         <div className="footer-socials" aria-label="Official social channels">
           <a
