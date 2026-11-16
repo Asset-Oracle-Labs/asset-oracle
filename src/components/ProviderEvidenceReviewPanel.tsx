@@ -41,6 +41,15 @@ function statusLabel(status: ProviderMarketEvidence["verificationStatus"]) {
   return "Awaiting validator review";
 }
 
+type PendingMarket = { proposalId: string; question: string; category: string; provider: string; observationTime: string; resolvesAt: string };
+type Tab = "ready" | "notready" | "done";
+
+function formatWhen(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return `${new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short", hour12: false }).format(date)} WAT`;
+}
+
 export default function ProviderEvidenceReviewPanel({ canReview = true, proposals, address: ownerAddress, signMessage: ownerSignMessage }: Props) {
   const { address: connectedAddress } = useAccount();
   const { signMessageAsync } = useSignMessage();
@@ -52,6 +61,9 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<PendingMarket[]>([]);
+  const [tab, setTab] = useState<Tab>("ready");
+  const [loadedOnce, setLoadedOnce] = useState(false);
 
   const loadQueue = useCallback(async () => {
     if (!address) return;
@@ -61,6 +73,7 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
       if (canReview) {
         const result = await getProviderEvidenceReviewQueue(address, signMessage);
         setEvidence(result.evidence ?? []);
+        setPending((result as { pending?: PendingMarket[] }).pending ?? []);
       } else {
         const approved = (proposals ?? []).filter((proposal) => proposal.status === "APPROVED");
         const results = await Promise.all(approved.map((proposal) => listProviderEvidence(proposal.id, address, signMessage)));
@@ -70,12 +83,21 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
       setError(friendlyError(err, "Unable to load provider evidence."));
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
     }
   }, [address, canReview, proposals, signMessage]);
 
   useEffect(() => {
     setEvidence([]);
+    setPending([]);
+    setLoadedOnce(false);
   }, [address]);
+
+  // Validators see their lists as soon as the screen opens; no button press needed.
+  useEffect(() => {
+    if (canReview && address && !loadedOnce && !loading) void loadQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canReview, address, loadedOnce]);
 
   async function submitReview(item: ProviderMarketEvidence, decision: "ACCEPTED" | "REJECTED") {
     if (!address || !canReview) return;
@@ -171,6 +193,9 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
     );
   }
 
+  // The owner already sees collected evidence and its review status on the collection screen, so this view is for validators only.
+  if (!canReview) return null;
+
   return (
     <section className="page-section">
       <div className="section-heading">
@@ -188,15 +213,54 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!address && <div className="empty-state"><p>Connect an authorized wallet to view provider evidence.</p></div>}
-      {address && !loading && evidence.length === 0 && !error && <div className="empty-state"><p>No provider evidence is loaded yet. Press “Refresh evidence” to check for new records.</p></div>}
-      {evidence.length > 0 && (
+      {canReview ? (() => {
+        const ready = groups.needs;
+        const done = [...groups.waiting, ...groups.done];
+        const notReady = pending;
+        const tabs: Array<{ key: Tab; label: string; count: number; note: string }> = [
+          { key: "ready", label: "Ready", count: ready.length, note: "The bot has collected these. Open the source, then accept or reject." },
+          { key: "notready", label: "Not ready yet", count: notReady.length, note: "The bot is still working on these. Nothing for you to do yet." },
+          { key: "done", label: "Done", count: done.length, note: "You have decided, or the evidence is already finished." },
+        ];
+        const active = tabs.find((item) => item.key === tab) ?? tabs[0]!;
+        return (
+          <>
+            <nav className="page-section-tabs evidence-tabs" aria-label="Provider evidence">
+              {tabs.map((item) => (
+                <button key={item.key} type="button" className={tab === item.key ? "active" : ""} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>
+                  {item.label} ({item.count})
+                </button>
+              ))}
+            </nav>
+            <p className="market-description">{active.note}</p>
+            {active.key === "ready" && (ready.length === 0
+              ? <div className="empty-state"><p>{loading ? "Loading…" : "Nothing is waiting for your review right now."}</p></div>
+              : <div className="market-grid admin-proposal-grid">{ready.map((item) => renderCard(item))}</div>)}
+            {active.key === "notready" && (notReady.length === 0
+              ? <div className="empty-state"><p>{loading ? "Loading…" : "No markets are waiting for the bot."}</p></div>
+              : <div className="market-grid admin-proposal-grid">
+                  {notReady.map((market) => (
+                    <article className="market-card" key={market.proposalId}>
+                      <div className="market-card-top">
+                        <span className="market-category">{market.category}</span>
+                        <span className="market-status">Not ready</span>
+                      </div>
+                      <h3>{market.question}</h3>
+                      <div className="market-meta"><span>Provider</span><span>{market.provider}</span></div>
+                      <div className="market-meta"><span>Bot starts collecting</span><span>{formatWhen(market.observationTime)}</span></div>
+                      <div className="market-meta"><span>Market resolves</span><span>{formatWhen(market.resolvesAt)}</span></div>
+                    </article>
+                  ))}
+                </div>)}
+            {active.key === "done" && (done.length === 0
+              ? <div className="empty-state"><p>{loading ? "Loading…" : "Nothing finished yet."}</p></div>
+              : <div className="market-grid admin-proposal-grid">{done.map((item) => renderCard(item))}</div>)}
+          </>
+        );
+      })() : (
         <>
-          <div className="account-summary-grid admin-summary-grid evidence-summary-grid evidence-summary-three">
-            {sections.map((section) => (
-              <article className="account-summary-card" key={section.key}><span>{section.title}</span><strong>{groups[section.key].length}</strong></article>
-            ))}
-          </div>
-          {sections.filter((section) => groups[section.key].length > 0).map((section) => (
+          {address && !loading && evidence.length === 0 && !error && <div className="empty-state"><p>No provider evidence is loaded yet. Press “Refresh evidence” to check for new records.</p></div>}
+          {evidence.length > 0 && sections.filter((section) => groups[section.key].length > 0).map((section) => (
             <div key={section.key} className="evidence-group">
               <h3>{section.title} ({groups[section.key].length})</h3>
               <p className="market-description">{section.note}</p>

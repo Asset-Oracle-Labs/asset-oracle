@@ -81,6 +81,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<"collect" | "notready" | "collected">("collect");
   // Moves cards from "Not ready yet" to "Ready to collect" as their observation time passes.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -147,7 +148,6 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   };
   groups.ready.sort((a, b) => Number(resolutionPassed(b)) - Number(resolutionPassed(a)) || Date.parse(a.resolvesAt) - Date.parse(b.resolvesAt));
   groups["not-ready"].sort((a, b) => Date.parse(a.resolutionRule.observationTime) - Date.parse(b.resolutionRule.observationTime));
-  const needsYou = groups.ready.filter(resolutionPassed).length;
 
   function renderCard(proposal: StoredMarketProposal, kind: Readiness) {
     const evidence = evidenceByProposal[proposal.id] ?? [];
@@ -190,13 +190,6 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
                 <Download size={16} /> {busyId === proposal.id ? "Collecting..." : "Collect evidence"}
               </button>
             )}
-            {kind === "collected" && (
-              <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => {
-                if (window.confirm("Collect a new provider observation? This makes another provider request and may create or refresh evidence for validator review.")) void collectEvidence(proposal.id, true);
-              }}>
-                <RefreshCw size={16} /> Collect new evidence
-              </button>
-            )}
             {kind !== "collected" && (
               <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => void loadEvidence(proposal.id)}>
                 <RefreshCw size={16} /> {busyId === proposal.id && kind !== "ready" ? "Loading..." : "Check again"}
@@ -220,14 +213,6 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
     );
   }
 
-  const sections: Array<{ kind: Readiness; title: string; note: string }> = [
-    { kind: "ready", title: "Ready to collect", note: "The observation time has passed and no evidence is stored yet." },
-    { kind: "not-ready", title: "Not ready yet", note: "The observation time has not arrived. Nothing to do until it does." },
-    { kind: "collected", title: "Evidence collected", note: "Waiting for validator review, or already reviewed." },
-    { kind: "human", title: "Validator-decided", note: "No provider evidence is collected for these." },
-    { kind: "checking", title: "Checking", note: "Looking up what is already stored." },
-  ];
-
   return (
     <section className="page-section">
       <div className="section-heading">
@@ -242,21 +227,30 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
       {notice && <p role="status">{notice}</p>}
       {approved.length === 0 ? <div className="empty-state"><p>No approved proposals are loaded. Load normal and automated proposals first.</p></div> : (
         <>
-          <div className="account-summary-grid admin-summary-grid evidence-summary-grid">
-            <article className="account-summary-card"><span>Needs you now</span><strong>{needsYou}</strong></article>
-            <article className="account-summary-card"><span>Ready to collect</span><strong>{groups.ready.length}</strong></article>
-            <article className="account-summary-card"><span>Not ready yet</span><strong>{groups["not-ready"].length}</strong></article>
-            <article className="account-summary-card"><span>Collected</span><strong>{groups.collected.length}</strong></article>
-          </div>
-          {sections.filter((section) => groups[section.kind].length > 0).map((section) => (
-            <div key={section.kind} className="evidence-group">
-              <h3>{section.title} ({groups[section.kind].length})</h3>
-              <p className="market-description">{section.note}</p>
-              <div className="market-grid admin-proposal-grid">
-                {groups[section.kind].map((proposal) => renderCard(proposal, section.kind))}
-              </div>
-            </div>
-          ))}
+          {(() => {
+            const tabs: Array<{ key: "collect" | "notready" | "collected"; label: string; items: StoredMarketProposal[]; kind: Readiness; note: string; empty: string }> = [
+              { key: "collect", label: "To collect", items: [...groups.ready, ...groups.checking], kind: "ready", note: "The bot has not collected these yet. It tries by itself; if it gives up, you will also get a Telegram message. Collect them here.", empty: "Nothing to collect. The bot has everything that is ready." },
+              { key: "notready", label: "Not ready yet", items: groups["not-ready"], kind: "not-ready", note: "The observation time has not arrived. The bot starts by itself at that time.", empty: "No markets are waiting for their observation time." },
+              { key: "collected", label: "Collected", items: groups.collected, kind: "collected", note: "Evidence is stored, by the bot or by you. It is now with the validators.", empty: "No evidence has been collected yet." },
+            ];
+            const active = tabs.find((item) => item.key === tab) ?? tabs[0]!;
+            return (
+              <>
+                <nav className="page-section-tabs evidence-tabs" aria-label="Provider evidence">
+                  {tabs.map((item) => (
+                    <button key={item.key} type="button" className={tab === item.key ? "active" : ""} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>
+                      {item.label} ({item.items.length})
+                    </button>
+                  ))}
+                </nav>
+                <p className="market-description">{active.note}</p>
+                {active.items.length === 0
+                  ? <div className="empty-state"><p>{active.empty}</p></div>
+                  : <div className="market-grid admin-proposal-grid">{active.items.map((proposal) => renderCard(proposal, readinessOf(proposal, evidenceByProposal[proposal.id], now) === "checking" ? "checking" : active.kind))}</div>}
+                {groups.human.length > 0 && <p className="market-description">{groups.human.length} approved {groups.human.length === 1 ? "market is" : "markets are"} decided by validators from their own research, so there is no provider evidence to collect.</p>}
+              </>
+            );
+          })()}
         </>
       )}
       <BotRefundSetup />
