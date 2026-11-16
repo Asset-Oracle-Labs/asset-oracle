@@ -203,6 +203,91 @@ export default function HomePage({
   onOpenReferrals,
   onOpenDevelopers,
 }: HomePageProps) {
+  const motionPhrases = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
+  const [motionPhraseIndex, setMotionPhraseIndex] = useState(0);
+  const motionPhrase = motionPhrases[motionPhraseIndex];
+  const heroTitleFirst = "Real-world truth.";
+  const heroTitleSecond = "On-chain.";
+  const heroDescriptionText = "Predict real-world events. Every result is settled with evidence you can check.";
+  const typewriterText = heroTitleFirst + heroTitleSecond + heroDescriptionText;
+  const [typedCharacters, setTypedCharacters] = useState(0);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let typingTimer: number | undefined;
+    let restartTimer: number | undefined;
+    let cancelled = false;
+
+    const stopTimers = () => {
+      if (typingTimer !== undefined) window.clearInterval(typingTimer);
+      if (restartTimer !== undefined) window.clearTimeout(restartTimer);
+      typingTimer = undefined;
+      restartTimer = undefined;
+    };
+
+    const typeCycle = () => {
+      if (cancelled) return;
+      stopTimers();
+      if (motionPreference.matches) {
+        setTypedCharacters(typewriterText.length);
+        return;
+      }
+
+      setTypedCharacters(0);
+      let cursor = 0;
+      typingTimer = window.setInterval(() => {
+        cursor += 1;
+        setTypedCharacters(cursor);
+        if (cursor >= typewriterText.length) {
+          if (typingTimer !== undefined) window.clearInterval(typingTimer);
+          typingTimer = undefined;
+          restartTimer = window.setTimeout(typeCycle, 30000);
+        }
+      }, 42);
+    };
+
+    const handleMotionPreference = () => {
+      if (motionPreference.matches) {
+        stopTimers();
+        setTypedCharacters(typewriterText.length);
+      } else {
+        typeCycle();
+      }
+    };
+
+    typeCycle();
+    motionPreference.addEventListener("change", handleMotionPreference);
+    return () => {
+      cancelled = true;
+      stopTimers();
+      motionPreference.removeEventListener("change", handleMotionPreference);
+    };
+  }, [typewriterText.length]);
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+
+    const syncMotionPreference = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+      if (!motionPreference.matches) {
+        timer = window.setInterval(() => {
+          setMotionPhraseIndex((current) => (current + 1) % motionPhrases.length);
+        }, 9000);
+      }
+    };
+
+    syncMotionPreference();
+    motionPreference.addEventListener("change", syncMotionPreference);
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      motionPreference.removeEventListener("change", syncMotionPreference);
+    };
+  }, []);
+
   const liveNow = markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
   const spotlightMarkets = (liveNow.length ? liveNow : markets).slice(0, 5);
 
@@ -212,8 +297,12 @@ export default function HomePage({
         <div className="hero-layout">
           <div className="hero-copy">
             <span className="eyebrow">PREDICT <span>·</span> VERIFY <span>·</span> BUILD</span>
-            <h1>Real-world truth.<br /><span>On-chain.</span></h1>
-            <p className="hero-description">Predict real-world events. Every result is settled with evidence you can check.</p>
+            <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary">{typewriterText.slice(0, Math.min(typedCharacters, heroTitleFirst.length))}</span>{typedCharacters > heroTitleFirst.length && <><br /><span>{typewriterText.slice(heroTitleFirst.length, Math.min(typedCharacters, heroTitleFirst.length + heroTitleSecond.length))}</span></>}</h1>
+            <p className="hero-description hero-typewriter-description">{typewriterText.slice(heroTitleFirst.length + heroTitleSecond.length, Math.max(heroTitleFirst.length + heroTitleSecond.length, typedCharacters))}</p>
+            <div className="hero-motion-line" aria-live="polite" aria-atomic="true">
+              <span className="hero-motion-label">THE ORACLE IS BUILT TO</span>
+              <span className="hero-motion-phrase" key={motionPhrase}>{motionPhrase}</span>
+            </div>
             <div className="hero-actions">
               <button className="primary-button" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={16} /></button>
               <button className="text-action" type="button" onClick={onOpenDevelopers}>Use the API <ArrowUpRight size={15} /></button>
