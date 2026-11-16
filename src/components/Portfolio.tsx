@@ -436,14 +436,15 @@ export default function Portfolio({
             {accountLoading ? <div className="empty-state" role="status" aria-live="polite"><h3>Loading positions</h3><p>Reading your market records.</p></div>
               : accountError ? <div className="empty-state" role="alert"><h3>Positions unavailable</h3><p>{accountError}</p></div>
               : !accountData || accountData.positions.length === 0 ? <div className="empty-state"><h3>No market positions found</h3><p>Predictions placed by this wallet will appear here once found by the account data service.</p></div>
-              : <div className="market-grid">{accountData.positions.map((position) => {
+              : <div className="market-grid">{accountData.positions.slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime() || b.marketId - a.marketId).map((position) => {
                   const stake = Number(position.yesStake || 0) + Number(position.noStake || 0);
                   const payout = Number(position.claimableAmount || 0);
                   const settled = [3, 4, 5].includes(position.status);
                   const profit = payout - stake;
                   const outcome = position.outcome === 1 ? "YES" : position.outcome === 2 ? "NO" : position.outcome === 3 ? "INVALID / REFUND" : "Pending";
                   return <article className="market-card" key={(position.managerAddress ?? "unknown").toLowerCase() + ":" + position.marketId}>
-                    <span className="market-category">Market #{position.marketId} · {settled ? "Settled" : position.status === 0 ? "Open" : "In progress"}</span>
+                    {/* Status 0 stays on-chain until the bot records the close, so "Open" would be wrong for a market past its closing time. */}
+                    <span className="market-category">Market #{position.marketId} · {settled ? "Settled" : position.status === 0 ? "Awaiting result" : "In progress"}</span>
                     <h3>{position.question}</h3>
                     <div className="market-meta"><span>YES stake</span><span>{position.yesStake}</span></div>
                     <div className="market-meta"><span>NO stake</span><span>{position.noStake}</span></div>
