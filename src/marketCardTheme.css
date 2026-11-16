@@ -1,0 +1,66 @@
+/* Market list cards wear their category colour all over: the card itself is tinted, and the text sits on it.
+   --theme-accent is set on the card from its category (see cardAccent in MarketsPage). */
+.markets-section .market-card.market-theme {
+  background:
+    radial-gradient(130% 95% at 0% 0%, color-mix(in srgb, var(--theme-accent) 42%, transparent) 0, transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--theme-accent) 26%, #071A24) 0%, #071A24 100%);
+  border-color: color-mix(in srgb, var(--theme-accent) 60%, transparent);
+  box-shadow: 0 14px 34px -22px var(--theme-accent);
+  color: #F2FAFC;
+}
+.markets-section .market-card.market-theme:hover {
+  border-color: var(--theme-accent);
+  box-shadow: 0 18px 40px -20px var(--theme-accent);
+}
+
+/* Text on the tinted card */
+.market-theme.market-card-compact .market-card-top .market-card-kicker,
+.market-theme.market-card-compact .market-card-desc,
+.market-theme.market-card-compact .market-card-closes {
+  color: rgba(242, 250, 252, .78);
+}
+.market-theme.market-card-compact .market-card-kicker { color: var(--theme-accent); }
+.market-theme.market-card-compact .market-card-footline { border-top-color: color-mix(in srgb, var(--theme-accent) 40%, transparent); }
+.market-theme.market-card-compact .market-card-link { color: #F2FAFC; }
+.market-theme.market-card-compact .market-card-link:hover,
+.market-theme.market-card-compact .market-card-link:focus-visible { color: var(--theme-accent); }
+.market-theme .market-symbol {
+  background: color-mix(in srgb, var(--theme-accent) 22%, #071A24);
+  border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent);
+  color: var(--theme-accent);
+}
+.market-theme .market-status {
+  border-color: color-mix(in srgb, var(--theme-accent) 45%, transparent);
+  background: rgba(7, 26, 36, .55);
+  color: rgba(242, 250, 252, .85);
+}
+
+/* The data panel is no longer a box inside the card: it is part of it. */
+.market-theme .data-panel {
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.market-theme .data-panel::before { display: none; }
+.market-theme .data-panel-tag { background: var(--theme-accent); color: #04222c; }
+.market-theme .data-panel-source,
+.market-theme .data-panel-names span,
+.market-theme .data-panel-value small,
+.market-theme .data-panel-gauge-labels { color: rgba(242, 250, 252, .72); }
+.market-theme .data-panel-names strong { color: #fff; }
+.market-theme .data-panel-value strong { color: #fff; }
+.market-theme .data-panel-track { background: rgba(255, 255, 255, .18); }
+.market-theme .data-panel-now { border-color: #071A24; }
+.market-theme .data-panel-spark { height: 50px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .25)); }
+.market-theme.market-card-compact .data-panel-spark { height: 46px; }
+
+/* The up or down sign is bigger and clearer. */
+.market-theme .data-panel-change { padding: 3px 9px; font-size: 11px; }
+.market-theme .data-panel-change.is-up { background: rgba(70, 227, 154, .18); }
+.market-theme .data-panel-change.is-down { background: rgba(255, 122, 142, .18); }
+
+/* The corner accent belongs at the top right; with the old left:0 it showed as a pale box at the top left of the tinted card. */
+.markets-section .market-card.market-theme::before { left: auto; border-color: color-mix(in srgb, var(--theme-accent) 45%, transparent); }
