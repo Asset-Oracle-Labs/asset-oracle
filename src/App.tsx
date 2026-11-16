@@ -969,6 +969,16 @@ useEffect(() => {
           onchainCloseTime={Math.floor(new Date(selectedMarket.closesAt).getTime() / 1000)}
           onchainTxHash={selectedMarket.onchainTxHash}
           marketClosed={marketClosed}
+          participantCount={lifecycle?.participantCount ?? null}
+          totalStaked={lifecycle ? lifecycle.totalStaked.toString() : null}
+          stakeSplit={(() => {
+            const totalYes = lifecycle?.totalYes ?? 0n;
+            const totalNo = lifecycle?.totalNo ?? 0n;
+            const total = totalYes + totalNo;
+            if (total <= 0n) return { hasSideStake: false, yesPercent: 0, noPercent: 0 };
+            const yesPercent = Number((totalYes * 10000n) / total) / 100;
+            return { hasSideStake: true, yesPercent, noPercent: 100 - yesPercent };
+          })()}
           onBack={goBackToMarkets}
           backLabel={returnHashRef.current === "/" ? "Back to home" : "Back to markets"}
         />
@@ -1015,19 +1025,6 @@ useEffect(() => {
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
           marketEvidenceSources={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.evidenceSource ?? ""]))}
-          marketStakeDistribution={new Map(publishedMarkets.map((market) => {
-            const lifecycle = marketLifecycle.get(market.id);
-            const totalYes = lifecycle?.totalYes ?? 0n;
-            const totalNo = lifecycle?.totalNo ?? 0n;
-            const total = totalYes + totalNo;
-            const hasSideStake = total > 0n;
-            const yesPercent = hasSideStake ? Number((totalYes * 10000n) / total) / 100 : 0;
-            return [market.id, {
-              yesPercent,
-              noPercent: hasSideStake ? 100 - yesPercent : 0,
-              hasSideStake,
-            }] as const;
-          }))}
           onVerify={openVerification}
           marketsLoading={marketsLoading}
           marketsError={marketsError}
