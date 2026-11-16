@@ -1,0 +1,87 @@
+.match-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 16px 10px 12px;
+  margin: 4px 0 6px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(110, 130, 255, 0.16), rgba(60, 200, 150, 0.1));
+  border: 1px solid rgba(127, 127, 127, 0.24);
+}
+
+.match-banner-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+
+.match-banner-crest,
+.match-banner-badge {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+}
+
+.match-banner-crest {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.3));
+}
+
+.match-banner-crest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.match-banner-badge {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 -5px 9px rgba(0, 0, 0, 0.28), inset 0 3px 6px rgba(255, 255, 255, 0.28), 0 5px 9px rgba(0, 0, 0, 0.28);
+}
+
+.match-banner-name {
+  max-width: 100%;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.match-banner-side {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.match-banner-vs {
+  align-self: center;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(127, 127, 127, 0.38);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  opacity: 0.8;
+}
+
+.match-banner-meta {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}

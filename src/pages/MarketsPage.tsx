@@ -10,6 +10,7 @@ import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
+import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK, feeTokenDecimals } from "../config/network";
 
@@ -204,21 +205,19 @@ export default function MarketsPage({
         ? "tennis"
         : "football");
     const economicKind = getEconomicIconKind(market);
+    // A match market shows both teams in their own banner; it never borrows a logo or flag guessed from its wording.
+    const matchIdentity = economicKind ? null : getMatchIdentity(market);
     // An Economics icon replaces any logo or flag guessed from the market's wording.
-    const identityVisual = economicKind ? null : getMarketIdentityVisual(market);
+    const identityVisual = economicKind || matchIdentity ? null : getMarketIdentityVisual(market);
     const ticker = getMarketTicker(market);
     return (
-      <article className="market-card market-card-compact" key={market.id}>
+      <article className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}`} key={market.id}>
         <div className="market-card-top">
-          <span className={`market-symbol market-identity-symbol${identityVisual || market.teamIdentity || economicKind ? " has-image" : ""}`}>
+          <span className={`market-symbol market-identity-symbol${identityVisual || economicKind ? " has-image" : ""}`}>
             {economicKind ? (
               <EconomicIcon kind={economicKind} />
-            ) : market.teamIdentity ? (
-              <span className="market-team-identity" aria-label={`${market.teamIdentity.home.name} versus ${market.teamIdentity.away.name}`}>
-                {market.teamIdentity.home.logoUrl && <img src={market.teamIdentity.home.logoUrl} alt={market.teamIdentity.home.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
-                {market.teamIdentity.away.logoUrl && <img src={market.teamIdentity.away.logoUrl} alt={market.teamIdentity.away.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
-                {!market.teamIdentity.home.logoUrl && !market.teamIdentity.away.logoUrl && <SportIcon sport={sportKind} size={25} />}
-              </span>
+            ) : matchIdentity ? (
+              <SportIcon sport={sportKind} size={25} />
             ) : identityVisual ? (
               <img
                 className={`market-identity-image market-identity-image-${identityVisual.kind}`}
@@ -255,6 +254,7 @@ export default function MarketsPage({
             )}
           </div>
         </div>
+        {matchIdentity && <MatchBanner identity={matchIdentity} />}
         <h3>{market.question}</h3>
         {liveMarketIds.has(market.id) && (() => {
           const distribution = marketStakeDistribution.get(market.id);
