@@ -136,7 +136,8 @@ export default function ValidatorDashboard() {
         market.closeTime <= BigInt(Math.floor(Date.now() / 1000));
       return isClosed || isExpiredOpen || isChallengeStage(market.status);
     })
-    .sort((a, b) => Number(a.closeTime - b.closeTime)), [marketReads.data, marketContracts]);
+    // Newest first: the market that closed most recently is at the top.
+    .sort((a, b) => Number(b.closeTime - a.closeTime)), [marketReads.data, marketContracts]);
 
   /**
    * A market needs an independent manual check when the API produced no result for it, or when a

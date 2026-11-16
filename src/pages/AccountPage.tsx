@@ -25,7 +25,9 @@ type AccountPageProps = {
 };
 
 const statusLabels: Record<number, string> = {
-  0: "Open",
+  // On-chain status 0 stays in place until the bot records the close, even after the closing time
+  // has passed, so "Open" would be misleading here. "Awaiting result" is true in both cases.
+  0: "Awaiting result",
   1: "Closed",
   2: "Disputed",
   3: "Settled",

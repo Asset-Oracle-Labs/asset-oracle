@@ -148,7 +148,8 @@ export default function MarketsPage({
   onRetryMarkets,
   onOpenMarket,
 }: MarketsPageProps) {
-  const [sortOrder, setSortOrder] = useState<"closing" | "newest" | "question">("closing");
+  // Newest first is the default everywhere, so the most recent market is always at the top.
+  const [sortOrder, setSortOrder] = useState<"closing" | "newest" | "question">("newest");
   const [activeMarketSection, setActiveMarketSection] = useState<"browse" | "propose">("browse");
   const selectedSubjectCategory =
     categories.includes(activeCategory) &&
@@ -159,17 +160,20 @@ export default function MarketsPage({
     (category) => !["All Markets", "Live", "Settled Markets"].includes(category),
   );
 
+  // Settled markets have their own "Settled" tab, so they are kept out of the "All" tab.
+  const listedMarkets = activeCategory === "All Markets"
+    ? markets.filter((market) => !settledMarketIds.has(market.id))
+    : markets;
+
   // Keep all filtered published markets visible; sort locally without changing API or contract state.
-  const visibleMarkets = [...markets].sort((a, b) => {
+  const visibleMarkets = [...listedMarkets].sort((a, b) => {
     if (sortOrder === "question") return a.question.localeCompare(b.question);
-    if (sortOrder === "newest") {
-      const dateA = Date.parse(a.closesAt ?? "");
-      const dateB = Date.parse(b.closesAt ?? "");
-      if (!Number.isNaN(dateA) && !Number.isNaN(dateB)) return dateB - dateA;
-      return b.id.localeCompare(a.id);
-    }
     const dateA = Date.parse(a.closesAt ?? "");
     const dateB = Date.parse(b.closesAt ?? "");
+    if (sortOrder === "newest") {
+      if (!Number.isNaN(dateA) && !Number.isNaN(dateB) && dateA !== dateB) return dateB - dateA;
+      return b.id.localeCompare(a.id);
+    }
     if (Number.isNaN(dateA)) return 1;
     if (Number.isNaN(dateB)) return -1;
     return dateA - dateB;
@@ -393,8 +397,8 @@ export default function MarketsPage({
               value={sortOrder}
               onChange={(value) => setSortOrder(value as "closing" | "newest" | "question")}
               options={[
-                { value: "closing", label: "Closing soon" },
-                { value: "newest", label: "Latest closing date" },
+                { value: "newest", label: "Newest first" },
+                { value: "closing", label: "Closing soonest" },
                 { value: "question", label: "Question A–Z" },
               ]}
               ariaLabel="Sort markets"
