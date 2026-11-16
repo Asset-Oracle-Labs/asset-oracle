@@ -71,6 +71,15 @@ type HomePageProps = {
 };
 
 
+const MOTION_PHRASES = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
+const PHRASE_SECONDS = 4;
+const phraseClockStart = Date.now();
+
+/** Which phrase is showing now: one after another, then round again from the first. */
+function currentPhraseIndex(count: number) {
+  return Math.floor((Date.now() - phraseClockStart) / (PHRASE_SECONDS * 1000)) % count;
+}
+
 function formatCount(value: number | null | undefined) {
   return value === undefined || value === null ? "—" : value.toLocaleString();
 }
@@ -203,8 +212,8 @@ export default function HomePage({
   onOpenReferrals,
   onOpenDevelopers,
 }: HomePageProps) {
-  const motionPhrases = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
-  const [motionPhraseIndex, setMotionPhraseIndex] = useState(0);
+  const motionPhrases = MOTION_PHRASES;
+  const [motionPhraseIndex, setMotionPhraseIndex] = useState(() => currentPhraseIndex(MOTION_PHRASES.length));
   const motionPhrase = motionPhrases[motionPhraseIndex];
   const heroTitleFirst = "Real-world truth.";
   const heroTitleSecond = "On-chain.";
@@ -268,15 +277,21 @@ export default function HomePage({
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: number | undefined;
 
+    // The phrase is picked from the clock, so it always moves on to the next one in order and
+    // starts a new round after the last. It also survives the page being redrawn.
+    const syncPhrase = () => {
+      const next = currentPhraseIndex(motionPhrases.length);
+      setMotionPhraseIndex((current) => (current === next ? current : next));
+    };
+
     const syncMotionPreference = () => {
       if (timer !== undefined) {
         window.clearInterval(timer);
         timer = undefined;
       }
       if (!motionPreference.matches) {
-        timer = window.setInterval(() => {
-          setMotionPhraseIndex((current) => (current + 1) % motionPhrases.length);
-        }, 9000);
+        syncPhrase();
+        timer = window.setInterval(syncPhrase, 400);
       }
     };
 
@@ -403,7 +418,7 @@ export default function HomePage({
           </details>
           <details>
             <summary>Can I suggest a market?</summary>
-            <p>Yes. Use My Proposals to submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published, and you can follow its status from the same page.</p>
+            <p>Yes. Go to Markets and choose Propose a market, then submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published. After you submit, open My Proposals to see whether it was approved or sent back to you for changes.</p>
           </details>
           <details>
             <summary>Is this real money?</summary>
