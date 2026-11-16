@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import "./MarketDataPanel.css";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
@@ -27,6 +27,8 @@ export type DataPanelModel = {
   headline: { label: string; value: string };
   changePercent?: number;
   trend?: number[];
+  /** Set for a coin price market, so the card can draw a chart even when none was saved with the market. */
+  coinId?: string;
   gauge?: {
     nowPos: number;
     targetPos: number;
@@ -36,7 +38,7 @@ export type DataPanelModel = {
   targetText: string;
 };
 
-const ACCENTS = { digital: "#12D9F5", rwa: "#00B8A9", economics: "#F5B93A" } as const;
+const ACCENTS = { digital: "#12D9F5", rwa: "#2FD98A", economics: "#F5B93A" } as const;
 
 const CURRENCY_NAMES: Record<string, string> = {
   NGN: "Naira", GHS: "Cedi", ZAR: "Rand", KES: "Shilling", USD: "US Dollar", EUR: "Euro", GBP: "Pound",
@@ -48,6 +50,23 @@ const FRED_SERIES: Record<string, { title: string; tag: string; kind: "percent" 
   DCOILWTICO: { title: "WTI Crude Oil", tag: "OIL PRICE", kind: "usd" },
   DCOILBRENTEU: { title: "Brent Crude Oil", tag: "OIL PRICE", kind: "usd" },
   VIXCLS: { title: "VIX Volatility Index", tag: "VOLATILITY", kind: "plain" },
+};
+
+const COUNTRY_NAMES: Record<string, string> = {
+  NGA: "Nigeria", NG: "Nigeria", GHA: "Ghana", GH: "Ghana", KEN: "Kenya", KE: "Kenya",
+  ZAF: "South Africa", ZA: "South Africa", USA: "United States", US: "United States", GBR: "United Kingdom", GB: "United Kingdom",
+};
+
+/** Plain names for the World Bank indicators, so a card never shows a raw code such as FP.CPI.TOTL.ZG. */
+const WORLD_BANK_INDICATORS: Record<string, { title: string; subtitle: string; kind: "percent" | "usd" | "plain" }> = {
+  "FP.CPI.TOTL.ZG": { title: "inflation rate", subtitle: "Yearly change in consumer prices", kind: "percent" },
+  "NY.GDP.MKTP.KD.ZG": { title: "economic growth", subtitle: "Yearly growth of the economy (GDP)", kind: "percent" },
+  "SL.UEM.TOTL.ZS": { title: "unemployment rate", subtitle: "Share of people without work", kind: "percent" },
+  "NY.GDP.PCAP.CD": { title: "income per person", subtitle: "GDP per person, in US dollars", kind: "usd" },
+  "NY.GDP.MKTP.CD": { title: "economy size", subtitle: "Total GDP, in US dollars", kind: "usd" },
+  "FR.INR.RINR": { title: "real interest rate", subtitle: "Interest rate after inflation", kind: "percent" },
+  "GC.DOD.TOTL.GD.ZS": { title: "government debt", subtitle: "Share of the economy (GDP)", kind: "percent" },
+  "BX.TRF.PWKR.DT.GD.ZS": { title: "money sent home", subtitle: "Remittances as a share of GDP", kind: "percent" },
 };
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -103,7 +122,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   const label = market.label.trim().toLowerCase();
   const kind: keyof typeof ACCENTS | null =
     label.includes("digital") || label.includes("crypto") ? "digital"
-      : label.includes("rwa") || label.includes("real-world") ? "rwa"
+      : label.includes("rwa") || label.includes("real-world") || label.includes("real world") ? "rwa"
         : label.includes("economic") ? "economics"
           : null;
   const rule = market.resolutionRule;
@@ -155,14 +174,14 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       format = (value) => usd(value, false);
     } else if (metric === "rwa_total_tvl") {
       tag = "TOTAL TVL";
-      subtitle = "All tracked real-world assets";
+      subtitle = "All tracked real world assets";
       format = (value) => usd(value, true);
     } else {
       tag = "TVL";
       subtitle = "Total value locked";
       format = (value) => usd(value, true);
     }
-    title ||= protocol ? titleFromSlug(protocol) : "Real-world assets";
+    title ||= protocol ? titleFromSlug(protocol) : "Real world assets";
   } else if (source === "exchangerate") {
     const base = typeof query.base === "string" ? query.base : "";
     const quote = typeof query.quote === "string" ? query.quote : "";
@@ -177,9 +196,17 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     if (fred?.kind === "percent") format = (value) => `${value.toFixed(2)}%`;
     else if (fred?.kind === "usd") format = (value) => `$${value.toFixed(2)}`;
   } else if (source === "world-bank") {
-    tag = "INDICATOR";
-    title = (typeof query.indicator === "string" && query.indicator) || "World Bank indicator";
-    subtitle = typeof query.country === "string" ? query.country.toUpperCase() : "";
+    const indicatorCode = typeof query.indicator === "string" ? query.indicator.trim().toUpperCase() : "";
+    const countryCode = typeof query.country === "string" ? query.country.trim().toUpperCase() : "";
+    const country = COUNTRY_NAMES[countryCode] ?? "";
+    const known = WORLD_BANK_INDICATORS[indicatorCode];
+    // An unknown code is never shown; a ".ZG" or ".ZS" ending still tells us it is a percentage.
+    const valueKind = known?.kind ?? (/\.(ZG|ZS)$/.test(indicatorCode) ? "percent" : "plain");
+    tag = "ECONOMY";
+    title = known ? `${country ? `${country} ` : ""}${known.title}` : country ? `${country} economy` : "Economic data";
+    subtitle = known?.subtitle ?? "Official yearly figure";
+    if (valueKind === "percent") format = (value) => `${value.toFixed(2)}%`;
+    else if (valueKind === "usd") format = (value) => usd(value, false);
   } else {
     title ||= "Market data";
   }
@@ -193,6 +220,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     title,
     subtitle,
     accent: ACCENTS[kind],
+    ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId && !/market_cap|total_volume/.test(metric) ? { coinId: query.coinId } : {}),
     headline: snapshot ? { label: "At listing", value: format(snapshot.value) } : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
     targetText,
   };
@@ -214,6 +242,31 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     };
   }
   return model;
+}
+
+const coinTrendRequests = new Map<string, Promise<number[] | null>>();
+
+/** The last day of prices for a coin, thinned to about 48 points. Asked for once per coin per visit; null when CoinGecko does not answer. */
+function fetchCoinTrend(coinId: string): Promise<number[] | null> {
+  const known = coinTrendRequests.get(coinId);
+  if (known) return known;
+  const request = fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/market_chart?vs_currency=usd&days=1`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data: { prices?: unknown } | null) => {
+      const prices = Array.isArray(data?.prices)
+        ? (data.prices as unknown[]).map((row) => (Array.isArray(row) ? row[1] : null)).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        : [];
+      if (prices.length < 2) return null;
+      const stride = Math.max(1, Math.floor(prices.length / 48));
+      const thinned = prices.filter((_value, index) => index % stride === 0);
+      thinned.push(prices[prices.length - 1]);
+      return thinned;
+    })
+    .catch(() => null);
+  coinTrendRequests.set(coinId, request);
+  // A failed request may be tried again by the next card.
+  void request.then((result) => { if (!result) coinTrendRequests.delete(coinId); });
+  return request;
 }
 
 function Sparkline({ values, color }: { values: number[]; color: string }) {
@@ -258,7 +311,17 @@ type PanelProps = {
 /** The data panel for Digital Assets, RWA and Economics market cards. */
 export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind = "asset", icon, fallbackText }: PanelProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const up = (model.changePercent ?? 0) >= 0;
+  const [fetchedTrend, setFetchedTrend] = useState<number[] | null>(null);
+  useEffect(() => {
+    if (model.trend || !model.coinId) return;
+    let cancelled = false;
+    void fetchCoinTrend(model.coinId).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
+    return () => { cancelled = true; };
+  }, [model.trend, model.coinId]);
+  const trend = model.trend ?? fetchedTrend ?? undefined;
+  // With a fetched chart the sign comes from the same day of prices.
+  const change = model.changePercent ?? (fetchedTrend && fetchedTrend[0] ? ((fetchedTrend[fetchedTrend.length - 1] - fetchedTrend[0]) / fetchedTrend[0]) * 100 : undefined);
+  const up = (change ?? 0) >= 0;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
       <div className="data-panel-head">
@@ -280,14 +343,14 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
         <span className="data-panel-value">
           <small>{model.headline.label}</small>
           <strong>{model.headline.value}</strong>
-          {model.changePercent !== undefined && (
+          {change !== undefined && (
             <span className={`data-panel-change ${up ? "is-up" : "is-down"}`}>
-              {up ? "▲" : "▼"} {Math.abs(model.changePercent).toFixed(1)}% 24h
+              {up ? "▲" : "▼"} {Math.abs(change).toFixed(1)}% 24h
             </span>
           )}
         </span>
       </div>
-      {model.trend && <Sparkline values={model.trend} color={model.accent} />}
+      {trend && <Sparkline values={trend} color={up ? "#46e39a" : "#ff7a8e"} />}
       {model.gauge && (
         <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
           <div className="data-panel-track">
