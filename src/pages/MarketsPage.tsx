@@ -11,6 +11,7 @@ import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
+import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK, feeTokenDecimals } from "../config/network";
 
@@ -117,6 +118,14 @@ function getMarketTicker(market: DisplayMarket): string | null {
   return coinId ? COIN_TICKERS[coinId] ?? null : null;
 }
 
+/** A small category mark for the card's top-left corner when the data panel carries the logo. */
+function panelGlyph(label: string): string {
+  const lower = label.toLowerCase();
+  if (lower.includes("rwa") || lower.includes("real-world")) return "▦";
+  if (lower.includes("economic")) return "◔";
+  return "◈";
+}
+
 const tickerBadgeStyle = { fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.02em" } as const;
 
 type MarketsPageProps = {
@@ -207,22 +216,29 @@ export default function MarketsPage({
     const economicKind = getEconomicIconKind(market);
     // A match market shows both teams in their own banner; it never borrows a logo or flag guessed from its wording.
     const matchIdentity = economicKind ? null : getMatchIdentity(market);
+    // Digital Assets, RWA and Economics markets show a data panel that carries the logo, value and target.
+    const dataPanel = matchIdentity ? null : getDataPanelModel(market);
     // An Economics icon replaces any logo or flag guessed from the market's wording.
     const identityVisual = economicKind || matchIdentity ? null : getMarketIdentityVisual(market);
     const ticker = getMarketTicker(market);
+    // When the data panel carries the logo, the card's corner shows a small category mark instead.
+    const headerEconomicKind = dataPanel ? null : economicKind;
+    const headerVisual = dataPanel ? null : identityVisual;
     return (
       <article className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}`} key={market.id}>
         <div className="market-card-top">
-          <span className={`market-symbol market-identity-symbol${identityVisual || economicKind ? " has-image" : ""}`}>
-            {economicKind ? (
-              <EconomicIcon kind={economicKind} />
+          <span className={`market-symbol market-identity-symbol${headerVisual || headerEconomicKind ? " has-image" : ""}`}>
+            {dataPanel ? (
+              <span style={tickerBadgeStyle} aria-hidden="true">{panelGlyph(market.label)}</span>
+            ) : headerEconomicKind ? (
+              <EconomicIcon kind={headerEconomicKind} />
             ) : matchIdentity ? (
               <SportIcon sport={sportKind} size={25} />
-            ) : identityVisual ? (
+            ) : headerVisual ? (
               <img
-                className={`market-identity-image market-identity-image-${identityVisual.kind}`}
-                src={identityVisual.imageUrl}
-                alt={identityVisual.alt}
+                className={`market-identity-image market-identity-image-${headerVisual.kind}`}
+                src={headerVisual.imageUrl}
+                alt={headerVisual.alt}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
@@ -238,7 +254,7 @@ export default function MarketsPage({
             ) : (
               `#${categoryIndex + 1}`
             )}
-            {identityVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : ticker ? <span style={tickerBadgeStyle}>{ticker}</span> : `#${categoryIndex + 1}`}</span>}
+            {headerVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : ticker ? <span style={tickerBadgeStyle}>{ticker}</span> : `#${categoryIndex + 1}`}</span>}
           </span>
           <div className="market-card-badges">
             <span className="market-category">{market.label}</span>
@@ -255,6 +271,16 @@ export default function MarketsPage({
           </div>
         </div>
         {matchIdentity && <MatchBanner identity={matchIdentity} />}
+        {dataPanel && (
+          <MarketDataPanel
+            model={dataPanel}
+            imageUrl={economicKind ? undefined : identityVisual?.imageUrl}
+            imageAlt={identityVisual?.alt}
+            imageKind={identityVisual?.kind}
+            icon={economicKind ? <EconomicIcon kind={economicKind} /> : undefined}
+            fallbackText={ticker ?? undefined}
+          />
+        )}
         <h3>{market.question}</h3>
         {liveMarketIds.has(market.id) && (() => {
           const distribution = marketStakeDistribution.get(market.id);
