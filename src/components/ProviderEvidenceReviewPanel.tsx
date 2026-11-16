@@ -102,6 +102,75 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
     }
   }
 
+  // Three groups, so it is clear what is waiting for whom.
+  type Group = "needs" | "waiting" | "done";
+  const groups: Record<Group, ProviderMarketEvidence[]> = { needs: [], waiting: [], done: [] };
+  for (const item of evidence) {
+    const reviewed = item.acceptedReviews + item.rejectedReviews;
+    if (item.verificationStatus !== "UNREVIEWED") groups.done.push(item);
+    else if (canReview ? !item.myDecision : reviewed === 0) groups.needs.push(item);
+    else groups.waiting.push(item);
+  }
+  const byOldest = (a: ProviderMarketEvidence, b: ProviderMarketEvidence) => Date.parse(a.retrievedAt) - Date.parse(b.retrievedAt);
+  groups.needs.sort(byOldest);
+  groups.waiting.sort(byOldest);
+  groups.done.sort((a, b) => byOldest(b, a));
+  const sections: Array<{ key: Group; title: string; note: string }> = canReview
+    ? [
+        { key: "needs", title: "Needs your review", note: "You have not reviewed these yet. Open the source, then accept or reject." },
+        { key: "waiting", title: "Waiting for other validators", note: "You have already decided. Nothing more to do here." },
+        { key: "done", title: "Finished", note: "Accepted, rejected or outdated. No action needed." },
+      ]
+    : [
+        { key: "needs", title: "Waiting for validators", note: "No validator has reviewed these yet." },
+        { key: "waiting", title: "Partly reviewed", note: "At least one validator has decided. One more matching decision is needed." },
+        { key: "done", title: "Finished", note: "Accepted, rejected or outdated." },
+      ];
+
+  function renderCard(item: ProviderMarketEvidence) {
+    const hasValue = item.normalizedValue !== null && item.normalizedValue !== undefined && item.normalizedValue !== "";
+    const reviewCount = item.acceptedReviews + item.rejectedReviews;
+    return (
+      <article className="market-card" key={item.id}>
+        <div className="market-card-top">
+          <span className="market-category">{item.category ?? item.provider}</span>
+          <span className="market-status">{statusLabel(item.verificationStatus)}</span>
+        </div>
+        <h3>{item.question ?? "Market evidence"}</h3>
+        <div className="market-meta"><span>Provider response received</span><strong>Yes</strong></div>
+        <div className="market-meta"><span>Required result found</span><strong>{hasValue ? "Yes" : "No"}</strong></div>
+        <div className="market-meta"><span>Provider</span><span>{item.provider}</span></div>
+        <div className="market-meta"><span>Result</span><strong>{readableValue(item.normalizedValue)}</strong></div>
+        <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
+        <div className="market-meta"><span>Validator agreement</span><span>{reviewCount}/2 decisions · {item.acceptedReviews} accepted · {item.rejectedReviews} rejected</span></div>
+        <p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={14} /></a></p>
+        {item.reviews?.map((review) => (
+          <div className="market-meta" key={review.validatorAddress}>
+            <span>Validator {review.validatorAddress.slice(0, 6)}…</span>
+            <span>{review.decision === "ACCEPTED" ? "Accepted" : "Rejected"}</span>
+          </div>
+        ))}
+        {canReview && item.myDecision ? (
+          <p role="status">Your decision: {item.myDecision === "ACCEPTED" ? "Accepted" : "Rejected"}. You cannot review this record again.</p>
+        ) : canReview && item.verificationStatus === "UNREVIEWED" ? (
+          <>
+            {!hasValue && <p role="note">The required market result was not found. This evidence cannot be accepted; reject it or wait for a corrected collection.</p>}
+            <label htmlFor={`evidence-note-${item.id}`}>Review note (optional)</label>
+            <textarea id={`evidence-note-${item.id}`} rows={2} maxLength={500} value={notes[item.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Add a short reason for your decision." />
+            <div className="hero-actions admin-proposal-actions">
+              <button className="primary-button" type="button" disabled={!hasValue || !!busyId || loading} title={!hasValue ? "Cannot accept evidence without the required market result." : undefined} onClick={() => void submitReview(item, "ACCEPTED")}>
+                <Check size={16} /> {busyId === item.id ? "Submitting..." : "Accept evidence"}
+              </button>
+              <button className="text-action" type="button" disabled={!!busyId || loading} onClick={() => void submitReview(item, "REJECTED")}>
+                <X size={16} /> Reject evidence
+              </button>
+            </div>
+          </>
+        ) : null}
+      </article>
+    );
+  }
+
   return (
     <section className="page-section">
       <div className="section-heading">
@@ -119,52 +188,25 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!address && <div className="empty-state"><p>Connect an authorized wallet to view provider evidence.</p></div>}
-      {address && !loading && evidence.length === 0 && !error && <div className="empty-state"><p>No provider evidence is currently available for review.</p></div>}
-      <div className="market-grid admin-proposal-grid">
-        {evidence.map((item) => {
-          const hasValue = item.normalizedValue !== null && item.normalizedValue !== undefined && item.normalizedValue !== "";
-          const reviewCount = item.acceptedReviews + item.rejectedReviews;
-          return (
-            <article className="market-card" key={item.id}>
-              <div className="market-card-top">
-                <span className="market-category">{item.category ?? item.provider}</span>
-                <span className="market-status">{statusLabel(item.verificationStatus)}</span>
+      {address && !loading && evidence.length === 0 && !error && <div className="empty-state"><p>No provider evidence is loaded yet. Press “Refresh evidence” to check for new records.</p></div>}
+      {evidence.length > 0 && (
+        <>
+          <div className="account-summary-grid admin-summary-grid evidence-summary-grid evidence-summary-three">
+            {sections.map((section) => (
+              <article className="account-summary-card" key={section.key}><span>{section.title}</span><strong>{groups[section.key].length}</strong></article>
+            ))}
+          </div>
+          {sections.filter((section) => groups[section.key].length > 0).map((section) => (
+            <div key={section.key} className="evidence-group">
+              <h3>{section.title} ({groups[section.key].length})</h3>
+              <p className="market-description">{section.note}</p>
+              <div className="market-grid admin-proposal-grid">
+                {groups[section.key].map((item) => renderCard(item))}
               </div>
-              <h3>{item.question ?? "Market evidence"}</h3>
-              <div className="market-meta"><span>Provider response received</span><strong>Yes</strong></div>
-              <div className="market-meta"><span>Required result found</span><strong>{hasValue ? "Yes" : "No"}</strong></div>
-              <div className="market-meta"><span>Provider</span><span>{item.provider}</span></div>
-              <div className="market-meta"><span>Result</span><strong>{readableValue(item.normalizedValue)}</strong></div>
-              <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
-              <div className="market-meta"><span>Validator agreement</span><span>{reviewCount}/2 decisions · {item.acceptedReviews} accepted · {item.rejectedReviews} rejected</span></div>
-              <p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={14} /></a></p>
-              {item.reviews?.map((review) => (
-                <div className="market-meta" key={review.validatorAddress}>
-                  <span>Validator {review.validatorAddress.slice(0, 6)}…</span>
-                  <span>{review.decision === "ACCEPTED" ? "Accepted" : "Rejected"}</span>
-                </div>
-              ))}
-              {canReview && item.myDecision ? (
-                <p role="status">Your decision: {item.myDecision === "ACCEPTED" ? "Accepted" : "Rejected"}. You cannot review this record again.</p>
-              ) : canReview ? (
-                <>
-                  {!hasValue && <p role="note">The required market result was not found. This evidence cannot be accepted; reject it or wait for a corrected collection.</p>}
-                  <label htmlFor={`evidence-note-${item.id}`}>Review note (optional)</label>
-                  <textarea id={`evidence-note-${item.id}`} rows={2} maxLength={500} value={notes[item.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Add a short reason for your decision." />
-                  <div className="hero-actions admin-proposal-actions">
-                    <button className="primary-button" type="button" disabled={!hasValue || !!busyId || loading} title={!hasValue ? "Cannot accept evidence without the required market result." : undefined} onClick={() => void submitReview(item, "ACCEPTED")}>
-                      <Check size={16} /> {busyId === item.id ? "Submitting..." : "Accept evidence"}
-                    </button>
-                    <button className="text-action" type="button" disabled={!!busyId || loading} onClick={() => void submitReview(item, "REJECTED")}>
-                      <X size={16} /> Reject evidence
-                    </button>
-                  </div>
-                </>
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
+            </div>
+          ))}
+        </>
+      )}
     </section>
   );
 }

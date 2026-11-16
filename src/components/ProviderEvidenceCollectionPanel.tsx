@@ -235,7 +235,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
       {notice && <p role="status">{notice}</p>}
       {approved.length === 0 ? <div className="empty-state"><p>No approved proposals are loaded. Load normal and automated proposals first.</p></div> : (
         <>
-          <div className="account-summary-grid admin-summary-grid">
+          <div className="account-summary-grid admin-summary-grid evidence-summary-grid">
             <article className="account-summary-card"><span>Needs you now</span><strong>{needsYou}</strong></article>
             <article className="account-summary-card"><span>Ready to collect</span><strong>{groups.ready.length}</strong></article>
             <article className="account-summary-card"><span>Not ready yet</span><strong>{groups["not-ready"].length}</strong></article>

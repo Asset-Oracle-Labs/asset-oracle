@@ -11,6 +11,7 @@ import "@rainbow-me/rainbowkit/styles.css";
 import "./style.css";
 import "./proposalReview.css";
 import "./marketCardLayout.css";
+import "./adminLayout.css";
 
 const queryClient = new QueryClient();
 
