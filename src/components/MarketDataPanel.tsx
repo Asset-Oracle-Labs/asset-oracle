@@ -51,7 +51,7 @@ const FRED_SERIES: Record<string, { title: string; tag: string; kind: "percent" 
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  coingecko: "COINGECKO", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
 };
 
 const COMPARISON_TEXT: Record<string, string> = {
@@ -122,11 +122,31 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   let format: (value: number) => string = plainNumber;
 
   if (source === "coingecko") {
-    tag = "PRICE";
     const coinId = typeof query.coinId === "string" ? query.coinId : "";
     title ||= titleFromSlug(coinId) || "Digital asset";
-    subtitle = "Price in US dollars";
-    format = (value) => usd(value, false);
+    if (/market_cap/.test(metric)) {
+      tag = "MARKET CAP";
+      subtitle = "Market capitalisation in US dollars";
+      format = (value) => usd(value, true);
+    } else if (/total_volume/.test(metric)) {
+      tag = "24H VOLUME";
+      subtitle = "Trading volume over 24 hours, in US dollars";
+      format = (value) => usd(value, true);
+    } else {
+      tag = "PRICE";
+      subtitle = "Price in US dollars";
+      format = (value) => usd(value, false);
+    }
+  } else if (source === "assetchain") {
+    const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
+    title ||= symbol || "Asset Chain token";
+    if (metric === "total_supply") {
+      tag = "SUPPLY";
+      subtitle = "Total supply on Asset Chain";
+    } else {
+      tag = "TRANSFERS";
+      subtitle = "Token transfers in 24 hours · Asset Chain";
+    }
   } else if (source === "defillama") {
     const protocol = typeof query.protocol === "string" ? query.protocol : "";
     if (metric === "price") {

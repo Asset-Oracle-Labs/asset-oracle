@@ -5,6 +5,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
+import { bundledTokenLogo } from "../utils/tokenLogos";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
@@ -54,6 +55,8 @@ function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | 
   }
   const rule = market.resolutionRule;
   const query = rule?.query;
+  const bundled = bundledTokenLogo(query);
+  if (bundled) return { imageUrl: bundled.logoUrl, alt: bundled.name, kind: "asset" };
   const marketText = `${market.question} ${market.description} ${query?.search ?? ""}`.toLowerCase();
   const coinId = query?.coinId?.trim().toLowerCase();
 
