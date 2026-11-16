@@ -1,5 +1,19 @@
 /* A self-contained footer. New class names keep it clear of the older .footer rules in style.css. */
+
+/*
+ * Short pages (a few cards, an empty list) used to end halfway down the screen, which left the footer,
+ * Help and the social icons in the middle of the page. The page area now fills the screen so the footer
+ * always sits at the very bottom, and the footer is stacked above page content so nothing can cover it.
+ */
+.app .page-content {
+  min-height: max(48vh, calc(100vh - 460px));
+  min-height: max(48dvh, calc(100dvh - 460px));
+}
+
 .app .site-footer {
+  position: relative;
+  z-index: 2;
+  clear: both;
   margin-top: 56px;
   padding: 40px clamp(16px, 5vw, 56px) 28px;
   border-top: 1px solid var(--border);
@@ -117,6 +131,7 @@
 
 .site-footer-socials {
   display: flex;
+  flex: 0 0 auto;
   gap: 10px;
 }
 
@@ -158,9 +173,9 @@
   }
 }
 
-/* Leave room for the fixed bottom navigation on phones. */
+/* Leave room for the fixed bottom navigation on phones, so the social icons are never covered. */
 @media (max-width: 900px) {
   .app .site-footer {
-    padding-bottom: 96px;
+    padding-bottom: calc(110px + env(safe-area-inset-bottom));
   }
 }
