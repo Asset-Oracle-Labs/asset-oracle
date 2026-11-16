@@ -383,7 +383,7 @@ export function MarketProposalForm({
                 setHomeImage("");
                 setAwayImage("");
               }}
-              options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item }))}
+              options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item === "RWA" ? "Real World Assets" : item }))}
               ariaLabel="Market category"
             />
           </label>
@@ -526,7 +526,7 @@ export function MarketProposalForm({
           </>}
           {step === 3 && <section aria-labelledby="proposal-review-title" style={{ display: "grid", gap: 14, padding: 16, border: "1px solid #1D6675", borderRadius: 14, background: "linear-gradient(145deg, #102F3A, #0B2A35)" }}>
             <div><p style={{ margin: "0 0 5px", color: "#12D9F5", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>FINAL CHECK</p><h3 id="proposal-review-title" style={{ margin: 0, fontSize: 20 }}>Review your proposal</h3><p style={{ marginBottom: 0, color: "#8DA9B3", fontSize: 13, lineHeight: 1.6 }}>Check the wording and schedule before sending it for review.</p></div>
-            {[{ label: "Question", value: question }, { label: "Category", value: category + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Pictures", value: category === "Sports" ? (homeName.trim() && awayName.trim() ? `${homeName.trim()} vs ${awayName.trim()}${homeImage || awayImage ? " · " + [homeImage, awayImage].filter(Boolean).length + " picture(s)" : ""}` : "") : (image ? "1 picture attached" : "") }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
+            {[{ label: "Question", value: question }, { label: "Category", value: (category === "RWA" ? "Real World Assets" : category) + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Pictures", value: category === "Sports" ? (homeName.trim() && awayName.trim() ? `${homeName.trim()} vs ${awayName.trim()}${homeImage || awayImage ? " · " + [homeImage, awayImage].filter(Boolean).length + " picture(s)" : ""}` : "") : (image ? "1 picture attached" : "") }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
           </section>}
           {errors.length > 0 && (
             <div
