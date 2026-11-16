@@ -386,22 +386,34 @@ export default function HomePage({
       <section className="home-faq" aria-labelledby="home-faq-title">
         <div className="home-faq-intro">
           <span className="eyebrow">GOOD TO KNOW</span>
-          <h2 id="home-faq-title">Quick answers.</h2>
+          <h2 id="home-faq-title">Frequently asked questions.</h2>
         </div>
         <div className="home-faq-list">
           <details>
             <summary>What is Asset Oracle?</summary>
-            <p>A prediction-market platform for real-world questions. Each market has clear rules, and results are settled with evidence recorded on-chain.</p>
+            <p>Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, real-world assets and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided.</p>
+          </details>
+          <details>
+            <summary>How do I make a prediction?</summary>
+            <p>Open a live market, read the question and its rules, then connect your wallet and stake on Yes or No before the market closes. After it closes you can follow its result, and a winning stake can be claimed from your Portfolio or Claims page.</p>
           </details>
           <details>
             <summary>How is a result decided?</summary>
-            <p>Each market lists its data source and rules. Validators check the evidence before a result is final. A recorded source is a reference, not an independent audit, so check it yourself.</p>
+            <p>When a market closes, the result is read from the data source named in its rules. Independent validators review that evidence, and there is a short challenge period before the result is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.</p>
+          </details>
+          <details>
+            <summary>Can I suggest a market?</summary>
+            <p>Yes. Use My Proposals to submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published, and you can follow its status from the same page.</p>
           </details>
           <details>
             <summary>Is this real money?</summary>
             <p>{NETWORK.isTestnet
-              ? "No. This is the Asset Chain testnet, a test environment. Testnet activity is not mainnet."
-              : `Yes. This is Asset Chain mainnet. Stakes and fees use real ${NETWORK.feeToken.symbol}. Always confirm the network and contract before signing.`}</p>
+              ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works before mainnet."
+              : `Yes. Asset Oracle runs on Asset Chain mainnet, and stakes and fees use real ${NETWORK.feeToken.symbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`}</p>
+          </details>
+          <details>
+            <summary>Can I use the data in my own app?</summary>
+            <p>An API for prediction markets and DeFi apps is in development. It will be a paid service. To request early access, contact us from the Developers page.</p>
           </details>
         </div>
       </section>
