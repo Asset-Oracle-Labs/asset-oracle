@@ -1,0 +1,54 @@
+/** Sub-tabs under a category: Sports splits by game, Digital Assets by kind of token. Pure helpers, easy to test. */
+
+export type SubTab = { key: string; label: string };
+
+export const SPORT_TABS: SubTab[] = [
+  { key: "football", label: "Football" },
+  { key: "basketball", label: "Basketball" },
+  { key: "tennis", label: "Tennis" },
+];
+
+export const DIGITAL_ASSET_TABS: SubTab[] = [
+  { key: "major", label: "Major Coins" },
+  { key: "stablecoin", label: "Stablecoins" },
+  { key: "regional", label: "Regional Tokens" },
+];
+
+type Groupable = {
+  question: string;
+  description?: string | null;
+  sport?: string | null;
+  resolutionRule?: { sourceId?: string | null } | null;
+};
+
+const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
+
+/** The game a sports market belongs to. A stored sport wins; older markets fall back to their wording. */
+export function sportOf(market: Groupable): "football" | "basketball" | "tennis" {
+  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis") return market.sport;
+  const words = text(market);
+  if (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(words)) return "basketball";
+  if (/\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(words)) return "tennis";
+  return "football";
+}
+
+/** The kind of digital asset: regional tokens come from DexScreener, stablecoins are recognised by wording. */
+export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
+  const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  if (source === "dexscreener") return "regional";
+  if (/\b(stablecoins?|usdt|usdc|dai|tether|pegged?|depeg)\b/.test(text(market))) return "stablecoin";
+  return "major";
+}
+
+/** The sub-tabs for a category, or none when the category has no sub-tabs. */
+export function subTabsFor(category: string): SubTab[] {
+  if (category === "Sports") return SPORT_TABS;
+  if (category === "Digital Assets") return DIGITAL_ASSET_TABS;
+  return [];
+}
+
+export function subTabKeyOf(category: string, market: Groupable): string {
+  if (category === "Sports") return sportOf(market);
+  if (category === "Digital Assets") return digitalAssetGroupOf(market);
+  return "";
+}

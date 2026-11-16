@@ -13,6 +13,7 @@ import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPane
 import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK } from "../config/network";
 import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
+import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -167,10 +168,24 @@ export default function MarketsPage({
     (category) => !["All Markets", "Live", "Settled Markets"].includes(category),
   );
 
+  // Sports and Digital Assets have sub-tabs (game or kind of token). Choosing another category starts again at "All".
+  const subTabs = subTabsFor(activeCategory);
+  const [subTab, setSubTab] = useState("all");
+  const activeSubTab = subTabs.some((tab) => tab.key === subTab) ? subTab : "all";
+  const subTabCounts = new Map<string, number>();
+  for (const market of markets) {
+    const key = subTabKeyOf(activeCategory, market);
+    subTabCounts.set(key, (subTabCounts.get(key) ?? 0) + 1);
+  }
+  const subTabLabel = subTabs.find((tab) => tab.key === activeSubTab)?.label ?? "";
+
   // Settled markets have their own "Settled" tab, so they are kept out of the "All" tab.
-  const listedMarkets = activeCategory === "All Markets"
+  const categoryMarkets = activeCategory === "All Markets"
     ? markets.filter((market) => !settledMarketIds.has(market.id))
     : markets;
+  const listedMarkets = activeSubTab === "all"
+    ? categoryMarkets
+    : categoryMarkets.filter((market) => subTabKeyOf(activeCategory, market) === activeSubTab);
 
   // Keep all filtered published markets visible; sort locally without changing API or contract state.
   const visibleMarkets = [...listedMarkets].sort((a, b) => {
@@ -188,12 +203,7 @@ export default function MarketsPage({
 
   function renderMarketCard(market: DisplayMarket, categoryIndex: number) {
     const sportsMarket = market.label.trim().toLowerCase() === "sports";
-    const marketText = `${market.question} ${"description" in market ? String(market.description ?? "") : ""}`.toLowerCase();
-    const sportKind: SportKind = market.sport ?? (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(marketText)
-      ? "basketball"
-      : /\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(marketText)
-        ? "tennis"
-        : "football");
+    const sportKind: SportKind = sportOf(market);
     const economicKind = getEconomicIconKind(market);
     // A match market shows both teams in their own banner; it never borrows a logo or flag guessed from its wording.
     const matchIdentity = economicKind ? null : getMatchIdentity(market);
@@ -393,6 +403,23 @@ export default function MarketsPage({
             </button>
           ))}
         </div>
+
+        {subTabs.length > 0 && (
+          <div className="market-sub-tabs" role="group" aria-label={`${activeCategory} types`}>
+            {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
+              <button
+                className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
+                key={tab.key}
+                type="button"
+                onClick={() => setSubTab(tab.key)}
+                aria-pressed={activeSubTab === tab.key}
+              >
+                {tab.label}
+                <span className="market-sub-tab-count">{tab.key === "all" ? markets.length : subTabCounts.get(tab.key) ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {!marketsLoading && !marketsError && visibleMarkets.length > 0 && (
@@ -429,7 +456,7 @@ export default function MarketsPage({
       ) : visibleMarkets.length === 0 ? (
         <div className="empty-state market-empty-state">
           <span className="market-empty-icon" aria-hidden="true"><Search size={22} /></span>
-          <h3>{search.trim() ? "No matching markets" : activeCategory === "Live" ? "No live markets right now" : activeCategory === "Settled Markets" ? "No settled markets yet" : "No published markets in this category"}</h3>
+          <h3>{search.trim() ? "No matching markets" : activeCategory === "Live" ? "No live markets right now" : activeCategory === "Settled Markets" ? "No settled markets yet" : subTabLabel ? `No ${subTabLabel} markets yet` : "No published markets in this category"}</h3>
           <p>{search.trim() ? "Try a different keyword or clear your search to see more published markets." : activeCategory === "Live" ? "Markets appear here only while on-chain status is open and the participation deadline has not passed." : activeCategory === "Settled Markets" ? "Markets move here after their on-chain settlement status is confirmed." : "Markets appear here after publication and are filtered by the selected category."}</p>
           {(search.trim() || activeCategory !== "All Markets") && (
             <button
