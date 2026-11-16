@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   Search,
@@ -15,6 +15,7 @@ import { NETWORK } from "../config/network";
 import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
+import "../marketCardTheme.css";
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -111,9 +112,20 @@ function getMarketTicker(market: DisplayMarket): string | null {
 /** A small category mark for the card's top-left corner when the data panel carries the logo. */
 function panelGlyph(label: string): string {
   const lower = label.toLowerCase();
-  if (lower.includes("rwa") || lower.includes("real-world")) return "▦";
+  if (lower.includes("rwa") || lower.includes("real-world") || lower.includes("real world")) return "▦";
   if (lower.includes("economic")) return "◔";
   return "◈";
+}
+
+/** The colour a whole card is dressed in, chosen from the market's category. */
+function cardAccent(label: string): string | null {
+  const lower = label.toLowerCase();
+  if (lower.includes("digital") || lower.includes("crypto")) return "#12D9F5";
+  if (lower.includes("rwa") || lower.includes("real world") || lower.includes("real-world")) return "#2FD98A";
+  if (lower.includes("economic")) return "#F5B93A";
+  if (lower.includes("sport")) return "#4F8CFF";
+  if (lower.includes("regional")) return "#F26B8A";
+  return null;
 }
 
 const tickerBadgeStyle = { fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.02em" } as const;
@@ -224,8 +236,13 @@ export default function MarketsPage({
     const headerEconomicKind = dataPanel ? null : economicKind;
     const headerVisual = dataPanel ? null : identityVisual;
     const cardSource = sourceName(market.resolutionRule?.sourceId);
+    const accent = cardAccent(market.label);
     return (
-      <article className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}`} key={market.id}>
+      <article
+        className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
+        style={accent ? ({ "--theme-accent": accent } as CSSProperties) : undefined}
+        key={market.id}
+      >
         <div className="market-card-top">
           <span className={`market-symbol market-identity-symbol${headerVisual || headerEconomicKind ? " has-image" : ""}`}>
             {dataPanel ? (
@@ -391,7 +408,7 @@ export default function MarketsPage({
               { value: "All Markets", label: "All categories" },
               ...subjectCategories.map((category) => ({
                 value: category,
-                label: category === "RWA" ? "Real-World Assets (RWA)" : category,
+                label: category === "RWA" ? "Real World Assets" : category,
               })),
             ]}
             ariaLabel="Filter markets by category"
@@ -407,7 +424,7 @@ export default function MarketsPage({
               onClick={() => onCategoryChange(category)}
               aria-pressed={activeCategory === category}
             >
-              {category === "RWA" ? "Real-World Assets (RWA)" : category}
+              {category === "RWA" ? "Real World Assets" : category}
             </button>
           ))}
         </div>
