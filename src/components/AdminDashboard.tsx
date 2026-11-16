@@ -56,7 +56,9 @@ export default function AdminDashboard({
   const [evidenceProposals, setEvidenceProposals] = useState<StoredMarketProposal[]>([]);
   const [automatedProposals, setAutomatedProposals] = useState<StoredMarketProposal[]>([]);
   const [generatedCandidates, setGeneratedCandidates] = useState<GeneratedMarketCandidate[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Which list is loading. Every action waits while one loads, but only the button that was pressed shows the progress text.
+  const [loadingKey, setLoadingKey] = useState<"" | "proposals" | "evidence" | "candidates" | "automated">("");
+  const loading = loadingKey !== "";
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -64,7 +66,7 @@ export default function AdminDashboard({
   const [reviewNote, setReviewNote] = useState("");
   const [noteError, setNoteError] = useState("");
   const [activeSection, setActiveSection] = useState<"proposals" | "automated" | "candidates" | "validators" | "referrals" | "evidence">("proposals");
-  // Only the owner can press "Publish to testnet". The lifecycle bot publishes approved markets automatically;
+  // Only the owner can press "Publish". The lifecycle bot publishes approved markets automatically;
   // the owner is the backup when the bot has not done it.
   const canPublish = role === "OWNER";
 
@@ -85,7 +87,7 @@ export default function AdminDashboard({
       return;
     }
 
-    setLoading(true);
+    setLoadingKey("proposals");
     setError("");
 
     try {
@@ -107,7 +109,7 @@ export default function AdminDashboard({
     } catch (err) {
       setError(friendlyError(err, "Request failed."));
     } finally {
-      setLoading(false);
+      setLoadingKey("");
     }
   }, [address, authenticate]);
 
@@ -117,7 +119,7 @@ export default function AdminDashboard({
       return;
     }
 
-    setLoading(true);
+    setLoadingKey("evidence");
     setError("");
     try {
       const session = await authenticate();
@@ -132,7 +134,7 @@ export default function AdminDashboard({
     } catch (err) {
       setError(friendlyError(err, "Unable to load approved evidence proposals."));
     } finally {
-      setLoading(false);
+      setLoadingKey("");
     }
   }, [address, authenticate]);
 
@@ -141,7 +143,7 @@ export default function AdminDashboard({
       setError("Connect an authorized reviewer wallet to continue.");
       return;
     }
-    setLoading(true);
+    setLoadingKey("candidates");
     setError("");
     setNotice("");
     try {
@@ -151,7 +153,7 @@ export default function AdminDashboard({
     } catch (err) {
       setError(friendlyError(err, "Unable to load generated candidates."));
     } finally {
-      setLoading(false);
+      setLoadingKey("");
     }
   }, [address, authenticate]);
 
@@ -181,7 +183,7 @@ export default function AdminDashboard({
       setError("Connect an authorized market-maker wallet to continue.");
       return;
     }
-    setLoading(true);
+    setLoadingKey("automated");
     setError("");
     try {
       await authenticate();
@@ -190,7 +192,7 @@ export default function AdminDashboard({
     } catch (err) {
       setError(friendlyError(err, "Unable to load private automated markets."));
     } finally {
-      setLoading(false);
+      setLoadingKey("");
     }
   }, [address, authenticate]);
 
@@ -198,6 +200,7 @@ export default function AdminDashboard({
     setProposals([]);
     setEvidenceProposals([]);
     setAutomatedProposals([]);
+    setGeneratedCandidates([]);
     setNotice("");
     setError("");
   }, [address]);
@@ -289,7 +292,7 @@ export default function AdminDashboard({
     if (proposal.onchainMarketId) return null;
     return (
       <p className="disabled-note" role="status">
-        Approved. The automation bot publishes approved markets to testnet. If it has not, the owner publishes it.
+        Approved. The automation bot publishes approved markets on {NETWORK.label}. If it has not, the owner publishes it.
       </p>
     );
   }
@@ -343,7 +346,7 @@ export default function AdminDashboard({
         disabled={loading || !!busyId || !address}
       >
         <RefreshCw size={16} />
-        {loading ? "Authenticating and loading..." : "Load proposals"}
+        {loadingKey === "proposals" ? "Authenticating and loading..." : "Load proposals"}
       </button>
 
       {error && <p role="alert">{error}</p>}
@@ -456,7 +459,7 @@ export default function AdminDashboard({
           <article className="account-summary-card"><span>Approved, awaiting publication</span><strong>{automatedProposals.filter((p) => p.status === "APPROVED" && !p.onchainMarketId).length}</strong></article>
         </div>
         <button className="primary-button" type="button" onClick={loadAutomatedProposals} disabled={loading || !!busyId || !address}>
-          <RefreshCw size={16} /> {loading ? "Loading private markets..." : "Load automated markets"}
+          <RefreshCw size={16} /> {loadingKey === "automated" ? "Loading private markets..." : "Load automated markets"}
         </button>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
@@ -486,7 +489,7 @@ export default function AdminDashboard({
         </div>
         <p className="market-description">These are draft candidates created from configured templates. Review the source, metric and threshold before promoting. Promotion only creates a normal pending proposal; it does not approve or publish a market.</p>
         <button className="primary-button" type="button" onClick={loadGeneratedCandidates} disabled={loading || !!busyId || !address}>
-          <RefreshCw size={16} /> {loading ? "Loading candidates..." : "Load generated candidates"}
+          <RefreshCw size={16} /> {loadingKey === "candidates" ? "Loading candidates..." : "Load generated candidates"}
         </button>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
