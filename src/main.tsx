@@ -9,6 +9,7 @@ import { SITE_URL } from "./config/env";
 import { NETWORK, ensureFeeTokenDecimals } from "./config/network";
 import "@rainbow-me/rainbowkit/styles.css";
 import "./style.css";
+import "./walletPopup.css";
 import "./proposalReview.css";
 import "./marketCardLayout.css";
 import "./adminLayout.css";
