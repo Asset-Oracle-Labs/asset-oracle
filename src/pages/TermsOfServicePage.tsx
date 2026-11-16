@@ -1,4 +1,5 @@
 import { ArrowLeft, FileText, ShieldAlert } from "lucide-react";
+import { SITE } from "../config/site";
 
 type TermsOfServicePageProps = {
   onBack: () => void;
@@ -139,7 +140,7 @@ const sections: TermsSection[] = [
   {
     title: "20. Privacy",
     body: [
-      "Public blockchain addresses and transactions may be visible to anyone and cannot be erased by us. Do not submit confidential or sensitive personal information through public transactions, proposals, or messages. We may process limited technical and account information, such as device data, sign-in details, and usage logs, to operate, secure, and improve the Platform and to prevent abuse. Personal information handling will be described in a separate privacy notice when one is published, and that notice will apply alongside these Terms.",
+      "Public blockchain addresses and transactions may be visible to anyone and cannot be erased by us. Do not submit confidential or sensitive personal information through public transactions, proposals, or messages. We may process limited technical and account information, such as device data, sign-in details, and usage logs, to operate, secure, and improve the Platform and to prevent abuse. How we handle personal information is described in our Privacy notice, which applies alongside these Terms.",
     ],
   },
   {
@@ -158,7 +159,7 @@ const sections: TermsSection[] = [
     title: "23. Updates and contact",
     body: [
       "We may update these Terms as the Platform develops, for example when features, networks, or legal requirements change. The latest version published on this page applies from its stated effective date, and we will update the version and date shown above. If you continue to use the Platform after the effective date, you accept the updated Terms. For material changes, we will try to give reasonable notice through the Platform or official channels.",
-      "For questions about these Terms, contact the Asset Oracle team through its official community channels.",
+      `For questions about these Terms, use the Contact page or email ${SITE.contactEmail}. We aim to reply within ${SITE.replyTime}.`,
     ],
   },
 ];
