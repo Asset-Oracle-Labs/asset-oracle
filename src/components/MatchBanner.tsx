@@ -5,15 +5,18 @@ export type MatchIdentity = {
   home: { name: string; crest: string | null };
   away: { name: string; crest: string | null };
   competition?: string;
-  /** Kickoff in milliseconds, when it can be worked out from the market. */
+  /** Football by default; "basketball" for NBA games. */
+  sport?: "football" | "basketball";
+  /** Kickoff (tip-off) in milliseconds, when it can be worked out from the market. */
   kickoffMs?: number;
 };
 
-// Crests are only shown from the two hosts the backend accepts; anything else becomes a lettered badge.
-const TRUSTED_CREST = /^https:\/\/(crests\.football-data\.org|upload\.wikimedia\.org)\//;
+// Crests and logos are only shown from the hosts the backend accepts; anything else becomes a lettered badge.
+const TRUSTED_CREST = /^https:\/\/(crests\.football-data\.org|upload\.wikimedia\.org|media\.api-sports\.io)\//;
 
-// A football market closes 10 minutes before kickoff.
+// A football market closes 10 minutes before kickoff; an NBA market closes 5 minutes before tip-off.
 const KICKOFF_AFTER_CLOSE_MS = 10 * 60_000;
+const TIPOFF_AFTER_CLOSE_MS = 5 * 60_000;
 
 function trustedCrest(value: unknown): string | null {
   return typeof value === "string" && TRUSTED_CREST.test(value) ? value : null;
@@ -21,11 +24,12 @@ function trustedCrest(value: unknown): string | null {
 
 type MarketWithQuery = {
   closesAt?: unknown;
-  resolutionRule?: { query?: unknown };
+  sport?: unknown;
+  resolutionRule?: { sourceId?: unknown; query?: unknown };
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
 };
 
-function kickoffFromClose(closesAt: unknown): number | undefined {
+function kickoffFromClose(closesAt: unknown, afterCloseMs = KICKOFF_AFTER_CLOSE_MS): number | undefined {
   let ms: number | undefined;
   if (typeof closesAt === "number" && Number.isFinite(closesAt)) {
     ms = closesAt < 1e12 ? closesAt * 1000 : closesAt;
@@ -33,11 +37,11 @@ function kickoffFromClose(closesAt: unknown): number | undefined {
     const text = closesAt.trim();
     ms = /^\d+$/.test(text) ? (Number(text) < 1e12 ? Number(text) * 1000 : Number(text)) : Date.parse(text);
   }
-  return ms !== undefined && Number.isFinite(ms) ? ms + KICKOFF_AFTER_CLOSE_MS : undefined;
+  return ms !== undefined && Number.isFinite(ms) ? ms + afterCloseMs : undefined;
 }
 
 /**
- * Football match markets carry both teams (and their crests) in the market's own data query, so the
+ * Football and NBA game markets carry both teams (and their crests) in the market's own data query, so the
  * card can show them before the match is played. Older markets fall back to the accepted-evidence identity.
  */
 export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null {
@@ -45,11 +49,14 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
   const home = typeof query?.homeTeam === "string" ? query.homeTeam.trim() : "";
   const away = typeof query?.awayTeam === "string" ? query.awayTeam.trim() : "";
   if (home && away) {
+    const sourceId = typeof market.resolutionRule?.sourceId === "string" ? market.resolutionRule.sourceId.trim().toLowerCase() : "";
+    const basketball = market.sport === "basketball" || sourceId === "api-nba";
     return {
       home: { name: home, crest: trustedCrest(query?.homeCrest) },
       away: { name: away, crest: trustedCrest(query?.awayCrest) },
       competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
-      kickoffMs: kickoffFromClose(market.closesAt),
+      sport: basketball ? "basketball" : "football",
+      kickoffMs: kickoffFromClose(market.closesAt, basketball ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
     };
   }
   const legacy = market.teamIdentity;
@@ -89,9 +96,19 @@ const TEAM_COLORS: Array<[string, string]> = [
   ["paris", "#1F5FA8"], ["psg", "#1F5FA8"], ["marseille", "#2FAEE0"],
 ];
 
-export function teamColor(name: string): string {
+/** Glow colours for NBA teams. Order matters: "hornets" must come before "nets". */
+const NBA_TEAM_COLORS: Array<[string, string]> = [
+  ["lakers", "#FDB927"], ["clippers", "#E23B4F"], ["warriors", "#FFC72C"], ["kings", "#7B5EB8"], ["suns", "#F26B21"],
+  ["celtics", "#1BA660"], ["knicks", "#F58426"], ["hornets", "#1D8FB0"], ["nets", "#A0A7AD"], ["76ers", "#1D6FCA"], ["sixers", "#1D6FCA"],
+  ["raptors", "#CE1141"], ["bulls", "#CE1141"], ["cavaliers", "#B3375B"], ["pistons", "#4A78E0"], ["pacers", "#FDBB30"],
+  ["bucks", "#3FA66B"], ["hawks", "#E03A3E"], ["heat", "#E23B4F"], ["magic", "#1E8FD0"], ["wizards", "#4A6FC8"],
+  ["nuggets", "#FEC524"], ["timberwolves", "#3E8BD9"], ["thunder", "#1E9BE0"], ["trail blazers", "#E03A3E"], ["blazers", "#E03A3E"],
+  ["jazz", "#7A5BD5"], ["mavericks", "#2C7FD6"], ["rockets", "#CE1141"], ["grizzlies", "#5D76A9"], ["pelicans", "#4A7DBE"], ["spurs", "#A7ADB3"],
+];
+
+export function teamColor(name: string, sport: "football" | "basketball" = "football"): string {
   const lower = name.toLowerCase();
-  for (const [needle, color] of TEAM_COLORS) {
+  for (const [needle, color] of sport === "basketball" ? NBA_TEAM_COLORS : TEAM_COLORS) {
     if (lower.includes(needle)) return color;
   }
   return hashColor(name);
@@ -117,21 +134,28 @@ function TeamCrest({ name, crest, color }: { name: string; crest: string | null;
   );
 }
 
-/** The match panel for football match markets: both crests, team names, competition and kickoff. */
+/** The match panel for football and NBA game markets: both logos, team names, competition and start time. */
 export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
-  const homeColor = teamColor(identity.home.name);
-  const awayColor = teamColor(identity.away.name);
+  const basketball = identity.sport === "basketball";
+  const homeColor = teamColor(identity.home.name, identity.sport);
+  const awayColor = teamColor(identity.away.name, identity.sport);
+  const tag = basketball ? "NBA" : "MATCH";
+  const competition = identity.competition && identity.competition.toUpperCase() !== tag ? identity.competition : undefined;
   return (
     <div
       className="match-banner"
       role="group"
       aria-label={`${identity.home.name} versus ${identity.away.name}`}
-      style={{ ["--home-color" as string]: homeColor, ["--away-color" as string]: awayColor }}
+      style={{
+        ["--home-color" as string]: homeColor,
+        ["--away-color" as string]: awayColor,
+        ...(basketball ? { ["--accent" as string]: "#FF8A3D" } : {}),
+      }}
     >
       <span className="match-banner-slash" aria-hidden="true" />
       <div className="match-banner-head">
-        <span className="match-banner-tag">MATCH</span>
-        {identity.competition && <span className="match-banner-competition">{identity.competition}</span>}
+        <span className="match-banner-tag">{tag}</span>
+        {competition && <span className="match-banner-competition">{competition}</span>}
       </div>
       <div className="match-banner-teams">
         <div className="match-banner-team">
