@@ -18,8 +18,11 @@ type Groupable = {
   question: string;
   description?: string | null;
   sport?: string | null;
-  resolutionRule?: { sourceId?: string | null } | null;
+  resolutionRule?: { sourceId?: string | null; query?: { coinId?: string | null } | null } | null;
 };
+
+/** CoinGecko ids of the stablecoins we cover, so a naira or rand coin is found by id and not only by its wording. */
+const STABLECOIN_IDS = new Set(["tether", "usd-coin", "dai", "ethena-usde", "compliant-naira", "zarp-stablecoin"]);
 
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
@@ -36,6 +39,8 @@ export function sportOf(market: Groupable): "football" | "basketball" | "tennis"
 export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
   if (source === "dexscreener") return "regional";
+  const coinId = (market.resolutionRule?.query?.coinId ?? "").trim().toLowerCase();
+  if (STABLECOIN_IDS.has(coinId)) return "stablecoin";
   if (/\b(stablecoins?|usdt|usdc|dai|tether|pegged?|depeg)\b/.test(text(market))) return "stablecoin";
   return "major";
 }
