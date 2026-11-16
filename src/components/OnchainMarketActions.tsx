@@ -29,8 +29,8 @@ import { ensureWalletSession, getPublicWalletRole } from "../markets/marketApi";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
-/** 5 whole fee tokens (5 USDC on testnet, 5 USDT on mainnet) in atomic units. */
-const minimumStake = () => wholeTokens(5n);
+/** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
+const minimumStake = () => wholeTokens(2n);
 const TRADING_FEE_BPS = 100n;
 const BPS_DENOMINATOR = 10_000n;
 
@@ -266,7 +266,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                         : parsedAmount <= 0n
                           ? "Enter a valid amount greater than zero (up to 6 decimal places)."
                           : parsedAmount < minimumStake()
-                            ? `Minimum stake is 5 ${FEE_TOKEN_SYMBOL}.`
+                            ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
                             ? `You need ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} including the 1% trading fee.`
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
@@ -483,8 +483,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           </div>
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
-            <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 5 {FEE_TOKEN_SYMBOL})</label>
-            <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 5.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
+            <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
+            <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
             <div className="outcome-preview">
               <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES</button>
               <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO</button>
