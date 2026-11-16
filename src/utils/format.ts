@@ -24,7 +24,7 @@ export function categoryLabel(category: string): string {
     Crypto: "DIGITAL ASSETS",
     Sports: "SPORTS",
     Economics: "ECONOMICS",
-    RWA: "RWA",
+    RWA: "REAL WORLD ASSETS",
     Regional: "REGIONAL & GLOBAL",
   };
 
