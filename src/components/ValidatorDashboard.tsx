@@ -461,7 +461,7 @@ export default function ValidatorDashboard() {
                 : { title: "Validator votes (2 of 3)", state: "waiting", detail: `${matchingVotes} matching vote${matchingVotes === 1 ? "" : "s"} so far. This is the step that needs you.` },
               resultDecided
                 ? { title: "Dispute window", state: canFinalize ? "done" : "waiting", detail: canFinalize ? "Over. The bot finalizes on its next run, or you can finalize below." : `Open until ${new Date(Number(challengeEndsAt) * 1000).toLocaleString()}. The bot finalizes after that.` }
-                : { title: "Dispute window", state: "pending", detail: "Starts once validators agree. Lasts 3 hours." },
+                : { title: "Dispute window", state: "pending", detail: `Starts once validators agree. Lasts ${Number(market.challengePeriod) === 3600 ? "1 hour" : `${Number(market.challengePeriod) / 3600} hours`}.` },
               { title: "Winners paid", state: "pending", detail: "The bot pays winners after the market is finalized." },
             ];
             return <article className="validator-market-card" key={`${market.managerAddress.toLowerCase()}-${id}`}>
