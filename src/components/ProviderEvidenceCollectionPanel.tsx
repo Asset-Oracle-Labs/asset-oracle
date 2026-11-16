@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, Download } from "lucide-react";
-import { collectProviderEvidence, listProviderEvidence, type ProviderMarketEvidence, type StoredMarketProposal } from "../markets/marketApi";
+import { collectProviderEvidence, ensureWalletSession, listProviderEvidence, type ProviderMarketEvidence, type StoredMarketProposal } from "../markets/marketApi";
+import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
 import BotRefundSetup from "./BotRefundSetup";
 
@@ -10,8 +11,11 @@ type Props = {
   proposals: StoredMarketProposal[];
 };
 
-/** The bot keeps collecting for this long after a market's resolution time, then stops. */
-const BOT_GRACE_MS = 6 * 3_600_000;
+/** Used only if the server's own end-of-window time is not available yet. */
+const BOT_GRACE_MS = 2 * 3_600_000;
+
+/** What the bot reports for each market: stored evidence, why the last attempt failed, and when it stops trying. */
+type EvidenceStatus = { proposalId: string; hasEvidence: boolean; lastAttemptedAt: string | null; lastError: string | null; windowEndsAt: string };
 
 function providerLabel(value: string) {
   const labels: Record<string, string> = {
@@ -54,12 +58,19 @@ function readableValue(value: unknown): string {
 type Readiness = "human" | "checking" | "collected" | "ready" | "not-ready";
 
 /** Evidence can only be collected once the market's observation time has passed, and only from a data provider. */
-function readinessOf(proposal: StoredMarketProposal, evidence: ProviderMarketEvidence[] | undefined, now: number): Readiness {
+function readinessOf(proposal: StoredMarketProposal, evidence: ProviderMarketEvidence[] | undefined, now: number, status?: EvidenceStatus): Readiness {
   if (proposal.resolutionRule.sourceId.trim().toLowerCase() === "human-validation") return "human";
-  if (evidence === undefined) return "checking";
-  if (evidence.length > 0) return "collected";
+  if (status?.hasEvidence || (evidence && evidence.length > 0)) return "collected";
+  if (evidence === undefined && !status) return "checking";
   const observation = Date.parse(proposal.resolutionRule.observationTime);
-  return Number.isFinite(observation) && observation > now ? "not-ready" : "ready";
+  if (Number.isFinite(observation) && observation > now) return "not-ready";
+  if (status) {
+    // The bot's time is over: the owner takes over, so it stays in "To collect".
+    if (now > Date.parse(status.windowEndsAt)) return "ready";
+    // The bot tried and the provider has no result yet: it waits here until the next try.
+    if (status.lastError) return "not-ready";
+  }
+  return "ready";
 }
 
 function formatWhen(value: string): string {
@@ -82,6 +93,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [tab, setTab] = useState<"collect" | "notready" | "collected">("collect");
+  const [statusById, setStatusById] = useState<Record<string, EvidenceStatus>>({});
   // Moves cards from "Not ready yet" to "Ready to collect" as their observation time passes.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -107,6 +119,33 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
     })();
     return () => { cancelled = true; };
   }, [address, proposals, signMessage]);
+
+  // What the bot has done for each market. Refreshed every 30 seconds, so markets move between sections by themselves.
+  useEffect(() => {
+    if (!address) {
+      setStatusById({});
+      return;
+    }
+    let cancelled = false;
+    async function loadStatuses() {
+      try {
+        const session = await ensureWalletSession(address as string, signMessage);
+        const response = await fetch(`${API_BASE_URL}/api/market-evidence/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
+          body: JSON.stringify({ address }),
+        });
+        if (!response.ok) return;
+        const data = await response.json() as { statuses?: EvidenceStatus[] };
+        if (!cancelled) setStatusById(Object.fromEntries((data.statuses ?? []).map((item) => [item.proposalId, item])));
+      } catch {
+        // Without the bot's status the screen falls back to the market times alone.
+      }
+    }
+    void loadStatuses();
+    const timer = window.setInterval(() => void loadStatuses(), 30_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [address, signMessage, proposals]);
 
   async function loadEvidence(proposalId: string) {
     if (!address) return;
@@ -139,9 +178,11 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
 
   const approved = proposals.filter((proposal) => proposal.status === "APPROVED");
   const groups: Record<Readiness, StoredMarketProposal[]> = { ready: [], "not-ready": [], collected: [], checking: [], human: [] };
-  for (const proposal of approved) groups[readinessOf(proposal, evidenceByProposal[proposal.id], now)].push(proposal);
-  // The bot stops 6 hours after the later of the observation and resolution times, so these markets need the owner.
+  for (const proposal of approved) groups[readinessOf(proposal, evidenceByProposal[proposal.id], now, statusById[proposal.id])].push(proposal);
+  // After the bot's window ends (the server says when), these markets need the owner.
   const resolutionPassed = (proposal: StoredMarketProposal) => {
+    const serverEnd = statusById[proposal.id] ? Date.parse(statusById[proposal.id]!.windowEndsAt) : NaN;
+    if (Number.isFinite(serverEnd)) return now > serverEnd;
     const observation = Date.parse(proposal.resolutionRule.observationTime);
     const resolves = Date.parse(proposal.resolvesAt);
     return now > Math.max(Number.isFinite(observation) ? observation : 0, resolves) + BOT_GRACE_MS;
@@ -168,14 +209,16 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
 
         {kind === "not-ready" && (
           <p className="disabled-note" role="status">
-            Not ready. Evidence can be collected only after the observation time, in about {formatWait(observation - now)}. The bot skips it until then. Nothing to do yet.
+            {observation > now
+              ? `Not ready. Evidence can be collected only after the observation time, in about ${formatWait(observation - now)}. The bot starts by itself then. Nothing to do yet.`
+              : `Not ready. The bot tried and the provider has no usable result yet${statusById[proposal.id]?.lastError ? ` (${statusById[proposal.id]!.lastError})` : ""}. It stays here and the bot retries by itself.`}
           </p>
         )}
         {kind === "ready" && (
           <p className="disabled-note" role="status">
             {resolutionPassed(proposal)
-              ? "Ready, but the bot has stopped trying for this market (more than 6 hours past its time). Collect it yourself."
-              : "Ready. The bot collects this by itself on its next run (about every 15 minutes, crypto every 3 hours). You can collect it now to save time."}
+              ? "The bot's time for this market is over and it could not collect. Collect it yourself. Validators were told to research it by hand."
+              : "Ready. The bot is collecting this now, within a minute. You do not need to do anything."}
           </p>
         )}
         {kind === "human" && (
@@ -219,7 +262,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
         <div>
           <span className="eyebrow">OWNER OPERATIONS</span>
           <h2>Collect provider evidence</h2>
-          <p>Evidence can be collected only after a market's observation time. From that moment the bot collects by itself (about every 15 minutes, crypto every 3 hours) and keeps trying until 6 hours after the market's time. Markets that are not ready are skipped, so they never hold up the others. Anything the bot has stopped on is marked “Needs you”. Once a provider response is stored, collection is locked to prevent accidental repeats.</p>
+          <p>A market is Not ready until its observation time arrives, or while the provider has no result yet. The moment it is Ready, the bot collects it by itself within a minute and tells the group. If the bot cannot collect it within its time window, the market is marked “Needs you” and the group is told. Once evidence is stored, collection is locked.</p>
         </div>
       </div>
       {!address && <p role="alert">Connect the configured owner wallet to collect provider evidence.</p>}
@@ -229,8 +272,8 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
         <>
           {(() => {
             const tabs: Array<{ key: "collect" | "notready" | "collected"; label: string; items: StoredMarketProposal[]; kind: Readiness; note: string; empty: string }> = [
-              { key: "collect", label: "To collect", items: [...groups.ready, ...groups.checking], kind: "ready", note: "The bot has not collected these yet. It tries by itself; if it gives up, you will also get a Telegram message. Collect them here.", empty: "Nothing to collect. The bot has everything that is ready." },
-              { key: "notready", label: "Not ready yet", items: groups["not-ready"], kind: "not-ready", note: "The observation time has not arrived. The bot starts by itself at that time.", empty: "No markets are waiting for their observation time." },
+              { key: "collect", label: "To collect", items: [...groups.ready, ...groups.checking], kind: "ready", note: "Ready markets the bot is collecting right now, and any the bot could not collect (marked Needs you). You only need to act on Needs you.", empty: "Nothing to collect. The bot has everything that is ready." },
+              { key: "notready", label: "Not ready yet", items: groups["not-ready"], kind: "not-ready", note: "Waiting for the observation time, or for the provider to have a result. They move to Ready by themselves.", empty: "No markets are waiting." },
               { key: "collected", label: "Collected", items: groups.collected, kind: "collected", note: "Evidence is stored, by the bot or by you. It is now with the validators.", empty: "No evidence has been collected yet." },
             ];
             const active = tabs.find((item) => item.key === tab) ?? tabs[0]!;
@@ -246,7 +289,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
                 <p className="market-description">{active.note}</p>
                 {active.items.length === 0
                   ? <div className="empty-state"><p>{active.empty}</p></div>
-                  : <div className="market-grid admin-proposal-grid">{active.items.map((proposal) => renderCard(proposal, readinessOf(proposal, evidenceByProposal[proposal.id], now) === "checking" ? "checking" : active.kind))}</div>}
+                  : <div className="market-grid admin-proposal-grid">{active.items.map((proposal) => renderCard(proposal, readinessOf(proposal, evidenceByProposal[proposal.id], now, statusById[proposal.id]) === "checking" ? "checking" : active.kind))}</div>}
                 {groups.human.length > 0 && <p className="market-description">{groups.human.length} approved {groups.human.length === 1 ? "market is" : "markets are"} decided by validators from their own research, so there is no provider evidence to collect.</p>}
               </>
             );
