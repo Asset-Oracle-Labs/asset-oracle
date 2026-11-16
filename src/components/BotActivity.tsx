@@ -16,7 +16,8 @@ import {
 } from "../markets/marketApi";
 
 // How long validators have to vote after close, and the dispute window after a result (matches the backend).
-const CHALLENGE_SECONDS = 10800;
+/** New markets use 1 hour (the contract minimum). Each market's own period is read from the chain; this is the fallback. */
+const CHALLENGE_SECONDS = 3600;
 
 type StepState = "done" | "waiting" | "pending" | "problem";
 type Step = { key: string; title: string; state: StepState; detail: string; link?: { href: string; label: string } };
@@ -132,13 +133,14 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
   const chain = useMemo(() => {
     if (marketRead.status !== "success" || !marketRead.data) return null;
     const m = marketRead.data as unknown as {
-      status?: bigint; closeTime?: bigint; resolvedAt?: bigint; 7?: bigint; 9?: bigint; 14?: bigint;
+      status?: bigint; closeTime?: bigint; challengePeriod?: bigint; resolvedAt?: bigint; 7?: bigint; 8?: bigint; 9?: bigint; 14?: bigint;
     };
     const status = m.status ?? m[14];
     if (status === undefined) return null;
     return {
       status: Number(status),
       closeTime: Number(m.closeTime ?? m[7] ?? 0n),
+      challengeSeconds: Number(m.challengePeriod ?? m[8] ?? 0n) || CHALLENGE_SECONDS,
       resolvedAt: Number(m.resolvedAt ?? m[9] ?? 0n),
     };
   }, [marketRead.status, marketRead.data]);
@@ -215,7 +217,8 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
       list.push({ key: "close", title: "Market closes", state: "waiting", detail: `Open for staking until ${formatTime(closeTimeMs)} (${formatIn(closeTimeMs - now)}).` });
     }
 
-    const voteDeadlineMs = closeTimeMs + CHALLENGE_SECONDS * 1000;
+    const challengeSeconds = chain?.challengeSeconds ?? CHALLENGE_SECONDS;
+    const voteDeadlineMs = closeTimeMs + challengeSeconds * 1000;
     if (verification?.preparedAt) {
       list.push({
         key: "recommendation", title: "Result recommendation prepared", state: "done",
@@ -246,7 +249,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     if (status === 3) {
       list.push({ key: "finalize", title: "Dispute window and finalize", state: "done", detail: "Finalized. The result is settled." });
     } else if (status === 2) {
-      const finalizeAtMs = (chain?.resolvedAt ?? 0) * 1000 + CHALLENGE_SECONDS * 1000;
+      const finalizeAtMs = (chain?.resolvedAt ?? 0) * 1000 + challengeSeconds * 1000;
       list.push({
         key: "finalize", title: "Dispute window and finalize", state: "waiting",
         detail: now >= finalizeAtMs
@@ -258,7 +261,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     } else if (status === 4) {
       list.push({ key: "finalize", title: "Dispute window and finalize", state: "problem", detail: "No result was reached in time. Stakes are refundable." });
     } else {
-      list.push({ key: "finalize", title: "Dispute window and finalize", state: "pending", detail: "Starts after validators agree. Lasts 3 hours." });
+      list.push({ key: "finalize", title: "Dispute window and finalize", state: "pending", detail: `Starts after validators agree. Lasts ${challengeSeconds === 3600 ? "1 hour" : `${challengeSeconds / 3600} hours`}.` });
     }
 
     if (status === 3) {
