@@ -20,6 +20,11 @@ test("stablecoins are recognised by wording", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will USDT stay above $0.99?", resolutionRule: { sourceId: "coingecko" } }), "stablecoin");
 });
 
+test("the naira and rand stablecoins are found by their CoinGecko id", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will Compliant Naira trade at or above 0.995 NGN?", resolutionRule: { sourceId: "coingecko", query: { coinId: "compliant-naira" } } }), "stablecoin");
+  assert.equal(digitalAssetGroupOf({ question: "Will ZARP hold its value?", resolutionRule: { sourceId: "coingecko", query: { coinId: "zarp-stablecoin" } } }), "stablecoin");
+});
+
 test("everything else in Digital Assets is a major coin", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will Bitcoin close above $100,000?", resolutionRule: { sourceId: "coingecko" } }), "major");
 });
