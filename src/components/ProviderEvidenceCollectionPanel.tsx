@@ -10,6 +10,9 @@ type Props = {
   proposals: StoredMarketProposal[];
 };
 
+/** The bot keeps collecting for this long after a market's resolution time, then stops. */
+const BOT_GRACE_MS = 6 * 3_600_000;
+
 function providerLabel(value: string) {
   const labels: Record<string, string> = {
     "coingecko": "CoinGecko",
@@ -136,8 +139,12 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   const approved = proposals.filter((proposal) => proposal.status === "APPROVED");
   const groups: Record<Readiness, StoredMarketProposal[]> = { ready: [], "not-ready": [], collected: [], checking: [], human: [] };
   for (const proposal of approved) groups[readinessOf(proposal, evidenceByProposal[proposal.id], now)].push(proposal);
-  const resolutionPassed = (proposal: StoredMarketProposal) => Date.parse(proposal.resolutionRule.observationTime) <= now && Date.parse(proposal.resolvesAt) <= now;
-  // Markets whose resolution time has passed come first: the bot no longer collects those, so they need the owner.
+  // The bot stops 6 hours after the later of the observation and resolution times, so these markets need the owner.
+  const resolutionPassed = (proposal: StoredMarketProposal) => {
+    const observation = Date.parse(proposal.resolutionRule.observationTime);
+    const resolves = Date.parse(proposal.resolvesAt);
+    return now > Math.max(Number.isFinite(observation) ? observation : 0, resolves) + BOT_GRACE_MS;
+  };
   groups.ready.sort((a, b) => Number(resolutionPassed(b)) - Number(resolutionPassed(a)) || Date.parse(a.resolvesAt) - Date.parse(b.resolvesAt));
   groups["not-ready"].sort((a, b) => Date.parse(a.resolutionRule.observationTime) - Date.parse(b.resolutionRule.observationTime));
   const needsYou = groups.ready.filter(resolutionPassed).length;
@@ -161,14 +168,14 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
 
         {kind === "not-ready" && (
           <p className="disabled-note" role="status">
-            Not ready. Evidence can be collected only after the observation time, in about {formatWait(observation - now)}. Nothing to do yet.
+            Not ready. Evidence can be collected only after the observation time, in about {formatWait(observation - now)}. The bot skips it until then. Nothing to do yet.
           </p>
         )}
         {kind === "ready" && (
           <p className="disabled-note" role="status">
             {resolutionPassed(proposal)
-              ? "Ready, and the bot no longer collects after the resolution time. Collect this one yourself."
-              : "Ready. The bot will also collect this by itself on its next run. You can collect it now to save time."}
+              ? "Ready, but the bot has stopped trying for this market (more than 6 hours past its time). Collect it yourself."
+              : "Ready. The bot collects this by itself on its next run (about every 15 minutes, crypto every 3 hours). You can collect it now to save time."}
           </p>
         )}
         {kind === "human" && (
@@ -227,7 +234,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
         <div>
           <span className="eyebrow">OWNER OPERATIONS</span>
           <h2>Collect provider evidence</h2>
-          <p>Evidence can be collected only after a market's observation time. The bot collects by itself while a market's resolution time is still ahead (about every 15 minutes, crypto every 3 hours). After the resolution time it stops, so those are the ones marked “Needs you”. Once a provider response is stored, collection is locked to prevent accidental repeats.</p>
+          <p>Evidence can be collected only after a market's observation time. From that moment the bot collects by itself (about every 15 minutes, crypto every 3 hours) and keeps trying until 6 hours after the market's time. Markets that are not ready are skipped, so they never hold up the others. Anything the bot has stopped on is marked “Needs you”. Once a provider response is stored, collection is locked to prevent accidental repeats.</p>
         </div>
       </div>
       {!address && <p role="alert">Connect the configured owner wallet to collect provider evidence.</p>}
