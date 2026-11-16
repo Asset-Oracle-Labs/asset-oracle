@@ -9,6 +9,7 @@ import { formatUnits } from "viem";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
+import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
 import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK, feeTokenDecimals } from "../config/network";
 
@@ -45,6 +46,21 @@ function formatMarketTime(value: string | undefined): string {
 }
 
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" };
+
+/**
+ * Economics markets (exchange rates, Treasury yield, oil, volatility) get a drawn 3D-style icon,
+ * chosen from the market's own data query rather than from words in its text.
+ */
+function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | null {
+  const query = market.resolutionRule?.query as Record<string, unknown> | undefined;
+  const quote = typeof query?.quote === "string" ? query.quote.trim().toUpperCase() : "";
+  if (/^[A-Z]{3}$/.test(quote)) return { type: "currency", code: quote };
+  const series = typeof query?.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
+  if (series === "DGS10" || series === "DFF") return { type: "yield" };
+  if (series === "DCOILWTICO" || series === "DCOILBRENTEU") return { type: "oil" };
+  if (series === "VIXCLS") return { type: "volatility" };
+  return null;
+}
 
 function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | null {
   if (market.assetIdentity?.logoUrl) {
@@ -187,13 +203,17 @@ export default function MarketsPage({
       : /\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(marketText)
         ? "tennis"
         : "football");
-    const identityVisual = getMarketIdentityVisual(market);
+    const economicKind = getEconomicIconKind(market);
+    // An Economics icon replaces any logo or flag guessed from the market's wording.
+    const identityVisual = economicKind ? null : getMarketIdentityVisual(market);
     const ticker = getMarketTicker(market);
     return (
       <article className="market-card market-card-compact" key={market.id}>
         <div className="market-card-top">
-          <span className={`market-symbol market-identity-symbol${identityVisual || market.teamIdentity ? " has-image" : ""}`}>
-            {market.teamIdentity ? (
+          <span className={`market-symbol market-identity-symbol${identityVisual || market.teamIdentity || economicKind ? " has-image" : ""}`}>
+            {economicKind ? (
+              <EconomicIcon kind={economicKind} />
+            ) : market.teamIdentity ? (
               <span className="market-team-identity" aria-label={`${market.teamIdentity.home.name} versus ${market.teamIdentity.away.name}`}>
                 {market.teamIdentity.home.logoUrl && <img src={market.teamIdentity.home.logoUrl} alt={market.teamIdentity.home.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
                 {market.teamIdentity.away.logoUrl && <img src={market.teamIdentity.away.logoUrl} alt={market.teamIdentity.away.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
