@@ -13,7 +13,10 @@ export type Page =
   | "Admin"
   | "Market Creators"
   | "Validators"
-  | "Terms of Service";
+  | "Terms of Service"
+  | "Developers"
+  | "Privacy"
+  | "Contact";
 
 export type NavItem = {
   label: Page;

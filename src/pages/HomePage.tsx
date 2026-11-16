@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "./sitePages.css";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
 import {
@@ -66,6 +67,7 @@ type HomePageProps = {
   onExploreMarkets: () => void;
   onOpenMarket: (market: DisplayMarket) => void;
   onOpenReferrals: () => void;
+  onOpenDevelopers: () => void;
 };
 
 
@@ -117,10 +119,10 @@ function DashboardOverview() {
 
   const items = [
     { label: "Total Users", value: stats ? formatCount(stats.totalUsers) : "—", icon: Users },
-    { label: "24hrs Trading Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: ChartNoAxesCombined },
-    { label: "Total Market", value: stats ? formatCount(stats.totalMarkets) : "—", icon: ShieldCheck },
-    { label: "Total Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: ShieldCheck },
-    { label: "Total Trading Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: ChartNoAxesCombined },
+    { label: "24h Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: ChartNoAxesCombined },
+    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—", icon: ShieldCheck },
+    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: ShieldCheck },
+    { label: "Total Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: ChartNoAxesCombined },
   ];
 
   return (
@@ -128,7 +130,7 @@ function DashboardOverview() {
       <div className="section-heading dashboard-overview-heading">
         <div>
           <span className="eyebrow">ASSET ORACLE AT A GLANCE</span>
-          <h2 id="dashboard-overview-title">Dashboard statistics</h2>
+          <h2 id="dashboard-overview-title">Platform statistics</h2>
         </div>
         {loading && <span className="network-label" role="status">Updating…</span>}
       </div>
@@ -143,7 +145,7 @@ function DashboardOverview() {
       </div>
       {unavailable && (
         <p className="dashboard-stats-note" role="status">
-          Live statistics are temporarily unavailable. Values are not estimated or replaced with sample data.
+          Live statistics are unavailable right now.
         </p>
       )}
     </section>
@@ -187,7 +189,6 @@ function MarketSpotlight({ markets, onOpenMarket }: { markets: DisplayMarket[]; 
             <button key={market.id} type="button" className={index === activeIndex ? "market-spotlight-dot is-active" : "market-spotlight-dot"} aria-label={`Show featured market ${index + 1}: ${market.question}`} aria-pressed={index === activeIndex} onClick={() => setActiveIndex(index)} />
           ))}
         </div>
-        <span className="market-spotlight-hint">Auto-rotates · pause by hovering</span>
       </div>
     </div>
   );
@@ -200,114 +201,24 @@ export default function HomePage({
   onExploreMarkets,
   onOpenMarket,
   onOpenReferrals,
+  onOpenDevelopers,
 }: HomePageProps) {
-  const motionPhrases = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
-  const [motionPhraseIndex, setMotionPhraseIndex] = useState(0);
-  const motionPhrase = motionPhrases[motionPhraseIndex];
-  const heroTitleFirst = "Real-world truth.";
-  const heroTitleSecond = "On-chain.";
-  const heroDescriptionText = "Explore real-world questions, understand how outcomes are verified, and follow transparent settlement.";
-  const typewriterText = heroTitleFirst + heroTitleSecond + heroDescriptionText;
-  const [typedCharacters, setTypedCharacters] = useState(0);
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let typingTimer: number | undefined;
-    let restartTimer: number | undefined;
-    let cancelled = false;
-
-    const stopTimers = () => {
-      if (typingTimer !== undefined) window.clearInterval(typingTimer);
-      if (restartTimer !== undefined) window.clearTimeout(restartTimer);
-      typingTimer = undefined;
-      restartTimer = undefined;
-    };
-
-    const typeCycle = () => {
-      if (cancelled) return;
-      stopTimers();
-      if (motionPreference.matches) {
-        setTypedCharacters(typewriterText.length);
-        return;
-      }
-
-      setTypedCharacters(0);
-      let cursor = 0;
-      typingTimer = window.setInterval(() => {
-        cursor += 1;
-        setTypedCharacters(cursor);
-        if (cursor >= typewriterText.length) {
-          if (typingTimer !== undefined) window.clearInterval(typingTimer);
-          typingTimer = undefined;
-          restartTimer = window.setTimeout(typeCycle, 30000);
-        }
-      }, 42);
-    };
-
-    const handleMotionPreference = () => {
-      if (motionPreference.matches) {
-        stopTimers();
-        setTypedCharacters(typewriterText.length);
-      } else {
-        typeCycle();
-      }
-    };
-
-    typeCycle();
-    motionPreference.addEventListener("change", handleMotionPreference);
-    return () => {
-      cancelled = true;
-      stopTimers();
-      motionPreference.removeEventListener("change", handleMotionPreference);
-    };
-  }, [typewriterText.length]);
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: number | undefined;
-
-    const syncMotionPreference = () => {
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-        timer = undefined;
-      }
-      if (!motionPreference.matches) {
-        timer = window.setInterval(() => {
-          setMotionPhraseIndex((current) => (current + 1) % motionPhrases.length);
-        }, 9000);
-      }
-    };
-
-    syncMotionPreference();
-    motionPreference.addEventListener("change", syncMotionPreference);
-    return () => {
-      if (timer !== undefined) window.clearInterval(timer);
-      motionPreference.removeEventListener("change", syncMotionPreference);
-    };
-  }, []);
+  const liveNow = markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
+  const spotlightMarkets = (liveNow.length ? liveNow : markets).slice(0, 5);
 
   return (
     <>
       <section className="hero">
         <div className="hero-layout">
           <div className="hero-copy">
-          <span className="eyebrow">PREDICT <span>·</span> VERIFY <span>·</span> BUILD</span>
-          <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary">{typewriterText.slice(0, Math.min(typedCharacters, heroTitleFirst.length))}</span>{typedCharacters > heroTitleFirst.length && <><br /><span>{typewriterText.slice(heroTitleFirst.length, Math.min(typedCharacters, heroTitleFirst.length + heroTitleSecond.length))}</span></>}</h1>
-          <p className="hero-description hero-typewriter-description">{typewriterText.slice(heroTitleFirst.length + heroTitleSecond.length, Math.max(heroTitleFirst.length + heroTitleSecond.length, typedCharacters))}</p>
-          <div className="hero-trust-chips" aria-label="Platform principles">
-            <span><i aria-hidden="true" /> Clear resolution rules</span>
-            <span><i aria-hidden="true" /> Evidence-led outcomes</span>
-            <span><i aria-hidden="true" /> On-chain transparency</span>
-          </div>
-          <div className="hero-motion-line" aria-live="polite" aria-atomic="true">
-            <span className="hero-motion-label">THE ORACLE IS BUILT TO</span>
-            <span className="hero-motion-phrase" key={motionPhrase}>{motionPhrase}</span>
-          </div>
-          <div className="hero-actions">
-            <button className="primary-button" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={16} /></button>
-            <span className="network-label"><span className="network-dot" />Asset Oracle · Development Preview</span>
-          </div>
-          <div className="hero-footnote">Verification-first prediction infrastructure</div>
+            <span className="eyebrow">PREDICT <span>·</span> VERIFY <span>·</span> BUILD</span>
+            <h1>Real-world truth.<br /><span>On-chain.</span></h1>
+            <p className="hero-description">Predict real-world events. Every result is settled with evidence you can check.</p>
+            <div className="hero-actions">
+              <button className="primary-button" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={16} /></button>
+              <button className="text-action" type="button" onClick={onOpenDevelopers}>Use the API <ArrowUpRight size={15} /></button>
+              <span className="network-label"><span className="network-dot" />{NETWORK.isTestnet ? "Testnet preview" : NETWORK.label}</span>
+            </div>
           </div>
 
           <aside className="hero-globe" aria-label="Asset Oracle market categories">
@@ -341,14 +252,7 @@ export default function HomePage({
               <span className="globe-node globe-node-three"></span>
             </div>
             <div className="globe-category-list">
-              {[
-                "Digital Assets",
-                "Stablecoins",
-                "RWA",
-                "Economic Data",
-                "Regional Events",
-                "Sports",
-              ].map((category, index) => (
+              {["Digital Assets", "RWA", "Economic Data", "Regional Events", "Sports"].map((category, index) => (
                 <span className="globe-category" style={{ "--category-index": index } as React.CSSProperties} key={category}>
                   <span className="globe-category-dot"></span>{category}
                 </span>
@@ -362,112 +266,74 @@ export default function HomePage({
       <section className="featured-markets market-spotlight-section" aria-labelledby="featured-markets-title">
         <div className="featured-markets-heading">
           <div>
-            <span className="eyebrow">LIVE MARKET SPOTLIGHT</span>
+            <span className="eyebrow">LIVE NOW</span>
             <h2 id="featured-markets-title">What would you back?</h2>
-            <p>One live question in focus. Open the market to review its rules and make your prediction.</p>
           </div>
-          <button className="text-action" type="button" onClick={onExploreMarkets}>Explore all markets <ArrowUpRight size={15} /></button>
+          <button className="text-action" type="button" onClick={onExploreMarkets}>All markets <ArrowUpRight size={15} /></button>
         </div>
         {marketsLoading ? (
-          <div className="featured-market-placeholder" role="status" aria-live="polite">Loading live markets…</div>
+          <div className="featured-market-placeholder" role="status" aria-live="polite">Loading markets…</div>
         ) : marketsError ? (
-          <div className="featured-market-placeholder" role="alert">Live markets are temporarily unavailable.</div>
+          <div className="featured-market-placeholder" role="alert">Markets are unavailable right now.</div>
         ) : markets.length === 0 ? (
           <div className="featured-market-placeholder" role="status">
             <span className="featured-market-orbit" aria-hidden="true">◎</span>
             <strong>No live markets right now.</strong>
-            <span>Explore the market catalogue and check back when a market opens.</span>
             <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>
           </div>
         ) : (
-          <MarketSpotlight markets={markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live").slice(0, 5).length
-            ? markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live").slice(0, 5)
-            : markets.slice(0, 5)}
-            onOpenMarket={onOpenMarket}
-          />
+          <MarketSpotlight markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
         )}
       </section>
 
       <DashboardOverview />
 
       <section className="principles" aria-label="How it works">
-        <article className="principle"><span className="principle-number">01</span><h2>Find a market</h2><p>Explore a question and its resolution rules.</p></article>
-        <article className="principle"><span className="principle-number">02</span><h2>Understand the rules</h2><p>Know how the outcome will be established.</p></article>
-        <article className="principle"><span className="principle-number">03</span><h2>Verify the result</h2><p>Trace the evidence behind the final outcome.</p></article>
-      </section>
-
-      <section className="trust-clarity" aria-labelledby="trust-clarity-title">
-        <div className="trust-clarity-heading">
-          <span className="eyebrow">WHAT THE RECORD SHOWS</span>
-          <h2 id="trust-clarity-title">Trust, with clear limits.</h2>
-          <p>See what Asset Oracle checks today—and what still needs to be verified on-chain.</p>
-        </div>
-        <div className="trust-clarity-grid">
-          <article className="trust-clarity-card">
-            <span className="trust-clarity-index">01 · PUBLICATION</span>
-            <h3>Listed markets only</h3>
-            <p>Published markets shown here must include an on-chain market ID, creation transaction, manager address, and {NETWORK.isTestnet ? "Asset Chain testnet" : NETWORK.label} reference.</p>
-          </article>
-          <article className="trust-clarity-card">
-            <span className="trust-clarity-index">02 · RULES</span>
-            <h3>Read the resolution criteria</h3>
-            <p>Each market detail page presents the available question, schedule, and resolution rules before you decide how to participate.</p>
-          </article>
-          <article className="trust-clarity-card">
-            <span className="trust-clarity-index">03 · EVIDENCE</span>
-            <h3>Check recorded proof</h3>
-            <p>For settled markets, the verification view shows outcome and evidence references recorded by the contract. A record is not an independent audit.</p>
-          </article>
-        </div>
-        <p className="trust-clarity-footnote">{NETWORK.isTestnet ? "Asset Chain testnet is a development environment. " : ""}Always confirm the network and on-chain record; this interface does not claim independent verification beyond the data it displays.</p>
+        <article className="principle"><span className="principle-number">01</span><h2>Pick a market</h2><p>Read the question and its rules.</p></article>
+        <article className="principle"><span className="principle-number">02</span><h2>Make your prediction</h2><p>Connect your wallet and stake.</p></article>
+        <article className="principle"><span className="principle-number">03</span><h2>Check the result</h2><p>See the evidence and the on-chain record.</p></article>
       </section>
 
       <section className="home-faq" aria-labelledby="home-faq-title">
         <div className="home-faq-intro">
-          <span className="eyebrow">BEFORE YOU PARTICIPATE</span>
-          <h2 id="home-faq-title">A few things worth knowing.</h2>
-          <p>Understand the market record, resolution evidence, and current network environment before taking part.</p>
+          <span className="eyebrow">GOOD TO KNOW</span>
+          <h2 id="home-faq-title">Quick answers.</h2>
         </div>
         <div className="home-faq-list">
           <details>
             <summary>What is Asset Oracle?</summary>
-            <p>Asset Oracle is a prediction-market interface built around real-world questions, defined resolution criteria, and on-chain market records.</p>
+            <p>A prediction-market platform for real-world questions. Each market has clear rules, and results are settled with evidence recorded on-chain.</p>
           </details>
           <details>
-            <summary>How is a market outcome determined?</summary>
-            <p>Each market should be read on its own terms. Review its resolution criteria and available data sources before participating; the contract record reflects the outcome submitted for that market.</p>
+            <summary>How is a result decided?</summary>
+            <p>Each market lists its data source and rules. Validators check the evidence before a result is final. A recorded source is a reference, not an independent audit, so check it yourself.</p>
           </details>
           <details>
-            <summary>Does an evidence record mean the result was independently audited?</summary>
-            <p>No. A source name or evidence hash is a reference recorded for the market, not proof of an independent audit. Check the available source and on-chain transaction details yourself.</p>
-          </details>
-          <details>
-            <summary>Is Asset Chain currently mainnet?</summary>
+            <summary>Is this real money?</summary>
             <p>{NETWORK.isTestnet
-              ? "The current interface identifies Asset Chain as a testnet development environment. Testnet activity should not be mistaken for mainnet deployment."
-              : `This interface runs on Asset Chain mainnet. Stakes and fees use real ${NETWORK.feeToken.symbol}; always confirm the network and contract before signing.`}</p>
+              ? "No. This is the Asset Chain testnet, a test environment. Testnet activity is not mainnet."
+              : `Yes. This is Asset Chain mainnet. Stakes and fees use real ${NETWORK.feeToken.symbol}. Always confirm the network and contract before signing.`}</p>
           </details>
         </div>
       </section>
 
-      <section className="verification-banner">
+      <section className="home-developers" aria-labelledby="home-developers-title">
         <div>
-          <span className="eyebrow">BUILT AROUND EVIDENCE</span>
-          <h2>Every outcome needs a reason.</h2>
-          <p>Defined rules, authoritative data sources, and traceable evidence will underpin market resolution.</p>
-          <button className="text-action" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={15} /></button>
+          <span className="eyebrow">FOR DEVELOPERS</span>
+          <h2 id="home-developers-title">Verify outcomes with our API.</h2>
+          <p>For prediction markets and DeFi apps. In development, with early access on request.</p>
         </div>
-        <ShieldCheck className="verification-icon" size={42} aria-hidden="true" />
+        <button className="primary-button" type="button" onClick={onOpenDevelopers}>Developers <ArrowUpRight size={16} /></button>
       </section>
 
       <section className="referral-promo">
         <div className="referral-promo-icon"><Users size={24} /></div>
         <div className="referral-promo-copy">
-          <span className="eyebrow">GROW THE COMMUNITY</span>
+          <span className="eyebrow">REFERRALS</span>
           <h2>Bring others into the Oracle.</h2>
-          <p>A referral only becomes eligible after the invited wallet makes its first qualifying prediction. Self-referrals and suspicious duplicate activity are excluded.</p>
+          <p>A referral counts after the invited wallet makes its first qualifying prediction.</p>
         </div>
-        <button className="primary-button" type="button" onClick={onOpenReferrals}>Referral leaderboard <ArrowUpRight size={16} /></button>
+        <button className="primary-button" type="button" onClick={onOpenReferrals}>Leaderboard <ArrowUpRight size={16} /></button>
       </section>
     </>
   );
