@@ -1,0 +1,32 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { digitalAssetGroupOf, sportOf, subTabKeyOf, subTabsFor } from "../src/utils/marketGroups.ts";
+
+test("a stored sport decides the game", () => {
+  assert.equal(sportOf({ question: "Will A beat B?", sport: "basketball" }), "basketball");
+});
+
+test("older markets are sorted by their wording, and football is the default", () => {
+  assert.equal(sportOf({ question: "Will the Lakers win this NBA game?" }), "basketball");
+  assert.equal(sportOf({ question: "Will Alcaraz win at Wimbledon?" }), "tennis");
+  assert.equal(sportOf({ question: "Will Arsenal beat Chelsea?" }), "football");
+});
+
+test("regional tokens come from DexScreener", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will X exceed $1?", resolutionRule: { sourceId: "dexscreener" } }), "regional");
+});
+
+test("stablecoins are recognised by wording", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will USDT stay above $0.99?", resolutionRule: { sourceId: "coingecko" } }), "stablecoin");
+});
+
+test("everything else in Digital Assets is a major coin", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will Bitcoin close above $100,000?", resolutionRule: { sourceId: "coingecko" } }), "major");
+});
+
+test("only Sports and Digital Assets have sub-tabs", () => {
+  assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "Tennis"]);
+  assert.deepEqual(subTabsFor("Digital Assets").map((tab) => tab.label), ["Major Coins", "Stablecoins", "Regional Tokens"]);
+  assert.deepEqual(subTabsFor("Economics"), []);
+  assert.equal(subTabKeyOf("Economics", { question: "Q?" }), "");
+});

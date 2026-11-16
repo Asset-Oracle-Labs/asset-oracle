@@ -162,3 +162,36 @@
   .market-card-compact .match-banner-name { font-size: 12px; }
   .market-card-compact .data-panel-value strong { font-size: 15px; }
 }
+
+/* Sub-tabs under Sports (Football, Basketball, Tennis) and Digital Assets (Major Coins, Stablecoins, Regional Tokens). */
+.market-sub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(29, 102, 117, .45);
+}
+.market-sub-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(29, 102, 117, .6);
+  border-radius: 999px;
+  background: transparent;
+  color: #8DA9B3;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.market-sub-tab:hover,
+.market-sub-tab:focus-visible { color: #F2FAFC; border-color: rgba(99, 243, 255, .55); }
+.market-sub-tab.active {
+  border-color: rgba(18, 217, 245, .75);
+  background: rgba(18, 217, 245, .12);
+  color: #63F3FF;
+}
+.market-sub-tab-count { font-size: 11px; font-weight: 800; opacity: .8; }
