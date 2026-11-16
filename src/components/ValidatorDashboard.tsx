@@ -78,6 +78,31 @@ function recommendedOutcome(recommendation: MarketResolutionVerification): 1 | 2
   return recommendation.proposedOutcome === "YES" ? 1 : 2;
 }
 
+type BotStepState = "done" | "waiting" | "pending";
+const BOT_MARK: Record<BotStepState, string> = { done: "✓", waiting: "…", pending: "○" };
+const BOT_COLOR: Record<BotStepState, string> = { done: "#1f9d55", waiting: "#c98a00", pending: "#8a8f98" };
+
+/** A short, plain-language view of what the bot has done and still has to do for one market. */
+function BotChecklist({ steps }: { steps: Array<{ title: string; state: BotStepState; detail: string }> }) {
+  return (
+    <div className="validator-bot-checklist" style={{ margin: "12px 0" }}>
+      <strong>Bot activity</strong>
+      <ol style={{ listStyle: "none", margin: "6px 0 0", padding: 0, display: "grid", gap: 6 }}>
+        {steps.map((step) => (
+          <li key={step.title} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 8, alignItems: "start" }}>
+            <span
+              role="img"
+              aria-label={step.state === "done" ? "Done" : step.state === "waiting" ? "In progress or waiting" : "Not started"}
+              style={{ width: 20, height: 20, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "#fff", background: BOT_COLOR[step.state] }}
+            >{BOT_MARK[step.state]}</span>
+            <span><strong>{step.title}</strong> <span style={{ opacity: 0.85 }}>{step.detail}</span></span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function ValidatorDashboard() {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
@@ -423,11 +448,28 @@ export default function ValidatorDashboard() {
             const marketRecommendation = resolutionRecommendations[market.managerAddress.toLowerCase() + "-" + id];
             // One-click mode: the API result is ready and nobody disagrees with it.
             const quickApprove = activeValidatorSection === "voting" && !!marketRecommendation && market.status !== MARKET_STATUS.DISPUTED && !isArbitration;
+            const resultDecided = market.status === MARKET_STATUS.DISPUTED;
+            const botSteps: Array<{ title: string; state: BotStepState; detail: string }> = [
+              market.status === MARKET_STATUS.OPEN
+                ? { title: "Market closed", state: "waiting", detail: "The closing time has passed. The bot records the close on its next run (about every 10 minutes)." }
+                : { title: "Market closed", state: "done", detail: `Closed ${new Date(Number(market.closeTime) * 1000).toLocaleString()}.` },
+              marketRecommendation
+                ? { title: "API result prepared", state: "done", detail: `${marketRecommendation.proposedOutcome} from ${marketRecommendation.provider}, prepared ${new Date(marketRecommendation.preparedAt).toLocaleString()}.` }
+                : { title: "API result prepared", state: "waiting", detail: "The bot prepares it about every 5 minutes after close. If it stays missing, check the market manually." },
+              resultDecided || isArbitration
+                ? { title: "Validator votes (2 of 3)", state: "done", detail: isArbitration ? "Result was disputed and is being re-reviewed." : "Validators agreed on the result." }
+                : { title: "Validator votes (2 of 3)", state: "waiting", detail: `${matchingVotes} matching vote${matchingVotes === 1 ? "" : "s"} so far. This is the step that needs you.` },
+              resultDecided
+                ? { title: "Dispute window", state: canFinalize ? "done" : "waiting", detail: canFinalize ? "Over. The bot finalizes on its next run, or you can finalize below." : `Open until ${new Date(Number(challengeEndsAt) * 1000).toLocaleString()}. The bot finalizes after that.` }
+                : { title: "Dispute window", state: "pending", detail: "Starts once validators agree. Lasts 3 hours." },
+              { title: "Winners paid", state: "pending", detail: "The bot pays winners after the market is finalized." },
+            ];
             return <article className="validator-market-card" key={`${market.managerAddress.toLowerCase()}-${id}`}>
               <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : isArbitration ? "Disputed · validators re-reviewing" : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
               <h2>{market.question}</h2>
               <p>{displayResolutionRules(market.resolutionRules)}</p>
               <div className="validator-market-meta"><span>Closed {new Date(Number(market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
+              <BotChecklist steps={botSteps} />
               <div className="validator-evidence">
                 <span>Published evidence</span>
                 {evidence ? <a href={/^https?:\/\//i.test(evidence) ? evidence : undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}
