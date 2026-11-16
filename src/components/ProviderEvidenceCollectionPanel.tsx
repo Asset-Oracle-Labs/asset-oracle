@@ -48,11 +48,42 @@ function readableValue(value: unknown): string {
   return "Unavailable";
 }
 
+type Readiness = "human" | "checking" | "collected" | "ready" | "not-ready";
+
+/** Evidence can only be collected once the market's observation time has passed, and only from a data provider. */
+function readinessOf(proposal: StoredMarketProposal, evidence: ProviderMarketEvidence[] | undefined, now: number): Readiness {
+  if (proposal.resolutionRule.sourceId.trim().toLowerCase() === "human-validation") return "human";
+  if (evidence === undefined) return "checking";
+  if (evidence.length > 0) return "collected";
+  const observation = Date.parse(proposal.resolutionRule.observationTime);
+  return Number.isFinite(observation) && observation > now ? "not-ready" : "ready";
+}
+
+function formatWhen(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return `${new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short", hour12: false }).format(date)} WAT`;
+}
+
+function formatWait(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} h ${minutes % 60} min`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
 export default function ProviderEvidenceCollectionPanel({ address, signMessage, proposals }: Props) {
   const [evidenceByProposal, setEvidenceByProposal] = useState<Record<string, ProviderMarketEvidence[]>>({});
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // Moves cards from "Not ready yet" to "Ready to collect" as their observation time passes.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!address) {
@@ -103,57 +134,123 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   }
 
   const approved = proposals.filter((proposal) => proposal.status === "APPROVED");
+  const groups: Record<Readiness, StoredMarketProposal[]> = { ready: [], "not-ready": [], collected: [], checking: [], human: [] };
+  for (const proposal of approved) groups[readinessOf(proposal, evidenceByProposal[proposal.id], now)].push(proposal);
+  const resolutionPassed = (proposal: StoredMarketProposal) => Date.parse(proposal.resolutionRule.observationTime) <= now && Date.parse(proposal.resolvesAt) <= now;
+  // Markets whose resolution time has passed come first: the bot no longer collects those, so they need the owner.
+  groups.ready.sort((a, b) => Number(resolutionPassed(b)) - Number(resolutionPassed(a)) || Date.parse(a.resolvesAt) - Date.parse(b.resolvesAt));
+  groups["not-ready"].sort((a, b) => Date.parse(a.resolutionRule.observationTime) - Date.parse(b.resolutionRule.observationTime));
+  const needsYou = groups.ready.filter(resolutionPassed).length;
+
+  function renderCard(proposal: StoredMarketProposal, kind: Readiness) {
+    const evidence = evidenceByProposal[proposal.id] ?? [];
+    const observation = Date.parse(proposal.resolutionRule.observationTime);
+    return (
+      <article className="market-card" key={proposal.id}>
+        <div className="market-card-top">
+          <span className="market-category">{proposal.category}</span>
+          <span className="market-status">
+            {kind === "ready" ? (resolutionPassed(proposal) ? "Needs you" : "Ready") : kind === "not-ready" ? "Not ready" : kind === "collected" ? "Collected" : kind === "human" ? "No provider" : "Checking"}
+          </span>
+        </div>
+        <h3>{proposal.question}</h3>
+        <p className="market-description">{proposal.description}</p>
+        <div className="market-meta"><span>Provider</span><span>{providerLabel(proposal.resolutionRule.sourceId)}</span></div>
+        <div className="market-meta"><span>Metric</span><span>{proposal.resolutionRule.metric.replaceAll("_", " ")}</span></div>
+        <div className="market-meta"><span>Observation time</span><span>{formatWhen(proposal.resolutionRule.observationTime)}</span></div>
+
+        {kind === "not-ready" && (
+          <p className="disabled-note" role="status">
+            Not ready. Evidence can be collected only after the observation time, in about {formatWait(observation - now)}. Nothing to do yet.
+          </p>
+        )}
+        {kind === "ready" && (
+          <p className="disabled-note" role="status">
+            {resolutionPassed(proposal)
+              ? "Ready, and the bot no longer collects after the resolution time. Collect this one yourself."
+              : "Ready. The bot will also collect this by itself on its next run. You can collect it now to save time."}
+          </p>
+        )}
+        {kind === "human" && (
+          <p className="disabled-note" role="status">This market is decided by validators from their own research, so there is no provider evidence to collect.</p>
+        )}
+        {kind === "checking" && <p className="disabled-note" role="status">Checking whether evidence was already collected…</p>}
+
+        {kind !== "human" && kind !== "checking" && (
+          <div className="hero-actions admin-proposal-actions">
+            {kind === "ready" && (
+              <button className="primary-button" type="button" disabled={!address || !!busyId} onClick={() => void collectEvidence(proposal.id)}>
+                <Download size={16} /> {busyId === proposal.id ? "Collecting..." : "Collect evidence"}
+              </button>
+            )}
+            {kind === "collected" && (
+              <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => {
+                if (window.confirm("Collect a new provider observation? This makes another provider request and may create or refresh evidence for validator review.")) void collectEvidence(proposal.id, true);
+              }}>
+                <RefreshCw size={16} /> Collect new evidence
+              </button>
+            )}
+            {kind !== "collected" && (
+              <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => void loadEvidence(proposal.id)}>
+                <RefreshCw size={16} /> {busyId === proposal.id && kind !== "ready" ? "Loading..." : "Check again"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {evidence.map((item) => (
+          <div className="verification-detail-card" key={item.id}>
+            <div className="market-meta"><span>Provider response received</span><strong>Yes</strong></div>
+            <div className="market-meta"><span>Required result found</span><strong>{item.normalizedValue === null || item.normalizedValue === undefined || item.normalizedValue === "" ? "No" : "Yes"}</strong></div>
+            <div className="market-meta"><span>Result</span><strong>{readableValue(item.normalizedValue)}</strong></div>
+            <div className="market-meta"><span>Review status</span><strong>{statusLabel(item.verificationStatus)}</strong></div>
+            <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
+            <div className="market-meta"><span>Validator agreement</span><span>{item.acceptedReviews + item.rejectedReviews}/2 decisions</span></div>
+            <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>
+          </div>
+        ))}
+      </article>
+    );
+  }
+
+  const sections: Array<{ kind: Readiness; title: string; note: string }> = [
+    { kind: "ready", title: "Ready to collect", note: "The observation time has passed and no evidence is stored yet." },
+    { kind: "not-ready", title: "Not ready yet", note: "The observation time has not arrived. Nothing to do until it does." },
+    { kind: "collected", title: "Evidence collected", note: "Waiting for validator review, or already reviewed." },
+    { kind: "human", title: "Validator-decided", note: "No provider evidence is collected for these." },
+    { kind: "checking", title: "Checking", note: "Looking up what is already stored." },
+  ];
+
   return (
     <section className="page-section">
       <div className="section-heading">
         <div>
           <span className="eyebrow">OWNER OPERATIONS</span>
           <h2>Collect provider evidence</h2>
-          <p>The bot collects evidence by itself about every 15 minutes (crypto prices every 3 hours) and validators see it under their evidence tab, so you normally do not need to collect anything here. Evidence is loaded automatically. Once a provider response is stored, collection is locked to prevent accidental repeats. Use “Collect new evidence” only when you intentionally need another provider observation.</p>
+          <p>Evidence can be collected only after a market's observation time. The bot collects by itself while a market's resolution time is still ahead (about every 15 minutes, crypto every 3 hours). After the resolution time it stops, so those are the ones marked “Needs you”. Once a provider response is stored, collection is locked to prevent accidental repeats.</p>
         </div>
       </div>
       {!address && <p role="alert">Connect the configured owner wallet to collect provider evidence.</p>}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {approved.length === 0 ? <div className="empty-state"><p>No approved proposals are loaded. Load normal and automated proposals first.</p></div> : (
-        <div className="market-grid admin-proposal-grid">
-          {approved.map((proposal) => (
-            <article className="market-card" key={proposal.id}>
-              <div className="market-card-top"><span className="market-category">{proposal.category}</span><span className="market-status">Approved</span></div>
-              <h3>{proposal.question}</h3>
-              <p className="market-description">{proposal.description}</p>
-              <div className="market-meta"><span>Provider</span><span>{providerLabel(proposal.resolutionRule.sourceId)}</span></div>
-              <div className="market-meta"><span>Metric</span><span>{proposal.resolutionRule.metric.replaceAll("_", " ")}</span></div>
-              <div className="hero-actions admin-proposal-actions">
-                <button className="primary-button" type="button" disabled={!address || !!busyId || (evidenceByProposal[proposal.id] ?? []).length > 0} onClick={() => void collectEvidence(proposal.id)}>
-                  <Download size={16} /> {busyId === proposal.id ? "Collecting..." : (evidenceByProposal[proposal.id] ?? []).length > 0 ? "Evidence collected" : "Collect evidence"}
-                </button>
-                {(evidenceByProposal[proposal.id] ?? []).length > 0 ? (
-                  <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => {
-                    if (window.confirm("Collect a new provider observation? This makes another provider request and may create or refresh evidence for validator review.")) void collectEvidence(proposal.id, true);
-                  }}>
-                    <RefreshCw size={16} /> Collect new evidence
-                  </button>
-                ) : (
-                  <button className="text-action" type="button" disabled={!address || !!busyId} onClick={() => void loadEvidence(proposal.id)}>
-                    <RefreshCw size={16} /> {busyId === proposal.id ? "Loading..." : "Refresh result"}
-                  </button>
-                )}
+        <>
+          <div className="account-summary-grid admin-summary-grid">
+            <article className="account-summary-card"><span>Needs you now</span><strong>{needsYou}</strong></article>
+            <article className="account-summary-card"><span>Ready to collect</span><strong>{groups.ready.length}</strong></article>
+            <article className="account-summary-card"><span>Not ready yet</span><strong>{groups["not-ready"].length}</strong></article>
+            <article className="account-summary-card"><span>Collected</span><strong>{groups.collected.length}</strong></article>
+          </div>
+          {sections.filter((section) => groups[section.kind].length > 0).map((section) => (
+            <div key={section.kind} className="evidence-group">
+              <h3>{section.title} ({groups[section.kind].length})</h3>
+              <p className="market-description">{section.note}</p>
+              <div className="market-grid admin-proposal-grid">
+                {groups[section.kind].map((proposal) => renderCard(proposal, section.kind))}
               </div>
-              {(evidenceByProposal[proposal.id] ?? []).map((item) => (
-                <div className="verification-detail-card" key={item.id}>
-                  <div className="market-meta"><span>Provider response received</span><strong>Yes</strong></div>
-                  <div className="market-meta"><span>Required result found</span><strong>{item.normalizedValue === null || item.normalizedValue === undefined || item.normalizedValue === "" ? "No" : "Yes"}</strong></div>
-                  <div className="market-meta"><span>Result</span><strong>{readableValue(item.normalizedValue)}</strong></div>
-                  <div className="market-meta"><span>Review status</span><strong>{statusLabel(item.verificationStatus)}</strong></div>
-                  <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
-                  <div className="market-meta"><span>Validator agreement</span><span>{item.acceptedReviews + item.rejectedReviews}/2 decisions</span></div>
-                  <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>
-                </div>
-              ))}
-            </article>
+            </div>
           ))}
-        </div>
+        </>
       )}
       <BotRefundSetup />
     </section>
