@@ -65,9 +65,9 @@ async function request<T>(
   const activeSession = getStoredWalletSession();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
       ...options.headers,
     },
   });
@@ -114,6 +114,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
 
 export type WalletSession = {
   address: string;
+  token: string;
   expiresAt: number;
   role: WalletRole;
 };
@@ -122,11 +123,11 @@ const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
 function getStoredWalletSession(): WalletSession | null {
   try {
-    const raw = window.localStorage.getItem(WALLET_SESSION_KEY);
+    const raw = window.sessionStorage.getItem(WALLET_SESSION_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw) as WalletSession;
-    if (!session.address) {
-      window.localStorage.removeItem(WALLET_SESSION_KEY);
+    if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
+      window.sessionStorage.removeItem(WALLET_SESSION_KEY);
       return null;
     }
     return session;
@@ -148,16 +149,17 @@ export async function ensureWalletSession(
   if (existing) return existing;
   const { message } = await requestWalletNonce(address);
   const signature = await signMessage(message);
-  const created = await request<{ address: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
+  const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
     method: "POST",
     body: JSON.stringify({ address, message, signature }),
   });
   const session: WalletSession = {
     address: created.address,
+    token: created.token,
     expiresAt: new Date(created.expiresAt).getTime(),
     role: created.role,
   };
-  window.localStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+  window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
   return session;
 }
 
