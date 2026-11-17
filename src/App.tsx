@@ -453,7 +453,8 @@ useEffect(() => {
   }, [navigationLoading, page, selectedMarketId, verificationMarketId]);
 
   useEffect(() => {
-    function syncFromHash() {
+    function syncFromHash(event?: PopStateEvent) {
+      if (event) setNavigationLoading(true);
       // Preserve hash-based links such as /#/markets by moving the route into the pathname.
       if (window.location.hash.startsWith("#/")) {
         const hashPath = window.location.hash.slice(1) || "/";
