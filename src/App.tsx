@@ -456,9 +456,23 @@ useEffect(() => {
 
   useEffect(() => {
     if (!navigationLoading) return;
-    const timeout = window.setTimeout(() => setNavigationLoading(false), 260);
+    const routeDataLoading =
+      ((page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
+      (page === "My Proposals" && myProposalsLoading) ||
+      (page === "Referrals" && referralLeaderboardLoading);
+    if (routeDataLoading) return;
+
+    const timeout = window.setTimeout(() => setNavigationLoading(false), 140);
     return () => window.clearTimeout(timeout);
-  }, [navigationLoading, page, selectedMarketId, verificationMarketId]);
+  }, [
+    navigationLoading,
+    page,
+    selectedMarketId,
+    verificationMarketId,
+    marketsLoading,
+    myProposalsLoading,
+    referralLeaderboardLoading,
+  ]);
 
   useEffect(() => {
     function syncFromHash(event?: PopStateEvent) {
