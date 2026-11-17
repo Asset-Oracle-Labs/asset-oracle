@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useStickyState } from "../hooks/useStickyState";
+import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
 import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
@@ -18,7 +21,10 @@ type AccountPageProps = {
   walletConnected: boolean;
   address?: string;
   accountData: WalletAccountData | null;
+  /** True only for the first load, when there is nothing to show yet. */
   loading: boolean;
+  /** True during any load, including quiet background refreshes. */
+  refreshing: boolean;
   error: string;
   onConnect: () => void;
   onRetry: () => Promise<void>;
@@ -59,6 +65,7 @@ function AccountPage({
   address,
   accountData,
   loading,
+  refreshing,
   error,
   onConnect,
   onRetry,
@@ -66,10 +73,11 @@ function AccountPage({
   const { chainId } = useAccount();
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const queryClient = useQueryClient();
   const [busyMarketKey, setBusyMarketKey] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const [activeAccountSection, setActiveAccountSection] = useState<"primary" | "secondary">("primary");
+  const [activeAccountSection, setActiveAccountSection] = useStickyState<"primary" | "secondary">(`account-section:${page}`, "primary");
 
   const isClaims = page === "Claims";
   const history = (accountData?.history ?? []).slice().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -202,6 +210,7 @@ function AccountPage({
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The claim transaction failed on-chain.");
       setActionMessage("Claim/refund confirmed. Updating your account records…");
+      void queryClient.invalidateQueries({ queryKey: ["balances"] });
       await onRetry();
     } catch (err) {
       setActionError(friendlyError(err, "Unable to submit claim."));
@@ -252,17 +261,19 @@ function AccountPage({
         <>
           <div className="account-summary-grid">
             {summary.map(([label, value]) => (
-              <article className="account-summary-card" key={label}><span>{label}</span><strong>{loading ? "Loading…" : value}</strong></article>
+              <article className="account-summary-card" key={label}><span>{label}</span><strong>{loading ? <ValueSkeleton /> : value}</strong></article>
             ))}
           </div>
 
           <div className="proposal-actions">
-            <button className="primary-button refresh-action-button" type="button" onClick={() => { void onRetry(); }} disabled={loading}>
-              <RefreshCw size={16} className={loading ? "refresh-action-spinning" : ""} /> {loading ? "Refreshing account data…" : "Refresh account data"}
+            <button className="primary-button refresh-action-button" type="button" onClick={() => { void onRetry(); }} disabled={refreshing}>
+              <RefreshCw size={16} className={refreshing ? "refresh-action-spinning" : ""} /> {refreshing ? "Refreshing account data…" : "Refresh account data"}
             </button>
           </div>
 
-          {error && <div className="empty-state" role="alert"><h3>Account data unavailable</h3><p>{error}</p></div>}
+          {error && !accountData && <div className="empty-state" role="alert"><h3>Account data unavailable</h3><p>{error}</p></div>}
+          {error && accountData && <p className="wallet-message" role="status">Showing your last loaded records. The latest refresh failed: {error}</p>}
+          {loading && <MarketGridSkeleton count={2} />}
           {accountData?.positionsStatus === "PARTIAL_ONCHAIN_POSITIONS" && <div className="empty-state" role="alert"><h3>Some manager data is unavailable</h3><p>At least one configured manager could not be read. Do not assume the list is complete; refresh and retry before taking action.</p></div>}
           {actionMessage && <p className="wallet-message" role="status">{actionMessage}</p>}
           {actionError && <p className="wallet-message" role="alert">{actionError}</p>}

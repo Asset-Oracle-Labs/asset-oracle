@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useStickyState } from "../hooks/useStickyState";
+import { MarketGridSkeleton } from "../components/Skeletons";
 import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
 import { categoryLabel, formatDate } from "../utils/format";
 import { NETWORK } from "../config/network";
@@ -54,7 +56,7 @@ export default function MyProposalsPage({
   onchainValidatorStatus,
   onchainValidatorRosterConfigured,
 }: MyProposalsPageProps) {
-  const [activeProposalsSection, setActiveProposalsSection] = useState<"submissions" | "permissions">("submissions");
+  const [activeProposalsSection, setActiveProposalsSection] = useStickyState<"submissions" | "permissions">("proposals-section", "submissions");
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
   const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
@@ -136,7 +138,7 @@ export default function MyProposalsPage({
               onClick={onLoad}
               disabled={loading}
             >
-              {loading ? "Verifying wallet..." : loaded ? "Refresh my proposals" : "Load my proposals"}
+              {loading ? "Loading…" : loaded ? "Refresh my proposals" : "Load my proposals"}
             </button>
           </div>
 
@@ -153,10 +155,7 @@ export default function MyProposalsPage({
           )}
 
           {loading ? (
-            <div className="empty-state proposal-state" role="status" aria-live="polite">
-              <h3>Loading your proposals</h3>
-              <p>Verifying this wallet and retrieving its submissions. This may take a moment.</p>
-            </div>
+            <MarketGridSkeleton count={3} />
           ) : (
             <>
               {roleError && (

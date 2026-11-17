@@ -6,6 +6,7 @@ import { formatUnits } from "viem";
 import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, feeTokenDecimals } from "../contracts/assetOracle";
 import type { DisplayMarket } from "../pages/HomePage";
 import { NETWORK } from "../config/network";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 type Props = {
   market: DisplayMarket;
@@ -17,22 +18,6 @@ type Props = {
   backLabel?: string;
   onBack: () => void;
 };
-
-function normalizedHttpUrl(value: string): string | null {
-  const source = value.trim();
-  if (!source || /[\\s<>"']/u.test(source)) return null;
-  try {
-    // Validators may record a bare domain (e.g. Firescreener.com). Normalize
-    // it to HTTPS so the source is still clickable on the verification page.
-    const candidate = /^[a-z][a-z\\d+.-]*:\/\//i.test(source) ? source : `https://${source}`;
-    const url = new URL(candidate);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (!url.hostname.includes(".") || url.hostname.startsWith(".") || url.hostname.endsWith(".")) return null;
-    return url.href;
-  } catch {
-    return null;
-  }
-}
 
 function shortHash(value: string) {
   return value && value !== "0x" + "0".repeat(64) ? `${value.slice(0, 12)}…${value.slice(-8)}` : "Not recorded";
@@ -55,7 +40,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
   const userPrediction = yesStake > noStake ? "YES" : noStake > yesStake ? "NO" : null;
   const userResult = !userPrediction ? "NO POSITION" : outcome === MARKET_OUTCOME.INVALID ? "REFUNDED" : (outcome === MARKET_OUTCOME.YES ? userPrediction === "YES" : userPrediction === "NO") ? "WON" : "LOST";
   const outcomeLabel = outcome === MARKET_OUTCOME.YES ? "YES" : outcome === MARKET_OUTCOME.NO ? "NO" : outcome === MARKET_OUTCOME.INVALID ? "INVALID" : "UNAVAILABLE";
-  const sourceLink = normalizedHttpUrl(evidenceSource);
+  const sourceLink = safeHttpUrl(evidenceSource);
   const hasEvidenceHash = Boolean(evidenceHash && evidenceHash !== "0x" + "0".repeat(64));
   const [validatorLinks, setValidatorLinks] = useState<ValidatorSourceLink[]>([]);
   const [resolutionVerification, setResolutionVerification] = useState<MarketResolutionVerification | null>(null);
@@ -121,7 +106,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
           </article>
           {resolutionVerificationLoading && <article className="verification-detail-card"><p>Loading provider verification record…</p></article>}
           {resolutionVerification && <>
-            <article className="verification-detail-card"><span className="verification-detail-label">Resolution-time provider</span><strong>{resolutionVerification.provider}</strong><a href={normalizedHttpUrl(resolutionVerification.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">Open exact source used <ExternalLink size={14} /></a><p>Fetched {new Date(resolutionVerification.retrievedAt).toLocaleString()}</p></article>
+            <article className="verification-detail-card"><span className="verification-detail-label">Resolution-time provider</span><strong>{resolutionVerification.provider}</strong><a href={safeHttpUrl(resolutionVerification.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">Open exact source used <ExternalLink size={14} /></a><p>Fetched {new Date(resolutionVerification.retrievedAt).toLocaleString()}</p></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Observed result</span><strong>{resolutionVerification.metric}: {resolutionVerification.observedValue.toLocaleString()}</strong><p>Rule: {resolutionVerification.comparison.replace("_", " ")} {resolutionVerification.targetValue.toLocaleString()}</p><p>API recommendation: {resolutionVerification.proposedOutcome}. Prepared {new Date(resolutionVerification.preparedAt).toLocaleString()}</p></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Validator consensus</span><strong>{resolutionVerification.validatorCount} / 3 recorded</strong><p>YES: {resolutionVerification.validatorConsensus.yes} · NO: {resolutionVerification.validatorConsensus.no} · INVALID: {resolutionVerification.validatorConsensus.invalid}</p><p>Minimum agreement: {resolutionVerification.validatorThreshold} of 3</p></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Automated settlement status</span><strong>{resolutionVerification.settlementStatus.replaceAll("_", " ")}</strong>{resolutionVerification.finalizationTransaction ? <a href={resolutionVerification.explorerBaseUrl + "/tx/" + resolutionVerification.finalizationTransaction.hash} target="_blank" rel="noreferrer">Finalization transaction {shortHash(resolutionVerification.finalizationTransaction.hash)} <ExternalLink size={14} /></a> : <p>Finalization transaction not yet recorded.</p>}<p>{resolutionVerification.payoutTransactions.length} payout transaction(s) recorded</p>{resolutionVerification.payoutTransactions.map((tx) => <p key={tx.hash}><a href={resolutionVerification.explorerBaseUrl + "/tx/" + tx.hash} target="_blank" rel="noreferrer">Payout {shortHash(tx.hash)} <ExternalLink size={13} /></a></p>)}</article>
@@ -145,7 +130,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
               <article className="verification-detail-card" key={link.validatorAddress}>
                 <span className="verification-detail-label">Validator {link.validatorAddress.slice(0, 6)}…{link.validatorAddress.slice(-4)}</span>
                 <strong>{link.outcome === 1 ? "YES" : link.outcome === 2 ? "NO" : "INVALID"} vote evidence</strong>
-                <a href={normalizedHttpUrl(link.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{link.sourceUrl} <ExternalLink size={14} /></a>
+                <a href={safeHttpUrl(link.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{link.sourceUrl} <ExternalLink size={14} /></a>
                 <p>Vote transaction: <a href={EXPLORER_URL + "/tx/" + link.transactionHash} target="_blank" rel="noreferrer">{shortHash(link.transactionHash)} <ExternalLink size={13} /></a></p>
                 <p>Recorded {new Date(link.recordedAt).toLocaleString()}</p>
               </article>

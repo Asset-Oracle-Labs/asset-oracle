@@ -187,6 +187,7 @@ export async function ensureWalletSession(
       throw new Error("Wallet disconnected before session creation completed.");
     }
     window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    notifyWalletSessionChanged();
     return session;
   })();
 
@@ -200,6 +201,26 @@ export async function ensureWalletSession(
 
 export function clearWalletSession(): void {
   try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+  notifyWalletSessionChanged();
+}
+
+// Lets pages react when a session is created or cleared, so data that needs a session can
+// load (or stop loading) without another click.
+const walletSessionListeners = new Set<() => void>();
+let walletSessionVersion = 0;
+
+function notifyWalletSessionChanged(): void {
+  walletSessionVersion += 1;
+  for (const listener of walletSessionListeners) listener();
+}
+
+export function subscribeWalletSession(listener: () => void): () => void {
+  walletSessionListeners.add(listener);
+  return () => { walletSessionListeners.delete(listener); };
+}
+
+export function getWalletSessionVersion(): number {
+  return walletSessionVersion;
 }
 
 /** Revoke the previous wallet's browser session when the connected account changes. */

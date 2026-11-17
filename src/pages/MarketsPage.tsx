@@ -1,4 +1,6 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { useStickyState } from "../hooks/useStickyState";
+import { MarketGridSkeleton } from "../components/Skeletons";
 import {
   ArrowUpRight,
   Search,
@@ -175,10 +177,11 @@ export default function MarketsPage({
   onOpenMarket,
 }: MarketsPageProps) {
   // Newest first is the default everywhere, so the most recent market is always at the top.
-  const [sortOrder, setSortOrder] = useState<"closing" | "newest" | "question">("newest");
-  const [activeMarketSection, setActiveMarketSection] = useState<"browse" | "propose">("browse");
+  // These choices are kept for the visit, so coming back to Markets shows the same view.
+  const [sortOrder, setSortOrder] = useStickyState<"closing" | "newest" | "question">("markets-sort", "newest");
+  const [activeMarketSection, setActiveMarketSection] = useStickyState<"browse" | "propose">("markets-section", "browse");
   // Disputed and Refundable are views of the whole catalogue, picked by each market's on-chain status.
-  const [statusView, setStatusView] = useState<"disputed" | "refundable" | null>(null);
+  const [statusView, setStatusView] = useStickyState<"disputed" | "refundable" | null>("markets-status-view", null);
   const changeCategory = (category: MarketFilter) => {
     setStatusView(null);
     onCategoryChange(category);
@@ -200,9 +203,14 @@ export default function MarketsPage({
 
   // Sports and Digital Assets have sub-tabs (game or kind of token). Choosing another category starts again at "All".
   const subTabs = subTabsFor(activeCategory);
-  const [subTab, setSubTab] = useState("all");
-  // Choosing another category starts again at "All".
-  useEffect(() => { setSubTab("all"); }, [activeCategory]);
+  const [subTab, setSubTab] = useStickyState("markets-sub-tab", "all");
+  // Choosing another category starts again at "All" (but returning to the page keeps the sub-tab).
+  const previousCategory = useRef(activeCategory);
+  useEffect(() => {
+    if (previousCategory.current === activeCategory) return;
+    previousCategory.current = activeCategory;
+    setSubTab("all");
+  }, [activeCategory, setSubTab]);
   const activeSubTab = subTabs.some((tab) => tab.key === subTab) ? subTab : "all";
   const subTabCounts = new Map<string, number>();
   for (const market of markets) {
@@ -507,7 +515,7 @@ export default function MarketsPage({
       )}
 
       {marketsLoading ? (
-        <div className="empty-state" role="status"><h3>Loading published markets</h3><p>Retrieving approved markets from Asset Oracle.</p></div>
+        <MarketGridSkeleton />
       ) : marketsError ? (
         <div className="empty-state" role="alert">
           <h3>Unable to load markets</h3><p>{marketsError}</p>
