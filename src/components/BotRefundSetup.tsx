@@ -48,7 +48,7 @@ export default function BotRefundSetup() {
     abi: escrowAbi,
     functionName: "hasRole",
     args: [REVIEWER_ROLE, bot ?? "0x0000000000000000000000000000000000000000"],
-    query: { enabled: Boolean(escrow && bot && rightChain), refetchInterval: 10_000 },
+    query: { enabled: Boolean(escrow && bot && rightChain), refetchInterval: 30_000 },
   });
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
   const alreadyAuthorised = roleRead.data === true || receipt.isSuccess;
