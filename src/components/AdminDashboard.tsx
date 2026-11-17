@@ -1,5 +1,7 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useStickyState } from "../hooks/useStickyState";
+import { useHasWalletSession } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
@@ -35,6 +37,18 @@ import { NETWORK } from "../config/network";
 
 const API = API_BASE_URL;
 
+type AdminLists = {
+  proposals: StoredMarketProposal[];
+  evidence: StoredMarketProposal[];
+  automated: StoredMarketProposal[];
+  candidates: GeneratedMarketCandidate[];
+};
+
+// Lists loaded on this dashboard are kept for the visit (per wallet), so leaving and coming back
+// shows them at once instead of an empty page with a "Load" button.
+const adminListCache = new Map<string, AdminLists>();
+const emptyLists = (): AdminLists => ({ proposals: [], evidence: [], automated: [], candidates: [] });
+
 /** Reviewer reasons must be long enough to be useful and short enough to read. Matches the server's limits. */
 const MIN_NOTE_LENGTH = 10;
 const MAX_NOTE_LENGTH = 500;
@@ -52,10 +66,17 @@ export default function AdminDashboard({
   role,
   signMessage,
 }: Props) {
-  const [proposals, setProposals] = useState<StoredMarketProposal[]>([]);
-  const [evidenceProposals, setEvidenceProposals] = useState<StoredMarketProposal[]>([]);
-  const [automatedProposals, setAutomatedProposals] = useState<StoredMarketProposal[]>([]);
-  const [generatedCandidates, setGeneratedCandidates] = useState<GeneratedMarketCandidate[]>([]);
+  const cacheKey = (address ?? "").toLowerCase();
+  const cached = adminListCache.get(cacheKey) ?? emptyLists();
+  const [proposals, setProposals] = useState<StoredMarketProposal[]>(cached.proposals);
+  const [evidenceProposals, setEvidenceProposals] = useState<StoredMarketProposal[]>(cached.evidence);
+  const [automatedProposals, setAutomatedProposals] = useState<StoredMarketProposal[]>(cached.automated);
+  const [generatedCandidates, setGeneratedCandidates] = useState<GeneratedMarketCandidate[]>(cached.candidates);
+  useEffect(() => {
+    if (!cacheKey) return;
+    adminListCache.set(cacheKey, { proposals, evidence: evidenceProposals, automated: automatedProposals, candidates: generatedCandidates });
+  }, [cacheKey, proposals, evidenceProposals, automatedProposals, generatedCandidates]);
+  const hasSession = useHasWalletSession(address);
   // Which list is loading. Every action waits while one loads, but only the button that was pressed shows the progress text.
   const [loadingKey, setLoadingKey] = useState<"" | "proposals" | "evidence" | "candidates" | "automated">("");
   const loading = loadingKey !== "";
@@ -65,7 +86,7 @@ export default function AdminDashboard({
   const [confirmation, setConfirmation] = useState<{ id: string; status: Decision } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [noteError, setNoteError] = useState("");
-  const [activeSection, setActiveSection] = useState<"proposals" | "automated" | "candidates" | "validators" | "referrals" | "evidence">("proposals");
+  const [activeSection, setActiveSection] = useStickyState<"proposals" | "automated" | "candidates" | "validators" | "referrals" | "evidence">(`admin-section:${role}`, "proposals");
   // Only the owner can press "Publish". The lifecycle bot publishes approved markets automatically;
   // the owner is the backup when the bot has not done it.
   const canPublish = role === "OWNER";
@@ -196,14 +217,34 @@ export default function AdminDashboard({
     }
   }, [address, authenticate]);
 
+  // A different wallet never sees the previous wallet's lists.
+  const previousAddress = useRef(address);
   useEffect(() => {
-    setProposals([]);
-    setEvidenceProposals([]);
-    setAutomatedProposals([]);
-    setGeneratedCandidates([]);
+    if (previousAddress.current === address) return;
+    previousAddress.current = address;
+    const next = adminListCache.get((address ?? "").toLowerCase()) ?? emptyLists();
+    setProposals(next.proposals);
+    setEvidenceProposals(next.evidence);
+    setAutomatedProposals(next.automated);
+    setGeneratedCandidates(next.candidates);
     setNotice("");
     setError("");
   }, [address]);
+
+  // With a session already in this browser no signature is needed, so the open section loads
+  // (or quietly refreshes) by itself.
+  const autoLoadedSection = useRef<string>("");
+  useEffect(() => {
+    if (!address || !hasSession) return;
+    const key = `${cacheKey}:${activeSection}`;
+    if (autoLoadedSection.current === key) return;
+    autoLoadedSection.current = key;
+    if (activeSection === "proposals") void loadProposals();
+    else if (activeSection === "automated") void loadAutomatedProposals();
+    else if (activeSection === "candidates") void loadGeneratedCandidates();
+    // Provider evidence loads from its own tab button.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, hasSession, activeSection]);
 
   function decide(id: string, status: Decision) {
     setReviewNote("");

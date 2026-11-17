@@ -14,8 +14,21 @@ import "./proposalReview.css";
 import "./marketCardLayout.css";
 import "./adminLayout.css";
 import "./brandButtons.css";
+import "./polish.css";
 
-const queryClient = new QueryClient();
+// One shared cache for every page: data a page already loaded is shown at once when the user
+// returns, and refreshed quietly in the background when it is older than its stale time.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 30 * 60_000,
+      retry: 2,
+      retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 8_000),
+      refetchOnWindowFocus: true,
+    },
+  },
+});
 
 const rootElement = document.getElementById("root");
 

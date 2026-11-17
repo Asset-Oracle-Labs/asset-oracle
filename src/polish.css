@@ -1,0 +1,150 @@
+/*
+ * Navigation feedback and loading placeholders. Loaded last so it wins over older rules.
+ *
+ * - A visible progress bar runs at the top on every page change: it creeps forward while the
+ *   page's data loads, then completes and fades.
+ * - Each page fades in when it opens.
+ * - First-time loads show placeholder shapes in the page's layout instead of "Loading…" text.
+ *   Pages the user has already visited show their cached data at once and never show these.
+ */
+
+/* ---------- Top progress bar ---------- */
+.page-load-progress {
+  height: 3px;
+  background: transparent;
+}
+
+.page-load-progress span {
+  transform: scaleX(0);
+  transition: transform 220ms ease-out;
+}
+
+.page-load-progress.is-loading span {
+  animation: ao-progress-creep 2.4s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+.page-load-progress.is-done {
+  opacity: 0;
+  transition: opacity 260ms ease 180ms;
+}
+
+.page-load-progress.is-done span {
+  animation: none;
+  transform: scaleX(1);
+}
+
+@keyframes ao-progress-creep {
+  0% { transform: scaleX(0.04); }
+  30% { transform: scaleX(0.45); }
+  70% { transform: scaleX(0.72); }
+  100% { transform: scaleX(0.88); }
+}
+
+/* ---------- Page entrance ---------- */
+.page-content {
+  animation: ao-page-enter 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes ao-page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Pressed feedback on navigation and buttons ---------- */
+.nav-link,
+.primary-button,
+.secondary-button,
+.text-action,
+.market-card-link,
+.category-button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-link:active,
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.market-card-link:active,
+.category-button:active {
+  transform: scale(0.97);
+  transition: transform 80ms ease-out;
+}
+
+/* ---------- Skeleton placeholders ---------- */
+.skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(99, 243, 255, 0.07);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(99, 243, 255, 0.12), transparent);
+  animation: ao-skeleton-sweep 1.3s ease-in-out infinite;
+}
+
+@keyframes ao-skeleton-sweep {
+  to { transform: translateX(100%); }
+}
+
+.skeleton-stack {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.skeleton-line { height: 14px; border-radius: 8px; }
+.skeleton-line.skeleton-title { height: 22px; }
+.skeleton-w40 { width: 40%; }
+.skeleton-w60 { width: 60%; }
+.skeleton-w70 { width: 70%; }
+.skeleton-w90 { width: 90%; }
+.skeleton-card { height: 120px; }
+.skeleton-value { display: inline-block; width: 4.5em; height: 1.1em; vertical-align: middle; border-radius: 6px; }
+
+.skeleton-market-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid rgba(29, 102, 117, 0.55);
+  border-radius: 18px;
+  background: rgba(16, 47, 58, 0.55);
+}
+
+.skeleton-market-card .skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skeleton-circle { width: 38px; height: 38px; border-radius: 50%; flex: none; }
+.skeleton-panel { height: 86px; }
+.skeleton-button { height: 40px; border-radius: 999px; width: 46%; }
+
+.skeleton-table {
+  display: grid;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.skeleton-table .skeleton-line { height: 40px; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-content,
+  .page-load-progress.is-loading span,
+  .skeleton::after {
+    animation: none;
+  }
+
+  .nav-link:active,
+  .primary-button:active:not(:disabled),
+  .secondary-button:active:not(:disabled),
+  .market-card-link:active,
+  .category-button:active {
+    transform: none;
+  }
+}

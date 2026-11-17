@@ -16,7 +16,6 @@ import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
 import { NETWORK } from "./config/network";
 import { SITE_URL } from "./config/env";
-import { isAddress } from "viem";
 import {
   CONFIGURED_CHAIN_ID,
 } from "./contracts/assetOracle";
@@ -46,34 +45,27 @@ import DevelopersPage from "./pages/DevelopersPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import ContactPage from "./pages/ContactPage";
 import { useWalletStatus } from "./hooks/useWalletStatus";
+import { useValidatorAccess } from "./hooks/useValidatorAccess";
+import { useQueryClient } from "@tanstack/react-query";
 import {
-  listPublishedMarkets,
   ensureWalletSession,
   revokeStoredWalletSessionForAccountChange,
-  getWalletSession,
-  getWalletAccountData,
-  getMyProposals,
-  getPublicWalletRole,
   createReferralCode,
-  getPersonalReferralStats,
-  getReferralLeaderboard,
-  getPointsLeaderboard,
-  getTotalLeaderboard,
   attributeReferral,
-  type ReferralLeaderboardEntry,
-  type PointsLeaderboardEntry,
-  type TotalLeaderboardEntry,
   type StoredMarketProposal,
-  type WalletRoleResponse,
   type WalletRole,
-  type WalletAccountData,
-  type PersonalReferralStats,
 } from "./markets/marketApi";
 import {
-  categoryLabel,
-  categorySymbol,
-  formatDate,
-} from "./utils/format";
+  queryKeys,
+  useLeaderboards,
+  useMyProposals,
+  usePersonalReferralStats,
+  usePublicWalletRole,
+  usePublishedMarkets,
+  useWalletAccount,
+} from "./data/queries";
+import { bigintReplacer, bigintReviver } from "./data/persist";
+import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
 import "./style.css";
@@ -138,6 +130,7 @@ function navigatePath(path: string): void {
   if (window.location.pathname !== path) {
     window.dispatchEvent(new Event("asset-oracle:navigation-start"));
   }
+  rememberScrollPosition();
   window.history.pushState({}, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
@@ -199,6 +192,57 @@ function parseRoutePath(pathname: string): {
   };
 }
 
+const EMPTY_MARKETS: DisplayMarket[] = [];
+
+type MarketLifecycle = { status: number; closeTime: number; creator: string; outcome: number; resolvedAt: number; evidenceHash: string; evidenceSource: string; totalYes: bigint; totalNo: bigint; totalStaked: bigint; participantCount: number | null };
+
+// The last confirmed on-chain status of each market, saved so lists show correct badges at once
+// on the next visit instead of waiting for every chain read again.
+const LIFECYCLE_STORAGE_KEY = `asset-oracle:lifecycle:v1:${NETWORK.name}:${assetOracleMarketManagerAddress.toLowerCase()}`;
+
+function readLifecycleSnapshot(): Record<string, MarketLifecycle> {
+  try {
+    const raw = window.localStorage.getItem(LIFECYCLE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw, bigintReviver) as { savedAt?: number; value?: Record<string, MarketLifecycle> };
+    if (!parsed?.value || typeof parsed.savedAt !== "number" || Date.now() - parsed.savedAt > 24 * 60 * 60_000) return {};
+    return parsed.value;
+  } catch {
+    return {};
+  }
+}
+
+function writeLifecycleSnapshot(value: Record<string, MarketLifecycle>): void {
+  try {
+    window.localStorage.setItem(LIFECYCLE_STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), value }, bigintReplacer));
+  } catch {
+    // Storage unavailable: the live reads still work.
+  }
+}
+
+/** Remember how far down the current page the user scrolled, so Back returns them to the same place. */
+function rememberScrollPosition(): void {
+  try {
+    window.history.replaceState({ ...(window.history.state ?? {}), scrollY: window.scrollY }, "");
+  } catch {
+    // Some in-app browsers restrict history state; scrolling simply starts at the top.
+  }
+}
+
+/** Placeholder shown while a role-gated page confirms the wallet's access. */
+function RoleCheckSkeleton() {
+  return (
+    <section className="page-section" aria-busy="true">
+      <div className="skeleton-stack" role="status" aria-label="Checking access">
+        <span className="skeleton skeleton-line skeleton-w40" />
+        <span className="skeleton skeleton-line skeleton-w70" />
+        <span className="skeleton skeleton-card" />
+        <span className="skeleton skeleton-card" />
+      </div>
+    </section>
+  );
+}
+
 function getInitialRoute() {
   const routePath = window.location.hash.startsWith("#/")
     ? window.location.hash.slice(1)
@@ -210,6 +254,21 @@ export default function App() {
   const initialRoute = getInitialRoute();
   const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
+  // After loading finishes the bar completes and fades, rather than vanishing mid-way.
+  const [navigationDone, setNavigationDone] = useState(false);
+  const wasNavigatingRef = useRef(false);
+  useEffect(() => {
+    if (navigationLoading) {
+      wasNavigatingRef.current = true;
+      setNavigationDone(false);
+      return;
+    }
+    if (!wasNavigatingRef.current) return;
+    wasNavigatingRef.current = false;
+    setNavigationDone(true);
+    const timer = window.setTimeout(() => setNavigationDone(false), 520);
+    return () => window.clearTimeout(timer);
+  }, [navigationLoading]);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(
     initialRoute.marketId,
   );
@@ -224,21 +283,18 @@ export default function App() {
   const [proposalMessage, setProposalMessage] = useState("");
   const [referralMessage, setReferralMessage] = useState("");
   const [referralLink, setReferralLink] = useState("");
-  const [referralLeaderboard, setReferralLeaderboard] = useState<ReferralLeaderboardEntry[]>([]);
-  const [pointsLeaderboard, setPointsLeaderboard] = useState<PointsLeaderboardEntry[]>([]);
-  const [totalLeaderboard, setTotalLeaderboard] = useState<TotalLeaderboardEntry[]>([]);
-  const [referralLeaderboardLoading, setReferralLeaderboardLoading] = useState(false);
-  const [referralLeaderboardError, setReferralLeaderboardError] = useState("");
   const [referralActionLoading, setReferralActionLoading] = useState(false);
-  const [personalReferralStats, setPersonalReferralStats] = useState<PersonalReferralStats | null>(null);
-  const [accountData, setAccountData] = useState<WalletAccountData | null>(null);
-  const [accountDataLoading, setAccountDataLoading] = useState(false);
-  const [accountDataError, setAccountDataError] = useState("");
   // The originating route for market detail and verification views. Direct links fall back to Markets.
   const returnHashRef = useRef<string | null>(null);
 
-  const [publishedMarkets, setPublishedMarkets] =
-    useState<DisplayMarket[]>([]);
+  const queryClient = useQueryClient();
+  // Markets come from the shared cache: shown at once when known, refreshed quietly in the background.
+  const marketsQuery = usePublishedMarkets();
+  const publishedMarkets = marketsQuery.data ?? EMPTY_MARKETS;
+  const marketsLoading = marketsQuery.data === undefined && !marketsQuery.isError;
+  const marketsError = marketsQuery.data === undefined && marketsQuery.isError
+    ? friendlyError(marketsQuery.error, "Markets unavailable.")
+    : "";
 
   // Read each published market's canonical status from its verified manager.
   // These reads are public and refresh automatically, independent of wallet connection.
@@ -248,6 +304,7 @@ export default function App() {
       market.onchainManagerAddress &&
       market.onchainChainId === CONFIGURED_CHAIN_ID,
   );
+  const [lifecycleSnapshot] = useState(readLifecycleSnapshot);
   const marketStatusReads = useReadContracts({
     contracts: onchainPublishedMarkets.map((market) => ({
       address: market.onchainManagerAddress as `0x${string}`,
@@ -257,7 +314,7 @@ export default function App() {
     })),
     query: {
       enabled: onchainPublishedMarkets.length > 0,
-      refetchInterval: 15_000,
+      refetchInterval: 30_000,
     },
   });
   const marketParticipantReads = useReadContracts({
@@ -269,24 +326,11 @@ export default function App() {
     })),
     query: {
       enabled: onchainPublishedMarkets.length > 0,
-      refetchInterval: 15_000,
+      refetchInterval: 30_000,
     },
   });
-  const marketsLoadedRef = useRef(false);
-  const marketsLastFetchedAtRef = useRef(0);
-  const marketsRequestInFlightRef = useRef(false);
-  const [marketsLoading, setMarketsLoading] = useState(true);
-  const [marketsError, setMarketsError] = useState("");
-
-  const [myProposals, setMyProposals] =
-    useState<StoredMarketProposal[]>([]);
-  const [myProposalsLoading, setMyProposalsLoading] = useState(false);
-  const [myProposalsError, setMyProposalsError] = useState("");
-  const [myProposalsLoaded, setMyProposalsLoaded] = useState(false);
-  const [myProposalsReloadKey, setMyProposalsReloadKey] = useState(0);
-  const [walletRole, setWalletRole] = useState<WalletRoleResponse | null>(null);
-  const [roleError, setRoleError] = useState("");
-
+  const [myProposalsSigning, setMyProposalsSigning] = useState(false);
+  const [myProposalsSignError, setMyProposalsSignError] = useState("");
   const {
     address,
     wallet,
@@ -300,36 +344,18 @@ export default function App() {
 
   const { signMessageAsync } = useSignMessage();
   const { openConnectModal } = useConnectModal();
-  const isAdmin = useIsAdmin(address);
+  const isEnvAdmin = useIsAdmin(address);
 
-  const validatorStatusReads = useReadContracts({
-    contracts: address && assetOracleMarketManagerAddress ? [
-      {
-        address: assetOracleMarketManagerAddress,
-        abi: assetOracleMarketManagerAbi,
-        functionName: "isValidator" as const,
-        args: [address] as const,
-      },
-      {
-        address: assetOracleMarketManagerAddress,
-        abi: assetOracleMarketManagerAbi,
-        functionName: "validatorRosterConfigured" as const,
-      },
-    ] : [],
-    query: {
-      enabled: Boolean(address && assetOracleMarketManagerAddress && networkState === "correct"),
-      refetchInterval: 30_000,
-    },
-  });
+  const roleQuery = usePublicWalletRole(address, networkState === "correct");
+  const walletRole = roleQuery.data ?? null;
+  const roleError = roleQuery.isError && !roleQuery.data ? "Wallet role could not be checked. Refresh to try again." : "";
+  // The owner sees Admin when either the deployment allow-list or the backend names this wallet.
+  const isAdmin = isEnvAdmin || walletRole?.isOwner === true;
+  const validatorAccess = useValidatorAccess(address, networkState === "correct");
+  const canAccessValidatorDashboard = validatorAccess.status === "allowed";
   const onchainValidatorStatus =
-    validatorStatusReads.data?.[0]?.status === "success"
-      ? validatorStatusReads.data[0].result === true
-      : null;
-  const onchainValidatorRosterConfigured =
-    validatorStatusReads.data?.[1]?.status === "success"
-      ? validatorStatusReads.data[1].result === true
-      : null;
-  const canAccessValidatorDashboard = onchainValidatorStatus === true;
+    validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
+  const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
 
   useEffect(() => {
     if (!helpOpen) return;
@@ -367,85 +393,37 @@ export default function App() {
     return items;
   }, [isAdmin, walletRole?.role, canAccessValidatorDashboard]);
 
-  const isMountedRef = useRef(false);
+  const loadMarkets = useCallback((force = false) => {
+    if (force || marketsQuery.isStale) void marketsQuery.refetch();
+  }, [marketsQuery]);
 
-useEffect(() => {
-  isMountedRef.current = true;
+  const myProposalsQuery = useMyProposals(address);
+  const myProposals = myProposalsQuery.data ?? [];
+  const myProposalsLoaded = myProposalsQuery.data !== undefined;
+  const myProposalsLoading = myProposalsSigning || (myProposalsQuery.data === undefined && myProposalsQuery.fetchStatus === "fetching");
+  const myProposalsError = myProposalsSignError ||
+    (myProposalsQuery.isError && myProposalsQuery.data === undefined ? friendlyError(myProposalsQuery.error, "Proposals unavailable.") : "");
 
-  return () => {
-    isMountedRef.current = false;
-  };
-}, []);
+  const leaderboardsQuery = useLeaderboards(page === "Referrals");
+  const referralLeaderboard = leaderboardsQuery.data?.referral ?? [];
+  const pointsLeaderboard = leaderboardsQuery.data?.points ?? [];
+  const totalLeaderboard = leaderboardsQuery.data?.total ?? [];
+  const referralLeaderboardLoading = leaderboardsQuery.data === undefined && !leaderboardsQuery.isError;
+  const referralLeaderboardError = leaderboardsQuery.data === undefined && leaderboardsQuery.isError
+    ? friendlyError(leaderboardsQuery.error, "Leaderboard unavailable.")
+    : "";
+  const personalReferralStats = usePersonalReferralStats(address, page === "Referrals").data ?? null;
 
-const loadMarkets = useCallback(async (force = false) => {
-  const now = Date.now();
-  if (marketsRequestInFlightRef.current) return;
-  if (!force && marketsLoadedRef.current && now - marketsLastFetchedAtRef.current < 30_000) return;
-  marketsRequestInFlightRef.current = true;
-  marketsLastFetchedAtRef.current = now;
-  // Keep already loaded markets visible during a quiet refresh.
-  if (!marketsLoadedRef.current) setMarketsLoading(true);
-  setMarketsError("");
-
-  try {
-    const result = await listPublishedMarkets();
-
-    if (!isMountedRef.current) return;
-
-    // Only expose markets whose publication metadata is complete and matches
-    // the configured network manager. Approval alone is not on-chain publication.
-    const markets: DisplayMarket[] = result.markets
-      .filter((market) =>
-        market.status === "APPROVED" &&
-        typeof market.onchainMarketId === "string" &&
-        /^[1-9][0-9]*$/.test(market.onchainMarketId) &&
-        typeof market.onchainTxHash === "string" &&
-        /^0x[0-9a-fA-F]{64}$/.test(market.onchainTxHash) &&
-        typeof market.onchainManagerAddress === "string" &&
-        isAddress(market.onchainManagerAddress) &&
-        market.onchainManagerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase() &&
-        market.onchainChainId === CONFIGURED_CHAIN_ID
-      )
-      .map((market) => ({
-        id: market.id,
-        question: market.question,
-        description: market.description,
-        category: market.category,
-        sport: market.sport,
-        closesAt: market.closesAt,
-        resolvesAt: market.resolvesAt,
-        status: market.status,
-        symbol: categorySymbol(market.category),
-        label: categoryLabel(market.category),
-        endDate: formatDate(market.resolvesAt),
-        resolutionRule: market.resolutionRule,
-        assetIdentity: market.assetIdentity ?? null,
-        teamIdentity: market.teamIdentity ?? null,
-        onchainMarketId: market.onchainMarketId ?? null,
-        onchainTxHash: market.onchainTxHash ?? null,
-        onchainManagerAddress: market.onchainManagerAddress ?? null,
-        onchainChainId: market.onchainChainId ?? null,
-      }));
-
-    setPublishedMarkets(markets);
-  } catch (error) {
-    if (!isMountedRef.current) return;
-
-    setMarketsError(
-      friendlyError(error, "Markets unavailable."),
-    );
-  } finally {
-    marketsRequestInFlightRef.current = false;
-    if (isMountedRef.current) {
-      marketsLoadedRef.current = true;
-      setMarketsLoading(false);
-    }
-  }
-}, []);
-
-useEffect(() => {
-  void loadMarkets();
-}, [loadMarkets]);
+  const accountQuery = useWalletAccount(address, page === "Claims" || page === "History");
+  const accountData = accountQuery.data ?? null;
+  const accountDataLoading = accountQuery.data === undefined && accountQuery.fetchStatus === "fetching";
+  const accountDataRefreshing = accountQuery.isFetching;
+  const accountDataError = accountQuery.isError
+    ? friendlyError(accountQuery.error, "Account data unavailable.")
+    : "";
+  const loadWalletAccountData = useCallback(async () => {
+    await accountQuery.refetch();
+  }, [accountQuery]);
 
   // Resolve browser history and direct market-detail links after markets load.
   useEffect(() => {
@@ -457,12 +435,14 @@ useEffect(() => {
   useEffect(() => {
     if (!navigationLoading) return;
     const routeDataLoading =
-      ((page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
+      ((page === "Home" || page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
       (page === "My Proposals" && myProposalsLoading) ||
-      (page === "Referrals" && referralLeaderboardLoading);
+      (page === "Referrals" && referralLeaderboardLoading) ||
+      ((page === "Claims" || page === "History") && accountDataLoading);
     if (routeDataLoading) return;
 
-    const timeout = window.setTimeout(() => setNavigationLoading(false), 140);
+    // Keep the bar up briefly even for instant pages, so every tap visibly registers.
+    const timeout = window.setTimeout(() => setNavigationLoading(false), 320);
     return () => window.clearTimeout(timeout);
   }, [
     navigationLoading,
@@ -472,6 +452,7 @@ useEffect(() => {
     marketsLoading,
     myProposalsLoading,
     referralLeaderboardLoading,
+    accountDataLoading,
   ]);
 
   useEffect(() => {
@@ -487,7 +468,15 @@ useEffect(() => {
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
       setMobileMenuOpen(false);
+      // Back/Forward returns to where the user was on that page. Data is cached, so the page
+      // is already full height when this runs.
+      const savedScroll = event ? (window.history.state as { scrollY?: unknown } | null)?.scrollY : undefined;
+      if (typeof savedScroll === "number" && Number.isFinite(savedScroll)) {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: savedScroll, behavior: "auto" })));
+      }
     }
+
+    try { window.history.scrollRestoration = "manual"; } catch { /* not supported */ }
 
     window.addEventListener("popstate", syncFromHash);
     syncFromHash();
@@ -524,109 +513,13 @@ useEffect(() => {
   }, [address]);
 
   useEffect(() => {
+    // Wallet-specific data is cached per wallet, so only the referral link needs swapping here.
     setReferralMessage("");
-    const cachedReferralLink = address ? window.localStorage.getItem("asset-oracle-referral-link:" + address.toLowerCase()) : null;
+    let cachedReferralLink: string | null = null;
+    try { cachedReferralLink = address ? window.localStorage.getItem("asset-oracle-referral-link:" + address.toLowerCase()) : null; } catch { /* storage unavailable */ }
     setReferralLink(cachedReferralLink ?? "");
-    setPersonalReferralStats(null);
-    setAccountData(null);
-    setAccountDataError("");
-    setMyProposals([]);
-    setMyProposalsLoaded(false);
-    setMyProposalsError("");
-    setWalletRole(null);
-    setRoleError("");
+    setMyProposalsSignError("");
   }, [address]);
-
-  // Wallet connection and public browsing must never trigger a signature.
-  // Create the authenticated session only when a protected action is requested.
-  useEffect(() => {
-    if (!address || networkState !== "correct") {
-      setWalletRole(null);
-      return;
-    }
-    let active = true;
-    setRoleError("");
-    void getPublicWalletRole(address)
-      .then((role) => {
-        if (active && addressRef.current?.toLowerCase() === address.toLowerCase()) {
-          setWalletRole(role);
-        }
-      })
-      .catch(() => {
-        if (active) setWalletRole(null);
-      });
-    return () => { active = false; };
-  }, [address, networkState]);
-
-  useEffect(() => {
-    if (page !== "Referrals") return;
-    let active = true;
-    setReferralLeaderboardLoading(true);
-    setReferralLeaderboardError("");
-    void Promise.all([getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard()])
-      .then(([referralsResult, pointsResult, totalResult]) => {
-        if (!active) return;
-        setReferralLeaderboard(referralsResult.leaderboard);
-        setPointsLeaderboard(pointsResult.leaderboard);
-        setTotalLeaderboard(totalResult.leaderboard);
-      })
-      .catch((error) => {
-        if (active) setReferralLeaderboardError(friendlyError(error, "Leaderboard unavailable."));
-      })
-      .finally(() => {
-        if (active) setReferralLeaderboardLoading(false);
-      });
-    return () => { active = false; };
-  }, [page]);
-
-
-  const loadWalletAccountData = useCallback(async () => {
-    const requestedAddress = addressRef.current;
-    if (!requestedAddress) {
-      setAccountData(null);
-      setAccountDataError("");
-      return;
-    }
-    setAccountDataLoading(true);
-    setAccountDataError("");
-    try {
-      const result = await getWalletAccountData(requestedAddress);
-      if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
-      setAccountData(result);
-    } catch (error) {
-      if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
-      setAccountDataError(friendlyError(error, "Account data unavailable."));
-    } finally {
-      if (addressRef.current?.toLowerCase() === requestedAddress.toLowerCase()) setAccountDataLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (page !== "Claims" && page !== "History") return;
-    if (!address) {
-      setAccountData(null);
-      setAccountDataLoading(false);
-      setAccountDataError("");
-      return;
-    }
-    void loadWalletAccountData();
-  }, [page, address, loadWalletAccountData]);
-
-  useEffect(() => {
-    if (page !== "Referrals" || !address) return;
-    const session = getWalletSession(address);
-    if (!session) {
-      setPersonalReferralStats(null);
-      return;
-    }
-    let active = true;
-    void getPersonalReferralStats(address).then((stats) => {
-      if (active) setPersonalReferralStats(stats);
-    }).catch(() => {
-      if (active) setPersonalReferralStats(null);
-    });
-    return () => { active = false; };
-  }, [page, address]);
 
   const selectedMarket = selectedMarketId
     ? publishedMarkets.find((market) => market.id === selectedMarketId) ?? null
@@ -639,8 +532,7 @@ useEffect(() => {
     }
     setProposalMessage("");
     setMobileMenuOpen(false);
-    setSearch("");
-    setActiveCategory("All Markets");
+    // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
     navigatePath(pathForPage(nextPage));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -680,10 +572,15 @@ useEffect(() => {
 
   const query = search.trim().toLowerCase();
 
-  const marketLifecycle = new Map<string, { status: number; closeTime: number; creator: string; outcome: number; resolvedAt: number; evidenceHash: string; evidenceSource: string; totalYes: bigint; totalNo: bigint; totalStaked: bigint; participantCount: number | null }>();
+  const marketLifecycle = new Map<string, MarketLifecycle>();
   onchainPublishedMarkets.forEach((market, index) => {
     const read = marketStatusReads.data?.[index];
-    if (read?.status !== "success" || !read.result) return;
+    if (read?.status !== "success" || !read.result) {
+      // Until this market's chain read arrives, use its last confirmed status.
+      const saved = lifecycleSnapshot[market.id];
+      if (saved) marketLifecycle.set(market.id, saved);
+      return;
+    }
     const onchainMarket = read.result as unknown as {
       creator?: string; status?: bigint; closeTime?: bigint; outcome?: bigint; resolvedAt?: bigint;
       evidenceHash?: string; evidenceSource?: string; totalYes?: bigint; totalNo?: bigint;
@@ -715,6 +612,17 @@ useEffect(() => {
         : null,
     });
   });
+
+  // Save confirmed statuses for the next visit (only after a full, successful read).
+  const lifecycleUpdatedAt = marketStatusReads.dataUpdatedAt;
+  useEffect(() => {
+    if (!marketStatusReads.isSuccess || marketLifecycle.size === 0) return;
+    writeLifecycleSnapshot(Object.fromEntries(marketLifecycle));
+    // marketLifecycle is rebuilt each render; the update time says when it really changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lifecycleUpdatedAt, marketStatusReads.isSuccess]);
+  // Live/settled lists need on-chain status; treat them as loading until any status is known.
+  const lifecycleKnown = marketLifecycle.size > 0 || onchainPublishedMarkets.length === 0 || marketStatusReads.isSuccess;
 
   const settledMarkets = publishedMarkets.filter(
     (market) => marketLifecycle.get(market.id)?.status === MARKET_STATUS.SETTLED,
@@ -768,51 +676,39 @@ useEffect(() => {
 
   async function handleLoadMyProposals() {
     const requestedAddress = addressRef.current;
-
     if (!requestedAddress) {
-      setMyProposalsError("Sign in to continue first.");
+      setMyProposalsSignError("Sign in to continue first.");
       return;
     }
-
-    setMyProposalsLoading(true);
-    setMyProposalsError("");
-
+    setMyProposalsSigning(true);
+    setMyProposalsSignError("");
     try {
-      // Authenticate only when the user opens this protected area.
+      // A signature is needed only when this browser has no session for the wallet yet.
       await ensureWalletSession(
         requestedAddress,
         (message) => signMessageAsync({ message }),
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
-      const result = await getMyProposals(requestedAddress);
-
-      if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) {
-        return;
-      }
-
-      setMyProposals(result.proposals.slice().sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
-      setMyProposalsLoaded(true);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.myProposals(requestedAddress) });
     } catch (error) {
-      if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) {
-        return;
-      }
-
-      setMyProposalsError(
-        friendlyError(error, "Proposals unavailable."),
-      );
+      if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
+      setMyProposalsSignError(friendlyError(error, "Proposals unavailable."));
     } finally {
-      if (addressRef.current?.toLowerCase() === requestedAddress.toLowerCase()) {
-        setMyProposalsLoading(false);
-      }
+      if (addressRef.current?.toLowerCase() === requestedAddress.toLowerCase()) setMyProposalsSigning(false);
     }
   }
 
-  // Opening My Proposals is an explicit protected action; authenticate once here.
+  // Opening My Proposals asks for the one-time sign-in only when there is no session yet, and
+  // only once per wallet per visit; with a session, the cached list loads by itself.
+  const proposalsSignInAskedFor = useRef<string | null>(null);
   useEffect(() => {
     if (page !== "My Proposals" || !address || networkState !== "correct") return;
-    if (myProposalsLoaded || myProposalsLoading) return;
+    if (myProposalsQuery.hasSession || myProposalsSigning) return;
+    if (proposalsSignInAskedFor.current === address.toLowerCase()) return;
+    proposalsSignInAskedFor.current = address.toLowerCase();
     void handleLoadMyProposals();
-  }, [page, address, networkState, myProposalsReloadKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, address, networkState, myProposalsQuery.hasSession]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
@@ -820,15 +716,16 @@ useEffect(() => {
     setProposalMessage(
       `Proposal submitted successfully. Status: ${proposal.status}. Reference: ${proposal.id}`,
     );
-    setMyProposalsLoaded(false);
-    setMyProposalsReloadKey((current) => current + 1);
+    if (address) void queryClient.invalidateQueries({ queryKey: queryKeys.myProposals(address) });
   }
 
   function handleProposalUpdated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
     setProposalBeingEdited(null);
-    setMyProposals((current) => current.map((item) => item.id === proposal.id ? proposal : item).sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
-    setMyProposalsLoaded(true);
+    if (address) {
+      queryClient.setQueryData<StoredMarketProposal[]>(queryKeys.myProposals(address), (current) =>
+        (current ?? []).map((item) => item.id === proposal.id ? proposal : item));
+    }
     setProposalMessage(`Proposal updated and resubmitted for approval. Status: ${proposal.status}. Reference: ${proposal.id}`);
   }
 
@@ -852,15 +749,14 @@ useEffect(() => {
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
       const { code } = await createReferralCode(requestedAddress);
-      const stats = await getPersonalReferralStats(requestedAddress);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.referralStats(requestedAddress) });
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
-      setPersonalReferralStats(stats);
       const url = new URL(window.location.href);
       url.searchParams.set("ref", code);
       url.pathname = "/referrals";
       url.hash = "";
       setReferralLink(url.toString());
-      window.localStorage.setItem("asset-oracle-referral-link:" + requestedAddress.toLowerCase(), url.toString());
+      try { window.localStorage.setItem("asset-oracle-referral-link:" + requestedAddress.toLowerCase(), url.toString()); } catch { /* storage unavailable */ }
       setReferralMessage("Your referral link is ready. Copy it to share.");
     } catch (error) {
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
@@ -897,10 +793,9 @@ useEffect(() => {
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
       const result = await attributeReferral(requestedAddress, referralCode);
-      const stats = await getPersonalReferralStats(requestedAddress);
-      // Do not show one wallet's referral stats after the user switched to another.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.referralStats(requestedAddress) });
+      // Do not show a message for one wallet after the user switched to another.
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
-      setPersonalReferralStats(stats);
       setReferralMessage(result.message);
       const url = new URL(window.location.href);
       url.searchParams.delete("ref");
@@ -1051,7 +946,7 @@ useEffect(() => {
       return (
         <HomePage
           markets={liveMarkets}
-          marketsLoading={marketsLoading}
+          marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
           onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
@@ -1136,18 +1031,7 @@ useEffect(() => {
           actionLoading={referralActionLoading}
           onGetReferralLink={() => void handleGetReferralLink()}
           onAttributeReferral={() => void handleAttributeReferral()}
-          onRetryLeaderboard={() => {
-            setReferralLeaderboardLoading(true);
-            setReferralLeaderboardError("");
-            void Promise.all([getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard()])
-              .then(([referralsResult, pointsResult, totalResult]) => {
-                setReferralLeaderboard(referralsResult.leaderboard);
-                setPointsLeaderboard(pointsResult.leaderboard);
-                setTotalLeaderboard(totalResult.leaderboard);
-              })
-              .catch((error) => setReferralLeaderboardError(friendlyError(error, "Leaderboard unavailable.")))
-              .finally(() => setReferralLeaderboardLoading(false));
-          }}
+          onRetryLeaderboard={() => void leaderboardsQuery.refetch()}
         />
       );
     }
@@ -1169,26 +1053,31 @@ useEffect(() => {
     }
 
     if (page === "Validators") {
-      if (validatorStatusReads.isPending) {
-        return <div className="empty-state"><h3>Checking validator access…</h3><p>Waiting for the on-chain manager to confirm this wallet.</p></div>;
+      if (!wallet) {
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the three validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
       }
-      if (validatorStatusReads.isError || validatorStatusReads.data?.some((read) => read.status === "failure")) {
-        return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network or RPC did not return an authorization result. Please retry.</p><button className="secondary-button" type="button" onClick={() => void validatorStatusReads.refetch()}>Retry check</button></div>;
+      if (validatorAccess.status === "checking") return <RoleCheckSkeleton />;
+      if (validatorAccess.status === "unavailable") {
+        return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network did not answer after several tries. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={validatorAccess.retry}>Retry check</button></div>;
       }
-      if (!canAccessValidatorDashboard) {
-        return <div className="empty-state"><h3>Validator access unavailable</h3><p>This wallet is not currently authorized by the on-chain manager.</p></div>;
+      if (validatorAccess.status === "denied") {
+        return <div className="empty-state"><h3>Access restricted</h3><p>{validatorAccess.backendListsWallet
+          ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
+          : "Only the three validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
       }
       return <ValidatorDashboard />;
     }
 
     if (page === "Market Creators") {
+      if (!walletRole && roleQuery.fetchStatus === "fetching") return <RoleCheckSkeleton />;
       if (walletRole?.role !== "MARKET_CREATOR" || walletRole.permissions.approveOrRejectProposals !== true) {
-        return <div className="empty-state"><h3>Market creator access unavailable</h3><p>This dashboard is restricted to configured market creator wallets.</p></div>;
+        return <div className="empty-state"><h3>Market creator access unavailable</h3><p>{roleError || "This dashboard is restricted to configured market creator wallets."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
       }
       return <AdminDashboard address={address} role="MARKET_CREATOR" signMessage={(message) => signMessageAsync({ message })} />;
     }
 
     if (page === "Admin") {
+      if (!isAdmin && !walletRole && roleQuery.fetchStatus === "fetching") return <RoleCheckSkeleton />;
       if (!isAdmin) {
         return (
           <div className="empty-state">
@@ -1214,6 +1103,7 @@ useEffect(() => {
         address={address}
         accountData={accountData}
         loading={accountDataLoading}
+        refreshing={accountDataRefreshing}
         error={accountDataError}
         onRetry={loadWalletAccountData}
         onConnect={openWalletHelp}
@@ -1224,7 +1114,7 @@ useEffect(() => {
   return (
     <div className="app">
       <div
-        className={navigationLoading ? "page-load-progress is-loading" : "page-load-progress"}
+        className={navigationLoading ? "page-load-progress is-loading" : navigationDone ? "page-load-progress is-done" : "page-load-progress"}
         role="progressbar"
         aria-label="Loading page"
         aria-valuemin={0}

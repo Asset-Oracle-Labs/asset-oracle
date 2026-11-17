@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useDashboardStats } from "../data/queries";
+import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
-import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
 import {
   ArrowUpRight,
@@ -52,17 +53,6 @@ export type DisplayMarket = {
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
 };
 
-type DashboardStats = {
-  totalUsers: number | null;
-  tradingVolume24h: string | number | null;
-  totalMarkets: number | null;
-  totalSettled: number | null;
-  totalTradingVolume: string | number | null;
-};
-
-let dashboardStatsCache: DashboardStats | null = null;
-let dashboardStatsFetchedAt = 0;
-
 type HomePageProps = {
   markets: DisplayMarket[];
   marketsLoading: boolean;
@@ -77,6 +67,8 @@ type HomePageProps = {
 const MOTION_PHRASES = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
 const PHRASE_SECONDS = 5;
 const phraseClockStart = Date.now();
+// The headline types itself out once per visit; coming back to Home shows it complete at once.
+let heroTyped = false;
 
 /** Which phrase is showing now: one after another, then round again from the first. */
 function currentPhraseIndex(count: number) {
@@ -96,42 +88,11 @@ function formatVolume(value: string | number | null | undefined) {
 }
 
 function DashboardOverview() {
-  const [stats, setStats] = useState<DashboardStats | null>(() => dashboardStatsCache);
-  const [loading, setLoading] = useState(() => dashboardStatsCache === null);
-  const [unavailable, setUnavailable] = useState(false);
-
-  useEffect(() => {
-    if (dashboardStatsCache && Date.now() - dashboardStatsFetchedAt < 60_000) return;
-    const controller = new AbortController();
-
-    async function loadStats() {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-        if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
-        const data = await response.json();
-        const nextStats: DashboardStats = {
-          totalUsers: data.totalUsers !== null && data.totalUsers !== undefined && Number.isFinite(Number(data.totalUsers)) ? Number(data.totalUsers) : null,
-          tradingVolume24h: data.tradingVolume24h ?? null,
-          totalMarkets: data.totalMarkets !== null && data.totalMarkets !== undefined && Number.isFinite(Number(data.totalMarkets)) ? Number(data.totalMarkets) : null,
-          totalSettled: data.totalSettled !== null && data.totalSettled !== undefined && Number.isFinite(Number(data.totalSettled)) ? Number(data.totalSettled) : null,
-          totalTradingVolume: data.totalTradingVolume ?? null,
-        };
-        dashboardStatsCache = nextStats;
-        dashboardStatsFetchedAt = Date.now();
-        setStats(nextStats);
-      } catch (error) {
-        if (!controller.signal.aborted && !dashboardStatsCache) setUnavailable(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-
-    void loadStats();
-    return () => controller.abort();
-  }, []);
+  // Cached and saved between visits: the numbers show at once and update quietly.
+  const statsQuery = useDashboardStats();
+  const stats = statsQuery.data ?? null;
+  const loading = stats === null && !statsQuery.isError;
+  const unavailable = stats === null && statsQuery.isError;
 
   const items = [
     { label: "Total Users", value: stats ? formatCount(stats.totalUsers) : "—", icon: Users },
@@ -148,14 +109,13 @@ function DashboardOverview() {
           <span className="eyebrow">ASSET ORACLE AT A GLANCE</span>
           <h2 id="dashboard-overview-title">Platform statistics</h2>
         </div>
-        {loading && <span className="network-label" role="status">Updating…</span>}
       </div>
       <div className="dashboard-stats-grid">
         {items.map(({ label, value, icon: Icon }) => (
           <article className="dashboard-stat-card" key={label}>
             <span className="dashboard-stat-icon"><Icon size={19} aria-hidden="true" /></span>
             <span className="dashboard-stat-label">{label}</span>
-            <strong>{value}</strong>
+            <strong>{loading ? <ValueSkeleton /> : value}</strong>
           </article>
         ))}
       </div>
@@ -226,7 +186,7 @@ export default function HomePage({
   const heroTitleSecond = "On-chain.";
   const heroDescriptionText = "Predict real-world events. Every result is settled with evidence you can check.";
   const typewriterText = heroTitleFirst + heroTitleSecond + heroDescriptionText;
-  const [typedCharacters, setTypedCharacters] = useState(0);
+  const [typedCharacters, setTypedCharacters] = useState(() => (heroTyped ? typewriterText.length : 0));
 
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -244,7 +204,8 @@ export default function HomePage({
     const typeCycle = () => {
       if (cancelled) return;
       stopTimers();
-      if (motionPreference.matches) {
+      if (motionPreference.matches || heroTyped) {
+        heroTyped = true;
         setTypedCharacters(typewriterText.length);
         return;
       }
@@ -255,6 +216,7 @@ export default function HomePage({
         cursor += 1;
         setTypedCharacters(cursor);
         if (cursor >= typewriterText.length) {
+          heroTyped = true;
           if (typingTimer !== undefined) window.clearInterval(typingTimer);
           typingTimer = undefined;
           restartTimer = window.setTimeout(typeCycle, 30000);
@@ -383,7 +345,7 @@ export default function HomePage({
           <button className="text-action" type="button" onClick={onExploreMarkets}>All markets <ArrowUpRight size={15} /></button>
         </div>
         {marketsLoading ? (
-          <div className="featured-market-placeholder" role="status" aria-live="polite">Loading markets…</div>
+          <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="alert">Markets are unavailable right now.</div>
         ) : markets.length === 0 ? (

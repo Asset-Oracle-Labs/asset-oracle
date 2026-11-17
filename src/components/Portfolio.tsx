@@ -1,20 +1,15 @@
-import { friendlyError } from "../utils/friendlyError";
-import { getWalletAccountData, type WalletAccountData } from "../markets/marketApi";
-
-import { useEffect, useState } from "react";
-import {
-  createPublicClient,
-  formatUnits,
-  http,
-  isAddress,
-  type Address,
-} from "viem";
+import { useQueryClient } from "@tanstack/react-query";
+import { isAddress, type Address } from "viem";
 import {
   RefreshCw,
   WalletCards,
   ExternalLink,
 } from "lucide-react";
 import { NETWORK } from "../config/network";
+import { queryKeys, useTokenBalances, useWalletAccount } from "../data/queries";
+import { friendlyError } from "../utils/friendlyError";
+import { useStickyState } from "../hooks/useStickyState";
+import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
 
 type PortfolioProps = {
   address?: Address;
@@ -22,45 +17,9 @@ type PortfolioProps = {
 };
 
 const CHAIN_ID = NETWORK.chainId;
-const RPC_URL = NETWORK.rpcUrl;
 const EXPLORER = NETWORK.explorerUrl;
 const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
 const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
-// On-chain symbols accepted for the fee token. Testnet keeps the two symbols it always accepted.
-const EXPECTED_TOKEN_SYMBOLS = NETWORK.isTestnet
-  ? ["usdc", "ausdc.e"]
-  : [FEE_TOKEN_SYMBOL.toLowerCase()];
-
-const publicClient = createPublicClient({
-  transport: http(RPC_URL, {
-    timeout: 12_000,
-    retryCount: 0,
-  }),
-});
-
-const ERC20_ABI = [
-  {
-    type: "function",
-    name: "balanceOf",
-    stateMutability: "view",
-    inputs: [{ name: "account", type: "address" }],
-    outputs: [{ name: "", type: "uint256" }],
-  },
-  {
-    type: "function",
-    name: "decimals",
-    stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "uint8" }],
-  },
-  {
-    type: "function",
-    name: "symbol",
-    stateMutability: "view",
-    inputs: [],
-    outputs: [{ name: "", type: "string" }],
-  },
-] as const;
 
 type PortfolioData = {
   balance: string;
@@ -84,161 +43,34 @@ export default function Portfolio({
   address,
   onConnect,
 }: PortfolioProps) {
-  const [data, setData] = useState<PortfolioData>({
-    balance: "",
-    loading: false,
-    error: "",
-  });
-  const [balanceRefreshKey, setBalanceRefreshKey] = useState(0);
-  const [rwaData, setRwaData] = useState<PortfolioData>({ balance: "", loading: false, error: "" });
-  const [positionsRefreshKey, setPositionsRefreshKey] = useState(0);
-  const [accountData, setAccountData] = useState<WalletAccountData | null>(null);
-  const [accountLoading, setAccountLoading] = useState(false);
-  const [accountError, setAccountError] = useState("");
-  const [activePortfolioSection, setActivePortfolioSection] = useState<"balance" | "positions">("balance");
+  const queryClient = useQueryClient();
+  const [activePortfolioSection, setActivePortfolioSection] = useStickyState<"balance" | "positions">("portfolio-section", "balance");
+  // Balances refresh every 15 seconds in the background; the last value stays on screen meanwhile.
+  const balancesQuery = useTokenBalances(address && isAddress(address) ? address : undefined);
+  const balancesFirstLoad = balancesQuery.data === undefined && !balancesQuery.isError;
+  const balancesError = balancesQuery.data === undefined && balancesQuery.isError
+    ? friendlyError(balancesQuery.error, "Balance unavailable.")
+    : "";
+  const data: PortfolioData = {
+    balance: balancesQuery.data?.fee.balance ?? "",
+    loading: balancesFirstLoad,
+    error: balancesError || balancesQuery.data?.fee.error || "",
+  };
+  const rwaData: PortfolioData = {
+    balance: balancesQuery.data?.rwa.balance ?? "",
+    loading: balancesFirstLoad,
+    error: balancesError || balancesQuery.data?.rwa.error || "",
+  };
+  const balancesRefreshing = balancesQuery.isFetching;
 
-  // Refresh wallet token balances periodically and when users return after claiming faucet tokens.
-  useEffect(() => {
-    const refreshBalances = () => {
-      if (document.visibilityState === "visible") {
-        setBalanceRefreshKey((value) => value + 1);
-      }
-    };
-    const interval = window.setInterval(refreshBalances, 15_000);
-    window.addEventListener("focus", refreshBalances);
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener("focus", refreshBalances);
-    };
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    if (!address || !isAddress(address)) {
-      setAccountData(null);
-      setAccountError("");
-      setAccountLoading(false);
-      return () => { active = false; };
-    }
-    // Never display the previous wallet's positions while the next wallet loads.
-    setAccountData(null);
-    setAccountLoading(true);
-    setAccountError("");
-    void getWalletAccountData(address)
-      .then((result) => { if (active) setAccountData(result); })
-      .catch((error) => {
-        if (active) {
-          setAccountData(null);
-          setAccountError(friendlyError(error, "Unable to load your market positions."));
-        }
-      })
-      .finally(() => { if (active) setAccountLoading(false); });
-    return () => { active = false; };
-  }, [address, positionsRefreshKey]);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadBalance() {
-      if (!address || !isAddress(address)) {
-        setData({ balance: "", loading: false, error: "" });
-        return;
-      }
-
-      setData({ balance: "", loading: true, error: "" });
-
-      try {
-        const chainId = await publicClient.getChainId();
-
-        if (chainId !== CHAIN_ID) {
-          throw new Error(
-            `RPC returned chain ID ${chainId}; expected ${CHAIN_ID}.`,
-          );
-        }
-
-        const code = await publicClient.getBytecode({
-          address: FEE_TOKEN_ADDRESS,
-        });
-
-        if (!code || code === "0x") {
-          throw new Error(
-            `No contract code found at the configured ${FEE_TOKEN_SYMBOL} address.`,
-          );
-        }
-
-        const [rawBalance, decimals, symbol] = await Promise.all([
-          publicClient.readContract({
-            address: FEE_TOKEN_ADDRESS,
-            abi: ERC20_ABI,
-            functionName: "balanceOf",
-            args: [address],
-          }),
-          publicClient.readContract({
-            address: FEE_TOKEN_ADDRESS,
-            abi: ERC20_ABI,
-            functionName: "decimals",
-          }),
-          publicClient.readContract({
-            address: FEE_TOKEN_ADDRESS,
-            abi: ERC20_ABI,
-            functionName: "symbol",
-          }),
-        ]);
-
-        if (active) {
-          setData({
-            balance: formatUnits(rawBalance, decimals),
-            loading: false,
-            error: EXPECTED_TOKEN_SYMBOLS.includes(symbol.trim().toLowerCase())
-              ? ""
-              : "Token check failed.",
-          });
-        }
-      } catch (error) {
-        if (active) {
-          setData({
-            balance: "",
-            loading: false,
-            error:
-              friendlyError(error, "Balance unavailable."),
-          });
-        }
-      }
-    }
-
-    void loadBalance();
-
-    return () => {
-      active = false;
-    };
-  }, [address, balanceRefreshKey]);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadRwaBalance() {
-      if (!address || !isAddress(address)) {
-        setRwaData({ balance: "", loading: false, error: "" });
-        return;
-      }
-      setRwaData({ balance: "", loading: true, error: "" });
-      try {
-        const chainId = await publicClient.getChainId();
-        if (chainId !== CHAIN_ID) {
-          throw new Error(`RPC returned chain ID ${chainId}; expected ${CHAIN_ID}.`);
-        }
-        // RWA is the native Asset Chain testnet gas asset, so read the wallet's
-        // native balance rather than querying an ERC-20 contract.
-        const rawBalance = await publicClient.getBalance({ address });
-        if (active) setRwaData({ balance: formatUnits(rawBalance, 18), loading: false, error: "" });
-      } catch (error) {
-        if (active) setRwaData({ balance: "", loading: false, error: friendlyError(error, "RWA balance unavailable.") });
-      }
-    }
-
-    void loadRwaBalance();
-    return () => { active = false; };
-  }, [address, balanceRefreshKey]);
+  // Positions are shared with Claims and History, so opening any of them fills the others.
+  const accountQuery = useWalletAccount(address, activePortfolioSection === "positions");
+  const accountData = accountQuery.data ?? null;
+  const accountLoading = accountQuery.data === undefined && accountQuery.fetchStatus === "fetching";
+  const accountRefreshing = accountQuery.isFetching;
+  const accountError = accountQuery.isError && !accountQuery.data
+    ? friendlyError(accountQuery.error, "Unable to load your market positions.")
+    : "";
 
   return (
     <section className="page-section account-page">
@@ -310,14 +142,14 @@ export default function Portfolio({
             <button
               className="refresh-action-button portfolio-refresh-button"
               type="button"
-              onClick={() => setBalanceRefreshKey((value) => value + 1)}
-              disabled={data.loading}
+              onClick={() => { if (address) void queryClient.invalidateQueries({ queryKey: queryKeys.balances(address) }); }}
+              disabled={balancesRefreshing}
             >
               <RefreshCw
                 size={16}
-                className={data.loading ? "refresh-action-spinning" : ""}
+                className={balancesRefreshing ? "refresh-action-spinning" : ""}
               />
-              {data.loading ? "Refreshing..." : "Refresh"}
+              {balancesRefreshing ? "Refreshing..." : "Refresh"}
             </button>
           </div>
 
@@ -378,7 +210,7 @@ export default function Portfolio({
                 <span>Balance</span>
                 <strong>
                   {data.loading
-                    ? "Loading..."
+                    ? <ValueSkeleton />
                     : data.error
                       ? "Unavailable"
                       : formatBalance(data.balance)}
@@ -415,7 +247,7 @@ export default function Portfolio({
               <div className="portfolio-token-balance">
                 <span>Wallet balance</span>
                 <strong>
-                  {rwaData.loading ? "Loading..." : rwaData.error ? "Unavailable" : formatBalance(rwaData.balance)}
+                  {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : formatBalance(rwaData.balance)}
                 </strong>
                 {!rwaData.loading && !rwaData.error && <small>RWA</small>}
               </div>
@@ -431,9 +263,9 @@ export default function Portfolio({
           <section className="account-record-section portfolio-positions-section" aria-busy={accountLoading}>
             <div className="section-heading">
               <div><h2>Your market positions</h2><p>Stakes, settlement outcomes, and payout status for this wallet.</p></div>
-              <button className="refresh-action-button portfolio-refresh-button" type="button" disabled={accountLoading} onClick={() => setPositionsRefreshKey((value) => value + 1)}><RefreshCw size={15} className={accountLoading ? "refresh-action-spinning" : ""} /> {accountLoading ? "Refreshing..." : "Refresh"}</button>
+              <button className="refresh-action-button portfolio-refresh-button" type="button" disabled={accountRefreshing} onClick={() => void accountQuery.refetch()}><RefreshCw size={15} className={accountRefreshing ? "refresh-action-spinning" : ""} /> {accountRefreshing ? "Refreshing..." : "Refresh"}</button>
             </div>
-            {accountLoading ? <div className="empty-state" role="status" aria-live="polite"><h3>Loading positions</h3><p>Reading your market records.</p></div>
+            {accountLoading ? <MarketGridSkeleton count={2} />
               : accountError ? <div className="empty-state" role="alert"><h3>Positions unavailable</h3><p>{accountError}</p></div>
               : !accountData || accountData.positions.length === 0 ? <div className="empty-state"><h3>No market positions found</h3><p>Predictions placed by this wallet will appear here once found by the account data service.</p></div>
               : <div className="market-grid">{accountData.positions.slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime() || b.marketId - a.marketId).map((position) => {

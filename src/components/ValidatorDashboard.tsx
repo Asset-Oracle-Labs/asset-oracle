@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useValidatorAccess } from "../hooks/useValidatorAccess";
+import { useQuery } from "@tanstack/react-query";
+import { useStickyState } from "../hooks/useStickyState";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
@@ -110,15 +113,13 @@ export default function ValidatorDashboard() {
   const { signMessageAsync } = useSignMessage();
   // Validator reads and transactions must target only the canonical 2-of-3 manager.
   const managers = useMemo(() => [assetOracleMarketManagerAddress], []);
-  const validatorReads = useReadContracts({
-    contracts: address ? managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "isValidator" as const, args: [address] as const })) : [],
-    query: { enabled: Boolean(address && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
-  });
-  const authorizedValidator = Boolean(address && validatorReads.data?.some((read) => read.status === "success" && read.result === true));
-  const validatorReadComplete = Boolean(validatorReads.data?.some((read) => read.status === "success" || read.status === "failure"));
+  const access = useValidatorAccess(address, chainId === CONFIGURED_CHAIN_ID);
+  const authorizedValidator = Boolean(address && access.status === "allowed");
+  // Reads are spaced out: every open validator tab polls the public RPC, and polling too often
+  // gets the RPC to refuse requests, which is what made the dashboard show access errors.
   const managerCountReads = useReadContracts({
     contracts: managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const })),
-    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 30_000 },
   });
   const marketContracts = useMemo(() => managers.flatMap((managerAddress, managerIndex) => {
     const count = Number(managerCountReads.data?.[managerIndex]?.status === "success" ? managerCountReads.data[managerIndex].result ?? 0n : 0n);
@@ -126,19 +127,17 @@ export default function ValidatorDashboard() {
   }), [managers, managerCountReads.data]);
   const marketReads = useReadContracts({
     contracts: marketContracts,
-    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID && marketContracts.length > 0), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID && marketContracts.length > 0), refetchInterval: 30_000 },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
-  const [resolutionRecommendations, setResolutionRecommendations] = useState<Record<string, MarketResolutionVerification>>({});
-  const [recommendationsLoaded, setRecommendationsLoaded] = useState(false);
   const [sourceUrls, setSourceUrls] = useState<Record<string, string>>({});
   const [pendingSource, setPendingSource] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; sourceUrl: string } | null>(null);
   const [savingSource, setSavingSource] = useState(false);
   const handledEvidenceHash = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [activeValidatorSection, setActiveValidatorSection] = useState<"voting" | "manual" | "finalization" | "evidence">("voting");
+  const [activeValidatorSection, setActiveValidatorSection] = useStickyState<"voting" | "manual" | "finalization" | "evidence">("validator-section", "voting");
   const [refreshingMarkets, setRefreshingMarkets] = useState(false);
   const [actionType, setActionType] = useState<"close" | "vote" | "finalize" | null>(null);
   const [pendingVote, setPendingVote] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; evidenceHash: `0x${string}` } | null>(null);
@@ -166,6 +165,25 @@ export default function ValidatorDashboard() {
     // Newest first: the market that closed most recently is at the top.
     .sort((a, b) => Number(b.closeTime - a.closeTime)), [marketReads.data, marketContracts]);
 
+  // The API result for each market, kept in the shared cache so returning to this page is instant.
+  const recommendationKey = markets.map((market) => market.managerAddress.toLowerCase() + "-" + market.id.toString()).join(",");
+  const recommendationsQuery = useQuery({
+    queryKey: ["validator-recommendations", recommendationKey],
+    queryFn: async () => {
+      const entries = await Promise.all(markets.map(async (market) => {
+        try {
+          const result = await getMarketResolutionVerification(market.id.toString());
+          return result.verification ? [market.managerAddress.toLowerCase() + "-" + market.id.toString(), result.verification] as const : null;
+        } catch { return null; }
+      }));
+      return Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)) as Record<string, MarketResolutionVerification>;
+    },
+    enabled: markets.length > 0,
+    staleTime: 60_000,
+  });
+  const resolutionRecommendations = useMemo(() => recommendationsQuery.data ?? {}, [recommendationsQuery.data]);
+  const recommendationsLoaded = markets.length === 0 || recommendationsQuery.isSuccess;
+
   /**
    * A market needs an independent manual check when the API produced no result for it, or when a
    * validator has already voted for a different outcome or source than the API's. Everything else
@@ -186,24 +204,6 @@ export default function ValidatorDashboard() {
     const manual = recommendationsLoaded && needsManualCheck(market);
     return activeValidatorSection === "manual" ? manual : !manual;
   });
-  useEffect(() => {
-    let cancelled = false;
-    async function loadRecommendations() {
-      const entries = await Promise.all(markets.map(async (market) => {
-        try {
-          const result = await getMarketResolutionVerification(market.id.toString());
-          return result.verification ? [market.managerAddress.toLowerCase() + "-" + market.id.toString(), result.verification] as const : null;
-        } catch { return null; }
-      }));
-      if (!cancelled) {
-        setResolutionRecommendations(Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)));
-        setRecommendationsLoaded(true);
-      }
-    }
-    if (markets.length) void loadRecommendations(); else { setResolutionRecommendations({}); setRecommendationsLoaded(true); }
-    return () => { cancelled = true; };
-  }, [markets]);
-
   // Pre-fill each market's decision and source link from the API result, so approving is one click.
   useEffect(() => {
     const entries = Object.entries(resolutionRecommendations);
@@ -234,7 +234,7 @@ export default function ValidatorDashboard() {
       functionName: "hasVoted" as const,
       args: [market.id, address] as const,
     })) : [],
-    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 20_000 },
   });
   const disputeVotedReads = useReadContracts({
     contracts: address ? markets.map((market) => ({
@@ -243,7 +243,7 @@ export default function ValidatorDashboard() {
       functionName: "hasVotedOnDispute" as const,
       args: [market.id, address] as const,
     })) : [],
-    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 20_000 },
   });
   const voteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
@@ -255,7 +255,7 @@ export default function ValidatorDashboard() {
         args: [market.id, voteKey(outcome, evidenceHash)] as const,
       }));
     }),
-    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 20_000 },
   });
   const disputeVoteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
@@ -267,7 +267,7 @@ export default function ValidatorDashboard() {
         args: [market.id, voteKey(outcome, evidenceHash)] as const,
       }));
     }),
-    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 20_000 },
   });
 
   useEffect(() => {
@@ -315,7 +315,6 @@ export default function ValidatorDashboard() {
     if (refreshingMarkets) return;
     setRefreshingMarkets(true);
     try {
-      await validatorReads.refetch();
       await managerCountReads.refetch();
       await marketReads.refetch();
     } finally {
@@ -401,9 +400,11 @@ export default function ValidatorDashboard() {
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
   if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
-  if (validatorReads.isPending || !validatorReadComplete) return <section className="validator-dashboard page-section"><h1>Checking validator access…</h1><p>Waiting for the on-chain manager to confirm this wallet.</p></section>;
-  if (validatorReads.isError || validatorReads.data?.some((read) => read.status === "failure")) return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The network or RPC did not return an authorization result. Please retry.</p><button className="secondary-button" type="button" onClick={() => void validatorReads.refetch()}>Retry check</button></section>;
-  if (!authorizedValidator) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not currently authorized by the on-chain manager.</p></section>;
+  if (access.status === "checking") return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><div className="skeleton-stack" role="status" aria-label="Checking validator access"><span className="skeleton skeleton-line skeleton-w60" /><span className="skeleton skeleton-card" /><span className="skeleton skeleton-card" /></div></section>;
+  if (access.status === "unavailable") return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The network did not answer after several tries. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={access.retry}>Retry check</button></section>;
+  if (access.status === "denied") return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>{access.backendListsWallet
+    ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
+    : "Only the three validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></section>;
 
   return (
     <section className="validator-dashboard page-section">

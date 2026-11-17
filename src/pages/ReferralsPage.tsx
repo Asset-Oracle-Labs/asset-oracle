@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useStickyState } from "../hooks/useStickyState";
+import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
   Copy,
@@ -65,10 +67,10 @@ export default function ReferralsPage({
   onAttributeReferral,
   onRetryLeaderboard,
 }: ReferralsPageProps) {
-  const [activeLeaderboard, setActiveLeaderboard] = useState<"referral" | "points" | "total">("referral");
+  const [activeLeaderboard, setActiveLeaderboard] = useStickyState<"referral" | "points" | "total">("referrals-board", "referral");
   const [walletSearch, setWalletSearch] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
-  const [activeReferralSection, setActiveReferralSection] = useState<"my-referrals" | "leaderboards">("my-referrals");
+  const [activeReferralSection, setActiveReferralSection] = useStickyState<"my-referrals" | "leaderboards">("referrals-section", "my-referrals");
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -184,7 +186,7 @@ export default function ReferralsPage({
         </label>
         <p className="leaderboard-search-hint">Search wallets in the selected leaderboard. Scroll within the list to browse more entries.</p>
         {leaderboardLoading ? (
-          <div className="referral-table-empty" role="status"><Trophy size={30} /><h3>Loading leaderboard</h3><p>Retrieving verified activity and points.</p></div>
+          <TableSkeleton label="Loading leaderboard" />
         ) : leaderboardError ? (
           <div className="referral-table-empty" role="alert"><Trophy size={30} /><h3>Leaderboard unavailable</h3><p>{leaderboardError}</p><button className="text-action" type="button" onClick={onRetryLeaderboard}>Retry</button></div>
         ) : (
