@@ -11743,4 +11743,8 @@ select.brand-select option,
   .page-load-progress span {
     transition-duration: 0.01ms;
   }
+
+  .page-load-progress.is-loading span {
+    animation-duration: 0.01ms;
+  }
 }
