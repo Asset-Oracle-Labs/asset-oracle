@@ -135,6 +135,9 @@ function pathForPage(page: Page, marketId?: string): string {
 }
 
 function navigatePath(path: string): void {
+  if (window.location.pathname !== path) {
+    window.dispatchEvent(new Event("asset-oracle:navigation-start"));
+  }
   window.history.pushState({}, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
@@ -196,12 +199,21 @@ function parseRoutePath(pathname: string): {
   };
 }
 
+function getInitialRoute() {
+  const routePath = window.location.hash.startsWith("#/")
+    ? window.location.hash.slice(1)
+    : window.location.pathname;
+  return parseRoutePath(routePath || "/");
+}
+
 export default function App() {
-  const [page, setPage] = useState<Page>("Home");
+  const initialRoute = getInitialRoute();
+  const [page, setPage] = useState<Page>(initialRoute.page);
+  const [navigationLoading, setNavigationLoading] = useState(false);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(
-    null,
+    initialRoute.marketId,
   );
-  const [verificationMarketId, setVerificationMarketId] = useState<string | null>(null);
+  const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
   const [activeCategory, setActiveCategory] =
     useState<MarketFilter>("All Markets");
   const [search, setSearch] = useState("");
@@ -260,6 +272,9 @@ export default function App() {
       refetchInterval: 15_000,
     },
   });
+  const marketsLoadedRef = useRef(false);
+  const marketsLastFetchedAtRef = useRef(0);
+  const marketsRequestInFlightRef = useRef(false);
   const [marketsLoading, setMarketsLoading] = useState(true);
   const [marketsError, setMarketsError] = useState("");
 
@@ -362,8 +377,14 @@ useEffect(() => {
   };
 }, []);
 
-const loadMarkets = useCallback(async () => {
-  setMarketsLoading(true);
+const loadMarkets = useCallback(async (force = false) => {
+  const now = Date.now();
+  if (marketsRequestInFlightRef.current) return;
+  if (!force && marketsLoadedRef.current && now - marketsLastFetchedAtRef.current < 30_000) return;
+  marketsRequestInFlightRef.current = true;
+  marketsLastFetchedAtRef.current = now;
+  // Keep already loaded markets visible during a quiet refresh.
+  if (!marketsLoadedRef.current) setMarketsLoading(true);
   setMarketsError("");
 
   try {
@@ -414,7 +435,9 @@ const loadMarkets = useCallback(async () => {
       friendlyError(error, "Markets unavailable."),
     );
   } finally {
+    marketsRequestInFlightRef.current = false;
     if (isMountedRef.current) {
+      marketsLoadedRef.current = true;
       setMarketsLoading(false);
     }
   }
@@ -426,7 +449,34 @@ useEffect(() => {
 
   // Resolve browser history and direct market-detail links after markets load.
   useEffect(() => {
-    function syncFromHash() {
+    const startNavigation = () => setNavigationLoading(true);
+    window.addEventListener("asset-oracle:navigation-start", startNavigation);
+    return () => window.removeEventListener("asset-oracle:navigation-start", startNavigation);
+  }, []);
+
+  useEffect(() => {
+    if (!navigationLoading) return;
+    const routeDataLoading =
+      ((page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
+      (page === "My Proposals" && myProposalsLoading) ||
+      (page === "Referrals" && referralLeaderboardLoading);
+    if (routeDataLoading) return;
+
+    const timeout = window.setTimeout(() => setNavigationLoading(false), 140);
+    return () => window.clearTimeout(timeout);
+  }, [
+    navigationLoading,
+    page,
+    selectedMarketId,
+    verificationMarketId,
+    marketsLoading,
+    myProposalsLoading,
+    referralLeaderboardLoading,
+  ]);
+
+  useEffect(() => {
+    function syncFromHash(event?: PopStateEvent) {
+      if (event) setNavigationLoading(true);
       // Preserve hash-based links such as /#/markets by moving the route into the pathname.
       if (window.location.hash.startsWith("#/")) {
         const hashPath = window.location.hash.slice(1) || "/";
@@ -1023,7 +1073,7 @@ useEffect(() => {
             setProposalFormOpen(true);
           }}
           onTrackProposal={() => navigateTo("My Proposals")}
-          onRetryMarkets={() => void loadMarkets()}
+          onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
         />
       );
@@ -1160,6 +1210,16 @@ useEffect(() => {
 
   return (
     <div className="app">
+      <div
+        className={navigationLoading ? "page-load-progress is-loading" : "page-load-progress"}
+        role="progressbar"
+        aria-label="Loading page"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={navigationLoading ? 70 : 100}
+      >
+        <span />
+      </div>
       <Header
         page={page}
         navItems={navItems}

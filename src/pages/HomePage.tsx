@@ -60,6 +60,9 @@ type DashboardStats = {
   totalTradingVolume: string | number | null;
 };
 
+let dashboardStatsCache: DashboardStats | null = null;
+let dashboardStatsFetchedAt = 0;
+
 type HomePageProps = {
   markets: DisplayMarket[];
   marketsLoading: boolean;
@@ -93,11 +96,12 @@ function formatVolume(value: string | number | null | undefined) {
 }
 
 function DashboardOverview() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats | null>(() => dashboardStatsCache);
+  const [loading, setLoading] = useState(() => dashboardStatsCache === null);
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
+    if (dashboardStatsCache && Date.now() - dashboardStatsFetchedAt < 60_000) return;
     const controller = new AbortController();
 
     async function loadStats() {
@@ -108,15 +112,18 @@ function DashboardOverview() {
         });
         if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
         const data = await response.json();
-        setStats({
+        const nextStats: DashboardStats = {
           totalUsers: data.totalUsers !== null && data.totalUsers !== undefined && Number.isFinite(Number(data.totalUsers)) ? Number(data.totalUsers) : null,
           tradingVolume24h: data.tradingVolume24h ?? null,
           totalMarkets: data.totalMarkets !== null && data.totalMarkets !== undefined && Number.isFinite(Number(data.totalMarkets)) ? Number(data.totalMarkets) : null,
           totalSettled: data.totalSettled !== null && data.totalSettled !== undefined && Number.isFinite(Number(data.totalSettled)) ? Number(data.totalSettled) : null,
           totalTradingVolume: data.totalTradingVolume ?? null,
-        });
+        };
+        dashboardStatsCache = nextStats;
+        dashboardStatsFetchedAt = Date.now();
+        setStats(nextStats);
       } catch (error) {
-        if (!controller.signal.aborted) setUnavailable(true);
+        if (!controller.signal.aborted && !dashboardStatsCache) setUnavailable(true);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
