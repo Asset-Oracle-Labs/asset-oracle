@@ -268,6 +268,7 @@ export default function App() {
   const [myProposalsLoading, setMyProposalsLoading] = useState(false);
   const [myProposalsError, setMyProposalsError] = useState("");
   const [myProposalsLoaded, setMyProposalsLoaded] = useState(false);
+  const [myProposalsReloadKey, setMyProposalsReloadKey] = useState(0);
   const [walletRole, setWalletRole] = useState<WalletRoleResponse | null>(null);
   const [roleError, setRoleError] = useState("");
 
@@ -757,7 +758,7 @@ useEffect(() => {
     if (page !== "My Proposals" || !address || networkState !== "correct") return;
     if (myProposalsLoaded || myProposalsLoading) return;
     void handleLoadMyProposals();
-  }, [page, address, networkState]);
+  }, [page, address, networkState, myProposalsReloadKey]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
@@ -766,6 +767,7 @@ useEffect(() => {
       `Proposal submitted successfully. Status: ${proposal.status}. Reference: ${proposal.id}`,
     );
     setMyProposalsLoaded(false);
+    setMyProposalsReloadKey((current) => current + 1);
   }
 
   function handleProposalUpdated(proposal: StoredMarketProposal) {
