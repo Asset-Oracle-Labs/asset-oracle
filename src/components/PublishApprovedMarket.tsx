@@ -407,7 +407,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
           rules,
           proposal.resolutionRule.sourceId,
           BigInt(closeTimestamp),
-          3600n, // 1-hour challenge period (validator voting window and dispute window), the contract minimum. The backend accepts 3600 for new markets.
+          10800n, // 3-hour challenge period (validator voting window and dispute window). The backend requires 10800 for new markets.
         ],
       });
       setTxHash(hash);
