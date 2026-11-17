@@ -115,6 +115,8 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
           if (!cancelled) setEvidenceByProposal((current) => ({ ...current, [proposal.id]: result.evidence ?? [] }));
         } catch (err) {
           if (!cancelled) setError(friendlyError(err, "Unable to load collected provider evidence."));
+          // One failure (for example a cancelled sign-in) stops the loop instead of asking once per market.
+          break;
         }
       }
     })();

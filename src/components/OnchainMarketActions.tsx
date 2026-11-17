@@ -426,7 +426,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     void (async () => {
       try {
         const base = API_BASE_URL;
-        const session = await ensureWalletSession(address, (message) => signMessageAsync({ message }));
+        // A one-off follow-up to the stake the user just made, so it may ask without a fresh tap.
+        const session = await ensureWalletSession(address, (message) => signMessageAsync({ message }), () => true, { allowWithoutTap: true });
         const qualificationResponse = await fetch(`${base}/api/referrals/qualify/session`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${session.token}` },

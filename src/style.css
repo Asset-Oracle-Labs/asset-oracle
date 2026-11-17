@@ -2939,7 +2939,6 @@ input:focus-visible {
   }
 }
 
-
 /* Asset Oracle palette consistency and readable contrast */
 :root {
   color-scheme: dark;
@@ -3007,7 +3006,6 @@ textarea:disabled {
   color: #071A24;
   background: #63F3FF;
 }
-
 
 /* Dashboard statistics */
 .dashboard-overview {
@@ -3091,7 +3089,6 @@ textarea:disabled {
     font-size: 0.8rem;
   }
 }
-
 
 /* Explicit mobile wallet fallback: opens the full AppKit wallet picker. */
 .wallet-connect-actions {
@@ -3615,7 +3612,6 @@ button:disabled {
   }
 }
 
-
 /* Refined motion layer: lively, restrained, and mobile-conscious. */
 .hero {
   isolation: isolate;
@@ -3812,7 +3808,6 @@ button:disabled {
   }
 }
 
-
 /* Homepage globe: use the existing Asset Oracle palette only. */
 .hero-layout {
   display: grid;
@@ -3914,10 +3909,7 @@ button:disabled {
   letter-spacing: 2px;
   text-align: center;
 }
-@keyframes oracle-globe-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+
 @keyframes globe-category-cycle {
   0%, 4% { opacity: 0; transform: translateY(7px) scale(.97); }
   9%, 22% { opacity: 1; transform: translateY(0) scale(1); border-color: rgba(18,217,245,.38); }
@@ -3950,7 +3942,6 @@ button:disabled {
   .globe-category { animation: none !important; opacity: 1; }
   .globe-category:nth-child(n+4) { display: none; }
 }
-
 
 /* Admin proposal decision confirmation modal */
 .approval-modal-backdrop {
@@ -4093,7 +4084,6 @@ button:disabled {
   }
 }
 
-
 /* Compact market discovery cards and consistent responsive alignment */
 .market-card-compact {
   gap: 0;
@@ -4232,7 +4222,6 @@ button:disabled {
   }
 }
 
-
 /* Market outcome selection and staking action spacing */
 .onchain-status .outcome-preview {
   gap: 14px;
@@ -4304,7 +4293,6 @@ button:disabled {
   }
 }
 
-
 /* Portfolio cards: cyan-to-teal treatment matching the primary action */
 .account-page .portfolio-network-banner,
 .account-page .portfolio-wallet-card,
@@ -4343,7 +4331,6 @@ button:disabled {
   color: #06232B;
   font-weight: 800;
 }
-
 
 /* --------------------------------------------------------------------------
    Asset Oracle visual refinement
@@ -4384,10 +4371,6 @@ body::before {
   opacity: 0.12;
   pointer-events: none;
   mask-image: linear-gradient(to bottom, black, transparent 78%);
-}
-
-.app {
-  position: relative;
 }
 
 .header {
@@ -4644,7 +4627,6 @@ body::before {
   }
 }
 
-
 /* Hero visual hook v2: stronger art direction, deeper atmosphere, clear focal point. */
 .hero {
   min-height: 590px;
@@ -4808,7 +4790,6 @@ body::before {
   .globe-halo { animation: none !important; }
 }
 
-
 /* Live and settled market navigation */
 .category-button.live-category-button,
 .category-button.settled-category-button {
@@ -4844,7 +4825,6 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   .live-indicator { animation: none; }
 }
-
 
 /* Oracle visual polish: ambient signal field, dimensional globe, and tactile cards */
 .hero {
@@ -4967,7 +4947,6 @@ body::before {
   .terms-hero { border-radius: 18px; }
   .terms-section { padding: 20px 0; }
 }
-
 
 /* In-app Help guide */
 .footer-help-button {
@@ -5100,15 +5079,10 @@ body::before {
   .help-overlay, .help-dialog { animation: none; }
 }
 
-
 /* Market detail and staking form: responsive spacing, clear controls, no overflow. */
 .market-detail-page,
 .market-detail-page * {
   box-sizing: border-box;
-}
-
-.market-detail-page {
-  min-width: 0;
 }
 
 .market-detail-heading {
@@ -5304,7 +5278,6 @@ body::before {
   }
 }
 
-
 .referral-view-tabs { display:flex; gap:6px; margin:18px 0 12px; padding:4px; border:1px solid rgba(141,169,179,.16); border-radius:12px; background:rgba(7,26,36,.45); width:fit-content; max-width:100%; }
 .referral-view-tabs button { min-width:94px; padding:10px 16px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:650; cursor:pointer; transition:background 160ms ease,color 160ms ease,border-color 160ms ease; }
 .referral-view-tabs button:hover { color:var(--text); border-color:rgba(18,217,245,.18); }
@@ -5312,7 +5285,6 @@ body::before {
 .referral-table-wrap { overflow-x:auto; }
 .referral-table { min-width:540px; width:100%; }
 @media (max-width:640px) { .referral-view-tabs { width:100%; } .referral-view-tabs button { flex:1; min-width:0; padding:10px 8px; } }
-
 
 /* Asset Oracle visual polish: richer depth, consistent surfaces, and a living globe. */
 :root {
@@ -5656,7 +5628,6 @@ select:focus {
   }
 }
 
-
 /* Page-specific surface pass: account, referral, portfolio, help, terms, and market detail. */
 .page-content {
   position: relative;
@@ -5820,7 +5791,6 @@ select:focus {
   }
 }
 
-
 /* Market detail responsive layout: consistent gaps and no overlapping cards. */
 .market-detail-page{width:min(100%,1080px);margin-inline:auto;padding:clamp(14px,2.5vw,30px);display:flex;flex-direction:column;gap:20px;min-width:0}
 .market-detail-page>h1{max-width:900px;margin:0;font-size:clamp(1.65rem,4vw,2.8rem);line-height:1.12;overflow-wrap:anywhere}
@@ -5839,7 +5809,6 @@ select:focus {
 .market-disclaimer{margin:0;padding:14px 16px;border-left:2px solid rgba(18,217,245,.42);border-radius:0 10px 10px 0;background:rgba(18,217,245,.045);line-height:1.65;overflow-wrap:anywhere}
 .stake-disabled-note{margin:10px 0 0;padding:10px 12px;border-radius:10px;overflow-wrap:anywhere;line-height:1.55}
 @media(max-width:640px){.market-detail-page{padding:12px;gap:14px}.market-detail-grid,.settlement-info-grid{grid-template-columns:minmax(0,1fr);gap:10px}.detail-info-card,.settlement-info-item{padding:15px}.resolution-preview{padding:17px;border-radius:16px}.market-status{max-width:100%;white-space:normal;overflow-wrap:anywhere}.settlement-rule{align-items:flex-start}.timeline-item{flex-wrap:wrap}.timeline-status{margin-left:30px}}
-
 
 /* Referral community rankings: clear hierarchy, separated cards, and stable mobile layout. */
 .referral-page{width:min(100%,1120px);margin-inline:auto;display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -5911,7 +5880,6 @@ select:focus {
  .referral-rule>span{width:30px;height:30px}
 }
 
-
 /* Wallet lookup and bounded leaderboard viewport. */
 .leaderboard-search{display:grid;grid-template-columns:20px auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:16px 0 0;padding:10px 13px;border:1px solid rgba(99,243,255,.18);border-radius:13px;background:linear-gradient(135deg,rgba(18,217,245,.055),rgba(3,18,26,.45));color:var(--muted);min-width:0}
 .leaderboard-search>svg{color:#63dfe9}
@@ -5935,7 +5903,6 @@ select:focus {
  .leaderboard-search-hint{margin-bottom:10px}
  .referral-leaderboard-card .referral-table-wrap{max-height:300px}
 }
-
 
 /* Admin dashboard responsive visual refresh */
 .admin-dashboard{width:min(100%,1180px);margin-inline:auto;display:flex;flex-direction:column;gap:22px;min-width:0;padding-bottom:30px}
@@ -5968,7 +5935,6 @@ select:focus {
 .admin-proposal-grid .hero-actions button{max-width:100%;white-space:normal}
 @media(max-width:760px){.admin-dashboard{gap:16px;padding-bottom:20px}.admin-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.admin-dashboard .account-summary-card{min-height:102px;padding:16px}.admin-summary-grid .account-summary-card:last-child{grid-column:1/-1}.admin-proposal-grid{grid-template-columns:minmax(0,1fr);gap:12px}.admin-proposal-grid>.market-card{padding:17px}}
 @media(max-width:420px){.admin-summary-grid{grid-template-columns:minmax(0,1fr)}.admin-summary-grid .account-summary-card:last-child{grid-column:auto}.admin-dashboard>.section-heading>svg{padding:9px}.admin-proposal-grid .market-meta{gap:8px;font-size:11px}}
-
 
 /* Total trading volume dashboard card layout: prevent cramped cards and overlap. */
 .dashboard-stats-grid {
@@ -6007,7 +5973,6 @@ select:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 
 /* Wallet recommendations shown only after a user chooses Connect Wallet. */
 .wallet-recommendation-overlay {
@@ -6361,7 +6326,6 @@ select:focus {
     transform: none;
   }
 }
-
 
 /* --------------------------------------------------------------------------
    ASSET ORACLE — unified platform visual refresh
@@ -7508,7 +7472,6 @@ svg {
   }
 }
 
-
 /* Admin proposal list: keep loaded proposal cards in a clear, non-overlapping stack. */
 .admin-dashboard .admin-proposal-grid {
   display: grid;
@@ -7540,7 +7503,6 @@ svg {
     gap: 14px;
   }
 }
-
 
 /* Responsive market filters: status and subject category are distinct controls. */
 .market-filter-panel {
@@ -7694,7 +7656,6 @@ svg {
   .market-status-filters .category-button { padding: 0 12px; font-size: 11px; }
 }
 
-
 /* Branded custom category dropdown for mobile. */
 .market-category-select-wrap {
   position: relative;
@@ -7755,7 +7716,6 @@ svg {
   .market-category-select-value { min-height: 50px; }
 }
 
-
 /* Desktop header layout: keep every navigation destination on one row below the brand/actions row. */
 @media (min-width: 651px) {
   .header {
@@ -7791,7 +7751,6 @@ svg {
     flex: 0 0 auto;
   }
 }
-
 
 /* Asset Oracle branded form controls and prominent on-chain market identity. */
 .onchain-market-title-row {
@@ -7913,7 +7872,6 @@ select.brand-select option,
   line-height: 1.65;
 }
 
-
 /* Restricted validator settlement workspace */
 .validator-dashboard { min-width: 0; }
 .validator-dashboard .section-heading { align-items: flex-start; gap: 18px; }
@@ -7952,7 +7910,6 @@ select.brand-select option,
   .validator-dashboard .section-heading > button { width: 100%; }
   .validator-market-card { padding: 17px; }
 }
-
 
 /* Mobile navigation and market status filter spacing polish */
 @media (max-width: 650px) {
@@ -8008,7 +7965,6 @@ select.brand-select option,
     font-size: 12px;
   }
 }
-
 
 /* Asset Oracle branded category menu: render in-page instead of the OS select sheet. */
 .market-category-select-trigger {
@@ -8111,7 +8067,6 @@ select.brand-select option,
     max-height: min(48vh, 320px);
   }
 }
-
 
 /* Shared Asset Oracle dropdown used instead of platform-native select sheets. */
 .branded-select-wrap {
@@ -8217,7 +8172,6 @@ select.brand-select option,
 }
 .validator-outcome-select { margin: 8px 0 14px; }
 
-
 /* Settled market outcome cards and dedicated verification page */
 .settled-outcome-preview {
   display: flex;
@@ -8307,7 +8261,6 @@ select.brand-select option,
   .verification-details-heading h1 { font-size: 27px; }
 }
 
-
 /* Make the on-chain market identifier explicit and easy to find. */
 .market-id-panel {
   display: flex;
@@ -8340,7 +8293,6 @@ select.brand-select option,
   font-size: 12px;
   line-height: 1.5;
 }
-
 
 /* Responsive wallet header: preserve desktop styling and give narrow screens room to breathe. */
 @media (max-width: 650px) {
@@ -8473,7 +8425,6 @@ select.brand-select option,
   }
 }
 
-
 /* Polish mobile wallet header alignment: consistent two-row controls, no floating gaps. */
 @media (max-width: 650px) {
   .header > .header-actions {
@@ -8533,7 +8484,6 @@ select.brand-select option,
     min-width: 40px;
   }
 }
-
 
 /* Final mobile header balance: compact Disconnect beside the menu. */
 @media (max-width: 650px) {
@@ -8602,7 +8552,6 @@ select.brand-select option,
     min-width: 40px;
   }
 }
-
 
 /* Mobile header v2: brand and menu on row one; three wallet actions on row two. */
 @media (max-width: 650px) {
@@ -8726,7 +8675,6 @@ select.brand-select option,
   }
 }
 
-
 /* Correct mobile grid: logo/menu row above three equal wallet action columns. */
 @media (max-width: 650px) {
   .header {
@@ -8778,7 +8726,6 @@ select.brand-select option,
   }
 }
 
-
 /* Live market stake distribution bar. Only rendered for markets still open for staking. */
 .market-sentiment { display:flex; flex-direction:column; gap:7px; margin:14px 0 16px; min-width:0; }
 .market-sentiment-track { display:flex; width:100%; height:12px; overflow:hidden; border-radius:999px; background:#26333b; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08); }
@@ -8789,7 +8736,6 @@ select.brand-select option,
 .market-sentiment-no-label { color:#ff707c; }
 
 .market-sentiment-track.market-sentiment-empty { background: #34414a; }
-
 
 /* Consistent Asset Oracle refresh controls: cyan-to-teal brand treatment and clear busy state. */
 .refresh-action-button,
@@ -8849,7 +8795,6 @@ select.brand-select option,
 @media (prefers-reduced-motion: reduce) {
   .refresh-action-spinning { animation: none; }
 }
-
 
 /* UX pass 1: mobile spacing and readable type; preserve existing brand tokens. */
 @media (max-width: 650px) {
@@ -8991,7 +8936,6 @@ select.brand-select option,
   }
 }
 
-
 /* Animated hero experience — cinematic, restrained, and accessible. */
 @keyframes ao-hero-enter {
   from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(5px); }
@@ -9098,7 +9042,6 @@ select.brand-select option,
   .hero .primary-button::after { display: none; }
 }
 
-
 /* Motion correction: orbiting markers and category chips must enter, travel, and leave. */
 @keyframes ao-node-travel-one {
   0%, 100% { transform: translate(0, 0) scale(.72); opacity: .25; }
@@ -9177,7 +9120,6 @@ select.brand-select option,
   .hero .primary-button::after { display: block; }
 }
 
-
 /* Hero storytelling typewriter: write the headline and supporting copy, hold, then replay. */
 .hero h1.hero-typewriter {
   min-height: 2.04em;
@@ -9210,7 +9152,6 @@ select.brand-select option,
 }
 
 .hero h1.hero-typewriter .hero-typewriter-primary { color: var(--text); }
-
 
 /* Landing page polish: trust signals and real-market discovery, using existing brand tokens. */
 .hero-trust-chips {
@@ -9364,7 +9305,6 @@ select.brand-select option,
   .featured-market-card { transition: none; }
 }
 
-
 /* Phase 1 UI/UX: prioritize discoverability and a more usable responsive layout. */
 @media (min-width: 760px) {
   .featured-market-stack {
@@ -9430,10 +9370,6 @@ select.brand-select option,
   -webkit-line-clamp: 4;
 }
 
-.featured-market-footer {
-  margin-top: auto;
-}
-
 .home-market-card-wrap {
   min-width: 0;
   height: 100%;
@@ -9496,7 +9432,6 @@ select.brand-select option,
     transform: none;
   }
 }
-
 
 /* Phase 2 UI/UX: market sorting, result clarity, and helpful search states. */
 .market-results-toolbar {
@@ -9568,7 +9503,6 @@ select.brand-select option,
 @media (prefers-reduced-motion: reduce) {
   .market-sort-control select { scroll-behavior: auto; }
 }
-
 
 /* Phase 3 UI/UX: clearer market-card hierarchy and status scanning. */
 .market-grid {
@@ -9724,7 +9658,6 @@ select.brand-select option,
   .market-card-compact { transition: none; }
   .market-card-compact:hover { transform: none; }
 }
-
 
 /* Phase 4 UI/UX: clear market detail hierarchy and mobile-safe information panels. */
 .market-detail-page {
@@ -9990,7 +9923,6 @@ select.brand-select option,
   .market-detail-page * { scroll-behavior: auto; }
 }
 
-
 /* Phase 5: all market filters and sorting use the shared Asset Oracle dropdown. */
 .market-category-filter {
   min-width: 0;
@@ -10030,7 +9962,6 @@ select.brand-select option,
     min-width: 0;
   }
 }
-
 
 /* Mobile-first polish: keep market discovery controls compact and easy to scan. */
 @media (max-width: 520px) {
@@ -10135,7 +10066,6 @@ select.brand-select option,
   }
 }
 
-
 /* Homepage presentation polish: improve scanability without changing market behavior. */
 .featured-markets-heading h2 {
   max-width: 680px;
@@ -10236,7 +10166,6 @@ select.brand-select option,
     padding: 14px;
   }
 }
-
 
 /* Market detail: make participation actions distinct from verification and reference content. */
 .market-detail-onchain {
@@ -10358,7 +10287,6 @@ select.brand-select option,
   }
 }
 
-
 /* Homepage trust clarity: distinguish current checks from claims of independent verification. */
 .trust-clarity {
   margin: clamp(28px, 5vw, 56px) 0;
@@ -10424,7 +10352,6 @@ select.brand-select option,
   .trust-clarity-card { padding: 16px; }
   .trust-clarity-card h3 { margin-top: 10px; }
 }
-
 
 /* Homepage FAQ: answer common trust and participation questions without overstating guarantees. */
 .home-faq {
@@ -10500,7 +10427,6 @@ select.brand-select option,
   .home-faq-list * { scroll-behavior: auto; }
 }
 
-
 /* Proposal review clarity: readable status pills and compact, consistent dates. */
 .my-proposal-grid .market-card-top {
   align-items: flex-start;
@@ -10556,7 +10482,6 @@ select.brand-select option,
   .my-proposal-grid .market-card-top { gap: 9px; }
   .my-proposal-grid .market-meta { gap: 6px 12px; }
 }
-
 
 /* Live homepage spotlight: promotional motion, kept separate from the market catalogue. */
 .market-spotlight { min-width: 0; }
@@ -10673,7 +10598,6 @@ select.brand-select option,
   .market-spotlight-card:hover { transform: none; }
   .market-spotlight-dot { transition: none; }
 }
-
 
 /* Asset Oracle branded sign-in */
 .asset-login-overlay {
@@ -10825,7 +10749,6 @@ select.brand-select option,
   .asset-login-option { min-height: 62px; }
 }
 
-
 /* Mobile hero spacing refinement: remove oversized empty space between copy blocks. */
 @media (max-width: 650px) {
   .hero {
@@ -10876,7 +10799,6 @@ select.brand-select option,
   }
 }
 
-
 /* Mobile homepage density: reduce oversized vertical gaps without redesigning. */
 @media (max-width: 650px) {
   .hero {
@@ -10917,7 +10839,6 @@ select.brand-select option,
   }
 }
 
-
 /* RainbowKit inherits Asset Oracle's brand typeface and compact header treatment. */
 [data-rk] {
   font-family: "Bricolage Grotesque", sans-serif;
@@ -10925,7 +10846,6 @@ select.brand-select option,
 [data-rk] button {
   font-family: inherit;
 }
-
 
 /* Focused mobile header and vertical-density cleanup. */
 .header {
@@ -11039,7 +10959,6 @@ select.brand-select option,
     flex-basis: 36px;
   }
 }
-
 
 /* Production mobile header correction: keep brand and wallet/menu on one row. */
 @media (max-width: 760px) {
@@ -11175,7 +11094,6 @@ select.brand-select option,
   }
 }
 
-
 /* Browser-aware wallet connection recovery panel */
 .wallet-help-overlay {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
@@ -11206,7 +11124,6 @@ select.brand-select option,
 .wallet-help-secondary { margin-top: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); }
 .wallet-help-safety { margin: 16px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; text-align: center; }
 @media (max-width: 420px) { .wallet-help-dialog { padding: 23px 18px; border-radius: 18px; } }
-
 
 /* Integrated Asset Oracle wallet chooser and browser recovery panel */
 .wallet-chooser-dialog { width: min(100%, 760px); padding: 30px; }
@@ -11239,11 +11156,8 @@ select.brand-select option,
   .wallet-inline-help-heading h3 { font-size: 17px; }
 }
 
-
 /* Keep the original RainbowKit chooser; extend it with Asset Oracle onboarding. */
-[data-rk] [role="dialog"] {
-  color-scheme: dark;
-}
+
 [data-rk] [role="dialog"] .ao-rainbowkit-guide {
   box-sizing: border-box;
   width: 100%;
@@ -11265,7 +11179,6 @@ select.brand-select option,
   [data-rk] [role="dialog"] .ao-rainbowkit-guide { padding: 14px; margin-top: 14px; }
   .ao-rainbowkit-guide h3 { font-size: 15px; }
 }
-
 
 /* Brand the existing RainbowKit modal itself; do not replace its wallet chooser. */
 [data-rk] [role="dialog"] {
@@ -11292,7 +11205,6 @@ select.brand-select option,
 [data-rk] [role="dialog"] .ao-rainbowkit-guide > p { margin: 10px 0 0; color: #b7cbd1; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 [data-rk] [role="dialog"] .ao-rainbowkit-guide > p strong { color: #63f3ff; }
 [data-rk] [role="dialog"] .ao-rainbowkit-guide .ao-rainbowkit-guide-safety { padding-top: 9px; border-top: 1px solid rgba(18,217,245,.14); color: #63f3ff; }
-
 
 /* Match the guide to Asset Oracle's normal navy surfaces rather than a bright callout. */
 [data-rk] [role="dialog"] .ao-rainbowkit-guide {
@@ -11323,14 +11235,12 @@ select.brand-select option,
   border-color: #12d9f5;
 }
 
-
 /* Admin dashboard section switcher */
 .admin-section-nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid rgba(99,243,255,.14);border-radius:16px;background:rgba(7,27,37,.72)}
 .admin-section-nav button{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:11px;white-space:normal;text-align:center}
 .admin-section-nav button[aria-current="page"]{box-shadow:0 0 0 1px rgba(99,243,255,.22),0 8px 24px rgba(0,0,0,.12)}
 .paid-refund-panel [role="status"]{overflow-wrap:anywhere;line-height:1.65}
 @media(max-width:560px){.admin-section-nav{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.admin-section-nav button{width:100%}}
-
 
 /* Consistent, responsive section navigation for multi-function pages. */
 .page-section-tabs{display:flex;flex-wrap:wrap;gap:9px;padding:10px;border:1px solid rgba(99,243,255,.15);border-radius:15px;background:rgba(7,27,37,.72);min-width:0}
@@ -11340,7 +11250,6 @@ select.brand-select option,
 .page-section-tabs button:focus-visible{outline:2px solid rgba(99,243,255,.85);outline-offset:2px}
 @media(max-width:560px){.page-section-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}.page-section-tabs button{width:100%;min-width:0;padding:10px 8px;font-size:13px}}
 @media(max-width:360px){.page-section-tabs{grid-template-columns:minmax(0,1fr)}}
-
 
 /* Global layout safeguards: cards and tables must stay inside their own sections. */
 .page-section, .page-section > *, .market-grid, .market-card, .account-summary-grid,
@@ -11378,10 +11287,8 @@ select.brand-select option,
   .refund-subsection { margin-top: 18px; padding-top: 16px; }
 }
 
-
 /* Refund verification failures must be visible beside the action that failed. */
 .refund-verification-error { margin: 12px 0; padding: 14px; border: 1px solid rgba(255, 123, 123, .55); border-radius: 10px; background: rgba(255, 123, 123, .09); color: #ffb4a9; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
-
 
 /* Asset Oracle testnet portfolio: keep the RWA token mark legible. */
 .portfolio-token-rwa {
@@ -11469,7 +11376,6 @@ select.brand-select option,
   }
 }
 
-
 .market-card-statistics {
   display: flex;
   flex-wrap: wrap;
@@ -11504,7 +11410,6 @@ select.brand-select option,
     gap: 7px;
   }
 }
-
 
 /* One authoritative mobile Markets layout. Keep actions visible in phone and wallet browsers. */
 @media screen and (max-width: 768px) {
@@ -11550,7 +11455,6 @@ select.brand-select option,
   .app { padding-inline: 10px; }
   .markets-section .market-card-compact { padding: 14px; }
 }
-
 
 /* Desktop action placement: anchor the action at the card footer without negative margins. */
 @media screen and (min-width: 769px) {
@@ -11652,7 +11556,6 @@ select.brand-select option,
   .account-summary-card, .dashboard-panel, .admin-dashboard .account-summary-card { padding: 13px; }
 }
 
-
 /* Contextual market identity: richer imagery without changing card geometry. */
 .market-card-compact {
   transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
@@ -11694,7 +11597,6 @@ select.brand-select option,
   .market-card-compact:hover,
   .market-card-compact:focus-within { transform: none; }
 }
-
 
 /* Verified sports participant crests share the existing market identity tile. */
 .market-team-identity { display:flex; align-items:center; justify-content:center; width:100%; gap:2px; }
@@ -11748,7 +11650,6 @@ select.brand-select option,
     animation-duration: 0.01ms;
   }
 }
-
 
 /* Keep the mobile quick-navigation reliably tappable above page content. */
 @media (max-width: 650px) {

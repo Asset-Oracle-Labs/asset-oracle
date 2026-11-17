@@ -26,6 +26,13 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
+      # Content-Security-Policy: only this site's own scripts may run, so injected script tags
+      # are refused. Network, image and frame sources stay broad enough for wallets (WalletConnect
+      # relays and verify frames, wallet icons) and the chain RPC. If a wallet stops working after
+      # a deploy, check the browser console for a "Content Security Policy" message.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https://verify.walletconnect.org https://verify.walletconnect.com https://secure.walletconnect.org https://secure.walletconnect.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     routes:
       - type: rewrite
         source: /*

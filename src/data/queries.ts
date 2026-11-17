@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { createPublicClient, formatUnits, http, isAddress, type Address } from "viem";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
@@ -91,8 +91,8 @@ export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket
 
 const MARKETS_STORAGE = `markets:${SCOPE}`;
 
-export function usePublishedMarkets() {
-  return useQuery({
+function publishedMarketsOptions() {
+  return queryOptions({
     queryKey: queryKeys.markets,
     queryFn: async () => {
       const result = await listPublishedMarkets();
@@ -102,8 +102,11 @@ export function usePublishedMarkets() {
     },
     ...persistedStart<DisplayMarket[]>(MARKETS_STORAGE, DAY),
     staleTime: 30_000,
-    refetchInterval: 60_000,
   });
+}
+
+export function usePublishedMarkets() {
+  return useQuery({ ...publishedMarketsOptions(), refetchInterval: 60_000 });
 }
 
 // ---------- Platform statistics (home page) ----------
@@ -155,8 +158,8 @@ type Leaderboards = {
 
 const LEADERBOARDS_STORAGE = `leaderboards:${SCOPE}`;
 
-export function useLeaderboards(enabled: boolean) {
-  return useQuery({
+function leaderboardsOptions() {
+  return queryOptions({
     queryKey: queryKeys.leaderboards,
     queryFn: async (): Promise<Leaderboards> => {
       const [referral, points, total] = await Promise.all([getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard()]);
@@ -165,9 +168,12 @@ export function useLeaderboards(enabled: boolean) {
       return boards;
     },
     ...persistedStart<Leaderboards>(LEADERBOARDS_STORAGE, DAY),
-    enabled,
     staleTime: 60_000,
   });
+}
+
+export function useLeaderboards(enabled: boolean) {
+  return useQuery({ ...leaderboardsOptions(), enabled });
 }
 
 // ---------- Wallet data ----------
@@ -178,11 +184,10 @@ export function useHasWalletSession(address: string | undefined): boolean {
   return useMemo(() => Boolean(address && getWalletSession(address)), [address, version]);
 }
 
-/** Positions, claims and history for one wallet. Shared by Portfolio, Claims and History. */
-export function useWalletAccount(address: string | undefined, enabled: boolean) {
-  const key = address ?? "";
+function walletAccountOptions(address: string) {
+  const key = address;
   const storage = `account:${SCOPE}:${key.toLowerCase()}`;
-  return useQuery({
+  return queryOptions({
     queryKey: queryKeys.account(key),
     queryFn: async () => {
       const data = await getWalletAccountData(key);
@@ -190,10 +195,14 @@ export function useWalletAccount(address: string | undefined, enabled: boolean) 
       return data;
     },
     ...persistedStart<Awaited<ReturnType<typeof getWalletAccountData>>>(storage, 30 * 60_000, "session"),
-    enabled: enabled && Boolean(address && isAddress(address)),
     // The backend reads every market for this endpoint and limits it per visitor, so do not over-ask.
     staleTime: 45_000,
   });
+}
+
+/** Positions, claims and history for one wallet. Shared by Portfolio, Claims and History. */
+export function useWalletAccount(address: string | undefined, enabled: boolean) {
+  return useQuery({ ...walletAccountOptions(address ?? ""), enabled: enabled && Boolean(address && isAddress(address)) });
 }
 
 export type TokenBalance = { balance: string | null; error: string };
@@ -241,17 +250,20 @@ export function useTokenBalances(address: Address | undefined) {
 }
 
 /** The wallet's own proposals. Loads by itself once the wallet has a session (no extra signature). */
-export function useMyProposals(address: string | undefined) {
-  const hasSession = useHasWalletSession(address);
-  const query = useQuery({
-    queryKey: queryKeys.myProposals(address ?? ""),
+function myProposalsOptions(address: string) {
+  return queryOptions({
+    queryKey: queryKeys.myProposals(address),
     queryFn: async () => {
-      const result = await getMyProposals(address!);
+      const result = await getMyProposals(address);
       return (result.proposals ?? []).slice().sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
     },
-    enabled: Boolean(address) && hasSession,
     staleTime: 30_000,
   });
+}
+
+export function useMyProposals(address: string | undefined) {
+  const hasSession = useHasWalletSession(address);
+  const query = useQuery({ ...myProposalsOptions(address ?? ""), enabled: Boolean(address) && hasSession });
   return { ...query, hasSession };
 }
 
@@ -280,4 +292,24 @@ export function usePublicWalletRole(address: string | undefined, enabled: boolea
     staleTime: 5 * 60_000,
     retry: 3,
   });
+}
+
+export type PrefetchablePage = "Home" | "Markets" | "Referrals" | "Claims" | "History" | "My Proposals" | string;
+
+/**
+ * Load the data a page needs before switching to it, so the next page opens already filled
+ * (the way most polished sites behave). Resolves at once when the data is cached. Returns null
+ * for pages that need nothing. Errors are swallowed: the page still opens and shows its own state.
+ */
+export function prefetchPageData(queryClient: QueryClient, page: PrefetchablePage, address: string | undefined): Promise<unknown> | null {
+  const quiet = (promise: Promise<unknown>) => promise.catch(() => undefined);
+  if (page === "Home" || page === "Markets") return quiet(queryClient.ensureQueryData(publishedMarketsOptions()));
+  if (page === "Referrals") return quiet(queryClient.ensureQueryData(leaderboardsOptions()));
+  if ((page === "Claims" || page === "History") && address && isAddress(address)) {
+    return quiet(queryClient.ensureQueryData(walletAccountOptions(address)));
+  }
+  if (page === "My Proposals" && address && getWalletSession(address)) {
+    return quiet(queryClient.ensureQueryData(myProposalsOptions(address)));
+  }
+  return null;
 }

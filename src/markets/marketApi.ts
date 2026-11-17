@@ -1,3 +1,4 @@
+import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
 import { encodeFunctionData, getAddress } from "viem";
@@ -127,9 +128,35 @@ export type WalletSession = {
 
 const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
+/**
+ * The wallet session is kept in localStorage so users sign once per device (until the server
+ * expires it: 7 idle days, 30 days at most), not once per tab or every time a mobile wallet
+ * reopens the site. The token is useless without the wallet it was issued to, is revoked on
+ * disconnect or account switch, and the site's Content-Security-Policy blocks injected scripts.
+ */
+function sessionStorageArea(): Storage | null {
+  try {
+    const legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY);
+    if (legacy && !window.localStorage.getItem(WALLET_SESSION_KEY)) {
+      window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
+    }
+    if (legacy) window.sessionStorage.removeItem(WALLET_SESSION_KEY);
+    return window.localStorage;
+  } catch {
+    try { return window.sessionStorage; } catch { return null; }
+  }
+}
+
+if (typeof window !== "undefined") {
+  // Signing in or out in one tab updates every other open tab.
+  window.addEventListener("storage", (event) => {
+    if (event.key === WALLET_SESSION_KEY) notifyWalletSessionChanged();
+  });
+}
+
 function getStoredWalletSession(): WalletSession | null {
   let raw: string | null = null;
-  try { raw = window.sessionStorage.getItem(WALLET_SESSION_KEY); }
+  try { raw = sessionStorageArea()?.getItem(WALLET_SESSION_KEY) ?? null; }
   catch { return null; }
   if (!raw) return null;
 
@@ -150,21 +177,40 @@ export function getWalletSession(address: string): WalletSession | null {
 
 const pendingWalletSessions = new Map<string, Promise<WalletSession>>();
 
+// Sign-in requests open only after a recent tap, and never again after a cancel until the next
+// tap (see utils/signInGate). This stops background screens from queueing many requests.
+const signInGate = createSignInGateState();
+if (typeof window !== "undefined") {
+  const noteTap = () => { signInGate.lastTapAt = Date.now(); };
+  window.addEventListener("pointerdown", noteTap, { capture: true, passive: true });
+  window.addEventListener("keydown", noteTap, { capture: true, passive: true });
+}
+
+export const SIGN_IN_NEEDED_MESSAGE = "Wallet verification needed. Tap the button again to sign in.";
+
 export async function ensureWalletSession(
   address: string,
   signMessage: (message: string) => Promise<string>,
   isConnectionActive: () => boolean = () => true,
+  options: { allowWithoutTap?: boolean } = {},
 ): Promise<WalletSession> {
   const existing = getWalletSession(address);
   if (existing) return existing;
   const key = address.toLowerCase();
   const pending = pendingWalletSessions.get(key);
   if (pending) return pending;
+  if (!canOpenSignInRequest(signInGate, Date.now(), options)) throw new Error(SIGN_IN_NEEDED_MESSAGE);
 
   const creation = (async (): Promise<WalletSession> => {
     const { message } = await requestWalletNonce(address);
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
-    const signature = await signMessage(message);
+    let signature: string;
+    try {
+      signature = await signMessage(message);
+    } catch (error) {
+      if (isUserRejection(error)) signInGate.lastDeclineAt = Date.now();
+      throw error;
+    }
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
@@ -186,7 +232,7 @@ export async function ensureWalletSession(
       });
       throw new Error("Wallet disconnected before session creation completed.");
     }
-    window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    try { sessionStorageArea()?.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); } catch { /* storage full or blocked: the session still works for this page */ }
     notifyWalletSessionChanged();
     return session;
   })();
@@ -200,7 +246,7 @@ export async function ensureWalletSession(
 }
 
 export function clearWalletSession(): void {
-  try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+  try { sessionStorageArea()?.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
   notifyWalletSessionChanged();
 }
 
