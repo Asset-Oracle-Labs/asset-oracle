@@ -199,13 +199,21 @@ function parseRoutePath(pathname: string): {
   };
 }
 
+function getInitialRoute() {
+  const routePath = window.location.hash.startsWith("#/")
+    ? window.location.hash.slice(1)
+    : window.location.pathname;
+  return parseRoutePath(routePath || "/");
+}
+
 export default function App() {
-  const [page, setPage] = useState<Page>("Home");
+  const initialRoute = getInitialRoute();
+  const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(
-    null,
+    initialRoute.marketId,
   );
-  const [verificationMarketId, setVerificationMarketId] = useState<string | null>(null);
+  const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
   const [activeCategory, setActiveCategory] =
     useState<MarketFilter>("All Markets");
   const [search, setSearch] = useState("");
