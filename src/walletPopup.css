@@ -19,3 +19,17 @@
 
 /* Validator "Bot activity" list: title above detail so wrapped text never runs into the title. */
 .validator-bot-checklist li > span:last-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Hero phrase: appears, stays, then fades out completely before the next one comes (5-second rounds). */
+.hero-motion-phrase {
+  animation: oracle-phrase-cycle 4800ms linear both;
+}
+@keyframes oracle-phrase-cycle {
+  0% { opacity: 0; transform: translateY(7px); }
+  8% { opacity: 1; transform: translateY(0); }
+  88% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
+
+/* Access-unavailable boxes: same side margins as the wallet boxes above them, with space between. */
+.page-content > .empty-state { margin: 20px 5% 0; }
