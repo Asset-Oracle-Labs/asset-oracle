@@ -21,6 +21,9 @@ export type FrontendNetwork = {
   /** Short badge text, e.g. "Testnet". */
   shortLabel: string;
   rpcUrl: string;
+  /** Optional second provider URL, supplied at build time; never hard-code provider credentials. */
+  rpcFallbackUrl: string | null;
+  rpcUrls: string[];
   explorerUrl: string;
   explorerName: string;
   feeToken: {
@@ -66,6 +69,8 @@ export function buildNetwork(env: Env): FrontendNetwork {
       label: "Asset Chain Enugu Testnet",
       shortLabel: "Testnet",
       rpcUrl: "https://enugu-rpc.assetchain.org",
+      rpcFallbackUrl: str("VITE_RPC_FALLBACK_URL") ?? null,
+      rpcUrls: ["https://enugu-rpc.assetchain.org", ...(str("VITE_RPC_FALLBACK_URL") ? [str("VITE_RPC_FALLBACK_URL")!] : [])],
       explorerUrl: "https://scan-testnet.assetchain.org",
       explorerName: "Asset Chain Testnet Explorer",
       feeToken: {
@@ -91,6 +96,8 @@ export function buildNetwork(env: Env): FrontendNetwork {
     label: "Asset Chain Mainnet",
     shortLabel: "Mainnet",
     rpcUrl: "https://mainnet-rpc.assetchain.org",
+    rpcFallbackUrl: str("VITE_RPC_FALLBACK_URL") ?? null,
+    rpcUrls: ["https://mainnet-rpc.assetchain.org", ...(str("VITE_RPC_FALLBACK_URL") ? [str("VITE_RPC_FALLBACK_URL")!] : [])],
     explorerUrl: "https://scan.assetchain.org",
     explorerName: "Asset Chain Explorer",
     feeToken: {
@@ -135,16 +142,24 @@ export function feeTokenDecimals(): number {
 export async function ensureFeeTokenDecimals(fetchImpl: typeof fetch = fetch, network: FrontendNetwork = NETWORK): Promise<number> {
   if (network === NETWORK && loadedDecimals !== null) return loadedDecimals;
   const call = async (method: string, params: unknown[]) => {
-    const response = await fetchImpl(network.rpcUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    });
-    const body = await response.json() as { result?: string; error?: { message?: string } };
-    if (!response.ok || body.error || typeof body.result !== "string") {
-      throw new Error(body.error?.message || `RPC ${method} failed.`);
+    const failures: string[] = [];
+    for (const url of network.rpcUrls) {
+      try {
+        const response = await fetchImpl(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        });
+        const body = await response.json() as { result?: string; error?: { message?: string } };
+        if (!response.ok || body.error || typeof body.result !== "string") {
+          throw new Error(body.error?.message || `RPC ${method} failed with HTTP ${response.status}.`);
+        }
+        return body.result;
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
     }
-    return body.result;
+    throw new Error(`All configured Asset Chain RPC endpoints failed for ${method}: ${failures.join("; ")}`);
   };
   const chainId = Number.parseInt(await call("eth_chainId", []), 16);
   if (chainId !== network.chainId) throw new Error(`RPC reports chain ${chainId}; expected ${network.label} (${network.chainId}).`);
