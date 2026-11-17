@@ -4,7 +4,7 @@ Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on
 
 > **Testnet only.** The app currently runs on the Asset Chain **Enugu testnet** (chain ID `42421`). Test tokens have no real-world value.
 
-- Live app: https://asset-oracle-bzmn.onrender.com
+- Live app: https://testnet.assetoracleapp.xyz
 - Backend API: [assetoracle/asset-oracle-backend](https://github.com/assetoracle/asset-oracle-backend)
 - Tester guide: [docs/TESTNET-TESTER-GUIDE.md](docs/TESTNET-TESTER-GUIDE.md)
 
@@ -45,7 +45,7 @@ The same code builds two separate sites:
 | Proposal fee | 10 USDC | 10 USDT |
 | Manager | pinned `0xa3c1…feD2` | `VITE_MARKET_MANAGER_ADDRESS` |
 | API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
-| Site | testnet.assetoracleapp.xyz (asset-oracle-bzmn.onrender.com until DNS moves) | assetoracleapp.xyz |
+| Site | testnet.assetoracleapp.xyz | assetoracleapp.xyz |
 
 `npm run build` refuses to build for mainnet if `VITE_API_URL` or `VITE_MARKET_MANAGER_ADDRESS` is missing, so a mainnet site can never quietly talk to the testnet backend.
 
