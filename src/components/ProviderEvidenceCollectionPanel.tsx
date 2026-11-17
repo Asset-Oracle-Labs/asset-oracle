@@ -132,8 +132,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
         const session = await ensureWalletSession(address as string, signMessage);
         const response = await fetch(`${API_BASE_URL}/api/market-evidence/status`, {
           method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
           body: JSON.stringify({ address }),
         });
         if (!response.ok) return;
