@@ -57,26 +57,28 @@ export default function ApiKeysPanel() {
   const { signMessageAsync } = useSignMessage();
   const { openConnectModal } = useConnectModal();
   const [session, setSession] = useState<Session | null>(() => {
-    try {
-      const persistent = window.localStorage.getItem(SESSION_KEY);
-      const legacy = window.sessionStorage.getItem(SESSION_KEY);
-      const raw = persistent ?? legacy;
-      if (!raw) return null;
-      const saved = JSON.parse(raw) as Session;
-      if (!saved.token || !saved.address || !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
-        clearDeveloperSession();
-        return null;
+    let persistent: string | null = null;
+    let legacy: string | null = null;
+    try { persistent = window.localStorage.getItem(SESSION_KEY); } catch { /* storage may be unavailable */ }
+    try { legacy = window.sessionStorage.getItem(SESSION_KEY); } catch { /* storage may be unavailable */ }
+    const raw = persistent ?? legacy;
+    if (!raw) return null;
+    let saved: Session;
+    try { saved = JSON.parse(raw) as Session; }
+    catch { clearDeveloperSession(); return null; }
+    if (!saved.token || !saved.address || !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
+      clearDeveloperSession();
+      return null;
+    }
+    if (!persistent && legacy) {
+      try {
+        window.localStorage.setItem(SESSION_KEY, legacy);
+        window.sessionStorage.removeItem(SESSION_KEY);
+      } catch {
+        // Keep the legacy session if persistent storage is unavailable.
       }
-      if (!persistent && legacy) {
-        try {
-          window.localStorage.setItem(SESSION_KEY, legacy);
-          window.sessionStorage.removeItem(SESSION_KEY);
-        } catch {
-          // Keep the legacy session if persistent storage is unavailable.
-        }
-      }
-      return saved;
-    } catch { return null; }
+    }
+    return saved;
   });
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
