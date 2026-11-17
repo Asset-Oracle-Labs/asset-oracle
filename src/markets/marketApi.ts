@@ -128,21 +128,10 @@ export type WalletSession = {
 const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
 function getStoredWalletSession(): WalletSession | null {
-  let persistent: string | null = null;
-  let legacy: string | null = null;
-  try { persistent = window.localStorage.getItem(WALLET_SESSION_KEY); } catch { /* storage may be unavailable */ }
-  try { legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY); } catch { /* storage may be unavailable */ }
-  const raw = persistent ?? legacy;
+  let raw: string | null = null;
+  try { raw = window.sessionStorage.getItem(WALLET_SESSION_KEY); }
+  catch { return null; }
   if (!raw) return null;
-
-  if (!persistent && legacy) {
-    try {
-      window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
-      window.sessionStorage.removeItem(WALLET_SESSION_KEY);
-    } catch {
-      // Keep the legacy tab-scoped session if persistent storage is unavailable.
-    }
-  }
 
   let session: WalletSession;
   try { session = JSON.parse(raw) as WalletSession; }
@@ -197,8 +186,7 @@ export async function ensureWalletSession(
       });
       throw new Error("Wallet disconnected before session creation completed.");
     }
-    try { window.localStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); }
-    catch { window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); }
+    window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
     return session;
   })();
 
@@ -211,7 +199,6 @@ export async function ensureWalletSession(
 }
 
 export function clearWalletSession(): void {
-  try { window.localStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
   try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
 }
 
