@@ -12,6 +12,7 @@ import {
   MARKET_STATUS,
 } from "../contracts/assetOracle";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 type ChainMarket = {
   id: bigint;
@@ -475,7 +476,7 @@ export default function ValidatorDashboard() {
               <BotChecklist steps={botSteps} />
               <div className="validator-evidence">
                 <span>Published evidence</span>
-                {evidence ? <a href={/^https?:\/\//i.test(evidence) ? evidence : undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}
+                {evidence ? <a href={safeHttpUrl(evidence) ?? undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}
               </div>
               {activeValidatorSection === "manual" && !marketRecommendation && <p className="disabled-note">The API has not produced a result for this market. Check it independently, then enter your decision and source link below.</p>}
               {activeValidatorSection === "manual" && marketRecommendation && <p className="disabled-note">A validator has already voted differently from the API result. Check the source yourself before voting.</p>}
@@ -487,7 +488,7 @@ export default function ValidatorDashboard() {
                   <strong>{recommendation.proposedOutcome} · {recommendation.provider}</strong>
                   <p>{recommendation.metric}: {recommendation.observedValue.toLocaleString()} · Rule {recommendation.comparison.replace("_", " ")} {recommendation.targetValue.toLocaleString()}</p>
                   <p>Fetched {new Date(recommendation.retrievedAt).toLocaleString()}</p>
-                  <a href={recommendation.sourceUrl} target="_blank" rel="noreferrer">Verification source: {recommendation.sourceUrl} <ArrowUpRight size={13} /></a>
+                  <a href={safeHttpUrl(recommendation.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">Verification source: {recommendation.sourceUrl} <ArrowUpRight size={13} /></a>
                   <p>Evidence reference: {recommendation.evidenceHash.slice(0, 12)}…{recommendation.evidenceHash.slice(-8)}</p>
                   {!quickApprove && <button className="secondary-button" type="button" disabled={hasVoted || isPending || receipt.isLoading} onClick={() => {
                     const key = market.managerAddress.toLowerCase() + "-" + id;

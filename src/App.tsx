@@ -846,7 +846,11 @@ useEffect(() => {
     setReferralActionLoading(true);
     setReferralMessage("");
     try {
-      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
+      await ensureWalletSession(
+        requestedAddress,
+        (message) => signMessageAsync({ message }),
+        () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
+      );
       const { code } = await createReferralCode(requestedAddress);
       const stats = await getPersonalReferralStats(requestedAddress);
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
@@ -887,11 +891,16 @@ useEffect(() => {
     setReferralActionLoading(true);
     setReferralMessage("");
     try {
-      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
+      await ensureWalletSession(
+        requestedAddress,
+        (message) => signMessageAsync({ message }),
+        () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
+      );
       const result = await attributeReferral(requestedAddress, referralCode);
       const stats = await getPersonalReferralStats(requestedAddress);
-      setPersonalReferralStats(stats);
+      // Do not show one wallet's referral stats after the user switched to another.
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
+      setPersonalReferralStats(stats);
       setReferralMessage(result.message);
       const url = new URL(window.location.href);
       url.searchParams.delete("ref");

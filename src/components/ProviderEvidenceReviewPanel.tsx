@@ -9,6 +9,7 @@ import {
   type StoredMarketProposal,
 } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 type Props = {
   canReview?: boolean;
@@ -165,7 +166,7 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
         <div className="market-meta"><span>Result</span><strong>{readableValue(item.normalizedValue)}</strong></div>
         <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
         <div className="market-meta"><span>Validator agreement</span><span>{reviewCount}/2 decisions · {item.acceptedReviews} accepted · {item.rejectedReviews} rejected</span></div>
-        <p><a href={item.sourceUrl} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={14} /></a></p>
+        {safeHttpUrl(item.sourceUrl) && <p><a href={safeHttpUrl(item.sourceUrl)!} target="_blank" rel="noreferrer">Open provider source <ExternalLink size={14} /></a></p>}
         {item.reviews?.map((review) => (
           <div className="market-meta" key={review.validatorAddress}>
             <span>Validator {review.validatorAddress.slice(0, 6)}…</span>

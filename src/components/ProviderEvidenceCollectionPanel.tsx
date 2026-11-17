@@ -4,6 +4,7 @@ import { collectProviderEvidence, ensureWalletSession, listProviderEvidence, typ
 import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
 import BotRefundSetup from "./BotRefundSetup";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 type Props = {
   address?: string;
@@ -249,7 +250,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
             <div className="market-meta"><span>Review status</span><strong>{statusLabel(item.verificationStatus)}</strong></div>
             <div className="market-meta"><span>Retrieved</span><span>{new Date(item.retrievedAt).toLocaleString()}</span></div>
             <div className="market-meta"><span>Validator agreement</span><span>{item.acceptedReviews + item.rejectedReviews}/2 decisions</span></div>
-            <a href={item.sourceUrl} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>
+            {safeHttpUrl(item.sourceUrl) && <a href={safeHttpUrl(item.sourceUrl)!} target="_blank" rel="noreferrer">Open source <ExternalLink size={14} /></a>}
           </div>
         ))}
       </article>
