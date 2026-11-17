@@ -61,6 +61,7 @@ type DashboardStats = {
 };
 
 let dashboardStatsCache: DashboardStats | null = null;
+let dashboardStatsFetchedAt = 0;
 
 type HomePageProps = {
   markets: DisplayMarket[];
@@ -100,6 +101,7 @@ function DashboardOverview() {
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
+    if (dashboardStatsCache && Date.now() - dashboardStatsFetchedAt < 60_000) return;
     const controller = new AbortController();
 
     async function loadStats() {
@@ -118,6 +120,7 @@ function DashboardOverview() {
           totalTradingVolume: data.totalTradingVolume ?? null,
         };
         dashboardStatsCache = nextStats;
+        dashboardStatsFetchedAt = Date.now();
         setStats(nextStats);
       } catch (error) {
         if (!controller.signal.aborted && !dashboardStatsCache) setUnavailable(true);
