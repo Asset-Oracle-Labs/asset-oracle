@@ -142,6 +142,8 @@ export function getWalletSession(address: string): WalletSession | null {
   return session && session.address.toLowerCase() === address.toLowerCase() ? session : null;
 }
 
+const pendingWalletSessions = new Map<string, Promise<WalletSession>>();
+
 export async function ensureWalletSession(
   address: string,
   signMessage: (message: string) => Promise<string>,
@@ -149,32 +151,45 @@ export async function ensureWalletSession(
 ): Promise<WalletSession> {
   const existing = getWalletSession(address);
   if (existing) return existing;
-  const { message } = await requestWalletNonce(address);
-  if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
-  const signature = await signMessage(message);
-  if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
-  const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
-    method: "POST",
-    body: JSON.stringify({ address, message, signature }),
-  });
-  const session: WalletSession = {
-    address: created.address,
-    token: created.token,
-    expiresAt: new Date(created.expiresAt).getTime(),
-    role: created.role,
-  };
-  // A session request cannot be cancelled once it reaches the server. If the
-  // wallet disconnected while it was in flight, immediately revoke that token.
-  if (!isConnectionActive()) {
-    await fetch(`${API_BASE_URL}/api/markets/auth/revoke`, {
+  const key = address.toLowerCase();
+  const pending = pendingWalletSessions.get(key);
+  if (pending) return pending;
+
+  const creation = (async (): Promise<WalletSession> => {
+    const { message } = await requestWalletNonce(address);
+    if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
+    const signature = await signMessage(message);
+    if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
+    const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
-      body: JSON.stringify({ address: session.address }),
+      body: JSON.stringify({ address, message, signature }),
     });
-    throw new Error("Wallet disconnected before session creation completed.");
+    const session: WalletSession = {
+      address: created.address,
+      token: created.token,
+      expiresAt: new Date(created.expiresAt).getTime(),
+      role: created.role,
+    };
+    // A session request cannot be cancelled once it reaches the server. If the
+    // wallet disconnected while it was in flight, immediately revoke that token.
+    if (!isConnectionActive()) {
+      await fetch(`${API_BASE_URL}/api/markets/auth/revoke`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
+        body: JSON.stringify({ address: session.address }),
+      });
+      throw new Error("Wallet disconnected before session creation completed.");
+    }
+    window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    return session;
+  })();
+
+  pendingWalletSessions.set(key, creation);
+  try {
+    return await creation;
+  } finally {
+    if (pendingWalletSessions.get(key) === creation) pendingWalletSessions.delete(key);
   }
-  window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
-  return session;
 }
 
 export function clearWalletSession(): void {
