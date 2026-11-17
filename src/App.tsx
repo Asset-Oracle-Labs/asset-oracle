@@ -49,8 +49,7 @@ import { useWalletStatus } from "./hooks/useWalletStatus";
 import {
   listPublishedMarkets,
   ensureWalletSession,
-  clearWalletSession,
-  getWalletSession,
+  revokeStoredWalletSessionForAccountChange,
   getWalletAccountData,
   getMyProposals,
   getPublicWalletRole,
@@ -470,7 +469,7 @@ useEffect(() => {
   }, [marketsLoading, marketsError, publishedMarkets]);
 
   useEffect(() => {
-    if (address && !getWalletSession(address)) clearWalletSession();
+    if (address) void revokeStoredWalletSessionForAccountChange(address);
   }, [address]);
 
   useEffect(() => {
