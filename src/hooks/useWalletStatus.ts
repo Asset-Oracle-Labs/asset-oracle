@@ -151,6 +151,28 @@ export function useWalletStatus() {
   // Never trigger a network-switch request automatically after a mobile
   // wallet deep-link return. The user initiates switching with the visible control.
 
+  // RainbowKit's account modal can disconnect the provider without calling
+  // handleDisconnectWallet. Revoke the tab's server session when that happens.
+  const lastConnectedAddressRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isConnected && address) {
+      lastConnectedAddressRef.current = address;
+      return;
+    }
+
+    const previousAddress = lastConnectedAddressRef.current;
+    if (!previousAddress) return;
+    lastConnectedAddressRef.current = null;
+
+    // The app's own disconnect handler already revoked before disconnecting.
+    if (userInitiatedDisconnectRef.current) return;
+
+    void revokeWalletSession(previousAddress).catch(() => {
+      // Local wallet disconnect must not be blocked by a temporary API failure.
+    });
+  }, [address, isConnected]);
+
   useEffect(() => {
     if (!wallet) {
       if (userInitiatedDisconnectRef.current) {
