@@ -61,6 +61,7 @@ function compactErrorMessage(value: unknown, fallback = "Request failed. Try aga
 async function request<T>(
   path: string,
   options: RequestInit = {},
+  clearSessionOnUnauthorized = true,
 ): Promise<T> {
   const activeSession = getStoredWalletSession();
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -74,7 +75,7 @@ async function request<T>(
 
   const data = await response.json().catch(() => null);
 
-  if (response.status === 401 && activeSession) clearWalletSession();
+  if (response.status === 401 && activeSession && clearSessionOnUnauthorized) clearWalletSession();
 
   if (!response.ok) {
     throw new Error(
@@ -144,11 +145,14 @@ export function getWalletSession(address: string): WalletSession | null {
 export async function ensureWalletSession(
   address: string,
   signMessage: (message: string) => Promise<string>,
+  isConnectionActive: () => boolean = () => true,
 ): Promise<WalletSession> {
   const existing = getWalletSession(address);
   if (existing) return existing;
   const { message } = await requestWalletNonce(address);
+  if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
   const signature = await signMessage(message);
+  if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
   const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
     method: "POST",
     body: JSON.stringify({ address, message, signature }),
@@ -159,6 +163,16 @@ export async function ensureWalletSession(
     expiresAt: new Date(created.expiresAt).getTime(),
     role: created.role,
   };
+  // A session request cannot be cancelled once it reaches the server. If the
+  // wallet disconnected while it was in flight, immediately revoke that token.
+  if (!isConnectionActive()) {
+    await fetch(`${API_BASE_URL}/api/markets/auth/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
+      body: JSON.stringify({ address: session.address }),
+    });
+    throw new Error("Wallet disconnected before session creation completed.");
+  }
   window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
   return session;
 }
@@ -168,14 +182,17 @@ export function clearWalletSession(): void {
 }
 
 export async function revokeWalletSession(address: string): Promise<void> {
-  // Keep the bearer token until the server confirms revocation. Clearing it in a
-  // finally block loses the only credential that can revoke the server-side row
-  // when the request fails because of a temporary network/API error.
-  await request<{ message: string }>("/api/markets/auth/revoke", {
+  const session = getWalletSession(address);
+  if (!session) return;
+  // Use the exact token captured for this wallet. A 401 must not erase it before
+  // the caller can report the failure or retry the revocation.
+  await request<{ message: string; revoked: boolean }>("/api/markets/auth/revoke", {
     method: "POST",
+    headers: { Authorization: `Bearer ${session.token}` },
     body: JSON.stringify({ address }),
-  });
-  clearWalletSession();
+  }, false);
+  const current = getStoredWalletSession();
+  if (current?.token === session.token) clearWalletSession();
 }
 
 
