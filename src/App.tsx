@@ -49,11 +49,10 @@ import { useWalletStatus } from "./hooks/useWalletStatus";
 import {
   listPublishedMarkets,
   ensureWalletSession,
-  clearWalletSession,
+  revokeStoredWalletSessionForAccountChange,
   getWalletSession,
   getWalletAccountData,
   getMyProposals,
-  getWalletRole,
   getPublicWalletRole,
   createReferralCode,
   getPersonalReferralStats,
@@ -269,6 +268,7 @@ export default function App() {
   const [myProposalsLoading, setMyProposalsLoading] = useState(false);
   const [myProposalsError, setMyProposalsError] = useState("");
   const [myProposalsLoaded, setMyProposalsLoaded] = useState(false);
+  const [myProposalsReloadKey, setMyProposalsReloadKey] = useState(0);
   const [walletRole, setWalletRole] = useState<WalletRoleResponse | null>(null);
   const [roleError, setRoleError] = useState("");
 
@@ -470,7 +470,7 @@ useEffect(() => {
   }, [marketsLoading, marketsError, publishedMarkets]);
 
   useEffect(() => {
-    if (address && !getWalletSession(address)) clearWalletSession();
+    if (address) void revokeStoredWalletSessionForAccountChange(address);
   }, [address]);
 
   useEffect(() => {
@@ -487,51 +487,26 @@ useEffect(() => {
     setRoleError("");
   }, [address]);
 
-  // Establish and cache the wallet session once after the wallet connects.
-  // Role checks and protected actions reuse this session until it expires or
-  // the active account changes.
+  // Wallet connection and public browsing must never trigger a signature.
+  // Create the authenticated session only when a protected action is requested.
   useEffect(() => {
-    if (!address || networkState !== "correct") return;
+    if (!address || networkState !== "correct") {
+      setWalletRole(null);
+      return;
+    }
     let active = true;
     setRoleError("");
-    // Show the configured role immediately from the connected address. This is
-    // display-only; all protected actions continue to require a verified session.
     void getPublicWalletRole(address)
       .then((role) => {
-        if (active && addressRef.current?.toLowerCase() === address.toLowerCase()) setWalletRole(role);
+        if (active && addressRef.current?.toLowerCase() === address.toLowerCase()) {
+          setWalletRole(role);
+        }
       })
-      .catch(() => { /* A public role preview failure must not trigger a signature prompt. */ });
-
-    // Establish the one-time session in the connection flow, never from My Proposals.
-    void ensureWalletSession(
-      address,
-      (message) => signMessageAsync({ message }),
-      () => active && addressRef.current?.toLowerCase() === address.toLowerCase(),
-    )
-      .then(async () => {
-        const role = await getWalletRole(address);
-        if (active) setWalletRole(role);
-        const { code } = await createReferralCode(address);
-        const stats = await getPersonalReferralStats(address);
-        if (!active || addressRef.current?.toLowerCase() !== address.toLowerCase()) return;
-        setPersonalReferralStats(stats);
-        const url = new URL(window.location.href);
-        url.searchParams.set("ref", code);
-        url.pathname = "/referrals";
-        url.hash = "";
-        setReferralLink(url.toString());
-        window.localStorage.setItem("asset-oracle-referral-link:" + address.toLowerCase(), url.toString());
-      })
-      .catch((error) => {
-        if (!active) return;
-        const message = friendlyError(error, "Wallet setup failed.");
-        // Keep the role preview visible if the user declines the one-time session signature.
-        if (!getWalletSession(address)) setRoleError("");
-        setReferralMessage(message);
-      })
-      .finally(() => { /* Role preview and session are handled independently. */ });
+      .catch(() => {
+        if (active) setWalletRole(null);
+      });
     return () => { active = false; };
-  }, [address, networkState, signMessageAsync]);
+  }, [address, networkState]);
 
   useEffect(() => {
     if (page !== "Referrals") return;
@@ -753,14 +728,8 @@ useEffect(() => {
     setMyProposalsError("");
 
     try {
-      // My Proposals must never initiate a wallet signature. The one-time
-      // verification session is established by the wallet-connected effect.
-      // If the user reaches this page before that completes, ask them to wait
-      // or retry rather than prompting for a second signature here.
-      const session = getWalletSession(requestedAddress);
-      if (!session) {
-        throw new Error("Wallet verification is not ready yet. Complete the one-time verification requested after connecting your wallet, then try again.");
-      }
+      // Authenticate only when the user opens this protected area.
+      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
       const result = await getMyProposals(requestedAddress);
 
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) {
@@ -784,14 +753,12 @@ useEffect(() => {
     }
   }
 
-  // Automatically load the connected wallet's proposals after its one-time
-  // backend session is ready. This avoids a misleading empty/error panel when
-  // users open My Proposals immediately after connecting on mobile.
+  // Opening My Proposals is an explicit protected action; authenticate once here.
   useEffect(() => {
     if (page !== "My Proposals" || !address || networkState !== "correct") return;
-    if (!getWalletSession(address) || myProposalsLoaded || myProposalsLoading) return;
+    if (myProposalsLoaded || myProposalsLoading) return;
     void handleLoadMyProposals();
-  }, [page, address, networkState, walletRole, myProposalsLoaded, myProposalsLoading]);
+  }, [page, address, networkState, myProposalsReloadKey]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
@@ -800,6 +767,7 @@ useEffect(() => {
       `Proposal submitted successfully. Status: ${proposal.status}. Reference: ${proposal.id}`,
     );
     setMyProposalsLoaded(false);
+    setMyProposalsReloadKey((current) => current + 1);
   }
 
   function handleProposalUpdated(proposal: StoredMarketProposal) {

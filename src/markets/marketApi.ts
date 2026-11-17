@@ -43,6 +43,11 @@ export type StoredMarketProposal = MarketProposalInput & {
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
 export const CHANGES_WINDOW_MINUTES = 60;
 
+function isExpiredWalletSessionResponse(data: unknown): boolean {
+  if (!data || typeof data !== "object" || !("error" in data) || typeof data.error !== "string") return false;
+  return /wallet session expired|sign in with your wallet first/i.test(data.error);
+}
+
 function compactErrorMessage(value: unknown, fallback = "Request failed. Try again."): string {
   if (typeof value !== "string" || !value.trim()) return fallback;
   const message = value.trim();
@@ -75,7 +80,7 @@ async function request<T>(
 
   const data = await response.json().catch(() => null);
 
-  if (response.status === 401 && activeSession && clearSessionOnUnauthorized) clearWalletSession();
+  if (response.status === 401 && activeSession && clearSessionOnUnauthorized && isExpiredWalletSessionResponse(data)) clearWalletSession();
 
   if (!response.ok) {
     throw new Error(
@@ -104,7 +109,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
     },
   });
   const data = await response.json().catch(() => null);
-  if (response.status === 401 && activeSession) clearWalletSession();
+  if (response.status === 401 && activeSession && isExpiredWalletSessionResponse(data)) clearWalletSession();
   if (!response.ok) {
     const serverMessage = typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, 240) : "";
     throw new Error(serverMessage || `Request failed (${response.status}).`);
@@ -123,18 +128,19 @@ export type WalletSession = {
 const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
 function getStoredWalletSession(): WalletSession | null {
-  try {
-    const raw = window.sessionStorage.getItem(WALLET_SESSION_KEY);
-    if (!raw) return null;
-    const session = JSON.parse(raw) as WalletSession;
-    if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
-      window.sessionStorage.removeItem(WALLET_SESSION_KEY);
-      return null;
-    }
-    return session;
-  } catch {
+  let raw: string | null = null;
+  try { raw = window.sessionStorage.getItem(WALLET_SESSION_KEY); }
+  catch { return null; }
+  if (!raw) return null;
+
+  let session: WalletSession;
+  try { session = JSON.parse(raw) as WalletSession; }
+  catch { clearWalletSession(); return null; }
+  if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
+    clearWalletSession();
     return null;
   }
+  return session;
 }
 
 export function getWalletSession(address: string): WalletSession | null {
@@ -194,6 +200,31 @@ export async function ensureWalletSession(
 
 export function clearWalletSession(): void {
   try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+}
+
+/** Revoke the previous wallet's browser session when the connected account changes. */
+export async function revokeStoredWalletSessionForAccountChange(nextAddress: string): Promise<boolean> {
+  const previous = getStoredWalletSession();
+  if (!previous || previous.address.toLowerCase() === nextAddress.toLowerCase()) return true;
+
+  let revoked = false;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/markets/auth/revoke`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${previous.token}`,
+      },
+      body: JSON.stringify({ address: previous.address }),
+    });
+    revoked = response.ok;
+  } catch {
+    revoked = false;
+  } finally {
+    const current = getStoredWalletSession();
+    if (current?.token === previous.token) clearWalletSession();
+  }
+  return revoked;
 }
 
 export async function revokeWalletSession(address: string): Promise<void> {
@@ -315,14 +346,6 @@ type InjectedWalletProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
 
-async function signedWalletAuth(
-  address: string,
-  signMessage: (message: string) => Promise<string>,
-) {
-  const { message } = await requestWalletNonce(address);
-  const signature = await signMessage(message);
-  return { address, message, signature };
-}
 
 async function waitForConfirmedWalletTransaction(provider: InjectedWalletProvider, hash: string): Promise<void> {
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -371,12 +394,14 @@ export async function createPaidMarketProposal(
     throw new Error("The connected wallet account does not match the proposal creator.");
   }
 
+  await ensureWalletSession(address, signMessage);
+
   const quote = await request<{
     quoteId: string; network: "TESTNET" | "MAINNET"; token: FeeTokenSymbol; tokenAddress: string;
     tokenDecimals: number; amountAtomic: string; expiresAtMs: number;
   }>("/api/markets/paid-submissions/quote", {
     method: "POST",
-    body: JSON.stringify({ token: NETWORK.feeToken.symbol, walletAuth: await signedWalletAuth(address, signMessage) }),
+    body: JSON.stringify({ token: NETWORK.feeToken.symbol, address }),
   });
   if (!isExpectedFeePayment(quote)) {
     throw new Error(`The server returned an invalid or unapproved ${NETWORK.feeToken.symbol} proposal fee quote.`);
@@ -391,7 +416,7 @@ export async function createPaidMarketProposal(
     };
   }>("/api/markets/paid-submissions/intent", {
     method: "POST",
-    body: JSON.stringify({ proposal, quoteId: quote.quoteId, walletAuth: await signedWalletAuth(address, signMessage) }),
+    body: JSON.stringify({ proposal, quoteId: quote.quoteId, address }),
   });
 
   if (!isExpectedFeePayment(intent.payment) ||
@@ -440,8 +465,7 @@ export async function createPaidMarketProposal(
   await request<{ status: string; message: string }>("/api/markets/paid-submissions/verify-payment", {
     method: "POST",
     body: JSON.stringify({
-      submissionId: intent.submissionId, transactionHash: escrowHash,
-      walletAuth: await signedWalletAuth(address, signMessage),
+      submissionId: intent.submissionId, transactionHash: escrowHash, address,
     }),
   });
 
@@ -569,11 +593,11 @@ export async function updateMarketProposal(
   });
 }
 
-export async function getMarketProposal(id: string) {
+export async function getMarketProposal(id: string, address: string) {
   return request<{
     proposal: StoredMarketProposal;
   }>(
-    `/api/markets/proposals/${encodeURIComponent(id)}`,
+    `/api/markets/proposals/${encodeURIComponent(id)}?address=${encodeURIComponent(address)}`,
   );
 }
 
