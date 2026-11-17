@@ -72,7 +72,7 @@ type HomePageProps = {
 
 
 const MOTION_PHRASES = ["make evidence traceable.", "bring clarity to outcomes.", "connect real-world data.", "put verification first."];
-const PHRASE_SECONDS = 4;
+const PHRASE_SECONDS = 5;
 const phraseClockStart = Date.now();
 
 /** Which phrase is showing now: one after another, then round again from the first. */
@@ -291,7 +291,7 @@ export default function HomePage({
       }
       if (!motionPreference.matches) {
         syncPhrase();
-        timer = window.setInterval(syncPhrase, 400);
+        timer = window.setInterval(syncPhrase, 100);
       }
     };
 
