@@ -128,28 +128,30 @@ export type WalletSession = {
 const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
 function getStoredWalletSession(): WalletSession | null {
-  try {
-    const persistent = window.localStorage.getItem(WALLET_SESSION_KEY);
-    const legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY);
-    const raw = persistent ?? legacy;
-    if (!raw) return null;
-    if (!persistent && legacy) {
-      try {
-        window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
-        window.sessionStorage.removeItem(WALLET_SESSION_KEY);
-      } catch {
-        // Keep the legacy tab-scoped session if persistent storage is unavailable.
-      }
+  let persistent: string | null = null;
+  let legacy: string | null = null;
+  try { persistent = window.localStorage.getItem(WALLET_SESSION_KEY); } catch { /* storage may be unavailable */ }
+  try { legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY); } catch { /* storage may be unavailable */ }
+  const raw = persistent ?? legacy;
+  if (!raw) return null;
+
+  if (!persistent && legacy) {
+    try {
+      window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
+      window.sessionStorage.removeItem(WALLET_SESSION_KEY);
+    } catch {
+      // Keep the legacy tab-scoped session if persistent storage is unavailable.
     }
-    const session = JSON.parse(raw) as WalletSession;
-    if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
-      clearWalletSession();
-      return null;
-    }
-    return session;
-  } catch {
+  }
+
+  let session: WalletSession;
+  try { session = JSON.parse(raw) as WalletSession; }
+  catch { clearWalletSession(); return null; }
+  if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
+    clearWalletSession();
     return null;
   }
+  return session;
 }
 
 export function getWalletSession(address: string): WalletSession | null {
