@@ -13,6 +13,7 @@ import "./walletPopup.css";
 import "./proposalReview.css";
 import "./marketCardLayout.css";
 import "./adminLayout.css";
+import "./brandButtons.css";
 
 const queryClient = new QueryClient();
 
