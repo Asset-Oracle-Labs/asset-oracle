@@ -587,11 +587,11 @@ useEffect(() => {
     void loadWalletAccountData();
   }, [page, address, loadWalletAccountData]);
 
+  // Referral counts and the existing code are public read-only data.
+  // Viewing the dashboard never starts wallet authentication.
   useEffect(() => {
-    if (page !== "Referrals" || !address) return;
-    const session = getWalletSession(address);
-    if (!session) {
-      setPersonalReferralStats(null);
+    if (page !== "Referrals" || !address) {
+      if (page === "Referrals") setPersonalReferralStats(null);
       return;
     }
     let active = true;
@@ -824,9 +824,16 @@ useEffect(() => {
     setReferralActionLoading(true);
     setReferralMessage("");
     try {
-      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
-      const { code } = await createReferralCode(requestedAddress);
-      const stats = await getPersonalReferralStats(requestedAddress);
+      // Reuse an existing code without a signature. Only creating a new
+      // referral code is a protected write and requires wallet verification.
+      let stats = await getPersonalReferralStats(requestedAddress);
+      let code = stats.code;
+      if (!code) {
+        await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
+        ({ code } = await createReferralCode(requestedAddress));
+        stats = await getPersonalReferralStats(requestedAddress);
+      }
+      if (!code) throw new Error("Referral code is not available yet.");
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
       setPersonalReferralStats(stats);
       const url = new URL(window.location.href);
