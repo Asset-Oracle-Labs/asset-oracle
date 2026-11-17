@@ -1,3 +1,4 @@
+import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
 import { encodeFunctionData, getAddress } from "viem";
@@ -150,21 +151,40 @@ export function getWalletSession(address: string): WalletSession | null {
 
 const pendingWalletSessions = new Map<string, Promise<WalletSession>>();
 
+// Sign-in requests open only after a recent tap, and never again after a cancel until the next
+// tap (see utils/signInGate). This stops background screens from queueing many requests.
+const signInGate = createSignInGateState();
+if (typeof window !== "undefined") {
+  const noteTap = () => { signInGate.lastTapAt = Date.now(); };
+  window.addEventListener("pointerdown", noteTap, { capture: true, passive: true });
+  window.addEventListener("keydown", noteTap, { capture: true, passive: true });
+}
+
+export const SIGN_IN_NEEDED_MESSAGE = "Wallet verification needed. Tap the button again to sign in.";
+
 export async function ensureWalletSession(
   address: string,
   signMessage: (message: string) => Promise<string>,
   isConnectionActive: () => boolean = () => true,
+  options: { allowWithoutTap?: boolean } = {},
 ): Promise<WalletSession> {
   const existing = getWalletSession(address);
   if (existing) return existing;
   const key = address.toLowerCase();
   const pending = pendingWalletSessions.get(key);
   if (pending) return pending;
+  if (!canOpenSignInRequest(signInGate, Date.now(), options)) throw new Error(SIGN_IN_NEEDED_MESSAGE);
 
   const creation = (async (): Promise<WalletSession> => {
     const { message } = await requestWalletNonce(address);
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
-    const signature = await signMessage(message);
+    let signature: string;
+    try {
+      signature = await signMessage(message);
+    } catch (error) {
+      if (isUserRejection(error)) signInGate.lastDeclineAt = Date.now();
+      throw error;
+    }
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
