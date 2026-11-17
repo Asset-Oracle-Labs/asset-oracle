@@ -125,7 +125,7 @@ function getStoredWalletSession(): WalletSession | null {
     const raw = window.localStorage.getItem(WALLET_SESSION_KEY);
     if (!raw) return null;
     const session = JSON.parse(raw) as WalletSession;
-    if (!session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
+    if (!session.address) {
       window.localStorage.removeItem(WALLET_SESSION_KEY);
       return null;
     }
