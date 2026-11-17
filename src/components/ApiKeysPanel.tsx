@@ -10,7 +10,7 @@ const DEVELOPER_API_URL = (import.meta.env.VITE_DEVELOPER_API_URL as string | un
 
 type KeyRow = { id: string; prefix: string; label: string; plan: string; createdAt: string; revokedAt: string | null; usedToday: number };
 type Plan = { name: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
-type Session = { token: string; address: string; expiresAt: number };
+type Session = { address: string; expiresAt: number };
 
 class SignInNeeded extends Error {}
 
@@ -20,10 +20,11 @@ async function call<T>(path: string, init: RequestInit & { session?: Session } =
   try {
     response = await fetch(`${DEVELOPER_API_URL}${path}`, {
       ...rest,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
-        ...(session ? { Authorization: `Bearer ${session.token}`, "X-Wallet-Address": session.address } : {}),
+        ...(session ? { "X-Wallet-Address": session.address } : {}),
       },
     });
   } catch {
@@ -84,8 +85,8 @@ export default function ApiKeysPanel() {
     try {
       const { message } = await call<{ nonce: string; message: string }>("/keys/nonce", { method: "POST", body: JSON.stringify({ address }) });
       const signature = await signMessageAsync({ message });
-      const created = await call<{ token: string; expiresAt: string }>("/keys/session", { method: "POST", body: JSON.stringify({ address, message, signature }) });
-      const active: Session = { token: created.token, address, expiresAt: Date.parse(created.expiresAt) };
+      const created = await call<{ expiresAt: string }>("/keys/session", { method: "POST", body: JSON.stringify({ address, message, signature }) });
+      const active: Session = { address, expiresAt: Date.parse(created.expiresAt) };
       setSession(active);
       await loadKeys(active);
     } catch (err) {
