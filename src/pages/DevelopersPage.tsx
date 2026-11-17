@@ -1,5 +1,6 @@
 import { ArrowLeft, Code, FileSearch, Link2, ShieldAlert } from "lucide-react";
 import EmailLink from "../components/EmailLink";
+import ApiKeysPanel from "../components/ApiKeysPanel";
 import "./sitePages.css";
 
 type DevelopersPageProps = {
@@ -14,10 +15,13 @@ const features = [
 ];
 
 const steps = [
-  "Request early access by email.",
-  "Receive your API key.",
-  "Call the API. Usage is billed.",
+  "Connect your wallet and create a key below. It is free on testnet.",
+  "Send your key in the X-API-Key header with every request.",
+  "Read markets and results. Paid plans will be announced before mainnet.",
 ];
+
+const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
+  "https://asset-oracle-api.onrender.com/v1/markets?limit=5"`;
 
 const example = `{
   "marketId": "...",
@@ -36,12 +40,12 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         <span className="eyebrow">ASSET ORACLE · DEVELOPERS</span>
         <h1>Verify real-world outcomes with one API.</h1>
         <p>Check market results and the evidence behind them from your own prediction market or DeFi app.</p>
-        <div className="terms-meta"><span>Status: In development</span><span>Paid API</span></div>
+        <div className="terms-meta"><span>Status: Testnet</span><span>Free for now</span></div>
       </div>
 
       <div className="terms-notice" role="note">
         <ShieldAlert size={20} aria-hidden="true" />
-        <p><strong>Not live yet.</strong> The API is still being built, and details may change. Early access is by request.</p>
+        <p><strong>Testnet only.</strong> The API reads Asset Chain testnet markets. It is free for now, and details may change before mainnet.</p>
       </div>
 
       <div className="site-section">
@@ -57,12 +61,19 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         </div>
       </div>
 
+      <ApiKeysPanel />
+
       <div className="site-section">
-        <h2>How access will work</h2>
+        <h2>How access works</h2>
         <ol className="site-steps">
           {steps.map((step) => <li key={step}>{step}</li>)}
         </ol>
-        <p className="site-note" style={{ marginTop: 14 }}>The API is paid. Plans and prices will be announced before launch.</p>
+        <p className="site-note" style={{ marginTop: 14 }}>Endpoints: GET /v1/markets, GET /v1/markets/:id and GET /v1/markets/:id/result. The API is read-only.</p>
+      </div>
+
+      <div className="site-section">
+        <h2>Try it</h2>
+        <pre className="site-code" aria-label="Example request"><code>{tryIt}</code></pre>
       </div>
 
       <div className="site-section">
@@ -72,7 +83,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       </div>
 
       <div className="site-actions">
-        <EmailLink className="primary-button" subject="API early access">Request early access</EmailLink>
+        <EmailLink className="primary-button" subject="Developer API">Ask a question</EmailLink>
         <button className="text-action" type="button" onClick={onOpenContact}>Contact us</button>
       </div>
 
