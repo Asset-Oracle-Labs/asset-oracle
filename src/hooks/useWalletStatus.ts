@@ -1,4 +1,5 @@
 import { friendlyError } from "../utils/friendlyError";
+import { revokeWalletSession } from "../markets/marketApi";
 import { useAccountModal, useConnectModal } from "@rainbow-me/rainbowkit";
 import { useAccount, useDisconnect } from "wagmi";
 import { useEffect, useRef, useState } from "react";
@@ -248,6 +249,9 @@ export function useWalletStatus() {
 
     try {
       userInitiatedDisconnectRef.current = true;
+      if (address) {
+        try { await revokeWalletSession(address); } catch { /* Local logout must still complete if the API is unavailable. */ }
+      }
       await disconnectAsync();
       setWalletMessage("Wallet disconnected from Asset Oracle.");
     } catch (error) {

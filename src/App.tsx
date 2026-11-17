@@ -470,7 +470,7 @@ useEffect(() => {
   }, [marketsLoading, marketsError, publishedMarkets]);
 
   useEffect(() => {
-    if (!address || !getWalletSession(address)) clearWalletSession();
+    if (address && !getWalletSession(address)) clearWalletSession();
   }, [address]);
 
   useEffect(() => {
@@ -1134,13 +1134,14 @@ useEffect(() => {
     }
 
     if (page === "Validators") {
+      if (validatorStatusReads.isPending) {
+        return <div className="empty-state"><h3>Checking validator access…</h3><p>Waiting for the on-chain manager to confirm this wallet.</p></div>;
+      }
+      if (validatorStatusReads.isError || validatorStatusReads.data?.some((read) => read.status === "failure")) {
+        return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network or RPC did not return an authorization result. Please retry.</p><button className="secondary-button" type="button" onClick={() => void validatorStatusReads.refetch()}>Retry check</button></div>;
+      }
       if (!canAccessValidatorDashboard) {
-        return (
-          <div className="empty-state">
-            <h3>Validator access unavailable</h3>
-            <p>This dashboard is restricted to designated validator wallets that are authorized by the on-chain manager.</p>
-          </div>
-        );
+        return <div className="empty-state"><h3>Validator access unavailable</h3><p>This wallet is not currently authorized by the on-chain manager.</p></div>;
       }
       return <ValidatorDashboard />;
     }
