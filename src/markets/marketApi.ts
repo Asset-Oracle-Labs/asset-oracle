@@ -96,9 +96,9 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
   const activeSession = getStoredWalletSession();
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
       ...options.headers,
     },
   });
@@ -164,7 +164,7 @@ export async function ensureWalletSession(
 }
 
 export function clearWalletSession(): void {
-  try { window.localStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+  try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
 }
 
 export async function revokeWalletSession(address: string): Promise<void> {
