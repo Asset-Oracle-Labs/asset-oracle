@@ -91,8 +91,6 @@ test("fee-token startup verification fails over to the configured secondary RPC"
   assert.deepEqual(calls, [
     mainnet.rpcUrl + ":eth_chainId",
     "https://rpc-provider.example/mainnet:eth_chainId",
-    mainnet.rpcUrl + ":eth_chainId",
-    "https://rpc-provider.example/mainnet:eth_chainId",
     mainnet.rpcUrl + ":eth_call",
     "https://rpc-provider.example/mainnet:eth_call",
   ]);
