@@ -357,14 +357,6 @@ type InjectedWalletProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
 
-async function signedWalletAuth(
-  address: string,
-  signMessage: (message: string) => Promise<string>,
-) {
-  const { message } = await requestWalletNonce(address);
-  const signature = await signMessage(message);
-  return { address, message, signature };
-}
 
 async function waitForConfirmedWalletTransaction(provider: InjectedWalletProvider, hash: string): Promise<void> {
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -413,12 +405,14 @@ export async function createPaidMarketProposal(
     throw new Error("The connected wallet account does not match the proposal creator.");
   }
 
+  await ensureWalletSession(address, signMessage);
+
   const quote = await request<{
     quoteId: string; network: "TESTNET" | "MAINNET"; token: FeeTokenSymbol; tokenAddress: string;
     tokenDecimals: number; amountAtomic: string; expiresAtMs: number;
   }>("/api/markets/paid-submissions/quote", {
     method: "POST",
-    body: JSON.stringify({ token: NETWORK.feeToken.symbol, walletAuth: await signedWalletAuth(address, signMessage) }),
+    body: JSON.stringify({ token: NETWORK.feeToken.symbol, address }),
   });
   if (!isExpectedFeePayment(quote)) {
     throw new Error(`The server returned an invalid or unapproved ${NETWORK.feeToken.symbol} proposal fee quote.`);
@@ -433,7 +427,7 @@ export async function createPaidMarketProposal(
     };
   }>("/api/markets/paid-submissions/intent", {
     method: "POST",
-    body: JSON.stringify({ proposal, quoteId: quote.quoteId, walletAuth: await signedWalletAuth(address, signMessage) }),
+    body: JSON.stringify({ proposal, quoteId: quote.quoteId, address }),
   });
 
   if (!isExpectedFeePayment(intent.payment) ||
@@ -482,8 +476,7 @@ export async function createPaidMarketProposal(
   await request<{ status: string; message: string }>("/api/markets/paid-submissions/verify-payment", {
     method: "POST",
     body: JSON.stringify({
-      submissionId: intent.submissionId, transactionHash: escrowHash,
-      walletAuth: await signedWalletAuth(address, signMessage),
+      submissionId: intent.submissionId, transactionHash: escrowHash, address,
     }),
   });
 
