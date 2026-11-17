@@ -264,6 +264,8 @@ export default function App() {
       refetchInterval: 15_000,
     },
   });
+  const marketsLoadedRef = useRef(false);
+  const marketsLastFetchedAtRef = useRef(0);
   const [marketsLoading, setMarketsLoading] = useState(true);
   const [marketsError, setMarketsError] = useState("");
 
@@ -366,9 +368,12 @@ useEffect(() => {
   };
 }, []);
 
-const loadMarkets = useCallback(async () => {
+const loadMarkets = useCallback(async (force = false) => {
+  const now = Date.now();
+  if (!force && marketsLoadedRef.current && now - marketsLastFetchedAtRef.current < 30_000) return;
+  marketsLastFetchedAtRef.current = now;
   // Keep already loaded markets visible during a quiet refresh.
-  if (publishedMarkets.length === 0) setMarketsLoading(true);
+  if (!marketsLoadedRef.current) setMarketsLoading(true);
   setMarketsError("");
 
   try {
@@ -420,6 +425,7 @@ const loadMarkets = useCallback(async () => {
     );
   } finally {
     if (isMountedRef.current) {
+      marketsLoadedRef.current = true;
       setMarketsLoading(false);
     }
   }
@@ -601,7 +607,10 @@ useEffect(() => {
 
   function navigateTo(nextPage: Page) {
     returnHashRef.current = null;
-      setProposalMessage("");
+    if (nextPage === "Home" || nextPage === "Markets") {
+      void loadMarkets();
+    }
+    setProposalMessage("");
     setMobileMenuOpen(false);
     setSearch("");
     setActiveCategory("All Markets");
@@ -1037,7 +1046,7 @@ useEffect(() => {
             setProposalFormOpen(true);
           }}
           onTrackProposal={() => navigateTo("My Proposals")}
-          onRetryMarkets={() => void loadMarkets()}
+          onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
         />
       );
