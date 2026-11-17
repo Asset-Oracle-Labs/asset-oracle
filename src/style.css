@@ -11748,3 +11748,17 @@ select.brand-select option,
     animation-duration: 0.01ms;
   }
 }
+
+
+/* Keep the mobile quick-navigation reliably tappable above page content. */
+@media (max-width: 650px) {
+  .bottom-navigation {
+    z-index: 60;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .bottom-navigation .bottom-nav-link {
+    min-height: 48px;
+    touch-action: manipulation;
+  }
+}
