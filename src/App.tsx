@@ -470,7 +470,7 @@ useEffect(() => {
   }, [marketsLoading, marketsError, publishedMarkets]);
 
   useEffect(() => {
-    if (!address || !getWalletSession(address)) clearWalletSession();
+    if (address && !getWalletSession(address)) clearWalletSession();
   }, [address]);
 
   useEffect(() => {
