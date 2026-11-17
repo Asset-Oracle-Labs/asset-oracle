@@ -37,6 +37,16 @@ test("default build is the live Enugu testnet, unchanged", () => {
   assert.deepEqual(networkBuildErrors({}), []);
 });
 
+test("configured RPC fallback is included after the official primary endpoint", () => {
+  const n = buildNetwork({ VITE_RPC_FALLBACK_URL: "https://rpc-provider.example/testnet" });
+  assert.equal(n.rpcUrl, "https://enugu-rpc.assetchain.org");
+  assert.equal(n.rpcFallbackUrl, "https://rpc-provider.example/testnet");
+  assert.deepEqual(n.rpcUrls, [
+    "https://enugu-rpc.assetchain.org",
+    "https://rpc-provider.example/testnet",
+  ]);
+});
+
 test("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
   const n = buildNetwork({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER });
   assert.equal(n.chainId, 42420);
@@ -58,6 +68,34 @@ test("a mainnet build without its own API URL or manager is refused (never falls
   assert.match(errors.join(" "), /VITE_MARKET_MANAGER_ADDRESS/);
   assert.equal(buildNetwork({ VITE_NETWORK: "mainnet" }).apiBaseUrl, null);
   assert.deepEqual(networkBuildErrors({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER }), []);
+});
+
+test("fee-token startup verification fails over to the configured secondary RPC", async () => {
+  const mainnet = buildNetwork({
+    VITE_NETWORK: "mainnet",
+    VITE_API_URL: "https://api.example",
+    VITE_MARKET_MANAGER_ADDRESS: MANAGER,
+    VITE_RPC_FALLBACK_URL: "https://rpc-provider.example/mainnet",
+  });
+  const calls: string[] = [];
+  const fakeFetch = (async (url: string, init: { body: string }) => {
+    const { method } = JSON.parse(init.body) as { method: string };
+    calls.push(url + ":" + method);
+    if (url === mainnet.rpcUrl) {
+      return { ok: false, status: 429, json: async () => ({}) };
+    }
+    const result = method === "eth_chainId" ? "0xa5b4" : "0x" + (18).toString(16).padStart(64, "0");
+    return { ok: true, status: 200, json: async () => ({ result }) };
+  }) as unknown as typeof fetch;
+  assert.equal(await ensureFeeTokenDecimals(fakeFetch, mainnet), 18);
+  assert.deepEqual(calls, [
+    mainnet.rpcUrl + ":eth_chainId",
+    "https://rpc-provider.example/mainnet:eth_chainId",
+    mainnet.rpcUrl + ":eth_chainId",
+    "https://rpc-provider.example/mainnet:eth_chainId",
+    mainnet.rpcUrl + ":eth_call",
+    "https://rpc-provider.example/mainnet:eth_call",
+  ]);
 });
 
 test("fee quotes must match the network, token, address and decimals exactly", () => {
