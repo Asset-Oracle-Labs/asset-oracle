@@ -606,11 +606,11 @@ export async function updateMarketProposal(
   });
 }
 
-export async function getMarketProposal(id: string) {
+export async function getMarketProposal(id: string, address: string) {
   return request<{
     proposal: StoredMarketProposal;
   }>(
-    `/api/markets/proposals/${encodeURIComponent(id)}`,
+    `/api/markets/proposals/${encodeURIComponent(id)}?address=${encodeURIComponent(address)}`,
   );
 }
 
