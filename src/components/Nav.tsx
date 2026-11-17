@@ -38,6 +38,7 @@ export function DesktopNav({ items, page, onNavigate }: NavProps) {
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
+          data-prefetch-page={label}
           aria-current={page === label ? "page" : undefined}
         >
           <Icon size={17} />
@@ -57,6 +58,7 @@ export function MobileNav({ items, page, onNavigate }: NavProps) {
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
+          data-prefetch-page={label}
           aria-current={page === label ? "page" : undefined}
         >
           <Icon size={19} />
@@ -102,6 +104,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
             key={label}
             type="button"
             onClick={() => selectPage(label)}
+                data-prefetch-page={label}
             aria-current={page === label ? "page" : undefined}
           >
             <Icon size={19} />
@@ -154,6 +157,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
                 key={label}
                 type="button"
                 onClick={() => selectPage(label)}
+                data-prefetch-page={label}
               >
                 <Icon size={19} />
                 {label === "Referrals" ? "Referral leaderboard" : label}

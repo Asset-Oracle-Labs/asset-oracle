@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -29,9 +29,28 @@ import {
 } from "./components/Nav";
 import MarketDetailPage from "./components/MarketDetailPage";
 import MarketVerificationPage from "./components/MarketVerificationPage";
-import { MarketProposalForm } from "./components/MarketProposalForm";
-import AdminDashboard from "./components/AdminDashboard";
-import ValidatorDashboard from "./components/ValidatorDashboard";
+/**
+ * After a new deploy, a page left open may ask for a screen file that no longer exists. Reload
+ * once to pick up the new version instead of showing a broken screen.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyScreen<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => load().catch((error) => {
+    let reloaded = false;
+    try { reloaded = window.sessionStorage.getItem("asset-oracle:reloaded-for-update") === "1"; } catch { /* storage unavailable */ }
+    if (!reloaded) {
+      try { window.sessionStorage.setItem("asset-oracle:reloaded-for-update", "1"); } catch { /* storage unavailable */ }
+      window.location.reload();
+      return new Promise<{ default: T }>(() => undefined);
+    }
+    throw error;
+  }));
+}
+
+// Screens most visitors never open are downloaded only when opened, so the site starts faster.
+const MarketProposalForm = lazyScreen(() => import("./components/MarketProposalForm").then((module) => ({ default: module.MarketProposalForm })));
+const AdminDashboard = lazyScreen(() => import("./components/AdminDashboard"));
+const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashboard"));
 import Portfolio from "./components/Portfolio";
 import HomePage, {
   type DisplayMarket,
@@ -40,9 +59,9 @@ import MarketsPage from "./pages/MarketsPage";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
-import TermsOfServicePage from "./pages/TermsOfServicePage";
-import DevelopersPage from "./pages/DevelopersPage";
-import PrivacyPage from "./pages/PrivacyPage";
+const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
+const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
+const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
 import ContactPage from "./pages/ContactPage";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
@@ -553,6 +572,22 @@ export default function App() {
   const selectedMarket = selectedMarketId
     ? findMarketByRouteKey(publishedMarkets, selectedMarketId) ?? null
     : null;
+
+  // Start loading a page's data as soon as a pointer rests on (or a finger touches) its menu
+  // item, so it is usually ready by the time the tap completes. Cached data costs nothing.
+  useEffect(() => {
+    const warm = (event: Event) => {
+      const target = event.target instanceof Element ? event.target.closest("[data-prefetch-page]") : null;
+      const page = target?.getAttribute("data-prefetch-page");
+      if (page) void prefetchPageData(queryClient, page, addressRef.current);
+    };
+    document.addEventListener("pointerover", warm, { passive: true });
+    document.addEventListener("pointerdown", warm, { passive: true });
+    return () => {
+      document.removeEventListener("pointerover", warm);
+      document.removeEventListener("pointerdown", warm);
+    };
+  }, [queryClient]);
 
   // The latest tap wins: if the user taps another page while one is loading, the first is dropped.
   const navigationTicketRef = useRef(0);
@@ -1230,7 +1265,9 @@ export default function App() {
       )}
 
       <main key={page} className="page-content">
-        {renderContent()}
+        <Suspense fallback={<RoleCheckSkeleton />}>
+          {renderContent()}
+        </Suspense>
       </main>
 
       <Footer
@@ -1323,6 +1360,7 @@ export default function App() {
       />
 
       {proposalFormOpen && (
+        <Suspense fallback={null}>
         <MarketProposalForm
           address={address ?? ""}
           signMessage={signWalletMessage}
@@ -1331,6 +1369,7 @@ export default function App() {
           initialProposal={proposalBeingEdited}
           onUpdated={handleProposalUpdated}
         />
+        </Suspense>
       )}
     </div>
   );

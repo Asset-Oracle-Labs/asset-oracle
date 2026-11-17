@@ -60,6 +60,8 @@ export default function ProposalImagePicker({ label, hint, value, onChange, disa
         </div>
       </div>
       {hint && !error && <p className="proposal-image-hint">{hint}</p>}
+      {/* The limit itself is unchanged (utils/proposalImage); this only tells people about it. */}
+      {!error && <p className="proposal-image-hint">PNG, JPEG or WebP. Pictures are shrunk to a small thumbnail of about 20 KB so markets load fast on mobile data.</p>}
       {error && <p className="proposal-image-error" role="alert">{error}</p>}
     </div>
   );
