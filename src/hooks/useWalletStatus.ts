@@ -169,7 +169,8 @@ export function useWalletStatus() {
     if (userInitiatedDisconnectRef.current) return;
 
     void revokeWalletSession(previousAddress).catch(() => {
-      // Local wallet disconnect must not be blocked by a temporary API failure.
+      // Provider disconnect cannot be blocked, but the server-side session may remain.
+      setWalletMessage("Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry.");
     });
   }, [address, isConnected]);
 
@@ -271,11 +272,16 @@ export function useWalletStatus() {
 
     try {
       userInitiatedDisconnectRef.current = true;
+      let revocationFailed = false;
       if (address) {
-        try { await revokeWalletSession(address); } catch { /* Local logout must still complete if the API is unavailable. */ }
+        try { await revokeWalletSession(address); } catch { revocationFailed = true; }
       }
       await disconnectAsync();
-      setWalletMessage("Wallet disconnected from Asset Oracle.");
+      setWalletMessage(
+        revocationFailed
+          ? "Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry."
+          : "Wallet disconnected from Asset Oracle.",
+      );
     } catch (error) {
       userInitiatedDisconnectRef.current = false;
       setWalletMessage(
