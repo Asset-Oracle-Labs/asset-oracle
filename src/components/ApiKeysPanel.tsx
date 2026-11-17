@@ -6,7 +6,7 @@ import "./apiKeys.css";
 
 /** The developer API runs as its own service. VITE_DEVELOPER_API_URL overrides it (required on mainnet). */
 const DEVELOPER_API_URL = (import.meta.env.VITE_DEVELOPER_API_URL as string | undefined)?.trim().replace(/\/+$/, "")
-  || "https://asset-oracle-api.onrender.com";
+  || "https://api-testnet.assetoracleapp.xyz";
 
 type KeyRow = { id: string; prefix: string; label: string; plan: string; createdAt: string; revokedAt: string | null; usedToday: number };
 type Plan = { name: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
