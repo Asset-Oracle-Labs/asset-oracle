@@ -1,0 +1,75 @@
+/*
+ * One look for every action button: the Asset Oracle teal gradient (same as .primary-button).
+ * Loaded last. The first rule uses :where() for its selector list so it never beats a more
+ * specific rule that already styles a button; it only fills in buttons that had no look of their own.
+ */
+
+.secondary-button:where(:not(.refresh-action-button)),
+.proposal-image-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(110deg, var(--accent, #12D9F5), var(--teal, #00B8A9));
+  color: #071A24;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.secondary-button:where(:not(.refresh-action-button)):hover:not(:disabled),
+.proposal-image-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px #12D9F526;
+}
+
+.secondary-button:where(:not(.refresh-action-button)):focus-visible,
+.proposal-image-button:focus-visible {
+  outline: 2px solid #63F3FF;
+  outline-offset: 3px;
+}
+
+.secondary-button:where(:not(.refresh-action-button)):disabled,
+.proposal-image-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Portfolio refresh was dark blue and grey; use the brand gradient like every other action. */
+button.portfolio-refresh-button {
+  background: linear-gradient(110deg, var(--accent, #12D9F5), var(--teal, #00B8A9)) !important;
+  border: 1px solid rgba(99, 243, 255, 0.55) !important;
+  color: #071A24 !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+
+button.portfolio-refresh-button svg {
+  color: #071A24 !important;
+}
+
+button.portfolio-refresh-button:disabled {
+  background: linear-gradient(110deg, var(--accent, #12D9F5), var(--teal, #00B8A9)) !important;
+  color: #071A24 !important;
+  opacity: 0.6 !important;
+  cursor: progress;
+}
+
+button.portfolio-refresh-button:disabled svg {
+  color: #071A24 !important;
+}
+
+button.portfolio-refresh-button:not(:disabled):hover {
+  box-shadow: 0 8px 28px #12D9F526 !important;
+}
+
+button.portfolio-refresh-button:not(:disabled):active {
+  background: linear-gradient(110deg, #0FC3DE, #00A89A) !important;
+}
