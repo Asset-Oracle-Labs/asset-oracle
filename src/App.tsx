@@ -135,6 +135,9 @@ function pathForPage(page: Page, marketId?: string): string {
 }
 
 function navigatePath(path: string): void {
+  if (window.location.pathname !== path) {
+    window.dispatchEvent(new Event("asset-oracle:navigation-start"));
+  }
   window.history.pushState({}, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
@@ -198,6 +201,7 @@ function parseRoutePath(pathname: string): {
 
 export default function App() {
   const [page, setPage] = useState<Page>("Home");
+  const [navigationLoading, setNavigationLoading] = useState(false);
   const [selectedMarketId, setSelectedMarketId] = useState<string | null>(
     null,
   );
@@ -363,7 +367,8 @@ useEffect(() => {
 }, []);
 
 const loadMarkets = useCallback(async () => {
-  setMarketsLoading(true);
+  // Keep already loaded markets visible during a quiet refresh.
+  if (publishedMarkets.length === 0) setMarketsLoading(true);
   setMarketsError("");
 
   try {
@@ -425,6 +430,18 @@ useEffect(() => {
 }, [loadMarkets]);
 
   // Resolve browser history and direct market-detail links after markets load.
+  useEffect(() => {
+    const startNavigation = () => setNavigationLoading(true);
+    window.addEventListener("asset-oracle:navigation-start", startNavigation);
+    return () => window.removeEventListener("asset-oracle:navigation-start", startNavigation);
+  }, []);
+
+  useEffect(() => {
+    if (!navigationLoading) return;
+    const timeout = window.setTimeout(() => setNavigationLoading(false), 260);
+    return () => window.clearTimeout(timeout);
+  }, [navigationLoading, page, selectedMarketId, verificationMarketId]);
+
   useEffect(() => {
     function syncFromHash() {
       // Preserve hash-based links such as /#/markets by moving the route into the pathname.
@@ -584,10 +601,7 @@ useEffect(() => {
 
   function navigateTo(nextPage: Page) {
     returnHashRef.current = null;
-    if (nextPage === "Home" || nextPage === "Markets") {
-      void loadMarkets();
-    }
-    setProposalMessage("");
+      setProposalMessage("");
     setMobileMenuOpen(false);
     setSearch("");
     setActiveCategory("All Markets");
@@ -1160,6 +1174,16 @@ useEffect(() => {
 
   return (
     <div className="app">
+      <div
+        className={navigationLoading ? "page-load-progress is-loading" : "page-load-progress"}
+        role="progressbar"
+        aria-label="Loading page"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={navigationLoading ? 70 : 100}
+      >
+        <span />
+      </div>
       <Header
         page={page}
         navItems={navItems}
