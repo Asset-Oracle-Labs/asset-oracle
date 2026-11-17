@@ -70,7 +70,7 @@ export default function ApiKeysPanel() {
       if (!persistent && legacy) {
         try {
           window.localStorage.setItem(SESSION_KEY, legacy);
-          clearDeveloperSession();
+          window.sessionStorage.removeItem(SESSION_KEY);
         } catch {
           // Keep the legacy session if persistent storage is unavailable.
         }
