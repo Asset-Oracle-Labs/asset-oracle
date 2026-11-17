@@ -78,7 +78,7 @@ export default function AdminDashboard({
     if (!address) throw new Error("Connect your admin wallet first.");
 
     const session = await ensureWalletSession(address, signMessage);
-    return { address, token: session.token };
+    return { address };
   }, [address, signMessage]);
 
   const loadProposals = useCallback(async () => {
@@ -94,7 +94,8 @@ export default function AdminDashboard({
       const session = await authenticate();
       const response = await fetch(`${API}/api/markets/admin/proposals/list/session`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ address }),
       });
 
@@ -125,6 +126,7 @@ export default function AdminDashboard({
       const session = await authenticate();
       const response = await fetch(`${API}/api/markets/admin/evidence/proposals/session`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}` },
         body: JSON.stringify({ address }),
       });
