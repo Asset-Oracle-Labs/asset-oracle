@@ -165,6 +165,7 @@ export default function ApiKeysPanel() {
     } catch (err) {
       if (err instanceof SignInNeeded) {
         setSession(null);
+        clearDeveloperSession();
         setError("Your sign-in has expired. Sign in again to manage your keys.");
       } else {
         setError(err instanceof Error ? err.message : "Could not create the key.");
@@ -184,6 +185,7 @@ export default function ApiKeysPanel() {
     } catch (err) {
       if (err instanceof SignInNeeded) {
         setSession(null);
+        clearDeveloperSession();
         setError("Your sign-in has expired. Sign in again to manage your keys.");
       } else {
         setError(err instanceof Error ? err.message : "Could not revoke the key.");
