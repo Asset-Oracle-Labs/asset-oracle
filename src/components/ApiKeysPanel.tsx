@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { useAccount, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
@@ -14,6 +14,17 @@ type Session = { token: string; address: string; expiresAt: number };
 const SESSION_KEY = "asset-oracle-developer-api-session";
 
 class SignInNeeded extends Error {}
+
+function clearDeveloperSession() {
+  try { window.localStorage.removeItem(SESSION_KEY); } catch { /* ignore unavailable storage */ }
+  try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore unavailable storage */ }
+}
+
+function persistDeveloperSession(session: Session) {
+  const serialized = JSON.stringify(session);
+  try { window.localStorage.setItem(SESSION_KEY, serialized); }
+  catch { window.sessionStorage.setItem(SESSION_KEY, serialized); }
+}
 
 async function call<T>(path: string, init: RequestInit & { session?: Session } = {}): Promise<T> {
   const { session, ...rest } = init;
@@ -42,15 +53,29 @@ function when(iso: string) {
 }
 
 export default function ApiKeysPanel() {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, status } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { openConnectModal } = useConnectModal();
   const [session, setSession] = useState<Session | null>(() => {
     try {
-      const raw = window.sessionStorage.getItem(SESSION_KEY);
+      const persistent = window.localStorage.getItem(SESSION_KEY);
+      const legacy = window.sessionStorage.getItem(SESSION_KEY);
+      const raw = persistent ?? legacy;
       if (!raw) return null;
       const saved = JSON.parse(raw) as Session;
-      return saved.token && saved.address && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now() ? saved : null;
+      if (!saved.token || !saved.address || !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
+        clearDeveloperSession();
+        return null;
+      }
+      if (!persistent && legacy) {
+        try {
+          window.localStorage.setItem(SESSION_KEY, legacy);
+          clearDeveloperSession();
+        } catch {
+          // Keep the legacy session if persistent storage is unavailable.
+        }
+      }
+      return saved;
     } catch { return null; }
   });
   const [keys, setKeys] = useState<KeyRow[]>([]);
@@ -61,21 +86,32 @@ export default function ApiKeysPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // A session belongs to one wallet. Switching wallets, or disconnecting, ends it.
+  // Wait for Wagmi to finish reconnecting before treating a temporary disconnected
+  // state as a real wallet disconnect. This preserves the developer session on refresh.
+  const hasConnectedWalletRef = useRef(false);
   useEffect(() => {
-    if (!isConnected || !address || (session && session.address.toLowerCase() !== address.toLowerCase())) {
-      if (session) {
-        void fetch(`${DEVELOPER_API_URL}/keys/session/revoke`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Wallet-Address": session.address, Authorization: `Bearer ${session.token}` },
-        }).catch(() => undefined);
-      }
-      setSession(null);
-      window.sessionStorage.removeItem(SESSION_KEY);
-      setKeys([]);
-      setNewKey("");
+    if (status === "connecting" || status === "reconnecting") return;
+
+    const switchedAccount = Boolean(
+      isConnected && address && session &&
+      session.address.toLowerCase() !== address.toLowerCase()
+    );
+    const disconnectedAfterConnection = !isConnected && status === "disconnected" && hasConnectedWalletRef.current;
+    if (isConnected && address) hasConnectedWalletRef.current = true;
+    if (!switchedAccount && !disconnectedAfterConnection) return;
+
+    if (session) {
+      void fetch(`${DEVELOPER_API_URL}/keys/session/revoke`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Wallet-Address": session.address, Authorization: `Bearer ${session.token}` },
+      }).catch(() => undefined);
     }
-  }, [address, isConnected, session]);
+    setSession(null);
+    clearDeveloperSession();
+    setKeys([]);
+    setNewKey("");
+    if (disconnectedAfterConnection) hasConnectedWalletRef.current = false;
+  }, [address, isConnected, status, session]);
 
   const loadKeys = useCallback(async (active: Session) => {
     try {
@@ -91,7 +127,13 @@ export default function ApiKeysPanel() {
         setError(err instanceof Error ? err.message : "Could not load your keys.");
       }
     }
-  }, []);
+  }, [
+
+  useEffect(() => {
+    if (!isConnected || !address || !session) return;
+    if (session.address.toLowerCase() === address.toLowerCase()) void loadKeys(session);
+  }, [isConnected, address, session, loadKeys]);
+]);
 
   async function signIn() {
     if (!address) return;
@@ -102,7 +144,7 @@ export default function ApiKeysPanel() {
       const signature = await signMessageAsync({ message });
       const created = await call<{ token: string; expiresAt: string }>("/keys/session", { method: "POST", body: JSON.stringify({ address, message, signature }) });
       const active: Session = { token: created.token, address, expiresAt: Date.parse(created.expiresAt) };
-      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(active));
+      persistDeveloperSession(active);
       setSession(active);
       await loadKeys(active);
     } catch (err) {
