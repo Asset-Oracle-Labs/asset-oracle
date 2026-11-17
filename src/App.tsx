@@ -50,6 +50,7 @@ import {
   listPublishedMarkets,
   ensureWalletSession,
   revokeStoredWalletSessionForAccountChange,
+  getWalletSession,
   getWalletAccountData,
   getMyProposals,
   getPublicWalletRole,
