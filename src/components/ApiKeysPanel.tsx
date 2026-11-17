@@ -16,14 +16,11 @@ const SESSION_KEY = "asset-oracle-developer-api-session";
 class SignInNeeded extends Error {}
 
 function clearDeveloperSession() {
-  try { window.localStorage.removeItem(SESSION_KEY); } catch { /* ignore unavailable storage */ }
   try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* ignore unavailable storage */ }
 }
 
 function persistDeveloperSession(session: Session) {
-  const serialized = JSON.stringify(session);
-  try { window.localStorage.setItem(SESSION_KEY, serialized); }
-  catch { window.sessionStorage.setItem(SESSION_KEY, serialized); }
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
 async function call<T>(path: string, init: RequestInit & { session?: Session } = {}): Promise<T> {
@@ -57,28 +54,19 @@ export default function ApiKeysPanel() {
   const { signMessageAsync } = useSignMessage();
   const { openConnectModal } = useConnectModal();
   const [session, setSession] = useState<Session | null>(() => {
-    let persistent: string | null = null;
-    let legacy: string | null = null;
-    try { persistent = window.localStorage.getItem(SESSION_KEY); } catch { /* storage may be unavailable */ }
-    try { legacy = window.sessionStorage.getItem(SESSION_KEY); } catch { /* storage may be unavailable */ }
-    const raw = persistent ?? legacy;
-    if (!raw) return null;
-    let saved: Session;
-    try { saved = JSON.parse(raw) as Session; }
-    catch { clearDeveloperSession(); return null; }
-    if (!saved.token || !saved.address || !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw) as Session;
+      if (!saved.token || !saved.address || !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now()) {
+        clearDeveloperSession();
+        return null;
+      }
+      return saved;
+    } catch {
       clearDeveloperSession();
       return null;
     }
-    if (!persistent && legacy) {
-      try {
-        window.localStorage.setItem(SESSION_KEY, legacy);
-        window.sessionStorage.removeItem(SESSION_KEY);
-      } catch {
-        // Keep the legacy session if persistent storage is unavailable.
-      }
-    }
-    return saved;
   });
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
