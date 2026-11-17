@@ -342,8 +342,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         const session = await ensureWalletSession(address, (message) => signMessageAsync({ message }));
         const attributionResponse = await fetch(`${base}/api/referrals/attribute`, {
           method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${session.token}` },
           body: JSON.stringify({ address, referralCode }),
         });
         const attributionData = await attributionResponse.json();
@@ -437,7 +436,6 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         const session = await ensureWalletSession(address, (message) => signMessageAsync({ message }));
         const qualificationResponse = await fetch(`${base}/api/referrals/qualify/session`, {
           method: "POST",
-          credentials: "include",
           headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${session.token}` },
           body: JSON.stringify({ address, transactionHash: txHash }),
         });
