@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useStickyState } from "../hooks/useStickyState";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
@@ -72,6 +73,7 @@ function AccountPage({
   const { chainId } = useAccount();
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const queryClient = useQueryClient();
   const [busyMarketKey, setBusyMarketKey] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
@@ -208,6 +210,7 @@ function AccountPage({
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The claim transaction failed on-chain.");
       setActionMessage("Claim/refund confirmed. Updating your account records…");
+      void queryClient.invalidateQueries({ queryKey: ["balances"] });
       await onRetry();
     } catch (err) {
       setActionError(friendlyError(err, "Unable to submit claim."));

@@ -343,6 +343,12 @@ export default function App() {
   } = useWalletStatus();
 
   const { signMessageAsync } = useSignMessage();
+  // One stable function for every child. An inline arrow is a new function on each render, and
+  // panels that list it as an effect dependency (referral review, provider evidence) were
+  // re-fetching their whole list every time the app re-rendered.
+  const signMessageAsyncRef = useRef(signMessageAsync);
+  signMessageAsyncRef.current = signMessageAsync;
+  const signWalletMessage = useCallback((message: string) => signMessageAsyncRef.current({ message }), []);
   const { openConnectModal } = useConnectModal();
   const isEnvAdmin = useIsAdmin(address);
 
@@ -686,7 +692,7 @@ export default function App() {
       // A signature is needed only when this browser has no session for the wallet yet.
       await ensureWalletSession(
         requestedAddress,
-        (message) => signMessageAsync({ message }),
+        signWalletMessage,
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
       await queryClient.invalidateQueries({ queryKey: queryKeys.myProposals(requestedAddress) });
@@ -745,7 +751,7 @@ export default function App() {
     try {
       await ensureWalletSession(
         requestedAddress,
-        (message) => signMessageAsync({ message }),
+        signWalletMessage,
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
       const { code } = await createReferralCode(requestedAddress);
@@ -789,7 +795,7 @@ export default function App() {
     try {
       await ensureWalletSession(
         requestedAddress,
-        (message) => signMessageAsync({ message }),
+        signWalletMessage,
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
       );
       const result = await attributeReferral(requestedAddress, referralCode);
@@ -1073,7 +1079,7 @@ export default function App() {
       if (walletRole?.role !== "MARKET_CREATOR" || walletRole.permissions.approveOrRejectProposals !== true) {
         return <div className="empty-state"><h3>Market creator access unavailable</h3><p>{roleError || "This dashboard is restricted to configured market creator wallets."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
       }
-      return <AdminDashboard address={address} role="MARKET_CREATOR" signMessage={(message) => signMessageAsync({ message })} />;
+      return <AdminDashboard address={address} role="MARKET_CREATOR" signMessage={signWalletMessage} />;
     }
 
     if (page === "Admin") {
@@ -1091,7 +1097,7 @@ export default function App() {
         <AdminDashboard
           address={address}
           role={walletRole?.role ?? (isAdmin ? "OWNER" : "USER") as WalletRole}
-          signMessage={(message) => signMessageAsync({ message })}
+          signMessage={signWalletMessage}
         />
       );
     }
@@ -1276,7 +1282,7 @@ export default function App() {
       {proposalFormOpen && (
         <MarketProposalForm
           address={address ?? ""}
-          signMessage={(message: string) => signMessageAsync({ message })}
+          signMessage={signWalletMessage}
           onClose={() => setProposalFormOpen(false)}
           onCreated={handleProposalCreated}
           initialProposal={proposalBeingEdited}

@@ -397,7 +397,7 @@ export default function HomePage({
           </details>
           <details>
             <summary>Can I use the data in my own app?</summary>
-            <p>An API for prediction markets and DeFi apps is in development. It will be a paid service. To request early access, contact us from the Developers page.</p>
+            <p>Yes. The Asset Oracle API gives apps the published markets, their results and the evidence behind each result. Connect your wallet on the Developers page to create a key{NETWORK.isTestnet ? "; it is free while we are on testnet" : ""}.</p>
           </details>
         </div>
       </section>
@@ -406,7 +406,7 @@ export default function HomePage({
         <div>
           <span className="eyebrow">FOR DEVELOPERS</span>
           <h2 id="home-developers-title">Verify outcomes with our API.</h2>
-          <p>For prediction markets and DeFi apps. In development, with early access on request.</p>
+          <p>For prediction markets and DeFi apps. Create an API key from the Developers page.</p>
         </div>
         <button className="primary-button" type="button" onClick={onOpenDevelopers}>Developers <ArrowUpRight size={16} /></button>
       </section>

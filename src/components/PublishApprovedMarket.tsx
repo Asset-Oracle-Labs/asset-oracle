@@ -27,6 +27,7 @@ import {
 } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { recordMarketPublication, type StoredMarketProposal } from "../markets/marketApi";
+import { useQueryClient } from "@tanstack/react-query";
 import BotActivity from "./BotActivity";
 
 const marketPublisherAbi = [
@@ -130,6 +131,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
   const chainId = useChainId();
   const { address, isConnected } = useAccount();
   const client = usePublicClient();
+  const queryClient = useQueryClient();
   const manager = assetOracleMarketManagerAddress;
   const [contractVerified, setContractVerified] = useState(false);
   const [checkingContract, setCheckingContract] = useState(false);
@@ -262,6 +264,8 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     try {
       await recordMarketPublication(proposal.id, hash, resolvedMarketId, address, signMessage);
       setPublicationSaved(true);
+      // The new market should appear on Home and Markets straight away.
+      void queryClient.invalidateQueries({ queryKey: ["markets"] });
       setError("");
       try {
         if (typeof window !== "undefined") window.localStorage.removeItem(pendingPublicationStorageKey);

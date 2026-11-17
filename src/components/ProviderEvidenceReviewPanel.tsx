@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw, Check, X } from "lucide-react";
 import { useAccount, useSignMessage } from "wagmi";
 import {
@@ -51,18 +51,25 @@ function formatWhen(value: string): string {
   return `${new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short", hour12: false }).format(date)} WAT`;
 }
 
+// The validator review queue is kept for the visit, so reopening the tab shows it at once while it refreshes.
+const reviewQueueCache = new Map<string, { evidence: ProviderMarketEvidence[]; pending: PendingMarket[] }>();
+
 export default function ProviderEvidenceReviewPanel({ canReview = true, proposals, address: ownerAddress, signMessage: ownerSignMessage }: Props) {
   const { address: connectedAddress } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const address = ownerAddress ?? connectedAddress;
   const signMessage = ownerSignMessage ?? ((message: string) => signMessageAsync({ message }));
-  const [evidence, setEvidence] = useState<ProviderMarketEvidence[]>([]);
+  const cacheKey = `${canReview ? "review" : "owner"}:${(address ?? "").toLowerCase()}`;
+  const [evidence, setEvidence] = useState<ProviderMarketEvidence[]>(() => reviewQueueCache.get(cacheKey)?.evidence ?? []);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState<PendingMarket[]>([]);
+  const [pending, setPending] = useState<PendingMarket[]>(() => reviewQueueCache.get(cacheKey)?.pending ?? []);
+  useEffect(() => {
+    if (address) reviewQueueCache.set(cacheKey, { evidence, pending });
+  }, [address, cacheKey, evidence, pending]);
   const [tab, setTab] = useState<Tab>("ready");
   const [loadedOnce, setLoadedOnce] = useState(false);
 
@@ -88,7 +95,10 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
     }
   }, [address, canReview, proposals, signMessage]);
 
+  const previousAddress = useRef(address);
   useEffect(() => {
+    if (previousAddress.current === address) return;
+    previousAddress.current = address;
     setEvidence([]);
     setPending([]);
     setLoadedOnce(false);

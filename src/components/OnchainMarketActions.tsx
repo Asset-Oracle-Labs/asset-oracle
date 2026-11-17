@@ -25,7 +25,9 @@ import {
   feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
-import { ensureWalletSession, getPublicWalletRole } from "../markets/marketApi";
+import { ensureWalletSession } from "../markets/marketApi";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePublicWalletRole } from "../data/queries";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
@@ -61,26 +63,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [referralPreparing, setReferralPreparing] = useState(false);
   // Closing an expired market is for the owner, market makers and validators. The automation bot also closes
   // expired markets, so everyone else only sees a note. This hides the button; the contract itself stays open.
-  const [canManageMarkets, setCanManageMarkets] = useState(false);
+  const roleQuery = usePublicWalletRole(address, Boolean(address));
+  const canManageMarkets = Boolean(roleQuery.data && (roleQuery.data.isOwner || roleQuery.data.role === "MARKET_CREATOR" || roleQuery.data.humanValidator));
+  const queryClient = useQueryClient();
   const manager = managerAddress == null ||
     (isAddress(managerAddress) && managerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase())
     ? assetOracleMarketManagerAddress
     : undefined;
   const isCurrentManager = Boolean(manager);
-
-  useEffect(() => {
-    let cancelled = false;
-    setCanManageMarkets(false);
-    if (!address) return;
-    getPublicWalletRole(address)
-      .then((role) => {
-        if (!cancelled) setCanManageMarkets(role.isOwner || role.role === "MARKET_CREATOR" || role.humanValidator);
-      })
-      .catch(() => {
-        if (!cancelled) setCanManageMarkets(false);
-      });
-    return () => { cancelled = true; };
-  }, [address]);
 
   const managerCode = useMemo(() => manager, [manager]);
   useEffect(() => {
@@ -316,6 +306,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       } else if (lastAction !== "stake" && lastAction !== "approve") {
         setMessage("Transaction confirmed. Refreshing your on-chain position and balance.");
       }
+      // Portfolio, Claims and History must show this transaction when the user opens them next.
+      void queryClient.invalidateQueries({ queryKey: ["account"] });
+      void queryClient.invalidateQueries({ queryKey: ["balances"] });
       void market.refetch();
       void position.refetch();
       void balance.refetch();
