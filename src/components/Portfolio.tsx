@@ -95,7 +95,7 @@ export default function Portfolio({
         setBalanceRefreshKey((value) => value + 1);
       }
     };
-    const interval = window.setInterval(refreshBalances, 15_000);
+    const interval = window.setInterval(refreshBalances, 30_000);
     window.addEventListener("focus", refreshBalances);
     return () => {
       window.clearInterval(interval);
