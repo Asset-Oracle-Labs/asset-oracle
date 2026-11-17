@@ -33,3 +33,7 @@
 
 /* Access-unavailable boxes: same side margins as the wallet boxes above them, with space between. */
 .page-content > .empty-state { margin: 20px 5% 0; }
+
+/* Status tabs (All, Live, Disputed, Refundable, Settled): five buttons wrap instead of squeezing. */
+.market-status-filters { width: 100%; max-width: 560px; flex-wrap: wrap; }
+.market-status-filters .status-filter-button { flex: 1 1 auto; white-space: nowrap; }

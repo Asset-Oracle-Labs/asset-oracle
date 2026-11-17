@@ -177,6 +177,18 @@ export default function MarketsPage({
   // Newest first is the default everywhere, so the most recent market is always at the top.
   const [sortOrder, setSortOrder] = useState<"closing" | "newest" | "question">("newest");
   const [activeMarketSection, setActiveMarketSection] = useState<"browse" | "propose">("browse");
+  // Disputed and Refundable are views of the whole catalogue, picked by each market's on-chain status.
+  const [statusView, setStatusView] = useState<"disputed" | "refundable" | null>(null);
+  const changeCategory = (category: MarketFilter) => {
+    setStatusView(null);
+    onCategoryChange(category);
+  };
+  const openStatusView = (view: "disputed" | "refundable") => {
+    setStatusView(view);
+    onCategoryChange("All Markets");
+  };
+  const isDisputedMarket = (market: DisplayMarket) => market.onchainLifecycleStatus === "DISPUTED" || market.onchainLifecycleStatus === "ARBITRATION";
+  const isRefundableMarket = (market: DisplayMarket) => market.onchainLifecycleStatus === "REFUNDABLE";
   const selectedSubjectCategory =
     categories.includes(activeCategory) &&
     !["All Markets", "Live", "Settled Markets"].includes(activeCategory)
@@ -199,10 +211,14 @@ export default function MarketsPage({
   }
   const subTabLabel = subTabs.find((tab) => tab.key === activeSubTab)?.label ?? "";
 
-  // Settled markets have their own "Settled" tab, so they are kept out of the "All" tab.
-  const categoryMarkets = activeCategory === "All Markets"
-    ? markets.filter((market) => !settledMarketIds.has(market.id))
-    : markets;
+  // Settled, Disputed and Refundable markets have their own tabs, so they are kept out of the "All" tab.
+  const categoryMarkets = statusView === "disputed"
+    ? markets.filter(isDisputedMarket)
+    : statusView === "refundable"
+      ? markets.filter(isRefundableMarket)
+      : activeCategory === "All Markets"
+        ? markets.filter((market) => !settledMarketIds.has(market.id) && !isDisputedMarket(market) && !isRefundableMarket(market))
+        : markets;
   const listedMarkets = activeSubTab === "all"
     ? categoryMarkets
     : categoryMarkets.filter((market) => subTabKeyOf(activeCategory, market) === activeSubTab);
@@ -383,18 +399,37 @@ export default function MarketsPage({
 
       <div className="market-filter-panel">
         <div className="market-status-filters" role="group" aria-label="Filter markets by status">
-          {(["All Markets", "Live", "Settled Markets"] as MarketFilter[]).map((status) => (
+          {(["All Markets", "Live"] as MarketFilter[]).map((status) => (
             <button
-              className={["category-button", "status-filter-button", activeCategory === status ? "active" : ""].filter(Boolean).join(" ")}
+              className={["category-button", "status-filter-button", !statusView && activeCategory === status ? "active" : ""].filter(Boolean).join(" ")}
               key={status}
               type="button"
-              onClick={() => onCategoryChange(status)}
-              aria-pressed={activeCategory === status}
+              onClick={() => changeCategory(status)}
+              aria-pressed={!statusView && activeCategory === status}
             >
               {status === "Live" && <span className="live-indicator" aria-hidden="true" />}
-              {status === "Settled Markets" ? "Settled" : status === "All Markets" ? "All" : status}
+              {status === "All Markets" ? "All" : status}
             </button>
           ))}
+          {([["disputed", "Disputed"], ["refundable", "Refundable"]] as const).map(([view, label]) => (
+            <button
+              className={["category-button", "status-filter-button", statusView === view ? "active" : ""].filter(Boolean).join(" ")}
+              key={view}
+              type="button"
+              onClick={() => openStatusView(view)}
+              aria-pressed={statusView === view}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            className={["category-button", "status-filter-button", !statusView && activeCategory === "Settled Markets" ? "active" : ""].filter(Boolean).join(" ")}
+            type="button"
+            onClick={() => changeCategory("Settled Markets")}
+            aria-pressed={!statusView && activeCategory === "Settled Markets"}
+          >
+            Settled
+          </button>
         </div>
 
         <div className="market-category-filter">
@@ -403,7 +438,7 @@ export default function MarketsPage({
             id="market-category-select"
             className="market-category-branded-select"
             value={selectedSubjectCategory}
-            onChange={(value) => onCategoryChange(value as MarketFilter)}
+            onChange={(value) => changeCategory(value as MarketFilter)}
             options={[
               { value: "All Markets", label: "All categories" },
               ...subjectCategories.map((category) => ({
@@ -418,11 +453,11 @@ export default function MarketsPage({
         <div className="category-list category-list-desktop" aria-label="Market categories">
           {categories.filter((category) => !["All Markets", "Live", "Settled Markets"].includes(category)).map((category) => (
             <button
-              className={["category-button", activeCategory === category ? "active" : ""].filter(Boolean).join(" ")}
+              className={["category-button", !statusView && activeCategory === category ? "active" : ""].filter(Boolean).join(" ")}
               key={category}
               type="button"
-              onClick={() => onCategoryChange(category)}
-              aria-pressed={activeCategory === category}
+              onClick={() => changeCategory(category)}
+              aria-pressed={!statusView && activeCategory === category}
             >
               {category === "RWA" ? "Real World Assets" : category}
             </button>
@@ -481,15 +516,15 @@ export default function MarketsPage({
       ) : visibleMarkets.length === 0 ? (
         <div className="empty-state market-empty-state">
           <span className="market-empty-icon" aria-hidden="true"><Search size={22} /></span>
-          <h3>{search.trim() ? "No matching markets" : activeCategory === "Live" ? "No live markets right now" : activeCategory === "Settled Markets" ? "No settled markets yet" : subTabLabel ? `No ${subTabLabel} markets yet` : "No published markets in this category"}</h3>
-          <p>{search.trim() ? "Try a different keyword or clear your search to see more published markets." : activeCategory === "Live" ? "Markets appear here only while on-chain status is open and the participation deadline has not passed." : activeCategory === "Settled Markets" ? "Markets move here after their on-chain settlement status is confirmed." : "Markets appear here after publication and are filtered by the selected category."}</p>
-          {(search.trim() || activeCategory !== "All Markets") && (
+          <h3>{search.trim() ? "No matching markets" : statusView === "disputed" ? "No disputed markets" : statusView === "refundable" ? "No refundable markets" : activeCategory === "Live" ? "No live markets right now" : activeCategory === "Settled Markets" ? "No settled markets yet" : subTabLabel ? `No ${subTabLabel} markets yet` : "No published markets in this category"}</h3>
+          <p>{search.trim() ? "Try a different keyword or clear your search to see more published markets." : statusView === "disputed" ? "Markets appear here while validators' result is in its challenge period or under dispute." : statusView === "refundable" ? "Markets appear here when stakes can be refunded, for example when no result could be confirmed in time." : activeCategory === "Live" ? "Markets appear here only while on-chain status is open and the participation deadline has not passed." : activeCategory === "Settled Markets" ? "Markets move here after their on-chain settlement status is confirmed." : "Markets appear here after publication and are filtered by the selected category."}</p>
+          {(search.trim() || activeCategory !== "All Markets" || statusView) && (
             <button
               className="text-action"
               type="button"
               onClick={() => {
                 onSearchChange("");
-                onCategoryChange("All Markets");
+                changeCategory("All Markets");
               }}
             >
               Clear filters <ArrowUpRight size={15} />
