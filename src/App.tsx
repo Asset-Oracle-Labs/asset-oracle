@@ -727,14 +727,8 @@ useEffect(() => {
     setMyProposalsError("");
 
     try {
-      // My Proposals must never initiate a wallet signature. The one-time
-      // verification session is established by the wallet-connected effect.
-      // If the user reaches this page before that completes, ask them to wait
-      // or retry rather than prompting for a second signature here.
-      const session = getWalletSession(requestedAddress);
-      if (!session) {
-        throw new Error("Wallet verification is not ready yet. Complete the one-time verification requested after connecting your wallet, then try again.");
-      }
+      // Authenticate only when the user opens this protected area.
+      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
       const result = await getMyProposals(requestedAddress);
 
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) {
@@ -758,14 +752,12 @@ useEffect(() => {
     }
   }
 
-  // Automatically load the connected wallet's proposals after its one-time
-  // backend session is ready. This avoids a misleading empty/error panel when
-  // users open My Proposals immediately after connecting on mobile.
+  // Opening My Proposals is an explicit protected action; authenticate once here.
   useEffect(() => {
     if (page !== "My Proposals" || !address || networkState !== "correct") return;
-    if (!getWalletSession(address) || myProposalsLoaded || myProposalsLoading) return;
+    if (myProposalsLoaded || myProposalsLoading) return;
     void handleLoadMyProposals();
-  }, [page, address, networkState, walletRole, myProposalsLoaded, myProposalsLoading]);
+  }, [page, address, networkState, myProposalsLoaded, myProposalsLoading]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
