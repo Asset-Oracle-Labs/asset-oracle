@@ -21,7 +21,7 @@ const steps = [
 ];
 
 const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
-  "https://asset-oracle-api.onrender.com/v1/markets?limit=5"`;
+  "https://api-testnet.assetoracleapp.xyz/v1/markets?limit=5"`;
 
 const example = `{
   "marketId": "...",
