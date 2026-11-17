@@ -21,7 +21,6 @@ type PortfolioProps = {
 };
 
 const CHAIN_ID = NETWORK.chainId;
-const RPC_URL = NETWORK.rpcUrl;
 const EXPLORER = NETWORK.explorerUrl;
 const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
 const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
