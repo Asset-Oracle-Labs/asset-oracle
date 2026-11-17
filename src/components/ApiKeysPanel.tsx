@@ -121,19 +121,18 @@ export default function ApiKeysPanel() {
     } catch (err) {
       if (err instanceof SignInNeeded) {
         setSession(null);
-        window.sessionStorage.removeItem(SESSION_KEY);
+        clearDeveloperSession();
         setError("Your sign-in has expired. Sign in again to manage your keys.");
       } else {
         setError(err instanceof Error ? err.message : "Could not load your keys.");
       }
     }
-  }, [
+  }, []);
 
   useEffect(() => {
     if (!isConnected || !address || !session) return;
     if (session.address.toLowerCase() === address.toLowerCase()) void loadKeys(session);
   }, [isConnected, address, session, loadKeys]);
-]);
 
   async function signIn() {
     if (!address) return;
@@ -146,7 +145,6 @@ export default function ApiKeysPanel() {
       const active: Session = { token: created.token, address, expiresAt: Date.parse(created.expiresAt) };
       persistDeveloperSession(active);
       setSession(active);
-      await loadKeys(active);
     } catch (err) {
       setError(err instanceof Error && !/rejected|denied/i.test(err.message) ? err.message : "Sign-in was cancelled. Nothing was sent and no fee was charged.");
     } finally {
