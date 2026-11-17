@@ -57,6 +57,13 @@ export default function ApiKeysPanel() {
   // A session belongs to one wallet. Switching wallets, or disconnecting, ends it.
   useEffect(() => {
     if (!isConnected || !address || (session && session.address.toLowerCase() !== address.toLowerCase())) {
+      if (session) {
+        void fetch(`${DEVELOPER_API_URL}/keys/session/revoke`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", "X-Wallet-Address": session.address },
+        }).catch(() => undefined);
+      }
       setSession(null);
       setKeys([]);
       setNewKey("");
