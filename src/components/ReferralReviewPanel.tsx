@@ -30,7 +30,7 @@ export default function ReferralReviewPanel({ address, signMessage }: Props) {
   const authenticate = useCallback(async () => {
     if (!address) throw new Error("Connect the configured owner wallet first.");
     const session = await ensureWalletSession(address, signMessage);
-    return { address };
+    return { address, token: session.token };
   }, [address, signMessage]);
 
   const loadQueue = useCallback(async () => {
@@ -45,8 +45,7 @@ export default function ReferralReviewPanel({ address, signMessage }: Props) {
       const auth = await authenticate();
       const response = await fetch(`${API}/api/referrals/review/queue/session`, {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
         body: JSON.stringify({ address }),
       });
       const data = await response.json();
@@ -71,7 +70,6 @@ export default function ReferralReviewPanel({ address, signMessage }: Props) {
       const auth = await authenticate();
       const response = await fetch(`${API}/api/referrals/review/session`, {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
         body: JSON.stringify({ address, invitedWallet: item.invitedWallet, decision }),
       });
