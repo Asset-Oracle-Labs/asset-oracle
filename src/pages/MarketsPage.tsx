@@ -153,6 +153,9 @@ type MarketsPageProps = {
   onTrackProposal: () => void;
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket) => void;
+  /** "propose" when the address is /markets/propose. */
+  section: "browse" | "propose";
+  onSectionChange: (section: "browse" | "propose") => void;
 };
 
 export default function MarketsPage({
@@ -175,11 +178,12 @@ export default function MarketsPage({
   onTrackProposal,
   onRetryMarkets,
   onOpenMarket,
+  section: activeMarketSection,
+  onSectionChange: setActiveMarketSection,
 }: MarketsPageProps) {
   // Newest first is the default everywhere, so the most recent market is always at the top.
   // These choices are kept for the visit, so coming back to Markets shows the same view.
   const [sortOrder, setSortOrder] = useStickyState<"closing" | "newest" | "question">("markets-sort", "newest");
-  const [activeMarketSection, setActiveMarketSection] = useStickyState<"browse" | "propose">("markets-section", "browse");
   // Disputed and Refundable are views of the whole catalogue, picked by each market's on-chain status.
   const [statusView, setStatusView] = useStickyState<"disputed" | "refundable" | null>("markets-status-view", null);
   const changeCategory = (category: MarketFilter) => {

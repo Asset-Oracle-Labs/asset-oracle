@@ -128,9 +128,35 @@ export type WalletSession = {
 
 const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
+/**
+ * The wallet session is kept in localStorage so users sign once per device (until the server
+ * expires it: 7 idle days, 30 days at most), not once per tab or every time a mobile wallet
+ * reopens the site. The token is useless without the wallet it was issued to, is revoked on
+ * disconnect or account switch, and the site's Content-Security-Policy blocks injected scripts.
+ */
+function sessionStorageArea(): Storage | null {
+  try {
+    const legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY);
+    if (legacy && !window.localStorage.getItem(WALLET_SESSION_KEY)) {
+      window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
+    }
+    if (legacy) window.sessionStorage.removeItem(WALLET_SESSION_KEY);
+    return window.localStorage;
+  } catch {
+    try { return window.sessionStorage; } catch { return null; }
+  }
+}
+
+if (typeof window !== "undefined") {
+  // Signing in or out in one tab updates every other open tab.
+  window.addEventListener("storage", (event) => {
+    if (event.key === WALLET_SESSION_KEY) notifyWalletSessionChanged();
+  });
+}
+
 function getStoredWalletSession(): WalletSession | null {
   let raw: string | null = null;
-  try { raw = window.sessionStorage.getItem(WALLET_SESSION_KEY); }
+  try { raw = sessionStorageArea()?.getItem(WALLET_SESSION_KEY) ?? null; }
   catch { return null; }
   if (!raw) return null;
 
@@ -206,7 +232,7 @@ export async function ensureWalletSession(
       });
       throw new Error("Wallet disconnected before session creation completed.");
     }
-    window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    try { sessionStorageArea()?.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); } catch { /* storage full or blocked: the session still works for this page */ }
     notifyWalletSessionChanged();
     return session;
   })();
@@ -220,7 +246,7 @@ export async function ensureWalletSession(
 }
 
 export function clearWalletSession(): void {
-  try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+  try { sessionStorageArea()?.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
   notifyWalletSessionChanged();
 }
 

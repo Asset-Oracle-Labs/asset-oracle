@@ -56,6 +56,7 @@ import {
   type WalletRole,
 } from "./markets/marketApi";
 import {
+  prefetchPageData,
   queryKeys,
   useLeaderboards,
   useMyProposals,
@@ -126,6 +127,19 @@ function pathForPage(page: Page, marketId?: string): string {
   return paths[page];
 }
 
+/**
+ * A market's public address uses its on-chain market number (/markets/12), which is what people
+ * see everywhere else. Older links with the internal id (a long UUID) still open the same market.
+ */
+function marketRouteKey(market: { id: string; onchainMarketId?: string | null }): string {
+  return market.onchainMarketId && /^[1-9][0-9]*$/.test(market.onchainMarketId) ? market.onchainMarketId : market.id;
+}
+
+function findMarketByRouteKey<T extends { id: string; onchainMarketId?: string | null }>(markets: T[], key: string | null): T | undefined {
+  if (!key) return undefined;
+  return markets.find((market) => market.onchainMarketId === key) ?? markets.find((market) => market.id === key);
+}
+
 function navigatePath(path: string): void {
   if (window.location.pathname !== path) {
     window.dispatchEvent(new Event("asset-oracle:navigation-start"));
@@ -160,7 +174,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  if (parts[0] === "markets" && parts[1]) {
+  // /markets/propose is the "Propose a market" section of Markets, not a market.
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -254,6 +269,8 @@ export default function App() {
   const initialRoute = getInitialRoute();
   const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
+  // True while the next page's data loads before the switch; keeps the progress bar running.
+  const [navigationPending, setNavigationPending] = useState(false);
   // After loading finishes the bar completes and fades, rather than vanishing mid-way.
   const [navigationDone, setNavigationDone] = useState(false);
   const wasNavigatingRef = useRef(false);
@@ -273,6 +290,10 @@ export default function App() {
     initialRoute.marketId,
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
+  // The Markets page's two sections each have their own address: /markets and /markets/propose.
+  const [marketsSection, setMarketsSection] = useState<"browse" | "propose">(
+    () => (window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse"),
+  );
   const [activeCategory, setActiveCategory] =
     useState<MarketFilter>("All Markets");
   const [search, setSearch] = useState("");
@@ -439,7 +460,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!navigationLoading) return;
+    if (!navigationLoading || navigationPending) return;
     const routeDataLoading =
       ((page === "Home" || page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
       (page === "My Proposals" && myProposalsLoading) ||
@@ -452,6 +473,7 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [
     navigationLoading,
+    navigationPending,
     page,
     selectedMarketId,
     verificationMarketId,
@@ -473,6 +495,7 @@ export default function App() {
       setPage(route.page);
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
+      setMarketsSection(window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse");
       setMobileMenuOpen(false);
       // Back/Forward returns to where the user was on that page. Data is cached, so the page
       // is already full height when this runs.
@@ -505,7 +528,7 @@ export default function App() {
     if (!route.marketId) return;
 
     const exists = publishedMarkets.some(
-      (market) => market.id === route.marketId,
+      (market) => market.id === route.marketId || market.onchainMarketId === route.marketId,
     );
 
     if (!exists && !marketsError) {
@@ -528,20 +551,38 @@ export default function App() {
   }, [address]);
 
   const selectedMarket = selectedMarketId
-    ? publishedMarkets.find((market) => market.id === selectedMarketId) ?? null
+    ? findMarketByRouteKey(publishedMarkets, selectedMarketId) ?? null
     : null;
 
-  function navigateTo(nextPage: Page) {
+  // The latest tap wins: if the user taps another page while one is loading, the first is dropped.
+  const navigationTicketRef = useRef(0);
+
+  async function navigateTo(nextPage: Page) {
+    const ticket = ++navigationTicketRef.current;
     returnHashRef.current = null;
     if (nextPage === "Home" || nextPage === "Markets") {
       void loadMarkets();
     }
-    setProposalMessage("");
     setMobileMenuOpen(false);
+    // Load the next page's data first and keep the current page on screen meanwhile, with the
+    // progress bar running, so the next page opens already filled. Cached data resolves at once;
+    // a slow network never holds the user for more than 1.5 seconds.
+    const ready = prefetchPageData(queryClient, nextPage, addressRef.current);
+    if (ready) {
+      window.dispatchEvent(new Event("asset-oracle:navigation-start"));
+      setNavigationPending(true);
+      try {
+        await Promise.race([ready, new Promise((resolve) => window.setTimeout(resolve, 1_500))]);
+      } finally {
+        if (ticket === navigationTicketRef.current) setNavigationPending(false);
+      }
+      if (ticket !== navigationTicketRef.current) return;
+    }
+    setProposalMessage("");
     // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
     navigatePath(pathForPage(nextPage));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   function rememberReturnLocation() {
@@ -558,7 +599,7 @@ export default function App() {
     // Open details for published markets regardless of lifecycle status.
     // On-chain status and deadline checks still disable staking on closed markets.
     rememberReturnLocation();
-    navigatePath(pathForPage("Markets", market.id));
+    navigatePath(pathForPage("Markets", marketRouteKey(market)));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -572,7 +613,7 @@ export default function App() {
 
   function openVerification(market: DisplayMarket) {
     rememberReturnLocation();
-    navigatePath(`/verify/${encodeURIComponent(market.id)}`);
+    navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -878,7 +919,7 @@ export default function App() {
     }
 
     if (verificationMarketId && !marketsLoading) {
-      const market = publishedMarkets.find((item) => item.id === verificationMarketId);
+      const market = findMarketByRouteKey(publishedMarkets, verificationMarketId);
       if (!market) return <div className="empty-state"><h3>Verification record unavailable</h3><p>This market has not been found in the published market records.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back to settled markets</button></div>;
       const record = marketLifecycle.get(market.id);
       if (!record || record.status !== MARKET_STATUS.SETTLED) return <div className="empty-state"><h3>Market not confirmed as settled</h3><p>Verification details are shown only after the on-chain market status confirms settlement.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back to markets</button></div>;
@@ -989,6 +1030,8 @@ export default function App() {
           onTrackProposal={() => navigateTo("My Proposals")}
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
+          section={marketsSection}
+          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : "/markets")}
         />
       );
     }
