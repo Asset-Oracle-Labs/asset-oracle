@@ -757,7 +757,7 @@ useEffect(() => {
     if (page !== "My Proposals" || !address || networkState !== "correct") return;
     if (myProposalsLoaded || myProposalsLoading) return;
     void handleLoadMyProposals();
-  }, [page, address, networkState, myProposalsLoaded, myProposalsLoading]);
+  }, [page, address, networkState]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
