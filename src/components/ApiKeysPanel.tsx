@@ -11,6 +11,7 @@ const DEVELOPER_API_URL = (import.meta.env.VITE_DEVELOPER_API_URL as string | un
 type KeyRow = { id: string; prefix: string; label: string; plan: string; createdAt: string; revokedAt: string | null; usedToday: number };
 type Plan = { name: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
 type Session = { token: string; address: string; expiresAt: number };
+const SESSION_KEY = "asset-oracle-developer-api-session";
 
 class SignInNeeded extends Error {}
 
@@ -44,7 +45,14 @@ export default function ApiKeysPanel() {
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { openConnectModal } = useConnectModal();
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw) as Session;
+      return saved.token && saved.address && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now() ? saved : null;
+    } catch { return null; }
+  });
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [label, setLabel] = useState("");
@@ -56,7 +64,14 @@ export default function ApiKeysPanel() {
   // A session belongs to one wallet. Switching wallets, or disconnecting, ends it.
   useEffect(() => {
     if (!isConnected || !address || (session && session.address.toLowerCase() !== address.toLowerCase())) {
+      if (session) {
+        void fetch(`${DEVELOPER_API_URL}/keys/session/revoke`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Wallet-Address": session.address, Authorization: `Bearer ${session.token}` },
+        }).catch(() => undefined);
+      }
       setSession(null);
+      window.sessionStorage.removeItem(SESSION_KEY);
       setKeys([]);
       setNewKey("");
     }
@@ -70,6 +85,7 @@ export default function ApiKeysPanel() {
     } catch (err) {
       if (err instanceof SignInNeeded) {
         setSession(null);
+        window.sessionStorage.removeItem(SESSION_KEY);
         setError("Your sign-in has expired. Sign in again to manage your keys.");
       } else {
         setError(err instanceof Error ? err.message : "Could not load your keys.");
@@ -86,6 +102,7 @@ export default function ApiKeysPanel() {
       const signature = await signMessageAsync({ message });
       const created = await call<{ token: string; expiresAt: string }>("/keys/session", { method: "POST", body: JSON.stringify({ address, message, signature }) });
       const active: Session = { token: created.token, address, expiresAt: Date.parse(created.expiresAt) };
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(active));
       setSession(active);
       await loadKeys(active);
     } catch (err) {
