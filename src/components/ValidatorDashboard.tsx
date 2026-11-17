@@ -114,6 +114,7 @@ export default function ValidatorDashboard() {
     query: { enabled: Boolean(address && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
   });
   const authorizedValidator = Boolean(address && validatorReads.data?.some((read) => read.status === "success" && read.result === true));
+  const validatorReadComplete = Boolean(validatorReads.data?.some((read) => read.status === "success" || read.status === "failure"));
   const managerCountReads = useReadContracts({
     contracts: managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const })),
     query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
@@ -399,7 +400,9 @@ export default function ValidatorDashboard() {
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
   if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
-  if (!authorizedValidator) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This dashboard is available only to the designated validator wallets. Connect one of the authorized validator wallets.</p></section>;
+  if (validatorReads.isPending || !validatorReadComplete) return <section className="validator-dashboard page-section"><h1>Checking validator access…</h1><p>Waiting for the on-chain manager to confirm this wallet.</p></section>;
+  if (validatorReads.isError) return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The network or RPC did not return an authorization result. Please retry.</p><button className="secondary-button" type="button" onClick={() => void validatorReads.refetch()}>Retry check</button></section>;
+  if (!authorizedValidator) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not currently authorized by the on-chain manager.</p></section>;
 
   return (
     <section className="validator-dashboard page-section">
