@@ -1137,7 +1137,7 @@ useEffect(() => {
       if (validatorStatusReads.isPending) {
         return <div className="empty-state"><h3>Checking validator access…</h3><p>Waiting for the on-chain manager to confirm this wallet.</p></div>;
       }
-      if (validatorStatusReads.isError) {
+      if (validatorStatusReads.isError || validatorStatusReads.data?.some((read) => read.status === "failure")) {
         return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network or RPC did not return an authorization result. Please retry.</p><button className="secondary-button" type="button" onClick={() => void validatorStatusReads.refetch()}>Retry check</button></div>;
       }
       if (!canAccessValidatorDashboard) {
