@@ -266,6 +266,7 @@ export default function App() {
   });
   const marketsLoadedRef = useRef(false);
   const marketsLastFetchedAtRef = useRef(0);
+  const marketsRequestInFlightRef = useRef(false);
   const [marketsLoading, setMarketsLoading] = useState(true);
   const [marketsError, setMarketsError] = useState("");
 
@@ -370,7 +371,9 @@ useEffect(() => {
 
 const loadMarkets = useCallback(async (force = false) => {
   const now = Date.now();
+  if (marketsRequestInFlightRef.current) return;
   if (!force && marketsLoadedRef.current && now - marketsLastFetchedAtRef.current < 30_000) return;
+  marketsRequestInFlightRef.current = true;
   marketsLastFetchedAtRef.current = now;
   // Keep already loaded markets visible during a quiet refresh.
   if (!marketsLoadedRef.current) setMarketsLoading(true);
@@ -424,6 +427,7 @@ const loadMarkets = useCallback(async (force = false) => {
       friendlyError(error, "Markets unavailable."),
     );
   } finally {
+    marketsRequestInFlightRef.current = false;
     if (isMountedRef.current) {
       marketsLoadedRef.current = true;
       setMarketsLoading(false);
