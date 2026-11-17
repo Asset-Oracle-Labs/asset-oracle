@@ -43,6 +43,11 @@ export type StoredMarketProposal = MarketProposalInput & {
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
 export const CHANGES_WINDOW_MINUTES = 60;
 
+function isExpiredWalletSessionResponse(data: unknown): boolean {
+  if (!data || typeof data !== "object" || !("error" in data) || typeof data.error !== "string") return false;
+  return /wallet session expired|sign in with your wallet first/i.test(data.error);
+}
+
 function compactErrorMessage(value: unknown, fallback = "Request failed. Try again."): string {
   if (typeof value !== "string" || !value.trim()) return fallback;
   const message = value.trim();
@@ -75,7 +80,7 @@ async function request<T>(
 
   const data = await response.json().catch(() => null);
 
-  if (response.status === 401 && activeSession && clearSessionOnUnauthorized) clearWalletSession();
+  if (response.status === 401 && activeSession && clearSessionOnUnauthorized && isExpiredWalletSessionResponse(data)) clearWalletSession();
 
   if (!response.ok) {
     throw new Error(
@@ -104,7 +109,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
     },
   });
   const data = await response.json().catch(() => null);
-  if (response.status === 401 && activeSession) clearWalletSession();
+  if (response.status === 401 && activeSession && isExpiredWalletSessionResponse(data)) clearWalletSession();
   if (!response.ok) {
     const serverMessage = typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, 240) : "";
     throw new Error(serverMessage || `Request failed (${response.status}).`);
@@ -124,11 +129,21 @@ const WALLET_SESSION_KEY = "asset-oracle-wallet-session";
 
 function getStoredWalletSession(): WalletSession | null {
   try {
-    const raw = window.sessionStorage.getItem(WALLET_SESSION_KEY);
+    const persistent = window.localStorage.getItem(WALLET_SESSION_KEY);
+    const legacy = window.sessionStorage.getItem(WALLET_SESSION_KEY);
+    const raw = persistent ?? legacy;
     if (!raw) return null;
+    if (!persistent && legacy) {
+      try {
+        window.localStorage.setItem(WALLET_SESSION_KEY, legacy);
+        window.sessionStorage.removeItem(WALLET_SESSION_KEY);
+      } catch {
+        // Keep the legacy tab-scoped session if persistent storage is unavailable.
+      }
+    }
     const session = JSON.parse(raw) as WalletSession;
     if (!session.token || !session.address || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
-      window.sessionStorage.removeItem(WALLET_SESSION_KEY);
+      clearWalletSession();
       return null;
     }
     return session;
@@ -180,7 +195,8 @@ export async function ensureWalletSession(
       });
       throw new Error("Wallet disconnected before session creation completed.");
     }
-    window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session));
+    try { window.localStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); }
+    catch { window.sessionStorage.setItem(WALLET_SESSION_KEY, JSON.stringify(session)); }
     return session;
   })();
 
@@ -193,7 +209,33 @@ export async function ensureWalletSession(
 }
 
 export function clearWalletSession(): void {
+  try { window.localStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
   try { window.sessionStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+}
+
+/** Revoke the previous wallet's browser session when the connected account changes. */
+export async function revokeStoredWalletSessionForAccountChange(nextAddress: string): Promise<boolean> {
+  const previous = getStoredWalletSession();
+  if (!previous || previous.address.toLowerCase() === nextAddress.toLowerCase()) return true;
+
+  let revoked = false;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/markets/auth/revoke`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${previous.token}`,
+      },
+      body: JSON.stringify({ address: previous.address }),
+    });
+    revoked = response.ok;
+  } catch {
+    revoked = false;
+  } finally {
+    const current = getStoredWalletSession();
+    if (current?.token === previous.token) clearWalletSession();
+  }
+  return revoked;
 }
 
 export async function revokeWalletSession(address: string): Promise<void> {
