@@ -53,7 +53,6 @@ import {
   getWalletSession,
   getWalletAccountData,
   getMyProposals,
-  getWalletRole,
   getPublicWalletRole,
   createReferralCode,
   getPersonalReferralStats,
@@ -487,51 +486,26 @@ useEffect(() => {
     setRoleError("");
   }, [address]);
 
-  // Establish and cache the wallet session once after the wallet connects.
-  // Role checks and protected actions reuse this session until it expires or
-  // the active account changes.
+  // Wallet connection and public browsing must never trigger a signature.
+  // Create the authenticated session only when a protected action is requested.
   useEffect(() => {
-    if (!address || networkState !== "correct") return;
+    if (!address || networkState !== "correct") {
+      setWalletRole(null);
+      return;
+    }
     let active = true;
     setRoleError("");
-    // Show the configured role immediately from the connected address. This is
-    // display-only; all protected actions continue to require a verified session.
     void getPublicWalletRole(address)
       .then((role) => {
-        if (active && addressRef.current?.toLowerCase() === address.toLowerCase()) setWalletRole(role);
+        if (active && addressRef.current?.toLowerCase() === address.toLowerCase()) {
+          setWalletRole(role);
+        }
       })
-      .catch(() => { /* A public role preview failure must not trigger a signature prompt. */ });
-
-    // Establish the one-time session in the connection flow, never from My Proposals.
-    void ensureWalletSession(
-      address,
-      (message) => signMessageAsync({ message }),
-      () => active && addressRef.current?.toLowerCase() === address.toLowerCase(),
-    )
-      .then(async () => {
-        const role = await getWalletRole(address);
-        if (active) setWalletRole(role);
-        const { code } = await createReferralCode(address);
-        const stats = await getPersonalReferralStats(address);
-        if (!active || addressRef.current?.toLowerCase() !== address.toLowerCase()) return;
-        setPersonalReferralStats(stats);
-        const url = new URL(window.location.href);
-        url.searchParams.set("ref", code);
-        url.pathname = "/referrals";
-        url.hash = "";
-        setReferralLink(url.toString());
-        window.localStorage.setItem("asset-oracle-referral-link:" + address.toLowerCase(), url.toString());
-      })
-      .catch((error) => {
-        if (!active) return;
-        const message = friendlyError(error, "Wallet setup failed.");
-        // Keep the role preview visible if the user declines the one-time session signature.
-        if (!getWalletSession(address)) setRoleError("");
-        setReferralMessage(message);
-      })
-      .finally(() => { /* Role preview and session are handled independently. */ });
+      .catch(() => {
+        if (active) setWalletRole(null);
+      });
     return () => { active = false; };
-  }, [address, networkState, signMessageAsync]);
+  }, [address, networkState]);
 
   useEffect(() => {
     if (page !== "Referrals") return;
