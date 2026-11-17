@@ -779,7 +779,11 @@ useEffect(() => {
 
     try {
       // Authenticate only when the user opens this protected area.
-      await ensureWalletSession(requestedAddress, (message) => signMessageAsync({ message }));
+      await ensureWalletSession(
+        requestedAddress,
+        (message) => signMessageAsync({ message }),
+        () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
+      );
       const result = await getMyProposals(requestedAddress);
 
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) {
