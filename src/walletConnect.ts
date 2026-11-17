@@ -12,9 +12,9 @@ import {
   walletConnectWallet,
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
-import { createConfig, http } from "wagmi";
+import { createConfig } from "wagmi";
+import { assetChainTransport } from "./config/rpc";
 import { assetChain } from "./config/assetChain";
-import { ASSET_CHAIN_RPC_URL } from "./config/env";
 
 const projectId =
   import.meta.env.VITE_REOWN_PROJECT_ID || "31b59192af5764277976dd36db7754ba";
@@ -47,7 +47,7 @@ export const wagmiConfig = createConfig({
   chains,
   connectors,
   transports: {
-    [assetChain.id]: http(ASSET_CHAIN_RPC_URL),
+    [assetChain.id]: assetChainTransport,
   },
   ssr: false,
 });
