@@ -98,7 +98,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
+      ...(activeSession && (activeSession.expiresAt === null || activeSession.expiresAt > Date.now()) ? { Authorization: `Bearer ${activeSession.token}` } : {}),
       ...options.headers,
     },
   });
@@ -165,6 +165,17 @@ export async function ensureWalletSession(
 
 export function clearWalletSession(): void {
   try { window.localStorage.removeItem(WALLET_SESSION_KEY); } catch { /* ignore unavailable storage */ }
+}
+
+export async function revokeWalletSession(address: string): Promise<void> {
+  try {
+    await request<{ message: string }>("/api/markets/auth/revoke", {
+      method: "POST",
+      body: JSON.stringify({ address }),
+    });
+  } finally {
+    clearWalletSession();
+  }
 }
 
 
