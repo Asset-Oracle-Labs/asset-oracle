@@ -711,7 +711,7 @@ export type PersonalReferralStats = {
 };
 
 export async function getPersonalReferralStats(address: string) {
-  return request<PersonalReferralStats>("/api/referrals/me/session?address=" + encodeURIComponent(address));
+  return request<PersonalReferralStats>("/api/referrals/me/public?address=" + encodeURIComponent(address));
 }
 
 export async function getReferralLeaderboard() {
