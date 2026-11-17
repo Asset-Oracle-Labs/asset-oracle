@@ -503,7 +503,11 @@ useEffect(() => {
       .catch(() => { /* A public role preview failure must not trigger a signature prompt. */ });
 
     // Establish the one-time session in the connection flow, never from My Proposals.
-    void ensureWalletSession(address, (message) => signMessageAsync({ message }))
+    void ensureWalletSession(
+      address,
+      (message) => signMessageAsync({ message }),
+      () => active && addressRef.current?.toLowerCase() === address.toLowerCase(),
+    )
       .then(async () => {
         const role = await getWalletRole(address);
         if (active) setWalletRole(role);
