@@ -3,9 +3,7 @@ import { getWalletAccountData, type WalletAccountData } from "../markets/marketA
 
 import { useEffect, useState } from "react";
 import {
-  createPublicClient,
   formatUnits,
-  http,
   isAddress,
   type Address,
 } from "viem";
@@ -15,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { NETWORK } from "../config/network";
+import { assetChainPublicClient as publicClient } from "../config/rpc";
 
 type PortfolioProps = {
   address?: Address;
@@ -22,7 +21,6 @@ type PortfolioProps = {
 };
 
 const CHAIN_ID = NETWORK.chainId;
-const RPC_URL = NETWORK.rpcUrl;
 const EXPLORER = NETWORK.explorerUrl;
 const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
 const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
@@ -30,13 +28,6 @@ const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
 const EXPECTED_TOKEN_SYMBOLS = NETWORK.isTestnet
   ? ["usdc", "ausdc.e"]
   : [FEE_TOKEN_SYMBOL.toLowerCase()];
-
-const publicClient = createPublicClient({
-  transport: http(RPC_URL, {
-    timeout: 12_000,
-    retryCount: 0,
-  }),
-});
 
 const ERC20_ABI = [
   {
@@ -104,7 +95,7 @@ export default function Portfolio({
         setBalanceRefreshKey((value) => value + 1);
       }
     };
-    const interval = window.setInterval(refreshBalances, 15_000);
+    const interval = window.setInterval(refreshBalances, 30_000);
     window.addEventListener("focus", refreshBalances);
     return () => {
       window.clearInterval(interval);

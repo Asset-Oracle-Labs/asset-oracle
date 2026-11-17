@@ -127,7 +127,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",
     args: [published ? BigInt(published.id) : 0n],
-    query: { enabled: Boolean(published && managerAddress), refetchInterval: 15_000 },
+    query: { enabled: Boolean(published && managerAddress), refetchInterval: 30_000 },
   });
 
   const chain = useMemo(() => {

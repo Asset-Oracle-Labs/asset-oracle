@@ -152,21 +152,21 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const participantCount = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "participantCountByMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const disputeConsensus = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "disputeConsensusReached",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const tokenConfig = useReadContract({
     address: manager,
@@ -186,14 +186,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "positions",
     args: [marketId, address!],
-    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const balance = useReadContract({
     address: FEE_TOKEN_ADDRESS,
     abi: feeTokenAbi,
     functionName: "balanceOf",
     args: [address!],
-    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
   const parsedAmount = (() => {
     try {
@@ -207,7 +207,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: feeTokenAbi,
     functionName: "allowance",
     args: [address!, manager!],
-    query: { enabled: Boolean(address && manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
   });
 
   const { writeContract, data: txHash, isPending: isWalletPending, error: writeError, reset } = useWriteContract();

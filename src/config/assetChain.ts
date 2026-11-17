@@ -1,5 +1,5 @@
 import { defineChain } from "viem";
-import { ASSET_CHAIN_RPC_URL } from "./env";
+import { ASSET_CHAIN_RPC_URLS } from "./env";
 import { NETWORK } from "./network";
 
 export const ASSET_CHAIN_ID = NETWORK.chainId;
@@ -15,7 +15,7 @@ export const assetChain = defineChain({
   },
   rpcUrls: {
     default: {
-      http: [ASSET_CHAIN_RPC_URL],
+      http: ASSET_CHAIN_RPC_URLS,
     },
   },
   blockExplorers: {

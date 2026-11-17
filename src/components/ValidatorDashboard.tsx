@@ -111,13 +111,13 @@ export default function ValidatorDashboard() {
   const managers = useMemo(() => [assetOracleMarketManagerAddress], []);
   const validatorReads = useReadContracts({
     contracts: address ? managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "isValidator" as const, args: [address] as const })) : [],
-    query: { enabled: Boolean(address && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
+    query: { enabled: Boolean(address && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 60_000 },
   });
   const authorizedValidator = Boolean(address && validatorReads.data?.some((read) => read.status === "success" && read.result === true));
   const validatorReadComplete = Boolean(validatorReads.data?.some((read) => read.status === "success" || read.status === "failure"));
   const managerCountReads = useReadContracts({
     contracts: managers.map((managerAddress) => ({ address: managerAddress, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const })),
-    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID), refetchInterval: 60_000 },
   });
   const marketContracts = useMemo(() => managers.flatMap((managerAddress, managerIndex) => {
     const count = Number(managerCountReads.data?.[managerIndex]?.status === "success" ? managerCountReads.data[managerIndex].result ?? 0n : 0n);
@@ -125,7 +125,7 @@ export default function ValidatorDashboard() {
   }), [managers, managerCountReads.data]);
   const marketReads = useReadContracts({
     contracts: marketContracts,
-    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID && marketContracts.length > 0), refetchInterval: 15_000 },
+    query: { enabled: Boolean(authorizedValidator && chainId === CONFIGURED_CHAIN_ID && marketContracts.length > 0), refetchInterval: 60_000 },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
@@ -233,7 +233,7 @@ export default function ValidatorDashboard() {
       functionName: "hasVoted" as const,
       args: [market.id, address] as const,
     })) : [],
-    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 30_000 },
   });
   const disputeVotedReads = useReadContracts({
     contracts: address ? markets.map((market) => ({
@@ -242,7 +242,7 @@ export default function ValidatorDashboard() {
       functionName: "hasVotedOnDispute" as const,
       args: [market.id, address] as const,
     })) : [],
-    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 30_000 },
   });
   const voteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
@@ -254,7 +254,7 @@ export default function ValidatorDashboard() {
         args: [market.id, voteKey(outcome, evidenceHash)] as const,
       }));
     }),
-    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 30_000 },
   });
   const disputeVoteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
@@ -266,7 +266,7 @@ export default function ValidatorDashboard() {
         args: [market.id, voteKey(outcome, evidenceHash)] as const,
       }));
     }),
-    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 10_000 },
+    query: { enabled: Boolean(authorizedValidator && markets.length > 0), refetchInterval: 30_000 },
   });
 
   useEffect(() => {

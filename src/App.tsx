@@ -246,7 +246,7 @@ export default function App() {
     })),
     query: {
       enabled: onchainPublishedMarkets.length > 0,
-      refetchInterval: 15_000,
+      refetchInterval: 30_000,
     },
   });
   const marketParticipantReads = useReadContracts({
@@ -258,7 +258,7 @@ export default function App() {
     })),
     query: {
       enabled: onchainPublishedMarkets.length > 0,
-      refetchInterval: 15_000,
+      refetchInterval: 30_000,
     },
   });
   const [marketsLoading, setMarketsLoading] = useState(true);
