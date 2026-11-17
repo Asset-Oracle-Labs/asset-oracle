@@ -168,14 +168,14 @@ export function clearWalletSession(): void {
 }
 
 export async function revokeWalletSession(address: string): Promise<void> {
-  try {
-    await request<{ message: string }>("/api/markets/auth/revoke", {
-      method: "POST",
-      body: JSON.stringify({ address }),
-    });
-  } finally {
-    clearWalletSession();
-  }
+  // Keep the bearer token until the server confirms revocation. Clearing it in a
+  // finally block loses the only credential that can revoke the server-side row
+  // when the request fails because of a temporary network/API error.
+  await request<{ message: string }>("/api/markets/auth/revoke", {
+    method: "POST",
+    body: JSON.stringify({ address }),
+  });
+  clearWalletSession();
 }
 
 
