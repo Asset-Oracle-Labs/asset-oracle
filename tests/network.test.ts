@@ -30,7 +30,8 @@ test("default build is the live Enugu testnet, unchanged", () => {
   assert.deepEqual(n.feeToken, {
     symbol: "USDC", address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2", decimals: 6, stablecoinIndex: 0,
   });
-  assert.equal(n.marketManagerAddress, "0xa3c11C6141689050c83f2b53f7e5892BF2fffeD2");
+  assert.equal(n.marketManagerAddress, "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3");
+  assert.equal(n.proposalEscrowAddress, "0x5638a6186F0969c1992593cA0dE34473360504fc");
   assert.equal(n.apiBaseUrl, "https://asset-oracle-testnet-backend.onrender.com");
   assert.equal(n.siteUrl, "https://testnet.assetoracleapp.xyz");
   assert.equal(feeTokenDecimals(), 6);

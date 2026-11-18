@@ -40,10 +40,10 @@ export type FrontendNetwork = {
 
 type Env = Record<string, string | boolean | undefined>;
 
-/** Live Enugu testnet manager (2-of-3 validators). */
-export const TESTNET_MARKET_MANAGER_ADDRESS = "0xa3c11C6141689050c83f2b53f7e5892BF2fffeD2" as Address;
-/** Set to the version-2 ProposalFeeEscrow when the app switches to the version-3 contracts. */
-export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = null;
+/** Live Enugu testnet manager, version 3 (deployed 18 Nov 2026, block 4557849). */
+export const TESTNET_MARKET_MANAGER_ADDRESS = "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3" as Address;
+/** ProposalFeeEscrow version 2 (deployed with the version-3 manager, block 4557868). */
+export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = "0x5638a6186F0969c1992593cA0dE34473360504fc";
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
 
 const isAddressLike = (value: string | undefined): value is Address =>
