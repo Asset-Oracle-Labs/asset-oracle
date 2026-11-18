@@ -9,6 +9,9 @@ import { friendlyError } from "../utils/friendlyError";
  * Connect Telegram: personal alerts when your markets close, settle, pay out or become refundable.
  * The bot sends them; connecting opens Telegram with a one-time code, so nobody types an ID.
  */
+/** Phones and wallet browsers hand t.me links to the Telegram app; desktops would leave the site. */
+const isPhone = () => typeof navigator !== "undefined" && /android|iphone|ipad|ipod/i.test(navigator.userAgent || "");
+
 export default function TelegramAlertsCard({ address }: { address?: string }) {
   const { signMessageAsync } = useSignMessage();
   const [status, setStatus] = useState<TelegramStatus | null>(null);
@@ -50,10 +53,15 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
       await ensureWalletSession(address, (text) => signMessageAsync({ message: text }));
       const { link } = await createTelegramConnectLink(address);
       setTelegramLink(link);
-      setMessage("Tap Start in the bot chat to finish. If Telegram did not open, tap Open Telegram.");
       setWaitingForTelegram(true);
-      // Go straight to Telegram. If the wallet browser blocks it, the Open Telegram link stays as a backup.
-      window.location.href = link;
+      if (isPhone()) {
+        // Hand over to the Telegram app. If nothing happens, the Open Telegram button stays as a backup.
+        setMessage("Tap Start in the bot chat to finish. If Telegram did not open, tap Open Telegram.");
+        window.location.href = link;
+      } else {
+        // On a computer, open Telegram in a new tab from a tap so this page (and its check) stays open.
+        setMessage("Tap Open Telegram, then tap Start in the bot chat. This page updates by itself.");
+      }
     } catch (error) {
       setMessage(friendlyError(error, "Telegram could not be connected right now."));
     } finally { setBusy(false); }
@@ -81,6 +89,7 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
           ? "We'll message you when your markets close, when results are in, and when you're paid or refunded."
           : "Know the moment your market closes, the result is in, or your winnings are paid. Free, and you can stop anytime."}</p>
         {message && <p className="wallet-message" role="status">{message}</p>}
+        {!linked && status?.botListening === false && <p className="wallet-message" role="status">The alerts bot is restarting. You can still connect: it finishes linking within a few minutes.</p>}
       </div>
       {linked
         ? <button type="button" className="secondary-button" disabled={busy} onClick={() => void disconnect()}>Turn off</button>

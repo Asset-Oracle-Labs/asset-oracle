@@ -9,7 +9,12 @@ import InstallAppButton from "./InstallAppButton";
 
 /** The Asset Chain testnet faucet for gas (RWA). */
 export const RWA_FAUCET_URL = "https://faucet.assetchain.org/";
+// Hidden per wallet: a new wallet in the same browser sees the guide (and the faucet) again.
 const DISMISS_KEY = "asset-oracle:starter-guide-dismissed";
+const dismissKeyFor = (address?: string) => address ? `${DISMISS_KEY}:${address.toLowerCase()}` : DISMISS_KEY;
+function isDismissed(address?: string): boolean {
+  try { return window.localStorage.getItem(dismissKeyFor(address)) === "1"; } catch { return false; }
+}
 
 type Props = { onConnect: () => void; onExploreMarkets: () => void; compact?: boolean };
 
@@ -23,7 +28,8 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
   const chainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
   const { signMessageAsync } = useSignMessage();
-  const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; } });
+  const [dismissed, setDismissed] = useState(() => isDismissed(address));
+  useEffect(() => { setDismissed(isDismissed(address)); }, [address]);
   const [faucet, setFaucet] = useState<FaucetStatus | null>(null);
   const [busy, setBusy] = useState<"" | "network" | "faucet">("");
   // Ticks every minute so "next claim in …" stays current.
@@ -90,7 +96,7 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
   }
 
   function dismiss() {
-    try { window.localStorage.setItem(DISMISS_KEY, "1"); } catch { /* ignore */ }
+    try { window.localStorage.setItem(dismissKeyFor(address), "1"); } catch { /* ignore */ }
     setDismissed(true);
   }
 
