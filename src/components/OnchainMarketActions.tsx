@@ -225,7 +225,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const poolNo = market.data?.totalNo ?? 0n;
   const oddsYes = poolYes + poolNo > 0n ? Number((poolYes * 100n) / (poolYes + poolNo)) : null;
   const payoutIfRight = market.data && parsedAmount > 0n
-    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n)
+    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.name === "mainnet")
     : null;
   const allowance = useReadContract({
     address: FEE_TOKEN_ADDRESS,
