@@ -70,6 +70,7 @@ export default function ReferralsPage({
   leaderboardLoading,
   leaderboardError,
   actionLoading,
+  onGetReferralLink,
   onAttributeReferral,
   onRetryLeaderboard,
 }: ReferralsPageProps) {
@@ -146,19 +147,23 @@ export default function ReferralsPage({
           <div className="referral-link-icon"><Link2 size={21} /></div>
           <div>
             <h2>Your referral link</h2>
-            <p>Your unique referral link is prepared automatically when your wallet connects. No transaction or separate signature is needed to create it.</p>
+            <p>Create your link once: your wallet asks you to sign a short message (no transaction, no fee). After that it is saved here.</p>
           </div>
         </div>
         <div className="referral-link-field">
-          <span>{referralLink || (address ? `${address.slice(0, 8)}…${address.slice(-6)} · Generate your unique link` : "Connect your wallet to get started")}</span>
+          <span>{referralLink || (address ? `${address.slice(0, 8)}…${address.slice(-6)} · No link yet` : "Connect your wallet to get started")}</span>
           {referralLink ? (
             <button className="referral-copy-button" type="button" onClick={() => { void copyReferralLink(); }} aria-label="Copy referral link">
               <Copy size={16} /><span>{copyMessage === "Referral link copied." ? "Copied" : "Copy link"}</span>
             </button>
           ) : (
-            <span className="referral-link-status" role="status">
-              {!address ? "Connect your wallet to create your unique link" : "Your unique link will appear here once wallet verification completes"}
-            </span>
+            !address
+              ? <span className="referral-link-status" role="status">Connect your wallet to create your unique link</span>
+              : isValidator
+                ? <span className="referral-link-status" role="status">Validator wallets don't get referral links</span>
+                : <button className="referral-copy-button" type="button" onClick={onGetReferralLink} disabled={actionLoading}>
+                    <Link2 size={16} /><span>{actionLoading ? "Check your wallet…" : "Create my referral link"}</span>
+                  </button>
           )}
         </div>
         {copyMessage && <p className="referral-message" role="status">{copyMessage}</p>}

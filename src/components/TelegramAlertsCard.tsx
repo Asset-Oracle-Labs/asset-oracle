@@ -15,6 +15,8 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [waitingForTelegram, setWaitingForTelegram] = useState(false);
+  // Step 2: a real link to the bot. Wallet browsers block windows opened by code, but always follow a tapped link.
+  const [telegramLink, setTelegramLink] = useState("");
   const signedIn = useHasWalletSession(address);
 
   // Read the status only when this browser is already signed in, so the card never asks to sign on its own.
@@ -31,7 +33,7 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
     const timer = window.setInterval(() => {
       getTelegramStatus(address).then((value) => {
         setStatus(value);
-        if (value.linked) { setWaitingForTelegram(false); setMessage("Connected. Your alerts will arrive in Telegram."); }
+        if (value.linked) { setWaitingForTelegram(false); setTelegramLink(""); setMessage("Connected. Your alerts will arrive in Telegram."); }
       }).catch(() => undefined);
     }, 4000);
     const stop = window.setTimeout(() => setWaitingForTelegram(false), 3 * 60_000);
@@ -44,16 +46,13 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
   async function connect() {
     if (!address) return;
     setBusy(true); setMessage("");
-    // Open the window first, inside the tap, so phone browsers do not block it.
-    const popup = window.open("about:blank", "_blank");
     try {
       await ensureWalletSession(address, (text) => signMessageAsync({ message: text }));
       const { link } = await createTelegramConnectLink(address);
-      if (popup) popup.location.href = link; else window.location.href = link;
-      setMessage("Telegram opened. Tap Start in the bot chat to finish.");
+      setTelegramLink(link);
+      setMessage("Almost done: tap Open Telegram, then tap Start in the bot chat. The link works for 15 minutes.");
       setWaitingForTelegram(true);
     } catch (error) {
-      popup?.close();
       setMessage(friendlyError(error, "Telegram could not be connected right now."));
     } finally { setBusy(false); }
   }
@@ -83,7 +82,9 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
       </div>
       {linked
         ? <button type="button" className="secondary-button" disabled={busy} onClick={() => void disconnect()}>Turn off</button>
-        : <button type="button" className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? "Opening Telegram…" : waitingForTelegram ? "Waiting for Start…" : "Connect Telegram"}</button>}
+        : telegramLink
+          ? <a className="primary-button" href={telegramLink} target="_blank" rel="noopener noreferrer">Open Telegram</a>
+          : <button type="button" className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? "Check your wallet…" : "Connect Telegram"}</button>}
     </section>
   );
 }

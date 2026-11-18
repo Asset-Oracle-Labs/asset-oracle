@@ -162,3 +162,12 @@
   .stake-steps li { font-size: 12px; padding: 8px; }
   .starter-guide { padding: 18px; border-radius: 20px; }
 }
+
+/* ---------- Home: compact "Get started" call to action ---------- */
+.starter-cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 24px auto; padding: 20px 22px; border-radius: 22px;
+  border: 1px solid rgba(99, 243, 255, .2); background: linear-gradient(160deg, rgba(16, 47, 58, .92), rgba(7, 26, 36, .96));
+}
+.starter-cta div { display: grid; gap: 6px; flex: 999 1 260px; }
+.starter-cta strong { font-size: 18px; line-height: 1.35; }

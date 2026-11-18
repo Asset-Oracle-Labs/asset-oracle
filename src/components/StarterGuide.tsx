@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, Droplets, Wallet, Network, Coins, Sparkles, X } from "lucide-react";
-import { useAccount, useBalance, useChainId, useReadContract, useSignMessage, useSwitchChain, useWalletClient } from "wagmi";
+import { useAccount, useBalance, useChainId, useReadContract, useSignMessage, useSwitchChain } from "wagmi";
 import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { claimTestUsdc, ensureWalletSession, getFaucetStatus, type FaucetStatus } from "../markets/marketApi";
@@ -21,11 +21,16 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
-  const { data: walletClient } = useWalletClient();
   const { signMessageAsync } = useSignMessage();
   const [dismissed, setDismissed] = useState(() => { try { return window.localStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; } });
   const [faucet, setFaucet] = useState<FaucetStatus | null>(null);
-  const [busy, setBusy] = useState<"" | "network" | "faucet" | "token">("");
+  const [busy, setBusy] = useState<"" | "network" | "faucet">("");
+  // Ticks every minute so "next claim in …" stays current.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [message, setMessage] = useState("");
   const onChain = isConnected && chainId === CONFIGURED_CHAIN_ID;
 
@@ -47,7 +52,14 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
   const hasGas = (gas.data?.value ?? 0n) > 0n;
   const hasUsdc = typeof usdc.data === "bigint" && usdc.data > 0n;
   const nextClaim = faucet?.nextClaimAt ? new Date(faucet.nextClaimAt) : null;
-  const canClaim = Boolean(faucet?.enabled && onChain && hasGas && (!nextClaim || nextClaim.getTime() <= Date.now()));
+  // After a claim the button shows "Sent" until the next claim is allowed (24 hours).
+  const claimedRecently = Boolean(nextClaim && nextClaim.getTime() > now);
+  const waitText = (() => {
+    if (!nextClaim) return "";
+    const minutes = Math.max(1, Math.ceil((nextClaim.getTime() - now) / 60_000));
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+  })();
 
   async function addNetwork() {
     setBusy("network"); setMessage("");
@@ -56,24 +68,21 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
     finally { setBusy(""); }
   }
 
-  async function addTokenToWallet() {
-    if (!walletClient) return;
-    setBusy("token"); setMessage("");
-    try {
-      await walletClient.watchAsset({ type: "ERC20", options: { address: FEE_TOKEN_ADDRESS, symbol: FEE_TOKEN_SYMBOL, decimals: feeTokenDecimals() } });
-    } catch { /* the wallet declined or does not support it */ }
-    finally { setBusy(""); }
-  }
-
   async function claim() {
     if (!address) return;
-    setBusy("faucet"); setMessage("");
+    setMessage("");
+    // Say exactly what is missing instead of greying the button out.
+    if (!onChain) { setMessage(`Add ${NETWORK.chainName} first (step 2), then tap again.`); return; }
+    if (!hasGas) { setMessage("Your wallet needs a little test RWA for gas first. Get it free from the RWA faucet (step 3), then tap again."); return; }
+    setBusy("faucet");
     try {
       await ensureWalletSession(address, (text) => signMessageAsync({ message: text }));
       const result = await claimTestUsdc(address);
-      setMessage(`${result.amount} test ${FEE_TOKEN_SYMBOL} is on its way to your wallet.`);
+      setMessage(`${result.amount} test ${FEE_TOKEN_SYMBOL} has been sent to your wallet.`);
       void usdc.refetch();
-      setFaucet(await getFaucetStatus(address).catch(() => faucet));
+      // Show "Sent" at once; the server's own record follows.
+      setFaucet((current) => current ? { ...current, nextClaimAt: new Date(Date.now() + 24 * 3_600_000).toISOString() } : current);
+      void getFaucetStatus(address).then(setFaucet).catch(() => undefined);
     } catch (error) {
       setMessage(friendlyError(error, "The faucet could not send right now. Please try again in a minute."));
     } finally { setBusy(""); }
@@ -107,12 +116,11 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
         : `Test ${FEE_TOKEN_SYMBOL} is what you stake with.`,
       action: (
         <div className="starter-actions">
-          {faucet?.enabled && (
-            <button type="button" className={hasUsdc ? "secondary-button" : "primary-button"} disabled={!canClaim || busy === "faucet"} onClick={() => void claim()}>
-              {busy === "faucet" ? "Sending…" : nextClaim && nextClaim.getTime() > Date.now() ? `Next claim ${nextClaim.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : `Get ${faucet.amount} ${FEE_TOKEN_SYMBOL}`}
-            </button>
-          )}
-          {onChain && <button type="button" className="text-action" disabled={busy === "token"} onClick={() => void addTokenToWallet()}>Show {FEE_TOKEN_SYMBOL} in my wallet</button>}
+          {faucet?.enabled && isConnected && (claimedRecently
+            ? <button type="button" className="secondary-button" disabled aria-disabled="true">✓ Sent · next claim in {waitText}</button>
+            : <button type="button" className="primary-button" disabled={busy === "faucet"} onClick={() => void claim()}>
+                {busy === "faucet" ? "Sending…" : `Get ${faucet.amount} ${FEE_TOKEN_SYMBOL}`}
+              </button>)}
         </div>
       ),
     },
@@ -141,7 +149,7 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
             <div className="starter-step-body">
               <strong>{title}{done && <span className="visually-hidden"> (done)</span>}</strong>
               <p>{body}</p>
-              {!done && action}
+              {(!done || key === "usdc") && action}
             </div>
           </li>
         ))}
