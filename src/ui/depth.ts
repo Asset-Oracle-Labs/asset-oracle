@@ -1,7 +1,7 @@
 /**
- * Light 3D touches for every page, installed once at start-up:
- * - Cards tilt slightly towards the pointer or the finger while pressed, then settle back.
- * - Sections and cards rise in gently as they scroll into view, once each.
+ * Light 3D touch for every page, installed once at start-up: with a mouse, cards tilt slightly
+ * towards the pointer and settle back. Nothing moves on touch screens, and nothing animates in
+ * while scrolling, so pages stay still under the finger.
  *
  * Built so it never slows the page: one shared listener per kind of event, positions written as
  * CSS variables inside requestAnimationFrame (never through React), animations only on transform
@@ -20,21 +20,6 @@ const TILT_SELECTOR = [
   ".referral-promo",
   ".site-card",
   ".terms-notice",
-].join(",");
-
-const REVEAL_SELECTOR = [
-  ".page-content > section",
-  ".page-content .market-card",
-  ".page-content .dashboard-stat-card",
-  ".page-content .referral-stat-card",
-  ".page-content .principle",
-  ".page-content .empty-state",
-  ".page-content .terms-section",
-  ".page-content .site-section",
-  ".page-content .site-card",
-  ".page-content .proposal-card",
-  ".page-content .validator-market-card",
-  ".site-footer",
 ].join(",");
 
 const MAX_TILT_DEG = 5;
@@ -87,7 +72,7 @@ function installTilt(): void {
   }, { passive: true });
 
   document.addEventListener("pointermove", (event) => {
-    if (!active) return;
+    if (!active || event.pointerType !== "mouse") return;
     if (event.pointerType === "mouse" && !active.contains(event.target as Node)) {
       release(active);
       active = null;
@@ -96,60 +81,15 @@ function installTilt(): void {
     track(event, active);
   }, { passive: true });
 
-  document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse") return;
-    const card = cardFrom(event.target);
-    release(active);
-    active = card;
-    if (!active) return;
-    active.classList.add("ao-tilting");
-    track(event, active);
-  }, { passive: true });
-
-  const end = (event: PointerEvent) => {
-    if (event.pointerType === "mouse") return;
-    release(active);
-    active = null;
-  };
-  document.addEventListener("pointerup", end, { passive: true });
-  document.addEventListener("pointercancel", end, { passive: true });
-  // A scroll gesture should not leave a card tilted.
+  // Touch and pen never tilt: a finger scrolling over a card must not move it.
   window.addEventListener("scroll", () => { if (active && !active.matches(":hover")) { release(active); active = null; } }, { passive: true });
-}
-
-function installReveal(): void {
-  if (typeof IntersectionObserver !== "function" || typeof MutationObserver !== "function") return;
-  const seen = new WeakSet<Element>();
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add("ao-revealed");
-      observer.unobserve(entry.target);
-    }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
-
-  const scan = () => {
-    const viewportBottom = window.innerHeight;
-    document.querySelectorAll(REVEAL_SELECTOR).forEach((element) => {
-      if (seen.has(element)) return;
-      seen.add(element);
-      // Anything already on screen when it appears is shown at once: only content further down rises in.
-      if (element.getBoundingClientRect().top < viewportBottom) return;
-      element.classList.add("ao-reveal");
-      observer.observe(element);
-    });
-  };
-
-  let pending = 0;
-  const queueScan = () => { if (!pending) pending = window.requestAnimationFrame(() => { pending = 0; scan(); }); };
-  new MutationObserver(queueScan).observe(document.body, { childList: true, subtree: true });
-  scan();
 }
 
 export function installDepthEffects(): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   if (reducedMotion()) return;
   document.documentElement.classList.add("ao-depth");
+  // Only devices with a real mouse get the tilt; touch screens stay completely still.
+  try { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return; } catch { return; }
   installTilt();
-  installReveal();
 }
