@@ -149,7 +149,7 @@ function findMarketByRouteKey<T extends { id: string; onchainMarketId?: string |
   return markets.find((market) => market.onchainMarketId === key) ?? markets.find((market) => market.id === key);
 }
 
-function navigatePath(path: string, options: { replace?: boolean; transition?: boolean } = {}): void {
+function navigatePath(path: string, options: { replace?: boolean; transition?: boolean; scrollTop?: boolean } = {}): void {
   const changingPage = window.location.pathname !== path;
   if (changingPage) {
     window.dispatchEvent(new Event("asset-oracle:navigation-start"));
@@ -159,6 +159,8 @@ function navigatePath(path: string, options: { replace?: boolean; transition?: b
     if (options.replace) window.history.replaceState({}, "", path);
     else window.history.pushState({}, "", path);
     window.dispatchEvent(new PopStateEvent("popstate"));
+    // Start the new page at its top inside the same step, so the cross-fade does not jump.
+    if (options.scrollTop) window.scrollTo({ top: 0, behavior: "auto" });
   };
   // A smooth cross-fade between pages where the browser supports it; elsewhere the page simply
   // fades in as before. flushSync makes React draw the new page inside the transition.
@@ -626,8 +628,7 @@ export default function App() {
     setProposalMessage("");
     // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
-    navigatePath(pathForPage(nextPage));
-    window.scrollTo({ top: 0, behavior: "auto" });
+    navigatePath(pathForPage(nextPage), { scrollTop: true });
   }
 
   function rememberReturnLocation() {

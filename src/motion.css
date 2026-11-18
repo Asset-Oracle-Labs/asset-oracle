@@ -60,7 +60,7 @@
 }
 
 /* ---------- Cards: slight 3D tilt (variables set by ui/depth.ts) ---------- */
-.ao-depth :is(.market-card, .dashboard-stat-card, .referral-stat-card, .principle, .market-spotlight-card, .account-summary-card, .home-developers, .referral-promo) {
+.ao-depth :is(.market-card, .dashboard-stat-card, .referral-stat-card, .principle, .market-spotlight-card, .account-summary-card, .home-developers, .referral-promo, .site-card, .terms-notice) {
   transition: transform 450ms cubic-bezier(.2, .7, .2, 1), box-shadow 450ms ease;
 }
 .ao-depth .ao-tilting {

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -12,6 +11,9 @@ import { formatUnits } from "viem";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { useQueryTab } from "../hooks/useRouteTab";
+
+const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules"] as const;
 
 type ResolutionRule = {
   sourceId: string;
@@ -76,7 +78,8 @@ function MarketDetailPage({
   const validCloseTime = typeof onchainCloseTime === "number" && Number.isSafeInteger(onchainCloseTime) && onchainCloseTime >= 0
     ? onchainCloseTime
     : undefined;
-  const [activeMarketDetailSection, setActiveMarketDetailSection] = useState<"status" | "timeline" | "rules">("status");
+  // The section is part of the address: /markets/12?section=rules.
+  const [activeMarketDetailSection, setActiveMarketDetailSection] = useQueryTab("market-detail-section", "section", MARKET_DETAIL_SECTIONS, "status");
 
   return (
     <section className="market-detail-page page-section">

@@ -7,6 +7,9 @@ import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, feeTokenDeci
 import type { DisplayMarket } from "../pages/HomePage";
 import { NETWORK } from "../config/network";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { useQueryTab } from "../hooks/useRouteTab";
+
+const VERIFICATION_SECTIONS = ["outcome", "details", "sources", "position"] as const;
 
 type Props = {
   market: DisplayMarket;
@@ -46,7 +49,8 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
   const [resolutionVerification, setResolutionVerification] = useState<MarketResolutionVerification | null>(null);
   const [resolutionVerificationLoading, setResolutionVerificationLoading] = useState(false);
   const [validatorLinksLoading, setValidatorLinksLoading] = useState(false);
-  const [activeVerificationSection, setActiveVerificationSection] = useState<"outcome" | "details" | "sources" | "position">("outcome");
+  // The section is part of the address: /verify/12?section=sources.
+  const [activeVerificationSection, setActiveVerificationSection] = useQueryTab("verification-section", "section", VERIFICATION_SECTIONS, "outcome");
 
   useEffect(() => {
     if (marketId === undefined || !managerAddress) return;

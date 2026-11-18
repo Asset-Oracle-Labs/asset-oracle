@@ -34,6 +34,8 @@ export type FrontendNetwork = {
   marketManagerAddress: Address | null;
   /** ProposalFeeEscrow (version 2, with the 14-day reclaim). Null hides the reclaim button. */
   proposalEscrowAddress: Address | null;
+  /** The bot's public wallet address (never a key). Used to check its refund permission. */
+  automationWalletAddress: Address | null;
   apiBaseUrl: string | null;
   siteUrl: string;
 };
@@ -80,6 +82,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
       },
       marketManagerAddress: TESTNET_MARKET_MANAGER_ADDRESS,
       proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
+      automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
       // Testnet is served only from testnet.assetoracleapp.xyz.
       siteUrl: "https://testnet.assetoracleapp.xyz",
@@ -106,6 +109,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
     },
     marketManagerAddress: isAddressLike(manager) ? manager : null,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
+    automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
     // No fallback: a mainnet build must never talk to the testnet API.
     apiBaseUrl: str("VITE_API_URL") ?? null,
     siteUrl: "https://assetoracleapp.xyz",

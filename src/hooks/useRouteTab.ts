@@ -58,3 +58,47 @@ export function useRouteTab<T extends string>(key: string, allowed: readonly T[]
 
   return [tab, choose];
 }
+
+/**
+ * Like useRouteTab, but the choice lives in the address's query string (?status=disputed), for views
+ * inside a page whose path is already taken (a market's own page, the market list filters, panels).
+ * The default value is left out of the address to keep links short.
+ */
+function readQuery<T extends string>(param: string, allowed: readonly T[]): T | undefined {
+  const value = new URLSearchParams(window.location.search).get(param) ?? "";
+  return (allowed as readonly string[]).includes(value) ? (value as T) : undefined;
+}
+
+function writeQuery(param: string, value: string, fallback: string): void {
+  const params = new URLSearchParams(window.location.search);
+  if (value === fallback) params.delete(param);
+  else params.set(param, value);
+  const query = params.toString();
+  const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
+  if (next !== `${window.location.pathname}${window.location.search}`) {
+    window.history.replaceState(window.history.state, "", next);
+  }
+}
+
+export function useQueryTab<T extends string>(key: string, param: string, allowed: readonly T[], fallback: T): [T, (next: T) => void] {
+  const [tab, setTab] = useState<T>(() => readQuery(param, allowed) ?? ((remembered.get(key) as T | undefined) ?? fallback));
+
+  useEffect(() => {
+    writeQuery(param, tab, fallback);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [param]);
+
+  useEffect(() => {
+    const sync = () => setTab(readQuery(param, allowed) ?? fallback);
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [param, allowed, fallback]);
+
+  const choose = useCallback((next: T) => {
+    remembered.set(key, next);
+    setTab(next);
+    writeQuery(param, next, fallback);
+  }, [key, param, fallback]);
+
+  return [tab, choose];
+}

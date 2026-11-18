@@ -32,8 +32,10 @@ const REVIEWER_ROLE = keccak256(toBytes("REVIEWER_ROLE"));
 export default function BotRefundSetup() {
   const chainId = useChainId();
   const { address, isConnected } = useAccount();
-  const [escrowInput, setEscrowInput] = useState("");
-  const [botInput, setBotInput] = useState("");
+  // Known addresses are filled in; the panel hides itself once the bot already has the permission
+  // (new escrows are deployed with it set).
+  const [escrowInput, setEscrowInput] = useState(NETWORK.proposalEscrowAddress ?? "");
+  const [botInput, setBotInput] = useState(NETWORK.automationWalletAddress ?? "");
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
@@ -52,6 +54,9 @@ export default function BotRefundSetup() {
   });
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
   const alreadyAuthorised = roleRead.data === true || receipt.isSuccess;
+  const setUpForKnownAddresses = roleRead.data === true &&
+    escrow?.toLowerCase() === NETWORK.proposalEscrowAddress?.toLowerCase() &&
+    bot?.toLowerCase() === NETWORK.automationWalletAddress?.toLowerCase();
 
   async function authorise() {
     setError("");
@@ -70,6 +75,9 @@ export default function BotRefundSetup() {
         : "The wallet request failed. Make sure you are using the owner wallet that administers the escrow contract.");
     }
   }
+
+  // Nothing to set up: the bot can already refund on the current escrow.
+  if (setUpForKnownAddresses) return null;
 
   return (
     <div className="resolution-preview" style={{ marginTop: 24 }}>

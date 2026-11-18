@@ -1,5 +1,4 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import { useStickyState } from "../hooks/useStickyState";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import {
   ArrowUpRight,
@@ -18,6 +17,11 @@ import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import "../marketCardTheme.css";
+import { useQueryTab } from "../hooks/useRouteTab";
+
+const SORT_ORDERS = ["closing", "newest", "question"] as const;
+const STATUS_VIEWS = ["all", "disputed", "refundable"] as const;
+const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set([...subTabsFor("Sports"), ...subTabsFor("Digital Assets")].map((tab) => tab.key))];
 
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
@@ -183,9 +187,13 @@ export default function MarketsPage({
 }: MarketsPageProps) {
   // Newest first is the default everywhere, so the most recent market is always at the top.
   // These choices are kept for the visit, so coming back to Markets shows the same view.
-  const [sortOrder, setSortOrder] = useStickyState<"closing" | "newest" | "question">("markets-sort", "newest");
+  // These views are part of the address (?sort=closing, ?status=disputed, ?sub=football), so a
+  // refresh or a shared link opens the same list.
+  const [sortOrder, setSortOrder] = useQueryTab("markets-sort", "sort", SORT_ORDERS, "newest");
   // Disputed and Refundable are views of the whole catalogue, picked by each market's on-chain status.
-  const [statusView, setStatusView] = useStickyState<"disputed" | "refundable" | null>("markets-status-view", null);
+  const [statusParam, setStatusParam] = useQueryTab("markets-status-view", "status", STATUS_VIEWS, "all");
+  const statusView: "disputed" | "refundable" | null = statusParam === "all" ? null : statusParam;
+  const setStatusView = (view: "disputed" | "refundable" | null) => setStatusParam(view ?? "all");
   const changeCategory = (category: MarketFilter) => {
     setStatusView(null);
     onCategoryChange(category);
@@ -207,7 +215,7 @@ export default function MarketsPage({
 
   // Sports and Digital Assets have sub-tabs (game or kind of token). Choosing another category starts again at "All".
   const subTabs = subTabsFor(activeCategory);
-  const [subTab, setSubTab] = useStickyState("markets-sub-tab", "all");
+  const [subTab, setSubTab] = useQueryTab<string>("markets-sub-tab", "sub", SUB_TAB_KEYS, "all");
   // Choosing another category starts again at "All" (but returning to the page keeps the sub-tab).
   const previousCategory = useRef(activeCategory);
   useEffect(() => {

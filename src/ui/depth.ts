@@ -18,6 +18,8 @@ const TILT_SELECTOR = [
   ".account-summary-card",
   ".home-developers",
   ".referral-promo",
+  ".site-card",
+  ".terms-notice",
 ].join(",");
 
 const REVEAL_SELECTOR = [
@@ -27,6 +29,12 @@ const REVEAL_SELECTOR = [
   ".page-content .referral-stat-card",
   ".page-content .principle",
   ".page-content .empty-state",
+  ".page-content .terms-section",
+  ".page-content .site-section",
+  ".page-content .site-card",
+  ".page-content .proposal-card",
+  ".page-content .validator-market-card",
+  ".site-footer",
 ].join(",");
 
 const MAX_TILT_DEG = 5;

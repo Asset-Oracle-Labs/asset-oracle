@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import ReclaimProposalFee from "../components/ReclaimProposalFee";
-import { useStickyState } from "../hooks/useStickyState";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
 import { categoryLabel, formatDate } from "../utils/format";
 import { NETWORK } from "../config/network";
+import { useRouteTab } from "../hooks/useRouteTab";
+
+const PROPOSAL_SECTIONS = ["submissions", "permissions"] as const;
 
 type MyProposalsPageProps = {
   walletConnected: boolean;
@@ -63,7 +65,8 @@ export default function MyProposalsPage({
   onchainValidatorStatus,
   onchainValidatorRosterConfigured,
 }: MyProposalsPageProps) {
-  const [activeProposalsSection, setActiveProposalsSection] = useStickyState<"submissions" | "permissions">("proposals-section", "submissions");
+  // Each section has its own address: /my-proposals/submissions and /my-proposals/permissions.
+  const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "submissions");
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
   const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
