@@ -953,9 +953,14 @@ export type MarketResolutionVerification = {
   explorerBaseUrl: string;
 };
 
-export async function getMarketResolutionVerification(marketId: string) {
+/**
+ * The API result for one market. Market numbers restart at 1 on every new market contract, so the contract the app
+ * reads is sent too; otherwise an old contract's market with the same number could be returned.
+ */
+export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
+  const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
   return request<{ verification: MarketResolutionVerification | null }>(
-    `/api/markets/public/${encodeURIComponent(marketId)}/verification`,
+    `/api/markets/public/${encodeURIComponent(marketId)}/verification${manager}`,
   );
 }
 

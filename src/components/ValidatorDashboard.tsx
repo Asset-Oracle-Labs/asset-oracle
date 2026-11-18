@@ -179,7 +179,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
     queryFn: async () => {
       const entries = await Promise.all(markets.map(async (market) => {
         try {
-          const result = await getMarketResolutionVerification(market.id.toString());
+          const result = await getMarketResolutionVerification(market.id.toString(), market.managerAddress);
           return result.verification ? [market.managerAddress.toLowerCase() + "-" + market.id.toString(), result.verification] as const : null;
         } catch { return null; }
       }));
