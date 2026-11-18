@@ -5,7 +5,6 @@ import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
-import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import {
   CONFIGURED_CHAIN_ID,
@@ -110,8 +109,12 @@ function BotChecklist({ steps }: { steps: Array<{ title: string; state: BotStepS
   );
 }
 
-// Each section has its own address: /validators/finalization, or /admin/validators/finalization.
-const VALIDATOR_SECTIONS = ["voting", "manual", "finalization", "evidence"] as const;
+// Each section has its own address: /validators/waiting, or /admin/validators/waiting.
+// Validators only see what needs them: once they vote, the market leaves their list. The bot collects and approves
+// provider evidence and finalizes markets after the challenge period, so those are not validator tabs.
+const VALIDATOR_SECTIONS = ["voting", "waiting", "manual", "disputed"] as const;
+/** How long after its due time a missing API result is still treated as "on its way" rather than missing. */
+const RESULT_GRACE_MS = 30 * 60_000;
 
 export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: number } = {}) {
   const { address, isConnected } = useAccount();
@@ -177,18 +180,24 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
   const recommendationsQuery = useQuery({
     queryKey: ["validator-recommendations", recommendationKey],
     queryFn: async () => {
-      const entries = await Promise.all(markets.map(async (market) => {
+      const verifications: Record<string, MarketResolutionVerification> = {};
+      const expectedBy: Record<string, number> = {};
+      await Promise.all(markets.map(async (market) => {
+        const key = market.managerAddress.toLowerCase() + "-" + market.id.toString();
         try {
           const result = await getMarketResolutionVerification(market.id.toString(), market.managerAddress);
-          return result.verification ? [market.managerAddress.toLowerCase() + "-" + market.id.toString(), result.verification] as const : null;
-        } catch { return null; }
+          if (result.verification) verifications[key] = result.verification;
+          const due = result.expectedResultBy ? Date.parse(result.expectedResultBy) : NaN;
+          if (Number.isFinite(due)) expectedBy[key] = due;
+        } catch { /* no API answer: treated as missing */ }
       }));
-      return Object.fromEntries(entries.filter((entry): entry is NonNullable<typeof entry> => entry !== null)) as Record<string, MarketResolutionVerification>;
+      return { verifications, expectedBy };
     },
     enabled: markets.length > 0,
     staleTime: 60_000,
   });
-  const resolutionRecommendations = useMemo(() => recommendationsQuery.data ?? {}, [recommendationsQuery.data]);
+  const resolutionRecommendations = useMemo(() => recommendationsQuery.data?.verifications ?? {}, [recommendationsQuery.data]);
+  const resultDueAt = useMemo(() => recommendationsQuery.data?.expectedBy ?? {}, [recommendationsQuery.data]);
   const recommendationsLoaded = markets.length === 0 || recommendationsQuery.isSuccess;
 
   /**
@@ -198,17 +207,30 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
    */
   function needsManualCheck(market: ChainMarket) {
     const recommendation = resolutionRecommendations[marketKey(market)];
-    if (!recommendation) return true;
+    // No result yet but the bot is still within its time: waiting, not a manual check.
+    if (!recommendation) return !isWaitingForEvidence(market);
     const outcome = recommendedOutcome(recommendation);
     return recommendation.validators.some((vote) =>
       vote.outcome !== outcome || vote.sourceUrl.trim() !== recommendation.sourceUrl.trim());
   }
 
+  /** No API result yet, and the bot's due time (plus a short grace) has not passed. */
+  function isWaitingForEvidence(market: ChainMarket) {
+    if (resolutionRecommendations[marketKey(market)]) return false;
+    const due = resultDueAt[marketKey(market)];
+    return due !== undefined && Date.now() < due + RESULT_GRACE_MS;
+  }
+
   const sectionMarkets = markets.filter((market) => {
-    if (activeValidatorSection === "finalization") return isChallengeStage(market.status);
+    // Disputed markets need a second vote from validators. Markets in their challenge period need nothing:
+    // the bot finalizes them when it ends.
+    if (activeValidatorSection === "disputed") return market.status === MARKET_STATUS.ARBITRATION;
     if (isChallengeStage(market.status)) return false;
     // Until the API results have loaded, show markets under "Review & vote" rather than hiding them.
-    const manual = recommendationsLoaded && needsManualCheck(market);
+    if (!recommendationsLoaded) return activeValidatorSection === "voting";
+    if (activeValidatorSection === "waiting") return isWaitingForEvidence(market);
+    if (isWaitingForEvidence(market)) return false;
+    const manual = needsManualCheck(market);
     return activeValidatorSection === "manual" ? manual : !manual;
   });
   // Pre-fill each market's decision and source link from the API result, so approving is one click.
@@ -260,6 +282,12 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
       args: [market.id, address] as const,
     })) : [],
     query: { enabled: Boolean(address && authorizedValidator && markets.length > 0), refetchInterval: 20_000 },
+  });
+  // A market this validator has already voted on leaves their list (it is in the bot's and the owner's hands now).
+  const shownMarkets = sectionMarkets.filter((market) => {
+    const index = markets.indexOf(market);
+    const read = (market.status === MARKET_STATUS.ARBITRATION ? disputeVotedReads : votedReads).data?.[index];
+    return !(read?.status === "success" && read.result === true);
   });
   const voteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
@@ -439,7 +467,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
         <div>
           <span className="eyebrow"><ShieldCheck size={14} /> PRIVATE VALIDATOR WORKSPACE</span>
           <h1>Validator settlement</h1>
-          <p>When the API result is ready, approve it with one click. Two matching validator approvals settle the market. Markets where the API has no result, or where validators disagree, move to Needs manual check. Disputed results appear under Challenge & finalization. Payouts remain claim-based.</p>
+          <p>When the API result is ready, approve it with one click. Markets whose result the bot is still preparing wait under Waiting for evidence. Only markets the bot could not settle, or where validators disagree, go to Needs manual check. Challenged results come back under Disputed for a second vote. Once you vote, the market leaves your list.</p>
         </div>
         <button className="secondary-button refresh-action-button" type="button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}>
           <RefreshCw size={16} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh"}
@@ -452,19 +480,19 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
       </div>
       <nav className="page-section-tabs" aria-label="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
+        <button type="button" className={activeValidatorSection === "waiting" ? "active" : ""} aria-pressed={activeValidatorSection === "waiting"} onClick={() => setActiveValidatorSection("waiting")}>Waiting for evidence</button>
         <button type="button" className={activeValidatorSection === "manual" ? "active" : ""} aria-pressed={activeValidatorSection === "manual"} onClick={() => setActiveValidatorSection("manual")}>Needs manual check</button>
-        <button type="button" className={activeValidatorSection === "finalization" ? "active" : ""} aria-pressed={activeValidatorSection === "finalization"} onClick={() => setActiveValidatorSection("finalization")}>Challenge & finalization</button>
-        <button type="button" className={activeValidatorSection === "evidence" ? "active" : ""} aria-pressed={activeValidatorSection === "evidence"} onClick={() => setActiveValidatorSection("evidence")}>Provider evidence</button>
+        <button type="button" className={activeValidatorSection === "disputed" ? "active" : ""} aria-pressed={activeValidatorSection === "disputed"} onClick={() => setActiveValidatorSection("disputed")}>Disputed</button>
       </nav>
-      {activeValidatorSection === "evidence" ? <ProviderEvidenceReviewPanel /> : <>
+      {<>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">Transaction was not submitted: the wallet rejected it or the contract returned an error. If the closing transaction failed, refresh the market list and try again.</p>}
       {receipt.isSuccess && txHash && <p className="wallet-message" role="status">{actionType === "close" ? "Market close transaction confirmed. Refresh the list to load it for voting." : actionType === "finalize" ? "Market finalized on-chain. Participants can now claim eligible payouts." : "Vote transaction confirmed."} <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a> <button type="button" className="secondary-button refresh-action-button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}><RefreshCw size={13} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh list"}</button></p>}
       {managerCountReads.isPending || marketReads.isPending ? <p>Loading on-chain markets…</p>
         : managerCountReads.isError || marketReads.isError ? <p role="alert">Unable to load markets from the canonical manager.</p>
-        : sectionMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "finalization" ? "No markets awaiting finalization or re-review" : activeValidatorSection === "manual" ? "No markets need a manual check" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "finalization" ? "Markets in their challenge period, and disputed markets awaiting a second vote, appear here." : activeValidatorSection === "manual" ? "A market appears here only when the API has no result for it or validators disagree." : "Closed markets with an API result appear here, ready to approve with one click."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
+        : shownMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "disputed" ? "No disputed markets" : activeValidatorSection === "waiting" ? "Nothing waiting for evidence" : activeValidatorSection === "manual" ? "No markets need a manual check" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "disputed" ? "A market appears here when its result is challenged and validators must vote again." : activeValidatorSection === "waiting" ? "Closed markets whose API result the bot is still preparing appear here, with the time it is due. Nothing to do yet." : activeValidatorSection === "manual" ? "A market appears here only when the bot could not produce an API result in time, or validators disagree." : "Closed markets with an API result appear here, ready to approve with one click."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
         : <div className="validator-market-list">
-          {sectionMarkets.map((market) => {
+          {shownMarkets.map((market) => {
             const index = markets.findIndex((entry) => entry.id === market.id && entry.managerAddress.toLowerCase() === market.managerAddress.toLowerCase());
             const id = market.id.toString();
             const isArbitration = market.status === MARKET_STATUS.ARBITRATION;

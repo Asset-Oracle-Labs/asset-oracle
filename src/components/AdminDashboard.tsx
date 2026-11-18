@@ -13,7 +13,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 
 // Each section has its own address: /admin/automated, /market-creators/candidates…
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "validators", "referrals", "evidence"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -246,6 +246,7 @@ export default function AdminDashboard({
     if (activeSection === "proposals") void loadProposals();
     else if (activeSection === "automated") void loadAutomatedProposals();
     else if (activeSection === "candidates") void loadGeneratedCandidates();
+    else if (activeSection === "publication") { void loadProposals(); void loadAutomatedProposals(); }
     // Provider evidence loads from its own tab button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address, hasSession, activeSection]);
@@ -330,6 +331,14 @@ export default function AdminDashboard({
   const pendingAutomated = automatedProposals.filter(
     (proposal) => proposal.status === "PENDING_APPROVAL",
   );
+  // Market creators only see what still needs their decision: once they approve, reject or send a proposal back,
+  // it leaves their list. The owner sees everything, and approved markets wait under "Awaiting publication".
+  const isOwner = role === "OWNER";
+  const visibleProposals = isOwner ? proposals : pending;
+  const visibleAutomated = isOwner ? automatedProposals : pendingAutomated;
+  const awaitingPublication = [...proposals, ...automatedProposals]
+    .filter((proposal) => proposal.status === "APPROVED" && !proposal.onchainMarketId)
+    .sort((a, b) => new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime());
 
   function publishArea(proposal: StoredMarketProposal) {
     if (proposal.status !== "APPROVED") return null;
@@ -359,6 +368,7 @@ export default function AdminDashboard({
         {(role === "OWNER" || role === "MARKET_CREATOR") && <button type="button" className={activeSection === "proposals" ? "primary-button" : "text-action"} aria-current={activeSection === "proposals" ? "page" : undefined} onClick={() => setActiveSection("proposals")}>Normal proposals</button>}
         <button type="button" className={activeSection === "automated" ? "primary-button" : "text-action"} aria-current={activeSection === "automated" ? "page" : undefined} onClick={() => setActiveSection("automated")}>Automated markets</button>
         {(role === "OWNER" || role === "MARKET_CREATOR") && <button type="button" className={activeSection === "candidates" ? "primary-button" : "text-action"} aria-current={activeSection === "candidates" ? "page" : undefined} onClick={() => setActiveSection("candidates")}>Generated candidates</button>}
+        {role === "OWNER" && <button type="button" className={activeSection === "publication" ? "primary-button" : "text-action"} aria-current={activeSection === "publication" ? "page" : undefined} onClick={() => setActiveSection("publication")}>Awaiting publication</button>}
         {role === "OWNER" && <button type="button" className={activeSection === "validators" ? "primary-button" : "text-action"} aria-current={activeSection === "validators" ? "page" : undefined} onClick={() => setActiveSection("validators")}>Validator operations</button>}
         {role === "OWNER" && <button type="button" className={activeSection === "evidence" ? "primary-button" : "text-action"} aria-current={activeSection === "evidence" ? "page" : undefined} onClick={async () => { setActiveSection("evidence"); await loadEvidenceProposals(); }}>Provider evidence</button>}
         {role === "OWNER" && <button type="button" className={activeSection === "referrals" ? "primary-button" : "text-action"} aria-current={activeSection === "referrals" ? "page" : undefined} onClick={() => setActiveSection("referrals")}>Referral review</button>}
@@ -414,7 +424,7 @@ export default function AdminDashboard({
       )}
 
       <div className="market-grid admin-proposal-grid">
-        {proposals.map((proposal) => (
+        {visibleProposals.map((proposal) => (
           <article className="market-card" key={proposal.id}>
             <div className="market-card-top">
               <span className="market-category">{proposal.category}</span>
@@ -512,7 +522,7 @@ export default function AdminDashboard({
         {notice && <p role="status">{notice}</p>}
         {address && !loading && automatedProposals.length === 0 && !error && <div className="empty-state"><h3>No private automated markets loaded</h3><p>Select “Load automated markets” to retrieve API-generated markets.</p></div>}
         <div className="market-grid admin-proposal-grid">
-          {automatedProposals.map((proposal) => <article className="market-card" key={proposal.id}>
+          {visibleAutomated.map((proposal) => <article className="market-card" key={proposal.id}>
             <div className="market-card-top"><span className="market-category">{proposal.category}</span><span className="market-status">{proposal.status.replaceAll("_", " ")}</span></div>
             {proposal.status === "PENDING_APPROVAL" && <div className="hero-actions admin-proposal-actions">
               <button className="primary-button" type="button" disabled={!!busyId || loading} onClick={() => decide(proposal.id, "APPROVED")}><Check size={16} /> {busyId === proposal.id ? "Processing..." : "Approve"}</button>
@@ -525,6 +535,25 @@ export default function AdminDashboard({
             <div className="market-meta"><span>Submitted</span><span>{new Date(proposal.submittedAt).toLocaleDateString()}</span></div>
             <div className="market-meta"><span>Closes</span><span>{formatProposalTime(proposal.closesAt)}</span></div>
             <div className="market-meta"><span>Resolves</span><span>{formatProposalTime(proposal.resolvesAt)}</span></div>
+          </article>)}
+        </div>
+      </>}
+      {isOwner && activeSection === "publication" && <>
+        <div className="account-summary-grid admin-summary-grid">
+          <article className="account-summary-card"><span>Approved, awaiting publication</span><strong>{awaitingPublication.length}</strong></article>
+        </div>
+        <p className="market-description">Every approved market waits here until it is on-chain. The automation bot publishes them by itself within about a minute; use Publish only if one is stuck.</p>
+        <button className="primary-button" type="button" onClick={() => { void loadProposals(); void loadAutomatedProposals(); }} disabled={loading || !!busyId || !address}>
+          <RefreshCw size={16} /> {loadingKey === "proposals" || loadingKey === "automated" ? "Loading..." : "Refresh list"}
+        </button>
+        {error && <p role="alert">{error}</p>}
+        {address && !loading && awaitingPublication.length === 0 && !error && <div className="empty-state"><h3>Nothing waiting</h3><p>Every approved market has been published.</p></div>}
+        <div className="market-grid admin-proposal-grid">
+          {awaitingPublication.map((proposal) => <article className="market-card" key={proposal.id}>
+            <div className="market-card-top"><span className="market-category">{proposal.category}</span><span className="market-status">{proposal.origin === "AUTOMATED" ? "AUTOMATED" : "MANUAL"}</span></div>
+            <h3>{proposal.question}</h3>
+            <div className="market-meta"><span>Closes</span><span>{formatProposalTime(proposal.closesAt)}</span></div>
+            {publishArea(proposal)}
           </article>)}
         </div>
       </>}
