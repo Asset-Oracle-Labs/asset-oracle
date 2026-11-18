@@ -5,6 +5,9 @@ import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
 import BotRefundSetup from "./BotRefundSetup";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { useQueryTab } from "../hooks/useRouteTab";
+
+const EVIDENCE_TABS = ["collect", "notready", "collected"] as const;
 
 type Props = {
   address?: string;
@@ -93,7 +96,8 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [tab, setTab] = useState<"collect" | "notready" | "collected">("collect");
+  // The tab is part of the address: /admin/evidence?evidence=collected.
+  const [tab, setTab] = useQueryTab("evidence-collection-tab", "evidence", EVIDENCE_TABS, "collect");
   const [statusById, setStatusById] = useState<Record<string, EvidenceStatus>>({});
   // Moves cards from "Not ready yet" to "Ready to collect" as their observation time passes.
   const [now, setNow] = useState(() => Date.now());

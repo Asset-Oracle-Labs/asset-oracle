@@ -8,8 +8,10 @@ import {
 import { NETWORK } from "../config/network";
 import { queryKeys, useTokenBalances, useWalletAccount } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
-import { useStickyState } from "../hooks/useStickyState";
 import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
+import { useRouteTab } from "../hooks/useRouteTab";
+
+const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 
 type PortfolioProps = {
   address?: Address;
@@ -44,7 +46,8 @@ export default function Portfolio({
   onConnect,
 }: PortfolioProps) {
   const queryClient = useQueryClient();
-  const [activePortfolioSection, setActivePortfolioSection] = useStickyState<"balance" | "positions">("portfolio-section", "balance");
+  // Each section has its own address: /portfolio/balance and /portfolio/positions.
+  const [activePortfolioSection, setActivePortfolioSection] = useRouteTab("portfolio-section", PORTFOLIO_SECTIONS, "balance");
   // Balances refresh every 15 seconds in the background; the last value stays on screen meanwhile.
   const balancesQuery = useTokenBalances(address && isAddress(address) ? address : undefined);
   const balancesFirstLoad = balancesQuery.data === undefined && !balancesQuery.isError;

@@ -1,8 +1,5 @@
 import { useState } from "react";
-import { useStickyState } from "../hooks/useStickyState";
-import { useRouteTab } from "../hooks/useRouteTab";
-
-const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards"] as const;
+import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
 import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
@@ -15,6 +12,9 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+
+const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards"] as const;
+const LEADERBOARDS = ["referral", "points", "total"] as const;
 
 type ReferralLeaderboardEntry = {
   rank: number;
@@ -73,7 +73,8 @@ export default function ReferralsPage({
   onAttributeReferral,
   onRetryLeaderboard,
 }: ReferralsPageProps) {
-  const [activeLeaderboard, setActiveLeaderboard] = useStickyState<"referral" | "points" | "total">("referrals-board", "referral");
+  // The chosen board is part of the address: /referrals/leaderboards?board=points.
+  const [activeLeaderboard, setActiveLeaderboard] = useQueryTab("referrals-board", "board", LEADERBOARDS, "referral");
   const [walletSearch, setWalletSearch] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
   // Each tab has its own address: /referrals/my-link and /referrals/leaderboards.
