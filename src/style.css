@@ -9916,6 +9916,10 @@ select.brand-select option,
   .detail-info-card { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 3px 12px; align-items: center; padding: 14px; }
   .detail-info-icon { grid-row: 1 / span 2; }
   .detail-info-card strong { font-size: 13px; }
+  /* Cards without an icon (for example "Your position"): label left, value right, never split mid-word. */
+  .detail-info-card:not(:has(.detail-info-icon)) { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .detail-info-card:not(:has(.detail-info-icon)) > span { overflow-wrap: normal; word-break: normal; }
+  .detail-info-card:not(:has(.detail-info-icon)) > strong { text-align: right; }
   .resolution-rule-facts { grid-template-columns: minmax(0, 1fr); }
   .market-id-panel { max-width: none; }
 }
