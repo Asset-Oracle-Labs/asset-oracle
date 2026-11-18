@@ -75,7 +75,9 @@ async function requestAssetChainSwitch(
 export function useWalletStatus() {
   const { openConnectModal } = useConnectModal();
   const { openAccountModal } = useAccountModal();
-  const { address, chainId, isConnected, connector } = useAccount();
+  const { address, chainId, isConnected, connector, status: accountStatus } = useAccount();
+  // True while a wallet that was connected before is being reconnected after a refresh.
+  const walletReconnecting = accountStatus === "reconnecting" || accountStatus === "connecting";
   const { disconnectAsync } = useDisconnect();
 
   const [walletBusy, setWalletBusy] = useState(false);
@@ -293,6 +295,7 @@ export function useWalletStatus() {
   }
 
   return {
+    walletReconnecting,
     address,
     wallet,
     networkState,

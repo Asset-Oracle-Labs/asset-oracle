@@ -1,6 +1,5 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useStickyState } from "../hooks/useStickyState";
 import { useHasWalletSession } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
@@ -12,6 +11,9 @@ import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
+
+// Each section has its own address: /admin/automated, /market-creators/candidates…
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "validators", "referrals", "evidence"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -35,6 +37,7 @@ import {
   type WalletRole,
 } from "../markets/marketApi";
 import { NETWORK } from "../config/network";
+import { useRouteTab } from "../hooks/useRouteTab";
 
 const API = API_BASE_URL;
 
@@ -87,7 +90,7 @@ export default function AdminDashboard({
   const [confirmation, setConfirmation] = useState<{ id: string; status: Decision } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [noteError, setNoteError] = useState("");
-  const [activeSection, setActiveSection] = useStickyState<"proposals" | "automated" | "candidates" | "validators" | "referrals" | "evidence">(`admin-section:${role}`, "proposals");
+  const [activeSection, setActiveSection] = useRouteTab(`admin-section:${role}`, ADMIN_SECTIONS, "proposals");
   // Only the owner can press "Publish". The lifecycle bot publishes approved markets automatically;
   // the owner is the backup when the bot has not done it.
   const canPublish = role === "OWNER";
@@ -562,7 +565,7 @@ export default function AdminDashboard({
           </article>)}
         </div>
       </>}
-      {role === "OWNER" && activeSection === "validators" && <ValidatorDashboard />}
+      {role === "OWNER" && activeSection === "validators" && <ValidatorDashboard routeDepth={2} />}
       {role === "OWNER" && activeSection === "evidence" && <>
         <ProviderEvidenceCollectionPanel address={address} signMessage={signMessage} proposals={evidenceProposals} />
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceProposals} />

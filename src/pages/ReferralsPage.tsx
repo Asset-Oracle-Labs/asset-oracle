@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { useStickyState } from "../hooks/useStickyState";
+import { useRouteTab } from "../hooks/useRouteTab";
+
+const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards"] as const;
 import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
@@ -37,6 +40,8 @@ type TotalLeaderboardEntry = {
 
 type ReferralsPageProps = {
   address?: string;
+  /** Validator wallets decide results, so they do not take part in referrals. */
+  isValidator?: boolean;
   personalStats: { verifiedReferrals: number; pendingReferrals: number; flaggedReferrals: number; referralPoints: number; totalPoints: number; leaderboardRank: number | null; rewardsEarned: number | null; rewardsAvailable: boolean } | null;
   message: string;
   referralLink: string;
@@ -54,6 +59,7 @@ type ReferralsPageProps = {
 
 export default function ReferralsPage({
   address,
+  isValidator = false,
   personalStats,
   message,
   referralLink,
@@ -70,7 +76,10 @@ export default function ReferralsPage({
   const [activeLeaderboard, setActiveLeaderboard] = useStickyState<"referral" | "points" | "total">("referrals-board", "referral");
   const [walletSearch, setWalletSearch] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
-  const [activeReferralSection, setActiveReferralSection] = useStickyState<"my-referrals" | "leaderboards">("referrals-section", "my-referrals");
+  // Each tab has its own address: /referrals/my-link and /referrals/leaderboards.
+  const [referralSlug, setReferralSlug] = useRouteTab("referrals-section", REFERRAL_SECTION_SLUGS, "my-link");
+  const activeReferralSection: "my-referrals" | "leaderboards" = referralSlug === "leaderboards" ? "leaderboards" : "my-referrals";
+  const setActiveReferralSection = (section: "my-referrals" | "leaderboards") => setReferralSlug(section === "leaderboards" ? "leaderboards" : "my-link");
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -105,24 +114,29 @@ export default function ReferralsPage({
         <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
       </nav>
       {activeReferralSection === "my-referrals" && <>
+      {isValidator && (
+        <p className="wallet-message" role="status">
+          Validator wallets don't take part in referrals, so results stay independent. To invite people and earn points, use a different wallet.
+        </p>
+      )}
       <div className="referral-overview-grid">
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Users size={19} /></span>
           <span>Your verified referrals</span>
-          <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : "Connect to load"}</strong>
-          <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : "Generate your referral link to load private stats"}</small>
+          <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : address ? "0" : "—"}</strong>
+          <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : isValidator ? "Not available for validator wallets." : address ? "Create your link to start earning." : "Connect your wallet to see your referrals."}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Medal size={19} /></span>
           <span>Your leaderboard rank</span>
-          <strong>{walletEntry ? `#${walletEntry.rank}` : address ? "Not ranked yet" : "Connect to load"}</strong>
+          <strong>{walletEntry ? `#${walletEntry.rank}` : isValidator ? "—" : address ? "Not ranked yet" : "—"}</strong>
           <small>{"Your all-time rank by earned activity points"}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Gift size={19} /></span>
           <span>Referral points earned</span>
-          <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : "Connect to load"}</strong>
-          <small>{personalStats ? "5 points for each verified referral." : "Connect your wallet to load your totals."}</small>
+          <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : address ? "0" : "—"}</strong>
+          <small>{personalStats ? "5 points for each verified referral." : isValidator ? "Not available for validator wallets." : address ? "5 points for each verified referral." : "Connect your wallet to see your points."}</small>
         </article>
       </div>
 

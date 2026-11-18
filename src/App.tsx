@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { isServerWaking } from "./markets/marketApi";
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -72,6 +74,13 @@ import { friendlyError } from "./utils/friendlyError";
 import "./style.css";
 import "./components/Footer.css";
 
+const categorySlug = (category: string) => category.toLowerCase().replace(/\s+/g, "-");
+
+function categoryFromSearch(search: string): MarketFilter | undefined {
+  const wanted = new URLSearchParams(search).get("category")?.toLowerCase();
+  return wanted ? categories.find((category) => categorySlug(category) === wanted) : undefined;
+}
+
 const categories: MarketFilter[] = [
   "All Markets",
   "Live",
@@ -140,13 +149,25 @@ function findMarketByRouteKey<T extends { id: string; onchainMarketId?: string |
   return markets.find((market) => market.onchainMarketId === key) ?? markets.find((market) => market.id === key);
 }
 
-function navigatePath(path: string): void {
-  if (window.location.pathname !== path) {
+function navigatePath(path: string, options: { replace?: boolean; transition?: boolean } = {}): void {
+  const changingPage = window.location.pathname !== path;
+  if (changingPage) {
     window.dispatchEvent(new Event("asset-oracle:navigation-start"));
   }
   rememberScrollPosition();
-  window.history.pushState({}, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  const go = () => {
+    if (options.replace) window.history.replaceState({}, "", path);
+    else window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+  // A smooth cross-fade between pages where the browser supports it; elsewhere the page simply
+  // fades in as before. flushSync makes React draw the new page inside the transition.
+  const startViewTransition = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition;
+  if (changingPage && options.transition !== false && typeof startViewTransition === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    startViewTransition.call(document, () => flushSync(go));
+  } else {
+    go();
+  }
 }
 
 function decodeRoutePath(value: string): string {
@@ -294,8 +315,10 @@ export default function App() {
   const [marketsSection, setMarketsSection] = useState<"browse" | "propose">(
     () => (window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse"),
   );
+  // The market category is part of the address (/markets?category=sports), so a refresh or a
+  // shared link opens the same list.
   const [activeCategory, setActiveCategory] =
-    useState<MarketFilter>("All Markets");
+    useState<MarketFilter>(() => categoryFromSearch(window.location.search) ?? "All Markets");
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -356,6 +379,7 @@ export default function App() {
     address,
     wallet,
     networkState,
+    walletReconnecting,
     walletBusy,
     walletMessage,
     handleOpenAccount,
@@ -375,7 +399,9 @@ export default function App() {
 
   const roleQuery = usePublicWalletRole(address, networkState === "correct");
   const walletRole = roleQuery.data ?? null;
-  const roleError = roleQuery.isError && !roleQuery.data ? "Wallet role could not be checked. Refresh to try again." : "";
+  const roleError = roleQuery.isError && !roleQuery.data
+    ? (isServerWaking(roleQuery.error) ? "The server did not answer in time. Retry in a moment." : "Wallet role could not be checked. Refresh to try again.")
+    : "";
   // The owner sees Admin when either the deployment allow-list or the backend names this wallet.
   const isAdmin = isEnvAdmin || walletRole?.isOwner === true;
   const validatorAccess = useValidatorAccess(address, networkState === "correct");
@@ -429,7 +455,12 @@ export default function App() {
   const myProposalsLoaded = myProposalsQuery.data !== undefined;
   const myProposalsLoading = myProposalsSigning || (myProposalsQuery.data === undefined && myProposalsQuery.fetchStatus === "fetching");
   const myProposalsError = myProposalsSignError ||
-    (myProposalsQuery.isError && myProposalsQuery.data === undefined ? friendlyError(myProposalsQuery.error, "Proposals unavailable.") : "");
+    (myProposalsQuery.isError && myProposalsQuery.data === undefined
+      ? (isServerWaking(myProposalsQuery.error) ? "The server did not answer in time. Tap Refresh to try again." : friendlyError(myProposalsQuery.error, "Proposals unavailable."))
+      : "");
+  // The free server sleeps when idle: while it wakes, say so instead of showing an error.
+  const serverWaking = (myProposalsQuery.fetchStatus === "fetching" && myProposalsQuery.failureCount > 0) ||
+    (roleQuery.fetchStatus === "fetching" && roleQuery.failureCount > 0);
 
   const leaderboardsQuery = useLeaderboards(page === "Referrals");
   const referralLeaderboard = leaderboardsQuery.data?.referral ?? [];
@@ -496,6 +527,8 @@ export default function App() {
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
       setMarketsSection(window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse");
+      const categoryInUrl = categoryFromSearch(window.location.search);
+      if (route.page === "Markets" && categoryInUrl) setActiveCategory(categoryInUrl);
       setMobileMenuOpen(false);
       // Back/Forward returns to where the user was on that page. Data is cached, so the page
       // is already full height when this runs.
@@ -512,6 +545,18 @@ export default function App() {
 
     return () => window.removeEventListener("popstate", syncFromHash);
   }, []);
+
+  // Keep ?category= in the address while browsing Markets.
+  useEffect(() => {
+    if (page !== "Markets" || selectedMarketId || verificationMarketId || marketsSection !== "browse") return;
+    if (window.location.pathname.replace(/\/$/, "") !== "/markets") return;
+    const params = new URLSearchParams(window.location.search);
+    if (activeCategory === "All Markets") params.delete("category");
+    else params.set("category", categorySlug(activeCategory));
+    const query = params.toString();
+    const next = `/markets${query ? `?${query}` : ""}`;
+    if (`${window.location.pathname}${window.location.search}` !== next) window.history.replaceState(window.history.state, "", next);
+  }, [page, activeCategory, selectedMarketId, verificationMarketId, marketsSection]);
 
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
@@ -1044,6 +1089,8 @@ export default function App() {
           loading={myProposalsLoading}
           loaded={myProposalsLoaded}
           error={myProposalsError}
+          serverWaking={serverWaking}
+          hasSession={myProposalsQuery.hasSession}
           onConnect={openWalletHelp}
           onLoad={() => void handleLoadMyProposals()}
           onEdit={(proposal) => { setProposalBeingEdited(proposal); setProposalFormOpen(true); }}
@@ -1068,6 +1115,7 @@ export default function App() {
       return (
         <ReferralsPage
           address={address}
+          isValidator={walletRole?.humanValidator === true || validatorAccess.status === "allowed"}
           personalStats={personalReferralStats}
           message={referralMessage}
           referralLink={referralLink}
@@ -1102,6 +1150,7 @@ export default function App() {
     }
 
     if (page === "Validators") {
+      if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
       if (!wallet) {
         return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the three validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
       }
@@ -1118,7 +1167,7 @@ export default function App() {
     }
 
     if (page === "Market Creators") {
-      if (!walletRole && roleQuery.fetchStatus === "fetching") return <RoleCheckSkeleton />;
+      if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
       if (walletRole?.role !== "MARKET_CREATOR" || walletRole.permissions.approveOrRejectProposals !== true) {
         return <div className="empty-state"><h3>Market creator access unavailable</h3><p>{roleError || "This dashboard is restricted to configured market creator wallets."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
       }
@@ -1126,7 +1175,7 @@ export default function App() {
     }
 
     if (page === "Admin") {
-      if (!isAdmin && !walletRole && roleQuery.fetchStatus === "fetching") return <RoleCheckSkeleton />;
+      if (walletReconnecting || networkState === "detecting" || (!isAdmin && !walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
       if (!isAdmin) {
         return (
           <div className="empty-state">

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useStickyState } from "../hooks/useStickyState";
+import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
 import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
@@ -59,6 +59,9 @@ function formatTimestamp(value: string | null) {
   return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
 }
 
+const CLAIM_SECTION_SLUGS = ["available", "completed"] as const;
+const POSITION_SECTION_SLUGS = ["positions", "history"] as const;
+
 function AccountPage({
   page,
   walletConnected,
@@ -77,7 +80,11 @@ function AccountPage({
   const [busyMarketKey, setBusyMarketKey] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const [activeAccountSection, setActiveAccountSection] = useStickyState<"primary" | "secondary">(`account-section:${page}`, "primary");
+  // Each tab has its own address: /portfolio/history, /claims/completed…
+  const sectionSlugs = page === "Claims" ? CLAIM_SECTION_SLUGS : POSITION_SECTION_SLUGS;
+  const [sectionSlug, setSectionSlug] = useRouteTab<string>(`account-section:${page}`, sectionSlugs, sectionSlugs[0]);
+  const activeAccountSection: "primary" | "secondary" = sectionSlug === sectionSlugs[1] ? "secondary" : "primary";
+  const setActiveAccountSection = (section: "primary" | "secondary") => setSectionSlug(section === "primary" ? sectionSlugs[0] : sectionSlugs[1]);
 
   const isClaims = page === "Claims";
   const history = (accountData?.history ?? []).slice().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());

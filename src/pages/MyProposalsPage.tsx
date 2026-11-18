@@ -12,6 +12,10 @@ type MyProposalsPageProps = {
   loading: boolean;
   loaded: boolean;
   error: string;
+  /** The free server is waking up and the request is being retried. */
+  serverWaking?: boolean;
+  /** This browser holds a sign-in for the wallet, so the list can load without a signature. */
+  hasSession?: boolean;
   onConnect: () => void;
   onLoad: () => void;
   onEdit: (proposal: StoredMarketProposal) => void;
@@ -49,6 +53,8 @@ export default function MyProposalsPage({
   loading,
   loaded,
   error,
+  serverWaking = false,
+  hasSession = true,
   onConnect,
   onLoad,
   onEdit,
@@ -139,14 +145,14 @@ export default function MyProposalsPage({
               onClick={onLoad}
               disabled={loading}
             >
-              {loading ? "Loading…" : loaded ? "Refresh my proposals" : "Load my proposals"}
+              {loading ? "Loading…" : loaded ? "Refresh my proposals" : hasSession ? "Load my proposals" : "Sign in to see my proposals"}
             </button>
           </div>
 
           {walletRole && (
             <p className="wallet-message" role="status">
               {walletRole.humanValidator
-                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${onchainValidatorStatus === true && onchainValidatorRosterConfigured === true ? "The active 2-of-3 contract confirms this wallet is authorized." : onchainValidatorStatus === false || onchainValidatorRosterConfigured === false ? "The active contract does not currently confirm this validator; settlement voting remains unavailable." : "Checking the active contract before confirming settlement-voting access."}`
+                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${onchainValidatorStatus === true && onchainValidatorRosterConfigured === true ? "The active contract confirms this wallet is authorized." : onchainValidatorStatus === false || onchainValidatorRosterConfigured === false ? "The active contract does not currently confirm this validator; settlement voting remains unavailable." : "Checking the active contract before confirming settlement-voting access."}`
                 : walletRole.isOwner
                   ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
                   : walletRole.role === "MARKET_CREATOR"
@@ -155,11 +161,21 @@ export default function MyProposalsPage({
             </p>
           )}
 
+          {serverWaking && (
+            <p className="wallet-message" role="status">Waking up the server… This can take up to a minute. Your proposals will appear by themselves.</p>
+          )}
+          {!loading && !loaded && !error && !hasSession && (
+            <div className="empty-state proposal-feedback">
+              <h3>Sign in to see your proposals</h3>
+              <p>Sign once with your wallet (no transaction, no fee). This browser then remembers you for up to a week.</p>
+            </div>
+          )}
+
           {loading ? (
             <MarketGridSkeleton count={3} />
           ) : (
             <>
-              {roleError && (
+              {roleError && !serverWaking && (
                 <div className="empty-state proposal-feedback" role="alert">
                   <h3>Unable to verify wallet role</h3>
                   <p>{roleError}</p>

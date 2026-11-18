@@ -3,7 +3,23 @@
  * Every read and write is wrapped, because storage can be full, disabled, or throw in
  * some in-app wallet browsers. Nothing secret is ever stored here.
  */
-const PREFIX = "asset-oracle:cache:v1:";
+import { NETWORK } from "../config/network";
+
+// Saved data belongs to one network and one market contract, so a new contract starts fresh.
+const BASE = "asset-oracle:cache:v1:";
+const PREFIX = `${BASE}${NETWORK.name}:${(NETWORK.marketManagerAddress ?? "none").toLowerCase()}:`;
+
+// Remove data saved for an older contract once, so it can never show again.
+try {
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    for (let index = storage.length - 1; index >= 0; index--) {
+      const key = storage.key(index);
+      if (key && key.startsWith(BASE) && !key.startsWith(PREFIX)) storage.removeItem(key);
+    }
+  }
+} catch {
+  // Storage unavailable: nothing to clean.
+}
 
 type Stored<T> = { savedAt: number; value: T };
 

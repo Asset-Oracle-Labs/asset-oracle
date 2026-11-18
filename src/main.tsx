@@ -15,6 +15,9 @@ import "./marketCardLayout.css";
 import "./adminLayout.css";
 import "./brandButtons.css";
 import "./polish.css";
+import "./motion.css";
+import { installDepthEffects } from "./ui/depth";
+import { isServerWaking } from "./markets/marketApi";
 
 // One shared cache for every page: data a page already loaded is shown at once when the user
 // returns, and refreshed quietly in the background when it is older than its stale time.
@@ -23,7 +26,9 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       gcTime: 30 * 60_000,
-      retry: 2,
+      // A sleeping free server can take up to a minute to answer: keep trying for about that long
+      // (1+2+4+8+8+8+8+8 seconds) instead of showing an error. Other errors are retried twice.
+      retry: (failureCount, error) => failureCount < (isServerWaking(error) ? 8 : 2),
       retryDelay: (attempt) => Math.min(1_000 * 2 ** attempt, 8_000),
       refetchOnWindowFocus: true,
     },
@@ -36,6 +41,7 @@ if (!rootElement) {
   throw new Error("Asset Oracle root element was not found.");
 }
 
+installDepthEffects();
 const root = createRoot(rootElement);
 
 function renderApp() {

@@ -64,6 +64,21 @@ function compactErrorMessage(value: unknown, fallback = "Request failed. Try aga
   return fallback.length > 0 && fallback.length <= 40 ? fallback : "Request failed.";
 }
 
+/** An error that remembers the HTTP status, so a sleeping server can be told apart from a real error. */
+function httpError(message: string, status: number): Error {
+  return Object.assign(new Error(message), { status });
+}
+
+/**
+ * True when the backend is probably still waking up (the free server sleeps when idle and takes up
+ * to about a minute to start): the request never reached it, or the host answered 502/503/504.
+ */
+export function isServerWaking(error: unknown): boolean {
+  if (error instanceof TypeError) return true; // fetch could not connect at all
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" && [502, 503, 504, 520, 521, 522, 523, 524].includes(status);
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -84,11 +99,12 @@ async function request<T>(
   if (response.status === 401 && activeSession && clearSessionOnUnauthorized && isExpiredWalletSessionResponse(data)) clearWalletSession();
 
   if (!response.ok) {
-    throw new Error(
+    throw httpError(
       compactErrorMessage(
         data?.error || data?.message,
         `Request failed (${response.status}).`,
       ),
+      response.status,
     );
   }
 
@@ -113,7 +129,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
   if (response.status === 401 && activeSession && isExpiredWalletSessionResponse(data)) clearWalletSession();
   if (!response.ok) {
     const serverMessage = typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, 240) : "";
-    throw new Error(serverMessage || `Request failed (${response.status}).`);
+    throw httpError(serverMessage || `Request failed (${response.status}).`, response.status);
   }
   return data as T;
 }
