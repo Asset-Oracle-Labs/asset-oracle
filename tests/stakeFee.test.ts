@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getStakeTotalWithFee } from "../src/utils/stakeFee.ts";
+import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance } from "../src/utils/stakeFee.ts";
 
 test("the 1% fee is exact for round amounts", () => {
   assert.equal(getStakeTotalWithFee(2_000_000n), 2_020_000n);
@@ -10,4 +10,18 @@ test("the fee rounds up like the contract, so the approval is never one unit sho
   // 2.123457 USDC: 1% is 21234.57 units, charged as 21235.
   assert.equal(getStakeTotalWithFee(2_123_457n), 2_123_457n + 21_235n);
   assert.equal(getStakeTotalWithFee(1n), 2n);
+});
+
+
+test("payout preview matches the contract's split", () => {
+  // Empty market: you get your stake back minus the 10% settlement fee.
+  assert.equal(estimatePayout(10_000_000n, 0n, 0n, 1_000n), 9_000_000n);
+  // 10 on YES joining 30 YES / 70 NO: pool 110, fee 11, YES pool 40 → 10 * 99 / 40 = 24.75.
+  assert.equal(estimatePayout(10_000_000n, 30_000_000n, 100_000_000n, 1_000n), 24_750_000n);
+});
+
+test("Max leaves room for the rounded-up fee", () => {
+  const stake = maxStakeForBalance(10_100_000n);
+  assert.equal(stake, 10_000_000n);
+  assert.ok(getStakeTotalWithFee(maxStakeForBalance(7_777_777n)) <= 7_777_777n);
 });

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { flushSync } from "react-dom";
 import { isServerWaking } from "./markets/marketApi";
+import StarterGuide from "./components/StarterGuide";
+import TelegramAlertsCard from "./components/TelegramAlertsCard";
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -30,10 +32,6 @@ import {
   type Page,
 } from "./components/Nav";
 import MarketDetailPage from "./components/MarketDetailPage";
-import MarketVerificationPage from "./components/MarketVerificationPage";
-import { MarketProposalForm } from "./components/MarketProposalForm";
-import AdminDashboard from "./components/AdminDashboard";
-import ValidatorDashboard from "./components/ValidatorDashboard";
 import Portfolio from "./components/Portfolio";
 import HomePage, {
   type DisplayMarket,
@@ -42,9 +40,6 @@ import MarketsPage from "./pages/MarketsPage";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
-import TermsOfServicePage from "./pages/TermsOfServicePage";
-import DevelopersPage from "./pages/DevelopersPage";
-import PrivacyPage from "./pages/PrivacyPage";
 import ContactPage from "./pages/ContactPage";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
@@ -73,6 +68,42 @@ import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
 import "./style.css";
 import "./components/Footer.css";
+
+/**
+ * Heavy screens most visitors never open load on demand, so the first visit downloads less.
+ * They are fetched quietly in the background once the page is idle, so opening one is still
+ * instant. After a new release an old chunk may be gone: then the page reloads once.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyScreen<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  const retry = () => load().catch((error: unknown) => {
+    const key = "asset-oracle:chunk-reload";
+    try {
+      if (!window.sessionStorage.getItem(key)) {
+        window.sessionStorage.setItem(key, "1");
+        window.location.reload();
+      }
+    } catch { /* storage unavailable */ }
+    throw error;
+  });
+  const Component = lazy(retry);
+  return Object.assign(Component, { preload: retry });
+}
+
+const MarketVerificationPage = lazyScreen(() => import("./components/MarketVerificationPage"));
+const MarketProposalForm = lazyScreen(() => import("./components/MarketProposalForm").then((module) => ({ default: module.MarketProposalForm })));
+const AdminDashboard = lazyScreen(() => import("./components/AdminDashboard"));
+const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashboard"));
+const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
+const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
+const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
+const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
+
+if (typeof window !== "undefined") {
+  const warm = () => LAZY_SCREENS.forEach((screen) => { void screen.preload().catch(() => undefined); });
+  const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+  window.addEventListener("load", () => (idle ? idle(warm, { timeout: 4000 }) : window.setTimeout(warm, 2500)), { once: true });
+}
 
 const categorySlug = (category: string) => category.toLowerCase().replace(/\s+/g, "-");
 
@@ -741,11 +772,9 @@ export default function App() {
         activeCategory === "Settled Markets" ||
         (activeCategory === "Digital Assets" ? (market.category === "Crypto" || String(market.category) === "Digital Assets") : market.category === activeCategory);
 
-      const matchesSearch =
-        market.question.toLowerCase().includes(query) ||
-        market.category.toLowerCase().includes(query) ||
-        market.label.toLowerCase().includes(query) ||
-        market.description.toLowerCase().includes(query);
+      // Every word must appear somewhere: the question, category, description, asset symbol or "#12".
+      const haystack = `${market.question} ${market.category} ${market.label} ${market.description} ${market.symbol ?? ""} ${market.onchainMarketId ? `#${market.onchainMarketId}` : ""}`.toLowerCase();
+      const matchesSearch = query.split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
 
       // All Markets is a public catalogue of every verified publication.
       // Lifecycle status controls participation, not whether a market can be discovered.
@@ -764,6 +793,7 @@ export default function App() {
         onchainLifecycleStatus: stats ? lifecycleNames[stats.status] ?? "UNKNOWN" : null,
         participantCount: stats?.participantCount ?? null,
         totalStaked: stats ? stats.totalStaked.toString() : null,
+        oddsYes: stats && stats.totalYes + stats.totalNo > 0n ? Number((stats.totalYes * 100n) / (stats.totalYes + stats.totalNo)) : null,
       };
     });
 
@@ -1045,6 +1075,7 @@ export default function App() {
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
+          starterGuide={<StarterGuide onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />}
         />
       );
     }
@@ -1105,10 +1136,14 @@ export default function App() {
 
     if (page === "Portfolio") {
       return (
-        <Portfolio
-          address={address}
-          onConnect={openWalletHelp}
-        />
+        <>
+          <Portfolio
+            address={address}
+            onConnect={openWalletHelp}
+          />
+          <TelegramAlertsCard address={address} />
+          <StarterGuide compact onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />
+        </>
       );
     }
 
@@ -1233,6 +1268,7 @@ export default function App() {
         onOpenAccount={() => void handleOpenAccount()}
         onDisconnect={() => void handleDisconnectWallet()}
         onToggleMobileMenu={() => setMobileMenuOpen((open) => !open)}
+        onOpenMarketById={(marketId) => navigatePath(pathForPage("Markets", String(marketId)), { scrollTop: true })}
       />
 
       {wallet && (
@@ -1280,7 +1316,9 @@ export default function App() {
       )}
 
       <main key={page} className="page-content">
-        {renderContent()}
+        <Suspense fallback={<RoleCheckSkeleton />}>
+          {renderContent()}
+        </Suspense>
       </main>
 
       <Footer
@@ -1373,6 +1411,7 @@ export default function App() {
       />
 
       {proposalFormOpen && (
+        <Suspense fallback={null}>
         <MarketProposalForm
           address={address ?? ""}
           signMessage={signWalletMessage}
@@ -1381,6 +1420,7 @@ export default function App() {
           initialProposal={proposalBeingEdited}
           onUpdated={handleProposalUpdated}
         />
+        </Suspense>
       )}
     </div>
   );

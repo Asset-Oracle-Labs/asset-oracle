@@ -13,13 +13,15 @@ import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK } from "../config/network";
+import { formatUnits } from "viem";
+import { feeTokenDecimals } from "../contracts/assetOracle";
 import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import "../marketCardTheme.css";
 import { useQueryTab } from "../hooks/useRouteTab";
 
-const SORT_ORDERS = ["closing", "newest", "question"] as const;
+const SORT_ORDERS = ["closing", "newest", "popular", "question"] as const;
 const STATUS_VIEWS = ["all", "disputed", "refundable"] as const;
 const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set([...subTabsFor("Sports"), ...subTabsFor("Digital Assets")].map((tab) => tab.key))];
 
@@ -246,6 +248,13 @@ export default function MarketsPage({
   // Keep all filtered published markets visible; sort locally without changing API or contract state.
   const visibleMarkets = [...listedMarkets].sort((a, b) => {
     if (sortOrder === "question") return a.question.localeCompare(b.question);
+    if (sortOrder === "popular") {
+      const people = (b.participantCount ?? 0) - (a.participantCount ?? 0);
+      if (people !== 0) return people;
+      const stakedA = BigInt(a.totalStaked ?? "0");
+      const stakedB = BigInt(b.totalStaked ?? "0");
+      return stakedB > stakedA ? 1 : stakedB < stakedA ? -1 : 0;
+    }
     const dateA = Date.parse(a.closesAt ?? "");
     const dateB = Date.parse(b.closesAt ?? "");
     if (sortOrder === "newest") {
@@ -256,6 +265,25 @@ export default function MarketsPage({
     if (Number.isNaN(dateB)) return -1;
     return dateA - dateB;
   });
+
+  // Live markets that close within a day, soonest first: shown above the list while browsing.
+  const nowMs = Date.now();
+  const closingSoon = search.trim() || statusView || activeSubTab !== "all"
+    ? []
+    : markets
+      .filter((market) => {
+        const closes = Date.parse(market.closesAt ?? "");
+        const live = (market.onchainLifecycleStatus ?? "OPEN") === "OPEN";
+        return live && !Number.isNaN(closes) && closes > nowMs && closes - nowMs < 24 * 3_600_000;
+      })
+      .sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt))
+      .slice(0, 4);
+
+  function formatPool(market: DisplayMarket): string {
+    const people = market.participantCount ?? 0;
+    const staked = market.totalStaked ? Number(formatUnits(BigInt(market.totalStaked), feeTokenDecimals())) : 0;
+    return `${staked.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
+  }
 
   function renderMarketCard(market: DisplayMarket, categoryIndex: number) {
     const sportsMarket = market.label.trim().toLowerCase() === "sports";
@@ -356,6 +384,12 @@ export default function MarketsPage({
             </div>
           );
         })()}
+        {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
+          <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
+            <div className="market-card-odds-labels"><span>YES {market.oddsYes}%</span><span>{formatPool(market)}</span><span>NO {100 - market.oddsYes}%</span></div>
+            <div className="market-card-odds-bar"><span style={{ width: `${Math.max(3, market.oddsYes)}%` }} /></div>
+          </div>
+        )}
         <div className="market-card-footline">
           <span className="market-card-closes">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : formatClosesIn(market.closesAt)}</span>
           {cardSource && <span className="market-card-source">Source: {cardSource}</span>}
@@ -514,16 +548,31 @@ export default function MarketsPage({
               id="market-sort-select"
               className="market-sort-branded-select"
               value={sortOrder}
-              onChange={(value) => setSortOrder(value as "closing" | "newest" | "question")}
+              onChange={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
               options={[
                 { value: "newest", label: "Newest first" },
                 { value: "closing", label: "Closing soonest" },
+                { value: "popular", label: "Most popular" },
                 { value: "question", label: "Question A–Z" },
               ]}
               ariaLabel="Sort markets"
             />
           </div>
         </div>
+      )}
+
+      {!marketsLoading && closingSoon.length > 0 && (
+        <section className="closing-soon-strip" aria-label="Closing soon">
+          <span className="eyebrow">CLOSING SOON</span>
+          <div className="closing-soon-list">
+            {closingSoon.map((market) => (
+              <button key={market.id} type="button" className="closing-soon-item" onClick={() => onOpenMarket(market)}>
+                <strong>{market.question}</strong>
+                <span>{formatClosesIn(market.closesAt)}{market.oddsYes !== null && market.oddsYes !== undefined ? ` · YES ${market.oddsYes}%` : ""}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {marketsLoading ? (

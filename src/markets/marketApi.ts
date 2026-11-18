@@ -1034,3 +1034,35 @@ export async function reviewProviderEvidence(input: {
     },
   );
 }
+
+// ------------------------------------------------------------------ test USDC faucet
+
+export type FaucetStatus = { enabled: boolean; amount: string; symbol: string; nextClaimAt: string | null };
+
+export async function getFaucetStatus(address?: string) {
+  return request<FaucetStatus>("/api/faucet/status" + (address ? "?address=" + encodeURIComponent(address) : ""));
+}
+
+/** Needs a wallet session: the server sends test tokens only to the signed-in wallet. */
+export async function claimTestUsdc(address: string) {
+  return requestWithServerMessage<{ ok: true; transactionHash: string; amount: string }>("/api/faucet/claim/session", {
+    method: "POST",
+    body: JSON.stringify({ address }),
+  });
+}
+
+// ------------------------------------------------------------- Telegram alerts
+
+export type TelegramStatus = { available: boolean; linked: boolean };
+
+export async function getTelegramStatus(address: string) {
+  return request<TelegramStatus>("/api/telegram/status/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function createTelegramConnectLink(address: string) {
+  return requestWithServerMessage<{ link: string; expiresAt: string }>("/api/telegram/link/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function disconnectTelegram(address: string) {
+  return request<{ linked: false }>("/api/telegram/unlink/session", { method: "POST", body: JSON.stringify({ address }) });
+}

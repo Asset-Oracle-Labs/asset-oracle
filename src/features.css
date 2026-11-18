@@ -1,0 +1,164 @@
+/* Starter guide, staking helpers, notifications, Telegram card, share cards, discovery and
+   accessibility. Uses the site's palette only. */
+
+/* ---------- Starter guide ---------- */
+.starter-guide {
+  margin: 28px auto;
+  padding: 26px;
+  border: 1px solid rgba(99, 243, 255, .18);
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(16, 47, 58, .92), rgba(7, 26, 36, .96));
+}
+.starter-guide.is-compact { margin-top: 18px; }
+.starter-guide-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.starter-guide-head h2 { margin: 6px 0 4px; font-size: clamp(22px, 4vw, 30px); }
+.starter-guide-head p { margin: 0; color: var(--muted); }
+.starter-guide-dismiss {
+  min-width: 44px; min-height: 44px; display: grid; place-items: center; flex: none;
+  border: 1px solid rgba(99, 243, 255, .18); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.starter-guide-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+.starter-guide-steps li {
+  display: flex; gap: 14px; padding: 14px 16px;
+  border: 1px solid rgba(99, 243, 255, .12); border-radius: 18px; background: rgba(7, 26, 36, .55);
+}
+.starter-guide-steps li.is-done { opacity: .72; }
+.starter-step-icon {
+  width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: rgba(18, 217, 245, .12); color: var(--accent);
+}
+.starter-guide-steps li.is-done .starter-step-icon { background: rgba(0, 184, 169, .22); color: var(--teal); }
+.starter-step-body { display: grid; gap: 6px; min-width: 0; }
+.starter-step-body strong { font-size: 16px; }
+.starter-step-body p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.starter-step-body .primary-button, .starter-step-body .secondary-button, .starter-step-body .text-action { justify-self: start; margin-top: 4px; }
+.starter-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Staking helpers ---------- */
+.stake-quick-amounts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.stake-quick-amount {
+  min-width: 56px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(99, 243, 255, .25); background: rgba(7, 26, 36, .6); color: var(--text);
+  font-weight: 700; cursor: pointer;
+}
+.stake-quick-amount.is-active { border-color: var(--accent); background: rgba(18, 217, 245, .14); color: var(--highlight); }
+.stake-quick-amount:disabled { opacity: .45; cursor: not-allowed; }
+.stake-payout-preview {
+  display: grid; gap: 4px; margin: 12px 0; padding: 14px 16px; border-radius: 16px;
+  border: 1px solid rgba(99, 243, 255, .2); background: rgba(18, 217, 245, .07);
+}
+.stake-payout-preview span { color: var(--muted); font-size: 14px; }
+.stake-payout-preview strong { font-size: 24px; color: var(--highlight); }
+.stake-payout-preview small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.stake-one-tap { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; cursor: pointer; }
+.stake-one-tap input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--accent); flex: none; }
+.stake-steps { display: flex; gap: 8px; list-style: none; margin: 4px 0 12px; padding: 0; counter-reset: stake-step; }
+.stake-steps li {
+  counter-increment: stake-step; flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-radius: 12px; background: rgba(141, 169, 179, .1); color: var(--muted); font-size: 13px; font-weight: 700;
+}
+.stake-steps li::before {
+  content: counter(stake-step); width: 22px; height: 22px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(141, 169, 179, .22); color: var(--text); font-size: 12px;
+}
+.stake-steps li.is-active { color: var(--highlight); background: rgba(18, 217, 245, .12); }
+.stake-steps li.is-active::before { background: var(--accent); color: var(--background); }
+.stake-steps li.is-done { color: var(--teal); }
+.stake-steps li.is-done::before { content: "✓"; background: var(--teal); color: var(--background); }
+
+/* ---------- Share cards ---------- */
+.share-card-row { display: flex; justify-content: flex-start; margin: 12px 0; }
+.share-card-button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.share-card-modal {
+  position: relative; width: min(100%, 440px); max-height: calc(100vh - 40px); overflow: auto;
+  padding: 18px; border-radius: 24px; background: var(--secondary); border: 1px solid rgba(99, 243, 255, .2);
+  display: grid; gap: 14px;
+}
+.share-card-preview { width: 100%; aspect-ratio: 1080 / 1350; border-radius: 16px; display: block; background: var(--background); }
+.share-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.share-card-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.share-card-close {
+  position: absolute; top: 26px; right: 26px; z-index: 1; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; border: 0; background: rgba(7, 26, 36, .8); color: var(--text); cursor: pointer;
+}
+
+/* ---------- Notification bell ---------- */
+.notification-bell { position: relative; }
+.notification-bell-button {
+  position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(99, 243, 255, .2); background: rgba(7, 26, 36, .6); color: var(--text); cursor: pointer;
+}
+.notification-bell-badge {
+  position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--accent); color: var(--background); font-size: 11px; font-weight: 800;
+}
+.notification-panel {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: min(92vw, 360px); max-height: 70vh; overflow: auto;
+  padding: 14px; border-radius: 18px; background: var(--secondary); border: 1px solid rgba(99, 243, 255, .22);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.notification-panel-title { display: block; margin: 2px 4px 10px; }
+.notification-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.notification-panel li button {
+  width: 100%; display: grid; gap: 3px; text-align: left; padding: 12px; border-radius: 12px; min-height: 44px;
+  border: 0; background: rgba(7, 26, 36, .6); color: var(--text); cursor: pointer;
+}
+.notification-panel li button span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.notification-empty { margin: 4px; color: var(--muted); font-size: 14px; }
+
+/* ---------- Telegram alerts card ---------- */
+.telegram-alerts-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 22px 0; padding: 20px 22px;
+  border-radius: 22px; border: 1px solid rgba(99, 243, 255, .18); background: rgba(16, 47, 58, .8);
+}
+.telegram-alerts-icon { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(18, 217, 245, .12); color: var(--accent); }
+.telegram-alerts-body { flex: 999 1 240px; min-width: 0; }
+.telegram-alerts-body h2 { margin: 0 0 4px; font-size: 20px; }
+.telegram-alerts-body p { margin: 0; color: var(--muted); line-height: 1.5; }
+
+/* ---------- Market cards: odds and pool ---------- */
+.market-card-odds { display: grid; gap: 6px; margin: 10px 0 4px; }
+.market-card-odds-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.market-card-odds-labels span:first-child { color: var(--accent); }
+.market-card-odds-labels span:nth-child(2) { font-weight: 500; }
+.market-card-odds-bar { height: 8px; border-radius: 999px; background: rgba(141, 169, 179, .2); overflow: hidden; }
+.market-card-odds-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--teal), var(--accent)); }
+
+/* ---------- Closing soon ---------- */
+.closing-soon-strip { margin: 6px 0 18px; display: grid; gap: 10px; }
+.closing-soon-list { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.closing-soon-item {
+  flex: 0 0 min(78vw, 280px); scroll-snap-align: start; display: grid; gap: 6px; text-align: left; padding: 14px 16px;
+  border-radius: 16px; border: 1px solid rgba(99, 243, 255, .18); background: rgba(16, 47, 58, .8); color: var(--text); cursor: pointer;
+}
+.closing-soon-item strong { font-size: 15px; line-height: 1.3; }
+.closing-soon-item span { font-size: 13px; color: var(--highlight); }
+
+/* ---------- How the result is decided ---------- */
+.results-explainer { margin-bottom: 24px; }
+.results-explainer-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; counter-reset: result-step; }
+.results-explainer-steps li {
+  counter-increment: result-step; position: relative; display: grid; gap: 4px; padding: 14px 16px 14px 58px;
+  border-radius: 16px; border: 1px solid rgba(99, 243, 255, .12); background: rgba(7, 26, 36, .55);
+}
+.results-explainer-steps li::before {
+  content: counter(result-step); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(18, 217, 245, .14); color: var(--accent); font-weight: 800; font-size: 14px;
+}
+.results-explainer-steps span { color: var(--muted); line-height: 1.5; font-size: 14px; }
+.results-explainer-links { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+
+/* ---------- Accessibility: bigger tap targets, readable small text ---------- */
+.nav-link, .bottom-nav-link, .text-action, .category-button, .market-card-link, .page-section-tabs button,
+.site-footer-links a, .site-footer-links button, .mobile-menu-button, .outcome-preview button {
+  min-height: 44px;
+}
+.bottom-nav-link { font-size: max(11px, 0.7rem); }
+/* The smallest labels were 9–10px: raised so they stay readable on phones. */
+.globe-caption { font-size: 11px; letter-spacing: 1.5px; }
+.globe-category { font-size: max(11px, 0.7rem); }
+@media (max-width: 640px) {
+  .stake-steps li { font-size: 12px; padding: 8px; }
+  .starter-guide { padding: 18px; border-radius: 20px; }
+}
