@@ -1055,7 +1055,8 @@ export async function claimTestUsdc(address: string) {
 
 // ------------------------------------------------------------- Telegram alerts
 
-export type TelegramStatus = { available: boolean; linked: boolean };
+/** botListening: the bot read Start messages in the last 2 minutes (missing on older servers). */
+export type TelegramStatus = { available: boolean; linked: boolean; botListening?: boolean };
 
 export async function getTelegramStatus(address: string) {
   return request<TelegramStatus>("/api/telegram/status/session", { method: "POST", body: JSON.stringify({ address }) });

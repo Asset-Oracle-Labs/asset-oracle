@@ -69,6 +69,8 @@ import { friendlyError } from "./utils/friendlyError";
 import "./style.css";
 import "./components/Footer.css";
 
+const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
+
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
  * They are fetched quietly in the background once the page is idle, so opening one is still
@@ -359,6 +361,15 @@ export default function App() {
   const [proposalMessage, setProposalMessage] = useState("");
   const [referralMessage, setReferralMessage] = useState("");
   const [referralLink, setReferralLink] = useState("");
+  // A referral code from an invite link is kept until it is registered, so it survives moving
+  // around the site (for example to get test tokens) before the wallet is connected.
+  const [pendingReferralCode, setPendingReferralCode] = useState(() => {
+    const fromLink = new URLSearchParams(window.location.search).get("ref")?.trim() ?? "";
+    try {
+      if (/^[A-Za-z0-9_-]{4,64}$/.test(fromLink)) window.localStorage.setItem(PENDING_REFERRAL_KEY, fromLink);
+      return window.localStorage.getItem(PENDING_REFERRAL_KEY) ?? "";
+    } catch { return /^[A-Za-z0-9_-]{4,64}$/.test(fromLink) ? fromLink : ""; }
+  });
   const [referralActionLoading, setReferralActionLoading] = useState(false);
   // The originating route for market detail and verification views. Direct links fall back to Markets.
   const returnHashRef = useRef<string | null>(null);
@@ -912,7 +923,7 @@ export default function App() {
 
   async function handleAttributeReferral() {
     const requestedAddress = addressRef.current;
-    const referralCode = new URLSearchParams(window.location.search).get("ref");
+    const referralCode = new URLSearchParams(window.location.search).get("ref") || pendingReferralCode;
     if (!requestedAddress || !wallet) {
       setReferralMessage("Sign in to continue to register this referral.");
       return;
@@ -939,6 +950,8 @@ export default function App() {
       // Do not show a message for one wallet after the user switched to another.
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
       setReferralMessage(result.message);
+      try { window.localStorage.removeItem(PENDING_REFERRAL_KEY); } catch { /* storage unavailable */ }
+      setPendingReferralCode("");
       const url = new URL(window.location.href);
       url.searchParams.delete("ref");
       window.history.replaceState(null, "", url.toString());
@@ -1182,7 +1195,7 @@ export default function App() {
           personalStats={personalReferralStats}
           message={referralMessage}
           referralLink={referralLink}
-          referralCode={new URLSearchParams(window.location.search).get("ref") ?? ""}
+          referralCode={new URLSearchParams(window.location.search).get("ref") || pendingReferralCode}
           leaderboard={referralLeaderboard}
           pointsLeaderboard={pointsLeaderboard}
           totalLeaderboard={totalLeaderboard}
