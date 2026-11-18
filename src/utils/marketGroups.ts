@@ -22,7 +22,14 @@ type Groupable = {
 };
 
 /** CoinGecko ids of the stablecoins we cover, so a naira or rand coin is found by id and not only by its wording. */
-const STABLECOIN_IDS = new Set(["tether", "usd-coin", "dai", "ethena-usde", "compliant-naira", "zarp-stablecoin"]);
+const STABLECOIN_IDS = new Set([
+  "tether", "usd-coin", "dai", "ethena-usde", "compliant-naira", "zarp-stablecoin", "celo-kenyan-shilling", "cghs",
+]);
+
+/** CoinGecko ids of the regional tokens we cover; they are priced by CoinGecko but belong under Regional Tokens. */
+const REGIONAL_COIN_IDS = new Set([
+  "phoenix-token-2", "wiki-cat", "ocicat-token", "water-rabbit", "giant-token", "crepe-2", "tartswap",
+]);
 
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
@@ -35,11 +42,12 @@ export function sportOf(market: Groupable): "football" | "basketball" | "tennis"
   return "football";
 }
 
-/** The kind of digital asset: regional tokens come from Asset Chain (and the regional token feed), stablecoins are recognised by wording. */
+/** The kind of digital asset: regional tokens come from Asset Chain or the regional CoinGecko list, stablecoins by id or wording. */
 export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
   if (source === "dexscreener" || source === "assetchain") return "regional";
   const coinId = (market.resolutionRule?.query?.coinId ?? "").trim().toLowerCase();
+  if (REGIONAL_COIN_IDS.has(coinId)) return "regional";
   if (STABLECOIN_IDS.has(coinId)) return "stablecoin";
   if (/\b(stablecoins?|usdt|usdc|dai|tether|pegged?|depeg)\b/.test(text(market))) return "stablecoin";
   return "major";
