@@ -182,7 +182,7 @@ function MarketDetailPage({
           <h2 id="results-explainer-title">How the result is decided</h2>
         </div>
         <ol className="results-explainer-steps">
-          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}.</span></li>
+          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}.{NETWORK.isTestnet ? "" : " If either YES or NO has no stakes, nobody wins: everyone is refunded in full, fees included."}</span></li>
           <li><strong>The bot reads the source</strong><span>It fetches the result from the source named in the rules and saves a copy as evidence.</span></li>
           <li><strong>Validators confirm</strong><span>Independent validators check the evidence and vote: one vote for automated markets, two matching votes for others. Validators can never stake.</span></li>
           <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. Two validators then review it; if they can't agree in 7 days, everyone is refunded.</span></li>
