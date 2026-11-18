@@ -959,7 +959,8 @@ export type MarketResolutionVerification = {
  */
 export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
   const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
-  return request<{ verification: MarketResolutionVerification | null }>(
+  // expectedResultBy: when the bot is due to prepare the API result (only sent while there is none yet).
+  return request<{ verification: MarketResolutionVerification | null; expectedResultBy?: string | null }>(
     `/api/markets/public/${encodeURIComponent(marketId)}/verification${manager}`,
   );
 }
