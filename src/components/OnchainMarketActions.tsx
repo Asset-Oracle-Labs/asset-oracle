@@ -28,18 +28,14 @@ import { NETWORK, wholeTokens } from "../config/network";
 import { ensureWalletSession } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
+import { getStakeTotalWithFee } from "../utils/stakeFee";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
 const minimumStake = () => wholeTokens(2n);
-const TRADING_FEE_BPS = 100n;
-const BPS_DENOMINATOR = 10_000n;
 
-export function getStakeTotalWithFee(stakeAmount: bigint): bigint {
-  const tradingFee = (stakeAmount * TRADING_FEE_BPS) / BPS_DENOMINATOR;
-  return stakeAmount + tradingFee;
-}
+export { getStakeTotalWithFee };
 
 
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
@@ -158,6 +154,27 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     args: [marketId],
     query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
+  // Version 3 contract reads. An older contract has none of these, so a failed read means "not set".
+  const contractPaused = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "paused",
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000, retry: false },
+  });
+  const walletIsValidator = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "isValidator",
+    args: [address!],
+    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000 },
+  });
+  const disputeBond = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "marketDisputeBond",
+    args: [marketId],
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000, retry: false },
+  });
   const tokenConfig = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
@@ -227,7 +244,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     !tokenDecimals.isError && !position.isError && !balance.isError && !allowance.isError &&
     balance.data !== undefined && allowance.data !== undefined
   );
-  const canStake = safe && managerCompatible && isConnected && Boolean(address) &&
+  const isPaused = contractPaused.data === true;
+  const isValidatorWallet = walletIsValidator.data === true;
+  const disputeBondAmount = disputeBond.data ?? 0n;
+  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
     balance.data !== undefined && totalRequired <= balance.data;
@@ -247,6 +267,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                 ? "Staking is blocked because this market's on-chain details do not match the listing."
                 : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError || balance.isError || allowance.isError
                   ? "A required on-chain read failed. Check your network connection and try again."
+                  : isValidatorWallet
+                    ? "Validator wallets cannot stake, because validators decide results. Use a different wallet to stake."
+                  : isPaused
+                    ? "New stakes are paused for now. Claims and refunds still work."
                   : Number(marketData?.status) !== MARKET_STATUS.OPEN
                     ? "This market is not currently open for staking."
                     : Date.now() / 1000 >= closeTime
@@ -284,6 +308,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     } catch { return false; }
   })();
   const canDispute = safe && isConnected && hasPosition &&
+    (disputeBondAmount === 0n || (balance.data ?? 0n) >= disputeBondAmount) &&
     marketStatus === MARKET_STATUS.DISPUTED && challengeOpen && !disputeAlreadyDecided && disputeUrlValid;
   const resultLabel = Number(marketData?.outcome) === MARKET_OUTCOME.YES
     ? "YES"
@@ -398,6 +423,17 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if (!manager || !canDispute) return;
     setMessage("");
     reset();
+    // The refundable dispute deposit must be approved first.
+    if (disputeBondAmount > 0n && (allowance.data ?? 0n) < disputeBondAmount) {
+      setLastAction("approve");
+      writeContract({
+        address: FEE_TOKEN_ADDRESS,
+        abi: feeTokenAbi,
+        functionName: "approve",
+        args: [manager, disputeBondAmount],
+      });
+      return;
+    }
     setLastAction("dispute");
     // The contract stores a fingerprint of the evidence link, which validators can check against the link you share.
     writeContract({
@@ -411,8 +447,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
 
   useEffect(() => {
     if (!receipt.isSuccess || !txHash || !manager || !lastAction) return;
-    if (lastAction === "approve" && (allowance.data ?? 0n) < parsedAmount) {
-      setMessage(`${FEE_TOKEN_SYMBOL} approval confirmed. Press Stake again to submit the stake transaction.`);
+    if (lastAction === "approve") {
+      setMessage(parsedAmount > 0n
+        ? `${FEE_TOKEN_SYMBOL} approval confirmed. Press Stake again to submit the stake transaction.`
+        : `${FEE_TOKEN_SYMBOL} deposit approved. Press "Dispute this result" again to file the dispute.`);
     }
   }, [receipt.isSuccess, txHash, manager, lastAction, allowance.data, parsedAmount]);
 
@@ -506,7 +544,12 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <button className="secondary-button" type="button" disabled={!canDispute || isWalletPending || receipt.isLoading} onClick={submitDispute}>
                 {isWalletPending && lastAction === "dispute" ? "Confirm dispute in wallet…" : receipt.isLoading && lastAction === "dispute" ? "Filing dispute…" : "Dispute this result"}
               </button>
-              <p className="disabled-note">Disputing sends the result to the validators for a second review. You can dispute once. If the validators cannot agree within 7 days, every stake becomes refundable.</p>
+              <p className="disabled-note">Disputing sends the result to the validators for a second review; two must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
+              {disputeBondAmount > 0n && <p className="disabled-note">
+                A refundable deposit of {formatUnits(disputeBondAmount, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} is needed. You get it back if the validators change the result or do not decide in time; it goes to the treasury if they confirm the original result.
+                {(allowance.data ?? 0n) < disputeBondAmount ? " Your wallet will first ask you to approve the deposit, then you press Dispute again." : ""}
+                {(balance.data ?? 0n) < disputeBondAmount ? ` You need ${formatUnits(disputeBondAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} in your wallet.` : ""}
+              </p>}
             </>}
           </div>}
           {marketStatus === MARKET_STATUS.ARBITRATION && <p>This result was disputed and the validators are reviewing it again. If they cannot agree within 7 days, every stake becomes refundable.</p>}

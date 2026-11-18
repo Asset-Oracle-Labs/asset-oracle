@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ReclaimProposalFee from "../components/ReclaimProposalFee";
 import { useStickyState } from "../hooks/useStickyState";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
@@ -251,6 +252,8 @@ export default function MyProposalsPage({
                   <span>Submitted</span>
                   <span>{formatDate(proposal.submittedAt)}</span>
                 </div>
+
+                {proposal.status === "PENDING_APPROVAL" && !canCreateFree && <ReclaimProposalFee proposalId={proposal.id} />}
 
                 <div className="market-meta">
                   <span>Market closes</span>

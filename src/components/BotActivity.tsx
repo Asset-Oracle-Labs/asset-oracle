@@ -231,19 +231,19 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     }
 
     if (status !== undefined && status >= 2 && status !== 5) {
-      list.push({ key: "votes", title: "Validator votes (2 of 3 needed)", state: "done", detail: "Validators reached agreement on the result." });
+      list.push({ key: "votes", title: "Validator votes (1 for automated, 2 for manual)", state: "done", detail: "The validators set the result." });
     } else if (status === 1) {
       const counts = verification?.validatorConsensus;
       const best = counts ? Math.max(counts.yes, counts.no, counts.invalid) : 0;
       list.push({
-        key: "votes", title: "Validator votes (2 of 3 needed)",
+        key: "votes", title: "Validator votes (1 for automated, 2 for manual)",
         state: now > voteDeadlineMs ? "problem" : "waiting",
         detail: now > voteDeadlineMs
           ? "The voting deadline has passed without agreement. The bot will mark the market refundable."
           : `${best} matching vote${best === 1 ? "" : "s"} so far. Validators must agree by ${formatTime(voteDeadlineMs)} (${formatIn(voteDeadlineMs - now)}).`,
       });
     } else {
-      list.push({ key: "votes", title: "Validator votes (2 of 3 needed)", state: "pending", detail: "Opens after the market closes." });
+      list.push({ key: "votes", title: "Validator votes (1 for automated, 2 for manual)", state: "pending", detail: "Opens after the market closes." });
     }
 
     if (status === 3) {

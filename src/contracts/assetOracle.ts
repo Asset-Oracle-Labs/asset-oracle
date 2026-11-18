@@ -73,6 +73,14 @@ export const assetOracleMarketManagerAbi = [
     inputs: [],
     outputs: [{ name: "", type: "bool" }],
   },
+  // Version 3 reads and owner actions.
+  { type: "function", name: "paused", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "bool" }] },
+  { type: "function", name: "setPaused", stateMutability: "nonpayable", inputs: [{ name: "paused_", type: "bool" }], outputs: [] },
+  { type: "function", name: "pendingOwner", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
+  { type: "function", name: "acceptOwnership", stateMutability: "nonpayable", inputs: [], outputs: [] },
+  { type: "function", name: "marketDisputeBond", stateMutability: "view", inputs: [{ name: "marketId", type: "uint256" }], outputs: [{ name: "", type: "uint256" }] },
+  { type: "function", name: "withdrawable", stateMutability: "view", inputs: [{ name: "account", type: "address" }, { name: "token", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
+  { type: "function", name: "withdraw", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }], outputs: [] },
   {
     type: "function",
     name: "isValidator",
