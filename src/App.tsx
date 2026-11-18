@@ -74,7 +74,8 @@ import "./components/Footer.css";
  * They are fetched quietly in the background once the page is idle, so opening one is still
  * instant. After a new release an old chunk may be gone: then the page reloads once.
  */
-function lazyScreen<T extends ComponentType<never>>(load: () => Promise<{ default: T }>) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lazyScreen<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
   const retry = () => load().catch((error: unknown) => {
     const key = "asset-oracle:chunk-reload";
     try {
