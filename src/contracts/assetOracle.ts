@@ -75,6 +75,7 @@ export const assetOracleMarketManagerAbi = [
   },
   // Version 3 reads and owner actions.
   { type: "function", name: "paused", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "bool" }] },
+  { type: "function", name: "marketSettlementFeeBps", stateMutability: "view", inputs: [{ name: "marketId", type: "uint256" }], outputs: [{ name: "", type: "uint256" }] },
   { type: "function", name: "setPaused", stateMutability: "nonpayable", inputs: [{ name: "paused_", type: "bool" }], outputs: [] },
   { type: "function", name: "pendingOwner", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
   { type: "function", name: "acceptOwnership", stateMutability: "nonpayable", inputs: [], outputs: [] },

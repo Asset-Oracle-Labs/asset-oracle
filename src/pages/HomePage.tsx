@@ -49,6 +49,8 @@ export type DisplayMarket = {
   onchainChainId?: number | null;
   participantCount?: number | null;
   totalStaked?: string | null;
+  /** Share of the pool on YES, 0–100, when anything is staked. */
+  oddsYes?: number | null;
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
 };
@@ -61,6 +63,8 @@ type HomePageProps = {
   onOpenMarket: (market: DisplayMarket) => void;
   onOpenReferrals: () => void;
   onOpenDevelopers: () => void;
+  /** Testnet "Get started" guide, shown under the hero. */
+  starterGuide?: React.ReactNode;
 };
 
 
@@ -353,6 +357,7 @@ export default function HomePage({
   onOpenMarket,
   onOpenReferrals,
   onOpenDevelopers,
+  starterGuide,
 }: HomePageProps) {
   const heroRef = useRef<HTMLElement>(null);
   usePauseWhenHidden(heroRef);
@@ -381,6 +386,8 @@ export default function HomePage({
           <HeroGlobe />
         </div>
       </section>
+
+      {starterGuide}
 
       <section className="featured-markets market-spotlight-section" aria-labelledby="featured-markets-title">
         <div className="featured-markets-heading">

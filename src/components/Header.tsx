@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import type { Page, NavItem } from "./Nav";
 import { DesktopNav, MobileNav } from "./Nav";
 import type { WalletConnection } from "../hooks/useWalletStatus";
+import NotificationBell from "./NotificationBell";
 
 type HeaderProps = {
   page: Page;
@@ -15,14 +16,17 @@ type HeaderProps = {
   onOpenAccount: () => void;
   onDisconnect: () => void;
   onToggleMobileMenu: () => void;
+  onOpenMarketById?: (marketId: number) => void;
 };
 
 export default function Header({
   page,
   navItems,
+  wallet,
   mobileMenuOpen,
   onNavigate,
   onToggleMobileMenu,
+  onOpenMarketById,
 }: HeaderProps) {
   return (
     <>
@@ -35,7 +39,9 @@ export default function Header({
         >
           <img
             className="brand-logo"
-            src="/asset-oracle-logo-transparent.svg"
+            src="/brand-mark.png"
+            width="40"
+            height="38"
             alt="Asset Oracle"
           />
           <span>
@@ -53,6 +59,7 @@ export default function Header({
         />
 
         <div className="header-actions">
+          <NotificationBell address={wallet?.address} onNavigate={onNavigate} onOpenMarket={(id) => onOpenMarketById ? onOpenMarketById(id) : onNavigate("Markets")} />
           <ConnectButton
             chainStatus="none"
             accountStatus={{ smallScreen: "avatar", largeScreen: "full" }}

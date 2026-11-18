@@ -176,6 +176,23 @@ function MarketDetailPage({
       )}
 
       </>}
+      {activeMarketDetailSection === "timeline" && <section className="results-explainer" aria-labelledby="results-explainer-title">
+        <div className="market-detail-section-heading">
+          <span className="eyebrow">TRUST</span>
+          <h2 id="results-explainer-title">How the result is decided</h2>
+        </div>
+        <ol className="results-explainer-steps">
+          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}.</span></li>
+          <li><strong>The bot reads the source</strong><span>It fetches the result from the source named in the rules and saves a copy as evidence.</span></li>
+          <li><strong>Validators confirm</strong><span>Independent validators check the evidence and vote: one vote for automated markets, two matching votes for others. Validators can never stake.</span></li>
+          <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. Two validators then review it; if they can't agree in 7 days, everyone is refunded.</span></li>
+          <li><strong>Final and paid</strong><span>The result is locked on-chain and winners are paid automatically.</span></li>
+        </ol>
+        {onchainManagerAddress && <p className="results-explainer-links">
+          Check it yourself: <a href={`${NETWORK.explorerUrl}/address/${onchainManagerAddress}`} target="_blank" rel="noreferrer">market contract</a>
+          {onchainTxHash ? <> · <a href={explorerTxUrl(onchainTxHash)} target="_blank" rel="noreferrer">publication transaction</a></> : null}
+        </p>}
+      </section>}
       {activeMarketDetailSection === "timeline" && <section className="market-detail-schedule" aria-label="Market schedule and record">
         <div className="market-detail-section-heading">
           <span className="eyebrow">AT A GLANCE</span>
