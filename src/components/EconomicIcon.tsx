@@ -4,11 +4,18 @@ export type EconomicIconKind =
   | { type: "currency"; code: string }
   | { type: "yield" }
   | { type: "oil" }
-  | { type: "volatility" };
+  | { type: "volatility" }
+  // US official data (BLS releases), each with its own designed picture in public/economics.
+  | { type: "data"; topic: "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi" };
 
 type CoinPalette = { symbol: string; light: string; mid: string; dark: string; ink: string; label: string };
 
 const CURRENCY_PALETTES: Record<string, CoinPalette> = {
+  USD: { symbol: "$", light: "#7be07b", mid: "#1f9d1f", dark: "#0b5c0b", ink: "#ffffff", label: "US dollar" },
+  EUR: { symbol: "€", light: "#9fb8ff", mid: "#1f3fbf", dark: "#0b1e6e", ink: "#ffd400", label: "Euro" },
+  GBP: { symbol: "£", light: "#9fb8ff", mid: "#1f3fbf", dark: "#0b1e6e", ink: "#ffffff", label: "British pound" },
+  EGP: { symbol: "E£", light: "#f0a0a0", mid: "#c0392b", dark: "#5c1010", ink: "#ffffff", label: "Egyptian pound" },
+  CNY: { symbol: "¥", light: "#ff9b8a", mid: "#d42a1f", dark: "#6e1d14", ink: "#ffde00", label: "Chinese yuan" },
   NGN: { symbol: "₦", light: "#7be0a4", mid: "#1f9d57", dark: "#0b5c30", ink: "#ffffff", label: "Nigerian naira" },
   GHS: { symbol: "₵", light: "#ffe58a", mid: "#e9b100", dark: "#8a6500", ink: "#3b2a00", label: "Ghanaian cedi" },
   ZAR: { symbol: "R", light: "#86dcc8", mid: "#16856f", dark: "#0a4a3f", ink: "#ffffff", label: "South African rand" },
@@ -108,13 +115,39 @@ export function economicIconLabel(kind: EconomicIconKind): string {
     case "yield": return "Treasury yield";
     case "oil": return "Crude oil barrel";
     case "volatility": return "Volatility gauge";
+    case "data": return DATA_LABELS[kind.topic];
   }
 }
 
-/** A small 3D-style illustration for Economics markets, drawn in SVG so it needs no image requests. */
+const DATA_LABELS: Record<"inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi", string> = {
+  inflation: "Inflation", "core-inflation": "Core inflation", unemployment: "Unemployment", jobs: "Jobs", ppi: "Producer prices",
+};
+
+/** Currencies with a designed 3D coin picture (public/currency/<code>.webp); others fall back to the drawn coin. */
+const CURRENCY_IMAGES = new Set(["USD", "EUR", "GBP", "NGN", "GHS", "KES", "ZAR", "EGP", "CNY"]);
+
+/** A small 3D-style illustration for Economics markets: a designed coin picture for major currencies, otherwise drawn in SVG. */
 export default function EconomicIcon({ kind, size }: { kind: EconomicIconKind; size?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const dimension = size ? { width: size, height: size } : { width: "100%", height: "100%" };
+  if (kind.type === "data") {
+    return (
+      <img src={`/economics/${kind.topic}.webp`} alt={economicIconLabel(kind)} {...dimension}
+        style={{ objectFit: "contain", display: "block" }} loading="lazy" decoding="async" />
+    );
+  }
+  if (kind.type === "currency" && CURRENCY_IMAGES.has(kind.code)) {
+    return (
+      <img
+        src={`/currency/${kind.code.toLowerCase()}.webp`}
+        alt={economicIconLabel(kind)}
+        {...dimension}
+        style={{ objectFit: "contain", display: "block" }}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
   return (
     <svg viewBox="0 0 64 64" role="img" aria-label={economicIconLabel(kind)} {...dimension}>
       {kind.type === "currency" && <Coin uid={uid} palette={CURRENCY_PALETTES[kind.code] ?? { ...GENERIC_COIN, symbol: kind.code.slice(0, 3), label: kind.code }} />}

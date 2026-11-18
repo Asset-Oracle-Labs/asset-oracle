@@ -50,11 +50,18 @@ type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "fl
 function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | null {
   const query = market.resolutionRule?.query as Record<string, unknown> | undefined;
   const quote = typeof query?.quote === "string" ? query.quote.trim().toUpperCase() : "";
-  if (/^[A-Z]{3}$/.test(quote)) return { type: "currency", code: quote };
+  const base = typeof query?.base === "string" ? query.base.trim().toUpperCase() : "";
+  // Show the currency the market is about: the non-dollar side (EUR/USD shows the euro, USD/NGN the naira).
+  if (/^[A-Z]{3}$/.test(quote)) return { type: "currency", code: quote === "USD" && /^[A-Z]{3}$/.test(base) ? base : quote };
   const series = typeof query?.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
   if (series === "DGS10" || series === "DFF") return { type: "yield" };
   if (series === "DCOILWTICO" || series === "DCOILBRENTEU") return { type: "oil" };
   if (series === "VIXCLS") return { type: "volatility" };
+  // US official releases (BLS): inflation, core inflation, unemployment, jobs and producer prices.
+  const blsTopics: Record<string, "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi"> = {
+    CUUR0000SA0: "inflation", CUUR0000SA0L1E: "core-inflation", LNS14000000: "unemployment", CES0000000001: "jobs", WPSFD4: "ppi",
+  };
+  if (blsTopics[series]) return { type: "data", topic: blsTopics[series] };
   return null;
 }
 
@@ -110,6 +117,22 @@ const COIN_TICKERS: Record<string, string> = {
   binancecoin: "BNB",
   solana: "SOL",
   ripple: "XRP",
+  "xend-finance": "RWA",
+  wicrypt: "WNT",
+  tether: "USDT",
+  "usd-coin": "USDC",
+  dai: "DAI",
+  "compliant-naira": "cNGN",
+  "zarp-stablecoin": "ZARP",
+  "celo-kenyan-shilling": "KESm",
+  cghs: "GHSm",
+  "phoenix-token-2": "PHT",
+  "wiki-cat": "WKC",
+  "ocicat-token": "OCICAT",
+  "water-rabbit": "WAR",
+  "giant-token": "GTAN",
+  "crepe-2": "CREPE",
+  tartswap: "TART",
 };
 
 function getMarketTicker(market: DisplayMarket): string | null {
