@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { runWithTransition } from "../ui/transition";
 
 /**
  * A page tab that lives in the address bar, so a refresh or a shared link opens the same tab:
@@ -52,7 +53,7 @@ export function useRouteTab<T extends string>(key: string, allowed: readonly T[]
 
   const choose = useCallback((next: T) => {
     remembered.set(key, next);
-    setTab(next);
+    runWithTransition(() => setTab(next));
     writeTab(depth, next);
   }, [key, depth]);
 
@@ -96,7 +97,7 @@ export function useQueryTab<T extends string>(key: string, param: string, allowe
 
   const choose = useCallback((next: T) => {
     remembered.set(key, next);
-    setTab(next);
+    runWithTransition(() => setTab(next));
     writeQuery(param, next, fallback);
   }, [key, param, fallback]);
 

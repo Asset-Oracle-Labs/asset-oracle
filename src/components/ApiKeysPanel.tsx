@@ -3,10 +3,15 @@ import { KeyRound } from "lucide-react";
 import { useAccount, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import "./apiKeys.css";
+import { API_BASE_URL } from "../config/env";
+import { ensureWalletSession, getWalletSession } from "../markets/marketApi";
 
-/** The developer API runs as its own service. VITE_DEVELOPER_API_URL overrides it (required on mainnet). */
+/**
+ * Key management goes through the main backend (/api/developer), so there is no second server to
+ * wake up, and the site's own sign-in is reused. VITE_DEVELOPER_API_URL still overrides it.
+ */
 const DEVELOPER_API_URL = (import.meta.env.VITE_DEVELOPER_API_URL as string | undefined)?.trim().replace(/\/+$/, "")
-  || "https://api-testnet.assetoracleapp.xyz";
+  || `${API_BASE_URL}/api/developer`;
 
 type KeyRow = { id: string; prefix: string; label: string; plan: string; createdAt: string; revokedAt: string | null; usedToday: number };
 type Plan = { name: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
@@ -90,18 +95,20 @@ export default function ApiKeysPanel() {
     if (isConnected && address) hasConnectedWalletRef.current = true;
     if (!switchedAccount && !disconnectedAfterConnection) return;
 
-    if (session) {
-      void fetch(`${DEVELOPER_API_URL}/keys/session/revoke`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Wallet-Address": session.address, Authorization: `Bearer ${session.token}` },
-      }).catch(() => undefined);
-    }
+    // The session is the site's own sign-in; the app revokes it on a wallet change, so only forget it here.
     setSession(null);
     clearDeveloperSession();
     setKeys([]);
     setNewKey("");
     if (disconnectedAfterConnection) hasConnectedWalletRef.current = false;
   }, [address, isConnected, status, session]);
+
+  // Already signed in on the site? Use that sign-in straight away: no button, no second signature.
+  useEffect(() => {
+    if (session || !isConnected || !address) return;
+    const existing = getWalletSession(address);
+    if (existing) setSession({ token: existing.token, address, expiresAt: existing.expiresAt });
+  }, [session, isConnected, address]);
 
   const loadKeys = useCallback(async (active: Session) => {
     try {
@@ -129,10 +136,9 @@ export default function ApiKeysPanel() {
     setBusy(true);
     setError("");
     try {
-      const { message } = await call<{ nonce: string; message: string }>("/keys/nonce", { method: "POST", body: JSON.stringify({ address }) });
-      const signature = await signMessageAsync({ message });
-      const created = await call<{ token: string; expiresAt: string }>("/keys/session", { method: "POST", body: JSON.stringify({ address, message, signature }) });
-      const active: Session = { token: created.token, address, expiresAt: Date.parse(created.expiresAt) };
+      // The site's own sign-in works here too: no second signature when you are already signed in.
+      const siteSession = await ensureWalletSession(address, (text) => signMessageAsync({ message: text }));
+      const active: Session = { token: siteSession.token, address, expiresAt: siteSession.expiresAt };
       persistDeveloperSession(active);
       setSession(active);
     } catch (err) {

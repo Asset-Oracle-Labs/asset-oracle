@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { flushSync } from "react-dom";
+import { runWithTransition } from "./ui/transition";
 import { isServerWaking } from "./markets/marketApi";
 import StarterGuide from "./components/StarterGuide";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
@@ -180,6 +180,9 @@ function findMarketByRouteKey<T extends { id: string; onchainMarketId?: string |
   return markets.find((market) => market.onchainMarketId === key) ?? markets.find((market) => market.id === key);
 }
 
+/** True while navigatePath itself fires popstate, so that change is not animated twice. */
+let inAppNavigation = false;
+
 function navigatePath(path: string, options: { replace?: boolean; transition?: boolean; scrollTop?: boolean } = {}): void {
   const changingPage = window.location.pathname !== path;
   if (changingPage) {
@@ -189,18 +192,14 @@ function navigatePath(path: string, options: { replace?: boolean; transition?: b
   const go = () => {
     if (options.replace) window.history.replaceState({}, "", path);
     else window.history.pushState({}, "", path);
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    inAppNavigation = true;
+    try { window.dispatchEvent(new PopStateEvent("popstate")); } finally { inAppNavigation = false; }
     // Start the new page at its top inside the same step, so the cross-fade does not jump.
     if (options.scrollTop) window.scrollTo({ top: 0, behavior: "auto" });
   };
-  // A smooth cross-fade between pages where the browser supports it; elsewhere the page simply
-  // fades in as before. flushSync makes React draw the new page inside the transition.
-  const startViewTransition = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition;
-  if (changingPage && options.transition !== false && typeof startViewTransition === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    startViewTransition.call(document, () => flushSync(go));
-  } else {
-    go();
-  }
+  // The same smooth change everywhere (see ui/transition).
+  if (changingPage && options.transition !== false) runWithTransition(go);
+  else go();
 }
 
 function decodeRoutePath(value: string): string {
@@ -548,6 +547,11 @@ export default function App() {
   ]);
 
   useEffect(() => {
+    // The phone's Back/Forward get the same smooth change as taps in the app.
+    function onPopState(event: PopStateEvent) {
+      if (inAppNavigation) syncFromHash(event);
+      else runWithTransition(() => syncFromHash(event));
+    }
     function syncFromHash(event?: PopStateEvent) {
       if (event) setNavigationLoading(true);
       // Preserve hash-based links such as /#/markets by moving the route into the pathname.
@@ -573,10 +577,10 @@ export default function App() {
 
     try { window.history.scrollRestoration = "manual"; } catch { /* not supported */ }
 
-    window.addEventListener("popstate", syncFromHash);
+    window.addEventListener("popstate", onPopState);
     syncFromHash();
 
-    return () => window.removeEventListener("popstate", syncFromHash);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   // Keep ?category= in the address while browsing Markets.
@@ -1075,7 +1079,15 @@ export default function App() {
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
-          starterGuide={<StarterGuide onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />}
+          starterGuide={NETWORK.isTestnet ? (
+            <section className="starter-cta" aria-label="Get started">
+              <div>
+                <span className="eyebrow">NEW HERE?</span>
+                <strong>Get free test tokens and make your first prediction in a minute.</strong>
+              </div>
+              <button type="button" className="primary-button" onClick={() => navigateTo("Portfolio")}>Get started</button>
+            </section>
+          ) : null}
         />
       );
     }
@@ -1137,12 +1149,12 @@ export default function App() {
     if (page === "Portfolio") {
       return (
         <>
+          <StarterGuide onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />
           <Portfolio
             address={address}
             onConnect={openWalletHelp}
           />
           <TelegramAlertsCard address={address} />
-          <StarterGuide compact onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />
         </>
       );
     }
