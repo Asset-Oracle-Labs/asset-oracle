@@ -10,12 +10,16 @@ export function getStakeTotalWithFee(stakeAmount: bigint): bigint {
 /**
  * What a stake would pay if its side wins, assuming nobody else stakes after it. Mirrors the
  * contract: winners share the whole pool minus the settlement fee, in proportion to their stake.
+ * The mainnet contract caps the fee at the losing side's pool (capAtLosingPool), so a winner never
+ * gets back less than the stake.
  */
-export function estimatePayout(stake: bigint, sidePool: bigint, totalPool: bigint, settlementFeeBps: bigint): bigint {
+export function estimatePayout(stake: bigint, sidePool: bigint, totalPool: bigint, settlementFeeBps: bigint, capAtLosingPool = false): bigint {
   if (stake <= 0n) return 0n;
   const newTotal = totalPool + stake;
   const newSide = sidePool + stake;
-  const fee = (newTotal * settlementFeeBps) / 10_000n;
+  let fee = (newTotal * settlementFeeBps) / 10_000n;
+  const losingPool = newTotal - newSide;
+  if (capAtLosingPool && fee > losingPool) fee = losingPool;
   return (stake * (newTotal - fee)) / newSide;
 }
 
