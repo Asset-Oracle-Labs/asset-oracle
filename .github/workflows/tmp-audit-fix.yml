@@ -1,0 +1,26 @@
+name: Temporary audit fix (not for main)
+on:
+  push:
+    branches: [tmp-audit-fix]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm audit fix || true
+      - run: npm audit --audit-level=high || true
+      - run: git diff --stat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixed-lock
+          path: |
+            package.json
+            package-lock.json
