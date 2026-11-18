@@ -1,0 +1,115 @@
+/*
+ * Smooth motion and light 3D (loaded last, so it refines earlier rules).
+ * Rule of thumb: anything that moves changes only transform or opacity, which the graphics chip
+ * handles without redrawing the page. Glows sit on still layers, never on a moving one.
+ */
+
+/* ---------- Home globe: same look, no per-frame redraw ---------- */
+/* A drop-shadow on the spinning globe (or on its container) forced the glow to be redrawn on
+   every frame. The halo already gives the glow, so the filters are dropped. */
+.globe-stage,
+.oracle-globe-svg {
+  filter: none;
+}
+
+.globe-halo {
+  /* A soft gradient needs no blur filter; slightly stronger to keep the same glow. */
+  filter: none;
+  background: radial-gradient(circle, rgba(18,217,245,.22), rgba(0,184,169,.10) 40%, rgba(18,217,245,.03) 58%, transparent 72%);
+}
+
+/* 3D: the globe tilts towards the pointer or the phone's movement (variables set by HeroGlobe). */
+.globe-stage {
+  transform: perspective(900px) rotateX(var(--globe-tilt-x, 0deg)) rotateY(var(--globe-tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 600ms cubic-bezier(.2, .7, .2, 1);
+  will-change: transform;
+}
+
+/* Depth: the category chips float slightly in front of the globe. */
+.globe-category-list {
+  transform: translateZ(24px);
+}
+
+/* The category chips fade and move only; border-colour changes needed a repaint each frame. */
+@keyframes globe-category-cycle {
+  0%, 4% { opacity: 0; transform: translate3d(0, 7px, 0) scale(.97); }
+  9%, 22% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  28%, 100% { opacity: 0; transform: translate3d(0, -5px, 0) scale(.98); }
+}
+.globe-category {
+  will-change: transform, opacity;
+}
+
+/* Everything in the hero stops while it is off-screen or the tab is hidden. */
+.ao-motion-paused,
+.ao-motion-paused *,
+.ao-motion-paused::before,
+.ao-motion-paused::after {
+  animation-play-state: paused !important;
+}
+
+/* ---------- Phones: no live blur behind the bottom menu ---------- */
+/* The menu is 97% opaque, so the blur was barely visible but cost work on every scroll. */
+@media (max-width: 860px) {
+  .bottom-navigation {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(7, 26, 36);
+  }
+}
+
+/* ---------- Cards: slight 3D tilt (variables set by ui/depth.ts) ---------- */
+.ao-depth :is(.market-card, .dashboard-stat-card, .referral-stat-card, .principle, .market-spotlight-card, .account-summary-card, .home-developers, .referral-promo) {
+  transition: transform 450ms cubic-bezier(.2, .7, .2, 1), box-shadow 450ms ease;
+}
+.ao-depth .ao-tilting {
+  transform: perspective(900px) rotateX(var(--ao-tilt-x, 0deg)) rotateY(var(--ao-tilt-y, 0deg)) translateZ(0) scale(1.01);
+  transition: transform 120ms ease-out, box-shadow 300ms ease;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28), 0 0 0 1px rgba(18, 217, 245, .14);
+  will-change: transform;
+}
+
+/* ---------- Sections rise in as they scroll into view ---------- */
+.ao-depth .ao-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+.ao-depth .ao-reveal.ao-revealed {
+  opacity: 1;
+  transform: none;
+  transition: opacity 520ms ease-out, transform 620ms cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Buttons: soft depth ---------- */
+.ao-depth :is(.primary-button, .secondary-button) {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+
+/* ---------- Page changes: cross-fade with a slight slide (where supported) ---------- */
+::view-transition-old(root) {
+  animation: ao-view-out 180ms ease-in both;
+}
+::view-transition-new(root) {
+  animation: ao-view-in 260ms cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes ao-view-out {
+  to { opacity: 0; transform: translate3d(-10px, 0, 0); }
+}
+@keyframes ao-view-in {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+}
+/* The header and bottom menu stay still while the page changes. */
+.header { view-transition-name: ao-header; }
+.bottom-navigation { view-transition-name: ao-bottom-nav; }
+
+@media (prefers-reduced-motion: reduce) {
+  .globe-stage { transform: none; transition: none; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+}
+
+/* Where the browser cross-fades pages itself, the older page fade-in is not needed. */
+@supports (view-transition-name: none) {
+  .page-content { animation: none; }
+}

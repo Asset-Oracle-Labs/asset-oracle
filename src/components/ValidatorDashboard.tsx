@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useValidatorAccess } from "../hooks/useValidatorAccess";
 import { useQuery } from "@tanstack/react-query";
-import { useStickyState } from "../hooks/useStickyState";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
@@ -16,6 +15,7 @@ import {
 } from "../contracts/assetOracle";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { useRouteTab } from "../hooks/useRouteTab";
 
 type ChainMarket = {
   id: bigint;
@@ -109,7 +109,10 @@ function BotChecklist({ steps }: { steps: Array<{ title: string; state: BotStepS
   );
 }
 
-export default function ValidatorDashboard() {
+// Each section has its own address: /validators/finalization, or /admin/validators/finalization.
+const VALIDATOR_SECTIONS = ["voting", "manual", "finalization", "evidence"] as const;
+
+export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: number } = {}) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
@@ -139,7 +142,7 @@ export default function ValidatorDashboard() {
   const [savingSource, setSavingSource] = useState(false);
   const handledEvidenceHash = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
-  const [activeValidatorSection, setActiveValidatorSection] = useStickyState<"voting" | "manual" | "finalization" | "evidence">("validator-section", "voting");
+  const [activeValidatorSection, setActiveValidatorSection] = useRouteTab("validator-section", VALIDATOR_SECTIONS, "voting", routeDepth);
   const [refreshingMarkets, setRefreshingMarkets] = useState(false);
   const [actionType, setActionType] = useState<"close" | "vote" | "finalize" | null>(null);
   const [confirmedAgainstEvidence, setConfirmedAgainstEvidence] = useState<string | null>(null);

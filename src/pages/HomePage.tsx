@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
@@ -74,6 +74,181 @@ let heroTyped = false;
 function currentPhraseIndex(count: number) {
   return Math.floor((Date.now() - phraseClockStart) / (PHRASE_SECONDS * 1000)) % count;
 }
+
+// ---------------------------------------------------------------- hero motion
+// Every moving part of the hero is its own small component, so typing, the rotating phrase and the
+// globe never redraw the rest of the page. The globe and its glow are drawn once and then only
+// moved by the graphics chip (CSS transforms), which keeps scrolling smooth on phones.
+
+const HERO_TITLE_FIRST = "Real-world truth.";
+const HERO_TITLE_SECOND = "On-chain.";
+const HERO_DESCRIPTION = "Predict real-world events. Every result is settled with evidence you can check.";
+const TYPEWRITER_TEXT = HERO_TITLE_FIRST + HERO_TITLE_SECOND + HERO_DESCRIPTION;
+
+function prefersReducedMotion(): boolean {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+}
+
+/** The typed headline. Only this component updates while it types. */
+function HeroTypewriter() {
+  const [typed, setTyped] = useState(() => (heroTyped || prefersReducedMotion() ? TYPEWRITER_TEXT.length : 0));
+
+  useEffect(() => {
+    if (heroTyped || prefersReducedMotion()) {
+      heroTyped = true;
+      setTyped(TYPEWRITER_TEXT.length);
+      return;
+    }
+    let frame = 0;
+    let startedAt = 0;
+    let last = -1;
+    // One character every 42 ms, driven by the display's own refresh so it never piles up.
+    const step = (now: number) => {
+      if (!startedAt) startedAt = now;
+      const next = Math.min(TYPEWRITER_TEXT.length, Math.floor((now - startedAt) / 42));
+      if (next !== last) { last = next; setTyped(next); }
+      if (next < TYPEWRITER_TEXT.length) frame = window.requestAnimationFrame(step);
+      else heroTyped = true;
+    };
+    frame = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const first = TYPEWRITER_TEXT.slice(0, Math.min(typed, HERO_TITLE_FIRST.length));
+  const second = TYPEWRITER_TEXT.slice(HERO_TITLE_FIRST.length, Math.min(typed, HERO_TITLE_FIRST.length + HERO_TITLE_SECOND.length));
+  const description = TYPEWRITER_TEXT.slice(HERO_TITLE_FIRST.length + HERO_TITLE_SECOND.length, Math.max(HERO_TITLE_FIRST.length + HERO_TITLE_SECOND.length, typed));
+  return (
+    <>
+      <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary">{first}</span>{typed > HERO_TITLE_FIRST.length && <><br /><span>{second}</span></>}</h1>
+      <p className="hero-description hero-typewriter-description">{description}</p>
+    </>
+  );
+}
+
+/** The rotating phrase. It changes every few seconds with one timer, and only this text updates. */
+function MotionPhrase() {
+  const [index, setIndex] = useState(() => currentPhraseIndex(MOTION_PHRASES.length));
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    let timer = 0;
+    const schedule = () => {
+      const period = PHRASE_SECONDS * 1000;
+      const untilNext = period - ((Date.now() - phraseClockStart) % period) + 20;
+      timer = window.setTimeout(() => {
+        if (!document.hidden) setIndex(currentPhraseIndex(MOTION_PHRASES.length));
+        schedule();
+      }, untilNext);
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, []);
+  const phrase = MOTION_PHRASES[index];
+  return <span className="hero-motion-phrase" key={phrase}>{phrase}</span>;
+}
+
+/** Pauses the hero's CSS animations while it is scrolled out of view or the tab is hidden. */
+function usePauseWhenHidden(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    let onScreen = true;
+    const apply = () => element.classList.toggle("ao-motion-paused", !onScreen || document.hidden);
+    const observer = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => { onScreen = entry?.isIntersecting ?? true; apply(); }, { rootMargin: "80px" })
+      : null;
+    observer?.observe(element);
+    document.addEventListener("visibilitychange", apply);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", apply);
+    };
+  }, [ref]);
+}
+
+/**
+ * The globe. Drawn once (memo, no state); it spins with a CSS transform and tilts in 3D towards the
+ * pointer or the phone's movement by writing two CSS variables directly, never through React.
+ */
+const HeroGlobe = memo(function HeroGlobe() {
+  const tiltRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = tiltRef.current;
+    if (!element || prefersReducedMotion()) return;
+    let frame = 0;
+    let targetX = 0;
+    let targetY = 0;
+    const write = () => {
+      frame = 0;
+      element.style.setProperty("--globe-tilt-x", `${targetX.toFixed(2)}deg`);
+      element.style.setProperty("--globe-tilt-y", `${targetY.toFixed(2)}deg`);
+    };
+    const queue = (x: number, y: number) => {
+      targetX = Math.max(-10, Math.min(10, x));
+      targetY = Math.max(-12, Math.min(12, y));
+      if (!frame) frame = window.requestAnimationFrame(write);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = element.getBoundingClientRect();
+      const dx = (event.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width, 1);
+      const dy = (event.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 1);
+      queue(-dy * 14, dx * 16);
+    };
+    const onOrientation = (event: DeviceOrientationEvent) => {
+      if (event.beta === null || event.gamma === null) return;
+      queue((event.beta - 45) / 4, event.gamma / 3);
+    };
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("deviceorientation", onOrientation, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("deviceorientation", onOrientation);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+      <aside ref={tiltRef} className="hero-globe" aria-label="Asset Oracle market categories">
+        <div className="globe-stage" aria-hidden="true">
+          <div className="globe-halo"></div>
+          <svg className="oracle-globe-svg" viewBox="0 0 360 360" role="presentation">
+            <defs>
+              <radialGradient id="oracle-globe-fill" cx="34%" cy="27%" r="78%">
+                <stop offset="0%" stopColor="#1D6675" />
+                <stop offset="54%" stopColor="#0B2A35" />
+                <stop offset="100%" stopColor="#071A24" />
+              </radialGradient>
+              <clipPath id="oracle-globe-clip"><circle cx="180" cy="180" r="128" /></clipPath>
+            </defs>
+            <circle cx="180" cy="180" r="137" fill="none" stroke="var(--accent)" strokeOpacity=".28" strokeWidth="1" />
+            <circle cx="180" cy="180" r="128" fill="url(#oracle-globe-fill)" stroke="var(--highlight)" strokeOpacity=".7" strokeWidth="1.4" />
+            <g clipPath="url(#oracle-globe-clip)" fill="none" stroke="var(--accent)" strokeOpacity=".55" strokeWidth="1.15">
+              <ellipse cx="180" cy="180" rx="58" ry="128" />
+              <ellipse cx="180" cy="180" rx="105" ry="128" />
+              <ellipse cx="180" cy="180" rx="128" ry="43" />
+              <ellipse cx="180" cy="180" rx="128" ry="86" />
+              <path d="M52 180H308M65 132H295M65 228H295" strokeOpacity=".36" />
+              <path d="M100 100C122 116 132 139 124 158S109 202 133 222 157 253 151 278" stroke="var(--teal)" strokeOpacity=".8" />
+              <path d="M207 58C194 92 214 115 231 137S249 180 227 204 211 250 236 278" stroke="var(--teal)" strokeOpacity=".8" />
+            </g>
+            <circle cx="180" cy="180" r="128" fill="none" stroke="var(--highlight)" strokeOpacity=".24" />
+            <circle cx="180" cy="180" r="145" fill="none" stroke="var(--teal)" strokeOpacity=".45" strokeDasharray="2 8" />
+          </svg>
+          <span className="globe-node globe-node-one"></span>
+          <span className="globe-node globe-node-two"></span>
+          <span className="globe-node globe-node-three"></span>
+        </div>
+        <div className="globe-category-list">
+          {["Digital Assets", "Real World Assets", "Economic Data", "Regional Events", "Sports"].map((category, index) => (
+            <span className="globe-category" style={{ "--category-index": index } as React.CSSProperties} key={category}>
+              <span className="globe-category-dot"></span>{category}
+            </span>
+          ))}
+        </div>
+        <span className="globe-caption">FIVE MARKETS · ONE ORACLE</span>
+      </aside>
+  );
+});
 
 function formatCount(value: number | null | undefined) {
   return value === undefined || value === null ? "—" : value.toLocaleString();
@@ -179,113 +354,22 @@ export default function HomePage({
   onOpenReferrals,
   onOpenDevelopers,
 }: HomePageProps) {
-  const motionPhrases = MOTION_PHRASES;
-  const [motionPhraseIndex, setMotionPhraseIndex] = useState(() => currentPhraseIndex(MOTION_PHRASES.length));
-  const motionPhrase = motionPhrases[motionPhraseIndex];
-  const heroTitleFirst = "Real-world truth.";
-  const heroTitleSecond = "On-chain.";
-  const heroDescriptionText = "Predict real-world events. Every result is settled with evidence you can check.";
-  const typewriterText = heroTitleFirst + heroTitleSecond + heroDescriptionText;
-  const [typedCharacters, setTypedCharacters] = useState(() => (heroTyped ? typewriterText.length : 0));
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let typingTimer: number | undefined;
-    let restartTimer: number | undefined;
-    let cancelled = false;
-
-    const stopTimers = () => {
-      if (typingTimer !== undefined) window.clearInterval(typingTimer);
-      if (restartTimer !== undefined) window.clearTimeout(restartTimer);
-      typingTimer = undefined;
-      restartTimer = undefined;
-    };
-
-    const typeCycle = () => {
-      if (cancelled) return;
-      stopTimers();
-      if (motionPreference.matches || heroTyped) {
-        heroTyped = true;
-        setTypedCharacters(typewriterText.length);
-        return;
-      }
-
-      setTypedCharacters(0);
-      let cursor = 0;
-      typingTimer = window.setInterval(() => {
-        cursor += 1;
-        setTypedCharacters(cursor);
-        if (cursor >= typewriterText.length) {
-          heroTyped = true;
-          if (typingTimer !== undefined) window.clearInterval(typingTimer);
-          typingTimer = undefined;
-          restartTimer = window.setTimeout(typeCycle, 30000);
-        }
-      }, 42);
-    };
-
-    const handleMotionPreference = () => {
-      if (motionPreference.matches) {
-        stopTimers();
-        setTypedCharacters(typewriterText.length);
-      } else {
-        typeCycle();
-      }
-    };
-
-    typeCycle();
-    motionPreference.addEventListener("change", handleMotionPreference);
-    return () => {
-      cancelled = true;
-      stopTimers();
-      motionPreference.removeEventListener("change", handleMotionPreference);
-    };
-  }, [typewriterText.length]);
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: number | undefined;
-
-    // The phrase is picked from the clock, so it always moves on to the next one in order and
-    // starts a new round after the last. It also survives the page being redrawn.
-    const syncPhrase = () => {
-      const next = currentPhraseIndex(motionPhrases.length);
-      setMotionPhraseIndex((current) => (current === next ? current : next));
-    };
-
-    const syncMotionPreference = () => {
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-        timer = undefined;
-      }
-      if (!motionPreference.matches) {
-        syncPhrase();
-        timer = window.setInterval(syncPhrase, 100);
-      }
-    };
-
-    syncMotionPreference();
-    motionPreference.addEventListener("change", syncMotionPreference);
-    return () => {
-      if (timer !== undefined) window.clearInterval(timer);
-      motionPreference.removeEventListener("change", syncMotionPreference);
-    };
-  }, []);
+  const heroRef = useRef<HTMLElement>(null);
+  usePauseWhenHidden(heroRef);
 
   const liveNow = markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
   const spotlightMarkets = (liveNow.length ? liveNow : markets).slice(0, 5);
 
   return (
     <>
-      <section className="hero">
+      <section className="hero" ref={heroRef}>
         <div className="hero-layout">
           <div className="hero-copy">
             <span className="eyebrow">PREDICT <span>·</span> VERIFY <span>·</span> BUILD</span>
-            <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary">{typewriterText.slice(0, Math.min(typedCharacters, heroTitleFirst.length))}</span>{typedCharacters > heroTitleFirst.length && <><br /><span>{typewriterText.slice(heroTitleFirst.length, Math.min(typedCharacters, heroTitleFirst.length + heroTitleSecond.length))}</span></>}</h1>
-            <p className="hero-description hero-typewriter-description">{typewriterText.slice(heroTitleFirst.length + heroTitleSecond.length, Math.max(heroTitleFirst.length + heroTitleSecond.length, typedCharacters))}</p>
+            <HeroTypewriter />
             <div className="hero-motion-line" aria-live="polite" aria-atomic="true">
               <span className="hero-motion-label">THE ORACLE IS BUILT TO</span>
-              <span className="hero-motion-phrase" key={motionPhrase}>{motionPhrase}</span>
+              <MotionPhrase />
             </div>
             <div className="hero-actions">
               <button className="primary-button" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={16} /></button>
@@ -294,45 +378,7 @@ export default function HomePage({
             </div>
           </div>
 
-          <aside className="hero-globe" aria-label="Asset Oracle market categories">
-            <div className="globe-stage" aria-hidden="true">
-              <div className="globe-halo"></div>
-              <svg className="oracle-globe-svg" viewBox="0 0 360 360" role="presentation">
-                <defs>
-                  <radialGradient id="oracle-globe-fill" cx="34%" cy="27%" r="78%">
-                    <stop offset="0%" stopColor="#1D6675" />
-                    <stop offset="54%" stopColor="#0B2A35" />
-                    <stop offset="100%" stopColor="#071A24" />
-                  </radialGradient>
-                  <clipPath id="oracle-globe-clip"><circle cx="180" cy="180" r="128" /></clipPath>
-                </defs>
-                <circle cx="180" cy="180" r="137" fill="none" stroke="var(--accent)" strokeOpacity=".28" strokeWidth="1" />
-                <circle cx="180" cy="180" r="128" fill="url(#oracle-globe-fill)" stroke="var(--highlight)" strokeOpacity=".7" strokeWidth="1.4" />
-                <g clipPath="url(#oracle-globe-clip)" fill="none" stroke="var(--accent)" strokeOpacity=".55" strokeWidth="1.15">
-                  <ellipse cx="180" cy="180" rx="58" ry="128" />
-                  <ellipse cx="180" cy="180" rx="105" ry="128" />
-                  <ellipse cx="180" cy="180" rx="128" ry="43" />
-                  <ellipse cx="180" cy="180" rx="128" ry="86" />
-                  <path d="M52 180H308M65 132H295M65 228H295" strokeOpacity=".36" />
-                  <path d="M100 100C122 116 132 139 124 158S109 202 133 222 157 253 151 278" stroke="var(--teal)" strokeOpacity=".8" />
-                  <path d="M207 58C194 92 214 115 231 137S249 180 227 204 211 250 236 278" stroke="var(--teal)" strokeOpacity=".8" />
-                </g>
-                <circle cx="180" cy="180" r="128" fill="none" stroke="var(--highlight)" strokeOpacity=".24" />
-                <circle cx="180" cy="180" r="145" fill="none" stroke="var(--teal)" strokeOpacity=".45" strokeDasharray="2 8" />
-              </svg>
-              <span className="globe-node globe-node-one"></span>
-              <span className="globe-node globe-node-two"></span>
-              <span className="globe-node globe-node-three"></span>
-            </div>
-            <div className="globe-category-list">
-              {["Digital Assets", "Real World Assets", "Economic Data", "Regional Events", "Sports"].map((category, index) => (
-                <span className="globe-category" style={{ "--category-index": index } as React.CSSProperties} key={category}>
-                  <span className="globe-category-dot"></span>{category}
-                </span>
-              ))}
-            </div>
-            <span className="globe-caption">FIVE MARKETS · ONE ORACLE</span>
-          </aside>
+          <HeroGlobe />
         </div>
       </section>
 
