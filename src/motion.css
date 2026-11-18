@@ -118,3 +118,22 @@
 .page-content.ao-fade-in {
   animation: ao-page-enter 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+
+/* Touch screens: cards stay still under the finger. No lift or tilt on tap or while scrolling
+   (a tap leaves :hover stuck on phones, which made cards jump). */
+@media (hover: none), (pointer: coarse) {
+  .market-card, .market-card:hover, .market-card:active,
+  .dashboard-stat-card, .dashboard-stat-card:hover,
+  .referral-stat-card, .referral-stat-card:hover,
+  .principle, .principle:hover,
+  .source-item, .source-item:hover,
+  .detail-info-card, .detail-info-card:hover,
+  .market-spotlight-card, .market-spotlight-card:hover,
+  .account-summary-card, .account-summary-card:hover,
+  .site-card, .site-card:hover,
+  .proposal-card, .proposal-card:hover,
+  .validator-market-card, .validator-market-card:hover {
+    transform: none !important;
+    transition-property: border-color, box-shadow, background-color !important;
+  }
+}
