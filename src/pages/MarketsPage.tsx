@@ -285,14 +285,15 @@ export default function MarketsPage({
     return `${staked.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
   }
 
-  function renderMarketCard(market: DisplayMarket, categoryIndex: number) {
+  /** mini: the same card at the "Closing soon" size (no banner, data panel or description). */
+  function renderMarketCard(market: DisplayMarket, categoryIndex: number, mini = false) {
     const sportsMarket = market.label.trim().toLowerCase() === "sports";
     const sportKind: SportKind = sportOf(market);
     const economicKind = getEconomicIconKind(market);
     // A match market shows both teams in their own banner; it never borrows a logo or flag guessed from its wording.
     const matchIdentity = economicKind ? null : getMatchIdentity(market);
     // Digital Assets, RWA and Economics markets show a data panel that carries the logo, value and target.
-    const dataPanel = matchIdentity ? null : getDataPanelModel(market);
+    const dataPanel = matchIdentity || mini ? null : getDataPanelModel(market);
     // An Economics icon replaces any logo or flag guessed from the market's wording.
     const identityVisual = economicKind || matchIdentity ? null : getMarketIdentityVisual(market);
     const ticker = getMarketTicker(market);
@@ -303,7 +304,7 @@ export default function MarketsPage({
     const accent = cardAccent(market.label);
     return (
       <article
-        className={`market-card market-card-compact${matchIdentity ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
+        className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
         style={accent ? ({ "--theme-accent": accent } as CSSProperties) : undefined}
         key={market.id}
       >
@@ -351,7 +352,7 @@ export default function MarketsPage({
             )}
           </div>
         </div>
-        {matchIdentity && <MatchBanner identity={matchIdentity} />}
+        {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
         {dataPanel && (
           <MarketDataPanel
             model={dataPanel}
@@ -363,7 +364,7 @@ export default function MarketsPage({
           />
         )}
         <h3>{market.question}</h3>
-        {market.description?.trim() && <p className="market-card-desc">{market.description}</p>}
+        {!mini && market.description?.trim() && <p className="market-card-desc">{market.description}</p>}
         {settledMarketIds.has(market.id) && (() => {
           const outcome = marketOutcomes.get(market.id);
           const label = outcome === 1 ? "YES" : outcome === 2 ? "NO" : outcome === 3 ? "INVALID" : "Outcome pending";
@@ -392,7 +393,7 @@ export default function MarketsPage({
         )}
         <div className="market-card-footline">
           <span className="market-card-closes">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : formatClosesIn(market.closesAt)}</span>
-          {cardSource && <span className="market-card-source">Source: {cardSource}</span>}
+          {cardSource && !mini && <span className="market-card-source">Source: {cardSource}</span>}
         </div>
         <div className="market-card-action-row">
           {settledMarketIds.has(market.id) ? (
@@ -565,12 +566,7 @@ export default function MarketsPage({
         <section className="closing-soon-strip" aria-label="Closing soon">
           <span className="eyebrow">CLOSING SOON</span>
           <div className="closing-soon-list">
-            {closingSoon.map((market) => (
-              <button key={market.id} type="button" className="closing-soon-item" onClick={() => onOpenMarket(market)}>
-                <strong>{market.question}</strong>
-                <span>{formatClosesIn(market.closesAt)}{market.oddsYes !== null && market.oddsYes !== undefined ? ` · YES ${market.oddsYes}%` : ""}</span>
-              </button>
-            ))}
+            {closingSoon.map((market, index) => renderMarketCard(market, index, true))}
           </div>
         </section>
       )}

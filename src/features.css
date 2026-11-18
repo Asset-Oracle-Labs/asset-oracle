@@ -128,12 +128,13 @@
 /* ---------- Closing soon ---------- */
 .closing-soon-strip { margin: 6px 0 18px; display: grid; gap: 10px; }
 .closing-soon-list { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
-.closing-soon-item {
-  flex: 0 0 min(78vw, 280px); scroll-snap-align: start; display: grid; gap: 6px; text-align: left; padding: 14px 16px;
-  border-radius: 16px; border: 1px solid rgba(99, 243, 255, .18); background: rgba(16, 47, 58, .8); color: var(--text); cursor: pointer;
+/* The real market card at the strip's size. */
+.closing-soon-list > .market-card-mini { flex: 0 0 min(78vw, 280px); scroll-snap-align: start; padding: 14px 16px; gap: 10px; }
+.market-card-mini h3 {
+  font-size: 15px; line-height: 1.3; margin: 0;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.closing-soon-item strong { font-size: 15px; line-height: 1.3; }
-.closing-soon-item span { font-size: 13px; color: var(--highlight); }
+.market-card-mini .market-card-odds-labels { font-size: 12px; }
 
 /* ---------- How the result is decided ---------- */
 .results-explainer { margin-bottom: 24px; }
