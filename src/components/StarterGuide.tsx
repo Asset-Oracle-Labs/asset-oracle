@@ -5,6 +5,7 @@ import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi }
 import { NETWORK } from "../config/network";
 import { claimTestUsdc, ensureWalletSession, getFaucetStatus, type FaucetStatus } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
+import InstallAppButton from "./InstallAppButton";
 
 /** The Asset Chain testnet faucet for gas (RWA). */
 export const RWA_FAUCET_URL = "https://faucet.assetchain.org/";
@@ -155,6 +156,7 @@ export default function StarterGuide({ onConnect, onExploreMarkets, compact = fa
         ))}
       </ol>
       {message && <p className="wallet-message" role="status">{message}</p>}
+      <div className="starter-install"><InstallAppButton className="text-action" /><span>Open Asset Oracle like an app, from your home screen.</span></div>
     </section>
   );
 }

@@ -1,10 +1,10 @@
 import type { MouseEvent } from "react";
-import { CircleHelp, Download } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
-import { useInstallPrompt } from "../hooks/useInstallPrompt";
+import InstallAppButton from "./InstallAppButton";
 
 type FooterProps = {
   pathFor: (page: Page) => string;
@@ -54,7 +54,6 @@ const socials = [
 ];
 
 export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps) {
-  const { canInstall, install } = useInstallPrompt();
   function go(event: MouseEvent<HTMLAnchorElement>, page: Page) {
     // Let the browser handle new-tab and modified clicks; otherwise move within the app.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -96,11 +95,9 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
               <li>
                 <a href={pathFor("Contact")} onClick={(event) => go(event, "Contact")}>Contact</a>
               </li>
-              {canInstall && (
-                <li>
-                  <button type="button" onClick={() => void install()}><Download size={14} aria-hidden="true" /> Install the app</button>
-                </li>
-              )}
+              <li>
+                <InstallAppButton />
+              </li>
             </ul>
           </div>
           {columns.slice(1).map((column) => (

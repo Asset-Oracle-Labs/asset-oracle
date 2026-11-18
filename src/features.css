@@ -171,3 +171,9 @@
 }
 .starter-cta div { display: grid; gap: 6px; flex: 999 1 260px; }
 .starter-cta strong { font-size: 18px; line-height: 1.35; }
+
+/* ---------- Install help ---------- */
+.install-help h2 { margin: 4px 48px 4px 4px; font-size: 22px; }
+.install-help ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; color: var(--text); word-break: break-word; }
+.starter-install { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 14px; color: var(--muted); font-size: 14px; }
+.starter-install button { display: inline-flex; align-items: center; gap: 6px; }

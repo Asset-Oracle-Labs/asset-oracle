@@ -43,6 +43,10 @@ if (!rootElement) {
 }
 
 installDepthEffects();
+// Installable app: register the service worker once the page has loaded (never blocks start-up).
+if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+  window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js").catch(() => undefined); }, { once: true });
+}
 const root = createRoot(rootElement);
 
 function renderApp() {
