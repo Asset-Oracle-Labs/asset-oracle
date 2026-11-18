@@ -40,8 +40,8 @@ type TotalLeaderboardEntry = {
 
 type ReferralsPageProps = {
   address?: string;
-  /** Validator wallets decide results, so they do not take part in referrals. */
-  isValidator?: boolean;
+  /** Team wallets (owner, market creators, validators) do not take part in referrals: who it is. */
+  teamRole?: "owner" | "market creator" | "validator" | null;
   personalStats: { verifiedReferrals: number; pendingReferrals: number; flaggedReferrals: number; referralPoints: number; totalPoints: number; leaderboardRank: number | null; rewardsEarned: number | null; rewardsAvailable: boolean } | null;
   message: string;
   referralLink: string;
@@ -59,7 +59,7 @@ type ReferralsPageProps = {
 
 export default function ReferralsPage({
   address,
-  isValidator = false,
+  teamRole = null,
   personalStats,
   message,
   referralLink,
@@ -116,9 +116,9 @@ export default function ReferralsPage({
         <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
       </nav>
       {activeReferralSection === "my-referrals" && <>
-      {isValidator && (
+      {teamRole && (
         <p className="wallet-message" role="status">
-          Validator wallets don't take part in referrals, so results stay independent. To invite people and earn points, use a different wallet.
+          Team wallets ({teamRole === "owner" ? "the owner" : `${teamRole}s`}) don't take part in referrals, so the leaderboard stays fair. To invite people and earn points, use a personal wallet.
         </p>
       )}
       <div className="referral-overview-grid">
@@ -126,19 +126,19 @@ export default function ReferralsPage({
           <span className="referral-stat-icon"><Users size={19} /></span>
           <span>Your verified referrals</span>
           <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : address ? "0" : "—"}</strong>
-          <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : isValidator ? "Not available for validator wallets." : address ? "Create your link to start earning." : "Connect your wallet to see your referrals."}</small>
+          <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : teamRole ? "Not available for team wallets." : address ? "Create your link to start earning." : "Connect your wallet to see your referrals."}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Medal size={19} /></span>
           <span>Your leaderboard rank</span>
-          <strong>{walletEntry ? `#${walletEntry.rank}` : isValidator ? "—" : address ? "Not ranked yet" : "—"}</strong>
+          <strong>{walletEntry ? `#${walletEntry.rank}` : teamRole ? "—" : address ? "Not ranked yet" : "—"}</strong>
           <small>{"Your all-time rank by earned activity points"}</small>
         </article>
         <article className="referral-stat-card">
           <span className="referral-stat-icon"><Gift size={19} /></span>
           <span>Referral points earned</span>
           <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : address ? "0" : "—"}</strong>
-          <small>{personalStats ? "5 points for each verified referral." : isValidator ? "Not available for validator wallets." : address ? "5 points for each verified referral." : "Connect your wallet to see your points."}</small>
+          <small>{personalStats ? "5 points for each verified referral." : teamRole ? "Not available for team wallets." : address ? "5 points for each verified referral." : "Connect your wallet to see your points."}</small>
         </article>
       </div>
 
@@ -159,8 +159,8 @@ export default function ReferralsPage({
           ) : (
             !address
               ? <span className="referral-link-status" role="status">Connect your wallet to create your unique link</span>
-              : isValidator
-                ? <span className="referral-link-status" role="status">Validator wallets don't get referral links</span>
+              : teamRole
+                ? <span className="referral-link-status" role="status">Team wallets don't get referral links</span>
                 : <button className="referral-copy-button" type="button" onClick={onGetReferralLink} disabled={actionLoading}>
                     <Link2 size={16} /><span>{actionLoading ? "Check your wallet…" : "Create my referral link"}</span>
                   </button>

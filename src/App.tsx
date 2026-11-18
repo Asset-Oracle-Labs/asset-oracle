@@ -19,7 +19,7 @@ import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
 import { NETWORK } from "./config/network";
-import { SITE_URL } from "./config/env";
+import { SITE_URL, API_BASE_URL } from "./config/env";
 import {
   CONFIGURED_CHAIN_ID,
 } from "./contracts/assetOracle";
@@ -629,6 +629,21 @@ export default function App() {
     let cachedReferralLink: string | null = null;
     try { cachedReferralLink = address ? window.localStorage.getItem("asset-oracle-referral-link:" + address.toLowerCase()) : null; } catch { /* storage unavailable */ }
     setReferralLink(cachedReferralLink ?? "");
+    // Not saved on this device? Ask the server for the wallet's existing link (public, no signing).
+    if (address && !cachedReferralLink) {
+      const requested = address;
+      fetch(`${API_BASE_URL}/api/referrals/code/${encodeURIComponent(requested)}`)
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { code?: string } | null) => {
+          if (!data?.code || addressRef.current?.toLowerCase() !== requested.toLowerCase()) return;
+          const url = new URL(window.location.origin);
+          url.pathname = "/referrals";
+          url.searchParams.set("ref", data.code);
+          setReferralLink(url.toString());
+          try { window.localStorage.setItem("asset-oracle-referral-link:" + requested.toLowerCase(), url.toString()); } catch { /* storage unavailable */ }
+        })
+        .catch(() => undefined);
+    }
     setMyProposalsSignError("");
   }, [address]);
 
@@ -1163,7 +1178,7 @@ export default function App() {
       return (
         <ReferralsPage
           address={address}
-          isValidator={walletRole?.humanValidator === true || validatorAccess.status === "allowed"}
+          teamRole={walletRole?.isOwner || isAdmin ? "owner" : walletRole?.humanValidator === true || validatorAccess.status === "allowed" ? "validator" : walletRole?.role === "MARKET_CREATOR" ? "market creator" : null}
           personalStats={personalReferralStats}
           message={referralMessage}
           referralLink={referralLink}
