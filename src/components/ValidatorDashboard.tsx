@@ -226,11 +226,20 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
     });
   }, [resolutionRecommendations]);
 
-  // The evidence fingerprint a vote would use: the validator's source link, or the market's published evidence source.
+  // The evidence fingerprint a vote commits on-chain. With the market's prepared evidence it is
+  // the fingerprint of that data (provider, value, time, raw response); with a validator's own
+  // source it is the hash of that link.
+  const fingerprintFor = (key: string, sourceUrl: string): `0x${string}` => {
+    const prepared = resolutionRecommendations[key];
+    if (prepared && /^0x[0-9a-f]{64}$/i.test(prepared.evidenceHash) && prepared.sourceUrl.trim() === sourceUrl.trim()) {
+      return prepared.evidenceHash as `0x${string}`;
+    }
+    return keccak256(toBytes(sourceUrl.trim()));
+  };
   const evidenceHashFor = (market: ChainMarket): `0x${string}` => {
     const key = market.managerAddress.toLowerCase() + "-" + market.id.toString();
     const evidence = (sourceUrls[key] ?? "").trim() || market.evidenceSource.trim();
-    return evidence ? keccak256(toBytes(evidence)) : ("0x" + "00".repeat(32)) as `0x${string}`;
+    return evidence ? fingerprintFor(key, evidence) : ("0x" + "00".repeat(32)) as `0x${string}`;
   };
 
   const votedReads = useReadContracts({
@@ -371,9 +380,9 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
       return;
     }
     setConfirmedAgainstEvidence(null);
-    // Commit the exact validator-provided source URL on-chain. The backend
-    // independently checks this hash before recording the public source link.
-    const evidenceHash = keccak256(toBytes(sourceUrl));
+    // Commit the evidence fingerprint on-chain. The backend independently checks it before
+    // recording the public source link.
+    const evidenceHash = fingerprintFor(key, sourceUrl);
     if (market.status === MARKET_STATUS.ARBITRATION) {
       // A disputed result is re-reviewed by the validators: two must submit the same outcome and
       // evidence link for the re-review to reach consensus, on every kind of market.

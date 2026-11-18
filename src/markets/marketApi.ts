@@ -933,6 +933,8 @@ export type MarketResolutionVerification = {
   proposedOutcome: "YES" | "NO";
   evidenceHash: string;
   contentHash: string;
+  /** The exact text the evidence fingerprint is the hash of (empty for older records). */
+  evidencePayload?: string;
   recommendationStatus: string;
   preparedAt: string;
   validatorCount: number;

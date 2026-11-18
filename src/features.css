@@ -178,3 +178,11 @@
 .install-help ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; line-height: 1.5; color: var(--text); word-break: break-word; }
 .starter-install { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 14px; color: var(--muted); font-size: 14px; }
 .starter-install button { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- Evidence text on the verification page ---------- */
+.verification-payload {
+  display: block; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .25);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-all; user-select: all;
+}
+.verification-evidence-card details summary { cursor: pointer; color: var(--highlight); font-size: 13px; }
