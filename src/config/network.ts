@@ -32,14 +32,18 @@ export type FrontendNetwork = {
     stablecoinIndex: 0 | 1;
   };
   marketManagerAddress: Address | null;
+  /** ProposalFeeEscrow (version 2, with the 14-day reclaim). Null hides the reclaim button. */
+  proposalEscrowAddress: Address | null;
   apiBaseUrl: string | null;
   siteUrl: string;
 };
 
 type Env = Record<string, string | boolean | undefined>;
 
-/** Live Enugu testnet manager (2-of-3 validators). */
-export const TESTNET_MARKET_MANAGER_ADDRESS = "0xa3c11C6141689050c83f2b53f7e5892BF2fffeD2" as Address;
+/** Live Enugu testnet manager, version 3 (deployed 18 Nov 2026, block 4557849). */
+export const TESTNET_MARKET_MANAGER_ADDRESS = "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3" as Address;
+/** ProposalFeeEscrow version 2 (deployed with the version-3 manager, block 4557868). */
+export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = "0x5638a6186F0969c1992593cA0dE34473360504fc";
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
 
 const isAddressLike = (value: string | undefined): value is Address =>
@@ -75,6 +79,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
         stablecoinIndex: 0,
       },
       marketManagerAddress: TESTNET_MARKET_MANAGER_ADDRESS,
+      proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
       // Testnet is served only from testnet.assetoracleapp.xyz.
       siteUrl: "https://testnet.assetoracleapp.xyz",
@@ -100,6 +105,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
       stablecoinIndex: 1,
     },
     marketManagerAddress: isAddressLike(manager) ? manager : null,
+    proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     // No fallback: a mainnet build must never talk to the testnet API.
     apiBaseUrl: str("VITE_API_URL") ?? null,
     siteUrl: "https://assetoracleapp.xyz",

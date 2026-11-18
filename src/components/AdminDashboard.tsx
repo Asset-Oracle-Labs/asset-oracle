@@ -7,6 +7,7 @@ import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-r
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ValidatorDashboard from "./ValidatorDashboard";
+import ContractOwnerPanel from "./ContractOwnerPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
@@ -348,6 +349,8 @@ export default function AdminDashboard({
         </div>
         <ShieldCheck size={30} />
       </div>
+
+      <ContractOwnerPanel />
 
       <nav className="admin-section-nav" aria-label="Market operations sections">
         {(role === "OWNER" || role === "MARKET_CREATOR") && <button type="button" className={activeSection === "proposals" ? "primary-button" : "text-action"} aria-current={activeSection === "proposals" ? "page" : undefined} onClick={() => setActiveSection("proposals")}>Normal proposals</button>}

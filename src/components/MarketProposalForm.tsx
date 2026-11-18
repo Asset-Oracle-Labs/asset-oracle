@@ -318,7 +318,7 @@ export function MarketProposalForm({
               Admin and authorised market creator wallets: <strong>Free</strong>.
             </span>
             <span style={{ display: "block", marginTop: 5, color: "#8DA9B3", fontSize: 12 }}>
-              The $10 fee is held in escrow while the proposal is reviewed. Approval releases it to Treasury; rejection automatically refunds the original wallet. Admin and authorised market creator wallets are exempt.
+              The $10 fee is held in escrow while the proposal is reviewed. Approval releases it to Treasury; rejection automatically refunds the original wallet. If nobody reviews it within 14 days, you can take the fee back yourself from My proposals. Admin and authorised market creator wallets are exempt.
             </span>
           </div>
         )}

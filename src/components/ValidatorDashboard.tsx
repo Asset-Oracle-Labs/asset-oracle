@@ -20,6 +20,8 @@ import { safeHttpUrl } from "../utils/safeUrl";
 type ChainMarket = {
   id: bigint;
   creator: Address;
+  /** 0 = manual (2 of 3 votes), 1 = automated (1 vote). Disputes always need 2 of 3. */
+  marketType: number;
   stablecoin: number;
   question: string;
   resolutionRules: string;
@@ -140,6 +142,7 @@ export default function ValidatorDashboard() {
   const [activeValidatorSection, setActiveValidatorSection] = useStickyState<"voting" | "manual" | "finalization" | "evidence">("validator-section", "voting");
   const [refreshingMarkets, setRefreshingMarkets] = useState(false);
   const [actionType, setActionType] = useState<"close" | "vote" | "finalize" | null>(null);
+  const [confirmedAgainstEvidence, setConfirmedAgainstEvidence] = useState<string | null>(null);
   const [pendingVote, setPendingVote] = useState<{ managerAddress: Address; marketId: bigint; outcome: 1 | 2 | 3; evidenceHash: `0x${string}` } | null>(null);
   const handledCloseHash = useRef<string | null>(null);
 
@@ -354,12 +357,23 @@ export default function ValidatorDashboard() {
       setNotice("A valid HTTP or HTTPS source URL is required for your vote.");
       return;
     }
+    // On an automated market one vote sets the result, so a vote against the bot's evidence needs
+    // a second, deliberate press.
+    const recommendation = resolutionRecommendations[key];
+    const evidenceOutcome = recommendation ? recommendedOutcome(recommendation) : null;
+    const confirmKey = `${key}-${outcome}`;
+    if (evidenceOutcome !== null && outcome !== evidenceOutcome && confirmedAgainstEvidence !== confirmKey) {
+      setConfirmedAgainstEvidence(confirmKey);
+      setNotice(`Your choice differs from the evidence (${recommendation!.proposedOutcome} from ${recommendation!.provider}). ${Number(market.marketType) === 1 && market.status !== MARKET_STATUS.ARBITRATION ? "On this automated market your vote alone sets the result. " : ""}Press the vote button again only if you are sure.`);
+      return;
+    }
+    setConfirmedAgainstEvidence(null);
     // Commit the exact validator-provided source URL on-chain. The backend
     // independently checks this hash before recording the public source link.
     const evidenceHash = keccak256(toBytes(sourceUrl));
     if (market.status === MARKET_STATUS.ARBITRATION) {
-      // A disputed result is re-reviewed by the same 2-of-3 validators. The same outcome and
-      // evidence link must be submitted by two validators for the re-review to reach consensus.
+      // A disputed result is re-reviewed by the validators: two must submit the same outcome and
+      // evidence link for the re-review to reach consensus, on every kind of market.
       setPendingSource(null);
       setPendingVote(null);
       setNotice("");
@@ -421,7 +435,7 @@ export default function ValidatorDashboard() {
       <div className="validator-access-card">
         <span>Authorized validator</span>
         <strong>{address}</strong>
-        <span>2 of 3 votes required · {NETWORK.chainName}</span>
+        <span>Automated markets: 1 vote · Manual markets and disputes: 2 of 3 · {NETWORK.chainName}</span>
       </div>
       <nav className="page-section-tabs" aria-label="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
@@ -454,6 +468,9 @@ export default function ValidatorDashboard() {
             // One-click mode: the API result is ready and nobody disagrees with it.
             const quickApprove = activeValidatorSection === "voting" && !!marketRecommendation && market.status !== MARKET_STATUS.DISPUTED && !isArbitration;
             const resultDecided = market.status === MARKET_STATUS.DISPUTED;
+            // Automated markets resolve on one vote; manual markets and disputes need two that agree.
+            const votesNeeded = !isArbitration && Number(market.marketType) === 1 ? 1 : 2;
+            const votesTitle = votesNeeded === 1 ? "Validator vote (1 needed)" : "Validator votes (2 of 3)";
             const botSteps: Array<{ title: string; state: BotStepState; detail: string }> = [
               market.status === MARKET_STATUS.OPEN
                 ? { title: "Market closed", state: "waiting", detail: "The closing time has passed. The bot records the close on its next run (about every 10 minutes)." }
@@ -462,8 +479,8 @@ export default function ValidatorDashboard() {
                 ? { title: "API result prepared", state: "done", detail: `${marketRecommendation.proposedOutcome} from ${marketRecommendation.provider}, prepared ${new Date(marketRecommendation.preparedAt).toLocaleString()}.` }
                 : { title: "API result prepared", state: "waiting", detail: "The bot prepares it about every 5 minutes after close. If it stays missing, check the market manually." },
               resultDecided || isArbitration
-                ? { title: "Validator votes (2 of 3)", state: "done", detail: isArbitration ? "Result was disputed and is being re-reviewed." : "Validators agreed on the result." }
-                : { title: "Validator votes (2 of 3)", state: "waiting", detail: `${matchingVotes} matching vote${matchingVotes === 1 ? "" : "s"} so far. This is the step that needs you.` },
+                ? { title: votesTitle, state: "done", detail: isArbitration ? "Result was disputed and is being re-reviewed by two validators." : votesNeeded === 1 ? "A validator set the result." : "Validators agreed on the result." }
+                : { title: votesTitle, state: "waiting", detail: votesNeeded === 1 ? "Your vote alone sets the result, so check the evidence carefully. This is the step that needs you." : `${matchingVotes} matching vote${matchingVotes === 1 ? "" : "s"} so far. This is the step that needs you.` },
               resultDecided
                 ? { title: "Dispute window", state: canFinalize ? "done" : "waiting", detail: canFinalize ? "Over. The bot finalizes on its next run, or you can finalize below." : `Open until ${new Date(Number(challengeEndsAt) * 1000).toLocaleString()}. The bot finalizes after that.` }
                 : { title: "Dispute window", state: "pending", detail: `Starts once validators agree. Lasts ${Number(market.challengePeriod) === 3600 ? "1 hour" : `${Number(market.challengePeriod) / 3600} hours`}.` },
