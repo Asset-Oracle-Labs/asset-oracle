@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, Droplets, Wallet, Network, Coins, Sparkles, X } from "lucide-react";
 import { useAccount, useBalance, useChainId, useReadContract, useSignMessage, useSwitchChain } from "wagmi";
-import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
+import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { claimTestUsdc, ensureWalletSession, getFaucetStatus, type FaucetStatus } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
