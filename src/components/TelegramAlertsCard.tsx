@@ -50,8 +50,10 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
       await ensureWalletSession(address, (text) => signMessageAsync({ message: text }));
       const { link } = await createTelegramConnectLink(address);
       setTelegramLink(link);
-      setMessage("Almost done: tap Open Telegram, then tap Start in the bot chat. The link works for 15 minutes.");
+      setMessage("Tap Start in the bot chat to finish. If Telegram did not open, tap Open Telegram.");
       setWaitingForTelegram(true);
+      // Go straight to Telegram. If the wallet browser blocks it, the Open Telegram link stays as a backup.
+      window.location.href = link;
     } catch (error) {
       setMessage(friendlyError(error, "Telegram could not be connected right now."));
     } finally { setBusy(false); }
