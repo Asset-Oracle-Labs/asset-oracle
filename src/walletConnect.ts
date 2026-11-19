@@ -47,7 +47,15 @@ export const wagmiConfig = createConfig({
   chains,
   connectors,
   transports: {
-    [assetChain.id]: http(ASSET_CHAIN_RPC_URL),
+    // The app reads every market's status (getMarket, participant count, validator votes) every 30 seconds.
+    // Sent one by one that is hundreds of HTTP requests at once, and the public RPC starts refusing them,
+    // which made market reads fail everywhere and wallet transactions fail before signing. Batching sends
+    // them as a few JSON-RPC batch requests instead; failed requests are retried with backoff.
+    [assetChain.id]: http(ASSET_CHAIN_RPC_URL, {
+      batch: { batchSize: 100, wait: 50 },
+      retryCount: 4,
+      retryDelay: 400,
+    }),
   },
   ssr: false,
 });
