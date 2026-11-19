@@ -46,16 +46,16 @@ const chains = [assetChain] as const;
 export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";
 
 /**
- * Owllet, shown in the wallet list while its team prepares its WalletConnect details. Until then, tapping it on a
- * phone hands the connection to the phone itself (a plain "wc:" link), which offers the installed wallets that can
- * take it; on a computer it shows the QR code. Replace getUri with Owllet's own deep link, and iconUrl with its
- * logo, once they arrive.
+ * Owllet, shown in the wallet list with its own logo while its team prepares its WalletConnect details. Until then,
+ * tapping it on a phone hands the connection to the phone itself (a plain "wc:" link), which offers the installed
+ * wallets that can take it; on a computer it shows the QR code. Replace getUri with Owllet's own deep link once it
+ * arrives.
  */
 const owlletWallet = ({ projectId: id }: { projectId: string }): Wallet => ({
   id: "owllet",
   name: "Owllet",
-  iconUrl: "/logos/owllet-placeholder.svg",
-  iconBackground: "#B3261E",
+  iconUrl: "/logos/owllet.png",
+  iconBackground: "#FFFFFF",
   downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
   mobile: { getUri: (uri: string) => uri },
   qrCode: { getUri: (uri: string) => uri },
