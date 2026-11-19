@@ -7,13 +7,14 @@ import ReferralReviewPanel from "./ReferralReviewPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ValidatorDashboard from "./ValidatorDashboard";
 import ContractOwnerPanel from "./ContractOwnerPanel";
+import OwnerHealthPanel from "./OwnerHealthPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 
 // Each section has its own address: /admin/automated, /market-creators/candidates…
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence", "health"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -389,6 +390,7 @@ export default function AdminDashboard({
         {role === "OWNER" && <button type="button" className={activeSection === "validators" ? "primary-button" : "text-action"} aria-current={activeSection === "validators" ? "page" : undefined} onClick={() => setActiveSection("validators")}>Validator operations</button>}
         {role === "OWNER" && <button type="button" className={activeSection === "evidence" ? "primary-button" : "text-action"} aria-current={activeSection === "evidence" ? "page" : undefined} onClick={async () => { setActiveSection("evidence"); await loadEvidenceProposals(); }}>Provider evidence</button>}
         {role === "OWNER" && <button type="button" className={activeSection === "referrals" ? "primary-button" : "text-action"} aria-current={activeSection === "referrals" ? "page" : undefined} onClick={() => setActiveSection("referrals")}>Referral review</button>}
+        {role === "OWNER" && <button type="button" className={activeSection === "health" ? "primary-button" : "text-action"} aria-current={activeSection === "health" ? "page" : undefined} onClick={() => setActiveSection("health")}>Health</button>}
       </nav>
 
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "proposals" && <>
@@ -626,6 +628,7 @@ export default function AdminDashboard({
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceProposals} />
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
 
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);
