@@ -1,0 +1,44 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { brandLogoFor } from "../src/utils/brandLogos.ts";
+
+const cases: Array<[Parameters<typeof brandLogoFor>[0], string]> = [
+  [{ query: { coinId: "phoenix-token-2" } }, "phoenix"],
+  [{ query: { coinId: "wiki-cat" } }, "wikicat"],
+  [{ query: { coinId: "ocicat-token" } }, "ocicat"],
+  [{ query: { coinId: "water-rabbit" } }, "water-rabbit"],
+  [{ query: { coinId: "giant-token" } }, "giant"],
+  [{ query: { coinId: "crepe-2" } }, "crepe"],
+  [{ query: { coinId: "tartswap" } }, "tartswap"],
+  [{ query: { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989CAf263C513f9183B4Fed88F14Fc04c8dB" } }, "shalom"],
+  [{ query: { rwaSlug: "tesla" } }, "tesla"],
+  [{ query: { rwaSlug: "nvidia" } }, "nvidia"],
+  [{ query: { rwaSlug: "apple" } }, "apple"],
+  [{ query: { rwaSlug: "spacex" } }, "spacex"],
+  [{ query: { rwaSlug: "spy" } }, "spy"],
+  [{ query: { chain: "ethereum", tokenAddress: "0x45804880De22913dAFE09f4980848ECE6EcbAf78" } }, "paxg"],
+  [{ query: { fundSymbol: "BENJI" } }, "benji"],
+  [{ query: { fundSymbol: "BUIDL", cmcSlug: "blackrock-usd-institutional-digital-liquidity-fund" } }, "blackrock"],
+  [{ query: { fundSymbol: "USYC", cmcSlug: "hashnote-usyc" } }, "circle"],
+  [{ query: { cmcSlug: "hashnote-usyc" } }, "circle"],
+  [{ query: { fundSymbol: "USDY" } }, "ondo"],
+  [{ query: { cmcSlug: "ondo-short-term-us-government-bond-fund" } }, "ondo"],
+  [{ query: { protocol: "ondo-finance" } }, "ondo"],
+  [{ metric: "rwa_total_tvl", query: {} }, "defillama"],
+];
+
+test("each RWA asset and regional token gets its own logo", () => {
+  for (const [rule, file] of cases) {
+    assert.equal(brandLogoFor(rule)?.url, `/logos/${file}.webp`, JSON.stringify(rule));
+  }
+});
+
+test("every logo file exists", () => {
+  for (const [, file] of cases) assert.ok(existsSync(new URL(`../public/logos/${file}.webp`, import.meta.url)), file);
+});
+
+test("other markets keep their provider logo", () => {
+  assert.equal(brandLogoFor({ query: { coinId: "bitcoin" } }), null);
+  assert.equal(brandLogoFor(undefined), null);
+});

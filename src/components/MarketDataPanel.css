@@ -73,6 +73,12 @@
   object-fit: contain;
 }
 
+/* Our own circular logos fill the whole disc. */
+.data-panel-disc.is-badge {
+  background: transparent;
+}
+
+.data-panel-disc.is-badge img,
 .data-panel-disc.is-flag img {
   width: 100%;
   height: 100%;

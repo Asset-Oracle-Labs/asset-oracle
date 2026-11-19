@@ -18,6 +18,7 @@ import { feeTokenDecimals } from "../contracts/assetOracle";
 import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
+import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
 import { useQueryTab } from "../hooks/useRouteTab";
 
@@ -55,7 +56,7 @@ function safeEvidenceUrl(value: string | undefined): URL | null {
   }
 }
 
-type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" };
+type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
 
 /**
  * Economics markets (exchange rates, Treasury yield, oil, volatility) get a drawn 3D-style icon,
@@ -80,6 +81,9 @@ function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | null {
 }
 
 function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | null {
+  // Our own circular logos fill the whole disc and win over provider logos.
+  const ownLogo = brandLogoFor(market.resolutionRule as Parameters<typeof brandLogoFor>[0]);
+  if (ownLogo) return { imageUrl: ownLogo.url, alt: ownLogo.alt, kind: "badge" };
   if (market.assetIdentity?.logoUrl) {
     return { imageUrl: market.assetIdentity.logoUrl, alt: market.assetIdentity.name, kind: "asset" };
   }

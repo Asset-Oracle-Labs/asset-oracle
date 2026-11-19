@@ -301,7 +301,7 @@ type PanelProps = {
   /** The logo or flag, when there is one. */
   imageUrl?: string;
   imageAlt?: string;
-  imageKind?: "asset" | "flag";
+  imageKind?: "asset" | "flag" | "badge";
   /** A drawn icon (Economics), used instead of an image. */
   icon?: ReactNode;
   /** Shown when there is no image, or it fails to load. */
@@ -329,7 +329,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
         <span className="data-panel-source">{model.source}</span>
       </div>
       <div className="data-panel-identity">
-        <span className={`data-panel-disc${icon ? " is-icon" : ""}${imageKind === "flag" ? " is-flag" : ""}`}>
+        <span className={`data-panel-disc${icon ? " is-icon" : ""}${imageKind === "flag" ? " is-flag" : ""}${imageKind === "badge" ? " is-badge" : ""}`}>
           {icon ? icon : imageUrl && !imageFailed ? (
             <img src={imageUrl} alt={imageAlt ?? model.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
           ) : (
