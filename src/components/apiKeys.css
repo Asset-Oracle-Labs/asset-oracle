@@ -25,3 +25,11 @@
 .api-keys-row-meta { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--muted); font-size: 12px; }
 .api-keys-list .text-action { justify-self: start; }
 .api-keys-error { margin: 0; padding: 12px 15px; border: 1px solid rgba(255, 107, 107, .4); border-radius: 12px; color: #ffb3b3; font-size: 13px; line-height: 1.65; }
+
+/* Developer API plans */
+.api-plans { margin: 20px 0; }
+.api-plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0; }
+.api-plan-card { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--border, rgba(255,255,255,0.12)); border-radius: 12px; }
+.api-plan-card.is-current { border-color: var(--accent, #4f8cff); }
+.api-plan-price { font-size: 1.1rem; font-weight: 700; }
+.api-plans-months { display: grid; gap: 6px; max-width: 420px; }

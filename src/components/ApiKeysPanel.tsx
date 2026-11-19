@@ -5,6 +5,7 @@ import { useConnectModal } from "@rainbow-me/rainbowkit";
 import "./apiKeys.css";
 import { API_BASE_URL } from "../config/env";
 import { ensureWalletSession, getWalletSession } from "../markets/marketApi";
+import ApiPlanPanel, { type PlansInfo } from "./ApiPlanPanel";
 
 /**
  * Key management goes through the main backend (/api/developer), so there is no second server to
@@ -14,7 +15,7 @@ const DEVELOPER_API_URL = (import.meta.env.VITE_DEVELOPER_API_URL as string | un
   || `${API_BASE_URL}/api/developer`;
 
 type KeyRow = { id: string; prefix: string; label: string; plan: string; createdAt: string; revokedAt: string | null; usedToday: number };
-type Plan = { name: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
+type Plan = { name: string; label?: string; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
 type Session = { token: string; address: string; expiresAt: number };
 const SESSION_KEY = "asset-oracle-developer-api-session";
 
@@ -75,6 +76,15 @@ export default function ApiKeysPanel() {
   });
   const [keys, setKeys] = useState<KeyRow[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
+  const [planExpiresAt, setPlanExpiresAt] = useState<string | null>(null);
+  const [plansInfo, setPlansInfo] = useState<PlansInfo | null>(null);
+
+  // Plan list and prices are public.
+  useEffect(() => {
+    let cancelled = false;
+    call<PlansInfo>("/plans").then((info) => { if (!cancelled) setPlansInfo(info); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
   const [label, setLabel] = useState("");
   const [newKey, setNewKey] = useState("");
   const [copied, setCopied] = useState(false);
@@ -112,8 +122,9 @@ export default function ApiKeysPanel() {
 
   const loadKeys = useCallback(async (active: Session) => {
     try {
-      const data = await call<{ plan: Plan; keys: KeyRow[] }>("/keys", { session: active });
+      const data = await call<{ plan: Plan; planExpiresAt?: string | null; keys: KeyRow[] }>("/keys", { session: active });
       setPlan(data.plan);
+      setPlanExpiresAt(data.planExpiresAt ?? null);
       setKeys(data.keys);
     } catch (err) {
       if (err instanceof SignInNeeded) {
@@ -201,13 +212,20 @@ export default function ApiKeysPanel() {
     }
   }
 
+  const submitPlanPayment = useCallback(async (planName: string, months: number, txHash: `0x${string}`) => {
+    if (!session) throw new Error("Sign in again to finish your plan purchase.");
+    const result = await call<{ planExpiresAt: string }>("/keys/plan", { method: "POST", session, body: JSON.stringify({ plan: planName, months, txHash }) });
+    await loadKeys(session);
+    return result.planExpiresAt;
+  }, [session, loadKeys]);
+
   const activeKeys = keys.filter((key) => !key.revokedAt);
   const atLimit = plan ? activeKeys.length >= plan.maxKeysPerWallet : false;
 
   return (
     <div className="site-section api-keys-panel">
       <h2>Your API keys</h2>
-      <p>Free while Asset Oracle is on testnet. {plan ? `${plan.perMinute} requests a minute and ${plan.dailyLimit.toLocaleString()} a day per key.` : "60 requests a minute and 5,000 a day per key."}</p>
+      <p>{plansInfo?.enabled ? "Start free, upgrade when you need more." : "Free while Asset Oracle is on testnet."} {plan ? `Your plan: ${plan.perMinute} requests a minute and ${plan.dailyLimit.toLocaleString()} a day.` : "Free plan: 60 requests a minute and 5,000 a day."}</p>
 
       {!isConnected ? (
         <div className="api-keys-card">
@@ -238,6 +256,8 @@ export default function ApiKeysPanel() {
             <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit}>{busy ? "Working…" : "Create key"}</button>
             {atLimit && plan && <p className="site-note">You have {plan.maxKeysPerWallet} active keys, the most allowed. Revoke one to create another.</p>}
           </div>
+
+          <ApiPlanPanel info={plansInfo} currentPlan={plan?.name ?? "free"} expiresAt={planExpiresAt} submit={submitPlanPayment} />
 
           {keys.length === 0 ? (
             <p className="site-note">You have no keys yet.</p>
