@@ -1,9 +1,14 @@
 // Cloudflare Workers static site for the mainnet website (testnet stays on Render and ignores this file).
 // Build settings (VITE_*) are set in Cloudflare: Settings, Build, Variables and secrets.
-// The Worker name must match the Cloudflare project name. Every unknown path serves index.html (single-page app).
+// The Worker name must match the Cloudflare project name. Every unknown path serves index.html (single-page app),
+// so the "/* /index.html 200" rule in public/_redirects (kept for other hosts) is removed before upload:
+// Cloudflare rejects it as an infinite loop.
 {
   "name": "asset-oracle-mainnet",
   "compatibility_date": "2026-11-01",
+  "build": {
+    "command": "rm -f dist/_redirects"
+  },
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
