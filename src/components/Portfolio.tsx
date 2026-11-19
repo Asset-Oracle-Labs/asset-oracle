@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NetworkStatusPill } from "./NetworkStatusLine";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
 import {
@@ -17,6 +18,8 @@ const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 type PortfolioProps = {
   address?: Address;
   onConnect: () => void;
+  networkState: "disconnected" | "detecting" | "correct" | "wrong";
+  onSwitchNetwork: () => Promise<boolean>;
 };
 
 const CHAIN_ID = NETWORK.chainId;
@@ -47,6 +50,8 @@ const USDT_LOGO_URL = "https://assets.coingecko.com/coins/images/325/small/Tethe
 export default function Portfolio({
   address,
   onConnect,
+  networkState,
+  onSwitchNetwork,
 }: PortfolioProps) {
   const queryClient = useQueryClient();
   const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
@@ -100,6 +105,7 @@ export default function Portfolio({
           <strong>{NETWORK.chainName}</strong>
           <p>Chain ID: {CHAIN_ID}</p>
         </div>
+        <NetworkStatusPill networkState={networkState} onSwitch={onSwitchNetwork} />
         <a
           href={EXPLORER}
           target="_blank"

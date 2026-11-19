@@ -33,6 +33,7 @@ import {
 } from "./components/Nav";
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
+import NetworkStatusLine from "./components/NetworkStatusLine";
 import HomePage, {
   type DisplayMarket,
 } from "./pages/HomePage";
@@ -1099,6 +1100,8 @@ export default function App() {
 
     if (page === "Home") {
       return (
+        <>
+        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} />
         <HomePage
           markets={liveMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
@@ -1117,6 +1120,7 @@ export default function App() {
             </section>
           ) : null}
         />
+        </>
       );
     }
 
@@ -1181,6 +1185,8 @@ export default function App() {
           <Portfolio
             address={address}
             onConnect={openWalletHelp}
+            networkState={networkState}
+            onSwitchNetwork={handleSwitchNetwork}
           />
           <TelegramAlertsCard address={address} />
         </>
@@ -1310,44 +1316,6 @@ export default function App() {
         onToggleMobileMenu={() => setMobileMenuOpen((open) => !open)}
         onOpenMarketById={(marketId) => navigatePath(pathForPage("Markets", String(marketId)), { scrollTop: true })}
       />
-
-      {wallet && (
-        <section className="wallet-status" aria-live="polite">
-          <div>
-            <strong>
-              {networkState === "detecting"
-                ? "Detecting network..."
-                : networkState === "correct"
-                  ? NETWORK.chainName
-                  : "Wallet connected · Wrong network"}
-            </strong>
-            <p>
-              {wallet.address.slice(0, 10)}...
-              {wallet.address.slice(-8)}
-            </p>
-            <p>
-              Chain ID:{" "}
-              {wallet.chainId === null
-                ? "Detecting network..."
-                : `${Number.parseInt(wallet.chainId, 16)} (${wallet.chainId})`}
-              {networkState === "correct" ? " · Correct network" : ""}
-            </p>
-          </div>
-
-          {networkState === "wrong" && (
-            <div>
-              <button
-                className="primary-button"
-                type="button"
-                onClick={() => void handleSwitchNetwork()}
-                disabled={walletBusy}
-              >
-                {walletBusy ? "Switching..." : "Switch network"}
-              </button>
-            </div>
-          )}
-        </section>
-      )}
 
       {walletMessage && (
         <p className="wallet-message" role="status">
