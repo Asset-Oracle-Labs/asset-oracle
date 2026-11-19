@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { buildNetwork, networkBuildErrors } from "./src/config/network";
+import { fillSiteUrl } from "./src/config/siteMeta";
 
 export default defineConfig(({ command, mode }) => {
   // "." is the project root (where npm runs vite); avoids needing Node typings for process.cwd().
@@ -15,7 +16,11 @@ export default defineConfig(({ command, mode }) => {
   return {
     // Serve assets from the origin root on every clean URL route.
     base: "/",
-    plugins: [react()],
+    plugins: [
+      react(),
+      // Fill %SITE_URL% in index.html (canonical link, social preview tags) with this network's site.
+      { name: "asset-oracle-site-url", transformIndexHtml: (html: string) => fillSiteUrl(html, network.siteUrl) },
+    ],
     server: {
       host: "0.0.0.0",
       port: 5173,
