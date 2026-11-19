@@ -34,7 +34,7 @@ import {
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
 import NetworkStatusLine from "./components/NetworkStatusLine";
-import ConnectWalletSheet from "./components/ConnectWalletSheet";
+import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 import { getAccount, reconnect } from "wagmi/actions";
 import { wagmiConfig } from "./walletConnect";
 import HomePage, {
@@ -969,26 +969,17 @@ export default function App() {
     }
   }
 
-  const isWalletBrowser = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    const ua = navigator.userAgent || "";
-    if (/MetaMaskMobile|TrustWallet|TokenPocket|imToken|CoinbaseWallet|OKApp|OKXWallet|BitKeep|BitgetWallet|SafePal|MathWallet|OneKey|Zerion|Rainbow/i.test(ua)) return true;
-    const mobile = /android|iphone|ipad|ipod/i.test(ua);
-    const ethereum = (window as Window & { ethereum?: { isMetaMask?: boolean; isTrust?: boolean; isCoinbaseWallet?: boolean; isTokenPocket?: boolean } }).ethereum;
-    return Boolean(mobile && (ethereum?.isMetaMask || ethereum?.isTrust || ethereum?.isCoinbaseWallet || ethereum?.isTokenPocket));
-  }, []);
 
-  // Phone browsers (not a wallet's own browser) get the Connect sheet first: the wallet list plus the ways that
-  // always work when a wallet does not come back. Desktops and wallet browsers go straight to the wallet list.
-  const [connectSheetOpen, setConnectSheetOpen] = useState(false);
-  const isPhoneBrowser = useMemo(
-    () => typeof navigator !== "undefined" && /android|iphone|ipad|ipod/i.test(navigator.userAgent || "") && !isWalletBrowser,
-    [isWalletBrowser],
-  );
   function openWalletHelp() {
-    if (isPhoneBrowser) setConnectSheetOpen(true);
-    else openConnectModal?.();
+    openConnectModal?.();
   }
+  // "Wallet not connecting? Click here" in the wallet popup opens the "open inside your wallet" sheet.
+  const [connectSheetOpen, setConnectSheetOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setConnectSheetOpen(true);
+    window.addEventListener(OPEN_IN_WALLET_EVENT, show);
+    return () => window.removeEventListener(OPEN_IN_WALLET_EVENT, show);
+  }, []);
   const closeConnectSheet = useCallback(() => setConnectSheetOpen(false), []);
 
   // Coming back from the wallet app: phones often reload or pause the tab while the wallet is open. When the page
@@ -1295,7 +1286,7 @@ export default function App() {
       >
         <span />
       </div>
-      <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} onChooseWallet={() => openConnectModal?.()} />
+      <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
       <Header
         page={page}
         navItems={navItems}

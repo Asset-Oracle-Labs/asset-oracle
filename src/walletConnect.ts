@@ -1,16 +1,38 @@
 import { connectorsForWallets, darkTheme } from "@rainbow-me/rainbowkit";
 import {
+  argentWallet,
   binanceWallet,
   bitgetWallet,
+  braveWallet,
+  bybitWallet,
+  coin98Wallet,
   coinbaseWallet,
+  coreWallet,
+  enkryptWallet,
+  foxWallet,
+  frontierWallet,
+  gateWallet,
+  imTokenWallet,
   injectedWallet,
+  krakenWallet,
+  ledgerWallet,
   metaMaskWallet,
+  mewWallet,
   okxWallet,
+  oneKeyWallet,
+  phantomWallet,
   rabbyWallet,
   rainbowWallet,
+  safepalWallet,
+  subWallet,
+  talismanWallet,
+  tokenPocketWallet,
   trustWallet,
+  uniswapWallet,
+  walletConnectWallet,
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
+import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
 import { createConfig, http } from "wagmi";
 import { assetChain } from "./config/assetChain";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
@@ -20,21 +42,44 @@ const projectId =
 
 const chains = [assetChain] as const;
 
+/** Play Store page of Owllet. */
+export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";
+
 /**
- * Only wallets that connect reliably from a phone browser over WalletConnect and send people back to the site
- * are offered. The generic "WalletConnect" option is left out on purpose: it lists hundreds of wallets, many of
- * which never return to the browser. Injected covers wallet in-app browsers and any other desktop extension.
- * Add a wallet here (or remove one) to change the list everywhere.
+ * Owllet, shown in the wallet list while its team prepares its WalletConnect details. Until then, tapping it on a
+ * phone hands the connection to the phone itself (a plain "wc:" link), which offers the installed wallets that can
+ * take it; on a computer it shows the QR code. Replace getUri with Owllet's own deep link, and iconUrl with its
+ * logo, once they arrive.
+ */
+const owlletWallet = ({ projectId: id }: { projectId: string }): Wallet => ({
+  id: "owllet",
+  name: "Owllet",
+  iconUrl: "/logos/owllet-placeholder.svg",
+  iconBackground: "#B3261E",
+  downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
+  mobile: { getUri: (uri: string) => uri },
+  qrCode: { getUri: (uri: string) => uri },
+  createConnector: getWalletConnectConnector({ projectId: id }),
+});
+
+/**
+ * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
+ * wallet used come first automatically; then the most used wallets; then many more, each with its own logo.
+ * WalletConnect at the end covers every other wallet.
  */
 const connectors = connectorsForWallets(
   [
     {
-      groupName: "Recommended",
-      wallets: [metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, injectedWallet],
+      groupName: "Popular",
+      wallets: [metaMaskWallet, trustWallet, okxWallet, owlletWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
     },
     {
-      groupName: "More",
-      wallets: [coinbaseWallet, rainbowWallet, zerionWallet, rabbyWallet],
+      groupName: "More wallets",
+      wallets: [
+        safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet,
+        oneKeyWallet, imTokenWallet, coin98Wallet, gateWallet, krakenWallet, braveWallet, ledgerWallet, argentWallet,
+        frontierWallet, mewWallet, foxWallet, coreWallet, subWallet, talismanWallet, enkryptWallet, walletConnectWallet,
+      ],
     },
   ],
   {
