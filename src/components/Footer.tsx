@@ -116,7 +116,14 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
       </div>
 
       <div className="site-footer-bottom">
-        <p>© {new Date().getFullYear()} {SITE.legalName}. Prediction markets carry risk. Nothing here is financial advice.</p>
+        <div>
+          <p>© {new Date().getFullYear()} {SITE.legalName}. Prediction markets carry risk. Nothing here is financial advice.</p>
+          {/* Attribution required by the CoinGecko API plan. */}
+          <p className="site-footer-credit">
+            Crypto prices and market data by{" "}
+            <a href="https://www.coingecko.com/?utm_source=assetoracle&utm_medium=referral" target="_blank" rel="noopener noreferrer">CoinGecko</a>.
+          </p>
+        </div>
         <div className="site-footer-socials" aria-label="Official social channels">
           {socials.map((social) => (
             <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.title} title={social.title}>
