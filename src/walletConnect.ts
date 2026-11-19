@@ -1,31 +1,17 @@
 import { connectorsForWallets, darkTheme } from "@rainbow-me/rainbowkit";
 import {
-  argentWallet,
   binanceWallet,
   bitgetWallet,
-  braveWallet,
   bybitWallet,
-  coin98Wallet,
   coinbaseWallet,
-  coreWallet,
-  enkryptWallet,
-  foxWallet,
-  frontierWallet,
-  gateWallet,
-  imTokenWallet,
   injectedWallet,
-  krakenWallet,
-  ledgerWallet,
   metaMaskWallet,
-  mewWallet,
   okxWallet,
   oneKeyWallet,
   phantomWallet,
   rabbyWallet,
   rainbowWallet,
   safepalWallet,
-  subWallet,
-  talismanWallet,
   tokenPocketWallet,
   trustWallet,
   uniswapWallet,
@@ -50,7 +36,7 @@ export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details
  * opens the app when installed and offers the Play Store when not. Inside Owllet's Discover browser, Owllet injects
  * its own provider, so the site sees it as the installed wallet without any link.
  */
-const owlletWallet = ({ projectId: id }: { projectId: string }): Wallet => ({
+const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: string; walletConnectParameters?: Parameters<typeof getWalletConnectConnector>[0]["walletConnectParameters"] }): Wallet => ({
   id: "owllet",
   name: "Owllet",
   iconUrl: "/logos/owllet.png",
@@ -58,7 +44,7 @@ const owlletWallet = ({ projectId: id }: { projectId: string }): Wallet => ({
   downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
   mobile: { getUri: (uri: string) => `https://owlletapp.com/wc?uri=${encodeURIComponent(uri)}` },
   qrCode: { getUri: (uri: string) => uri },
-  createConnector: getWalletConnectConnector({ projectId: id }),
+  createConnector: getWalletConnectConnector({ projectId: id, walletConnectParameters }),
 });
 
 /**
@@ -74,11 +60,8 @@ const connectors = connectorsForWallets(
     },
     {
       groupName: "More wallets",
-      wallets: [
-        safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet,
-        oneKeyWallet, imTokenWallet, coin98Wallet, gateWallet, krakenWallet, braveWallet, ledgerWallet, argentWallet,
-        frontierWallet, mewWallet, foxWallet, coreWallet, subWallet, talismanWallet, enkryptWallet, walletConnectWallet,
-      ],
+      // Kept to the wallets people here use most: every wallet adds a logo the phone downloads when the popup opens.
+      wallets: [safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet, oneKeyWallet, walletConnectWallet],
     },
   ],
   {

@@ -983,25 +983,26 @@ export default function App() {
   const closeConnectSheet = useCallback(() => setConnectSheetOpen(false), []);
 
   // Coming back from the wallet app: phones often reload or pause the tab while the wallet is open. When the page
-  // is visible again and no wallet is connected, pick up the WalletConnect session the wallet just approved
-  // instead of leaving the person disconnected.
+  // becomes visible again with no wallet connected, but a wallet was used before, pick up the session the wallet
+  // just approved. It never runs while a connection is already in progress, so it cannot slow one down.
   useEffect(() => {
     let lastTry = 0;
     const resume = () => {
       if (document.visibilityState !== "visible") return;
-      if (getAccount(wagmiConfig).status === "connected") return;
+      if (getAccount(wagmiConfig).status !== "disconnected") return;
+      let usedBefore = false;
+      try { usedBefore = Boolean(window.localStorage.getItem("wagmi.recentConnectorId")); } catch { usedBefore = false; }
+      if (!usedBefore) return;
       const now = Date.now();
-      if (now - lastTry < 3_000) return;
+      if (now - lastTry < 10_000) return;
       lastTry = now;
       void reconnect(wagmiConfig).catch(() => undefined);
     };
     document.addEventListener("visibilitychange", resume);
     window.addEventListener("pageshow", resume);
-    window.addEventListener("focus", resume);
     return () => {
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", resume);
-      window.removeEventListener("focus", resume);
     };
   }, []);
 
