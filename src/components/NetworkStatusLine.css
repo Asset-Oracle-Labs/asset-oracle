@@ -1,0 +1,113 @@
+/* One slim line at the top of Home: "Asset Chain" and a status pill. */
+.network-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 5% 0;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid rgba(18, 217, 245, 0.18);
+  border-radius: 999px;
+  background: rgba(11, 42, 53, 0.72);
+}
+
+.network-status-name {
+  color: var(--text, #F2FCFF);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.network-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.network-pill-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.network-pill.is-checking {
+  color: var(--muted, #8DA9B3);
+  border-color: rgba(141, 169, 179, 0.3);
+}
+
+.network-pill.is-active {
+  color: #2FD98A;
+  border-color: rgba(47, 217, 138, 0.35);
+  background: rgba(47, 217, 138, 0.1);
+}
+
+.network-pill.is-active .network-pill-dot {
+  box-shadow: 0 0 0 3px rgba(47, 217, 138, 0.22);
+}
+
+/* Waiting for the wallet: brand cyan. */
+.network-pill.is-switching {
+  color: var(--accent, #12D9F5);
+  border-color: rgba(18, 217, 245, 0.4);
+  background: rgba(18, 217, 245, 0.1);
+}
+
+.network-pill-spinner {
+  animation: network-pill-spin 0.9s linear infinite;
+}
+
+@keyframes network-pill-spin {
+  to { transform: rotate(360deg); }
+}
+
+.network-pill.is-wrong {
+  color: #F5B93A;
+  border-color: rgba(245, 185, 58, 0.45);
+  background: rgba(245, 185, 58, 0.12);
+  cursor: pointer;
+}
+
+.network-pill.is-wrong.is-failed {
+  color: #FF6B7A;
+  border-color: rgba(255, 107, 122, 0.45);
+  background: rgba(255, 107, 122, 0.12);
+}
+
+.network-pill.is-wrong:hover,
+.network-pill.is-wrong:focus-visible {
+  filter: brightness(1.12);
+}
+
+.network-pill.is-wrong:focus-visible {
+  outline: 2px solid var(--accent, #12D9F5);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-pill-spinner { animation: none; }
+}
+
+@media (max-width: 600px) {
+  .network-status-line {
+    margin: 12px 0 0;
+  }
+  .network-pill {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+}
+
+/* The same pill inside Portfolio's network card. */
+.portfolio-network-banner .network-pill {
+  flex-shrink: 0;
+}

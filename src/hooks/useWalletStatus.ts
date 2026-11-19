@@ -220,10 +220,11 @@ export function useWalletStatus() {
     openAccountModal();
   }
 
-  async function handleSwitchNetwork() {
+  /** Asks the wallet to switch to this site's network. Resolves true when the wallet accepted the request. */
+  async function handleSwitchNetwork(): Promise<boolean> {
     if (!wallet || networkState === "detecting") {
       setWalletMessage("Detecting network...");
-      return;
+      return false;
     }
 
     if (networkSwitchTimerRef.current !== null) {
@@ -245,6 +246,7 @@ export function useWalletStatus() {
           `No wallet approval prompt was received. Reopen your wallet and switch to ${assetChain.name} (Chain ID: ${assetChain.id}), then return here and reconnect. You can also tap Switch network to retry.`,
         );
       }, 45000);
+      return true;
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "";
@@ -258,6 +260,7 @@ export function useWalletStatus() {
           `The wallet did not switch networks. Open your wallet app, check for a pending request, or add ${assetChain.name} manually (Chain ID: ${assetChain.id}).`,
         );
       }
+      return false;
     } finally {
       setWalletBusy(false);
     }
