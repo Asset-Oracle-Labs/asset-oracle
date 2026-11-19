@@ -1,0 +1,10 @@
+// Cloudflare Workers static site for the mainnet website (testnet stays on Render and ignores this file).
+// The Worker name must match the Cloudflare project name. Every unknown path serves index.html (single-page app).
+{
+  "name": "asset-oracle-mainnet",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
