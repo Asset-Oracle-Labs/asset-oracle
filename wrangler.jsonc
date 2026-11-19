@@ -1,4 +1,5 @@
 // Cloudflare Workers static site for the mainnet website (testnet stays on Render and ignores this file).
+// Build settings (VITE_*) are set in Cloudflare: Settings, Build, Variables and secrets.
 // The Worker name must match the Cloudflare project name. Every unknown path serves index.html (single-page app).
 {
   "name": "asset-oracle-mainnet",
