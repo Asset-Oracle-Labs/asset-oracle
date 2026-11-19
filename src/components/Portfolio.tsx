@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
 import {
@@ -41,11 +42,14 @@ function formatBalance(value: string): string {
   });
 }
 
+const USDT_LOGO_URL = "https://assets.coingecko.com/coins/images/325/small/Tether.png";
+
 export default function Portfolio({
   address,
   onConnect,
 }: PortfolioProps) {
   const queryClient = useQueryClient();
+  const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
   // Each section has its own address: /portfolio/balance and /portfolio/positions.
   const [activePortfolioSection, setActivePortfolioSection] = useRouteTab("portfolio-section", PORTFOLIO_SECTIONS, "balance");
   // Balances refresh every 15 seconds in the background; the last value stays on screen meanwhile.
@@ -193,6 +197,11 @@ export default function Portfolio({
       strokeLinecap="round"
     />
   </svg>
+</div>
+) : FEE_TOKEN_SYMBOL === "USDT" && !usdtLogoFailed ? (
+<div className="portfolio-token-icon">
+  {/* Tether's coin image from CoinGecko, the same source as the market logos; the plain badge is the fallback. */}
+  <img src={USDT_LOGO_URL} width={42} height={42} alt="USDT logo" style={{ borderRadius: "50%" }} onError={() => setUsdtLogoFailed(true)} />
 </div>
 ) : (
 <div className="portfolio-token-icon" aria-hidden="true">
