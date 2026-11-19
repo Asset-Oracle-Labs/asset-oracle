@@ -19,7 +19,8 @@ import {
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
 import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
-import { createConfig, http } from "wagmi";
+import { createConfig, fallback, http } from "wagmi";
+import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
 
@@ -88,15 +89,16 @@ export const wagmiConfig = createConfig({
   chains,
   connectors,
   transports: {
-    // The app reads every market's status (getMarket, participant count, validator votes) every 30 seconds.
-    // Sent one by one that is hundreds of HTTP requests at once, and the public RPC starts refusing them,
-    // which made market reads fail everywhere and wallet transactions fail before signing. Batching sends
-    // them as a few JSON-RPC batch requests instead; failed requests are retried with backoff.
-    [assetChain.id]: http(ASSET_CHAIN_RPC_URL, {
-      batch: { batchSize: 100, wait: 50 },
-      retryCount: 4,
-      retryDelay: 400,
-    }),
+    // The app reads every market's status every 30 seconds. On testnet (about 200 markets) sending each read on
+    // its own made the public RPC refuse them, so testnet reads go out in batches, with a plain fallback.
+    // Mainnet's RPC has not been checked for batch support, so mainnet reads are never batched: slower at worst,
+    // never broken. Failed requests are retried with backoff either way.
+    [assetChain.id]: NETWORK.isTestnet
+      ? fallback([
+          http(ASSET_CHAIN_RPC_URL, { batch: { batchSize: 50, wait: 50 }, retryCount: 2, retryDelay: 400 }),
+          http(ASSET_CHAIN_RPC_URL, { retryCount: 3, retryDelay: 400 }),
+        ])
+      : http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
   },
   ssr: false,
 });
