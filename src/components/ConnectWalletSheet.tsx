@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Copy, X } from "lucide-react";
 import { SITE_URL } from "../config/env";
-import { OWLLET_PLAY_STORE_URL } from "../walletConnect";
 import "./ConnectWalletSheet.css";
 
 /** Event the wallet popup's "Wallet not connecting? Click here" link sends to open this sheet. */
@@ -25,8 +24,8 @@ function walletBrowserLinks(pageUrl: string): Array<{ name: string; href: string
     { name: "MetaMask", href: `https://metamask.app.link/dapp/${withoutProtocol}` },
     { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=60&url=${encoded}` },
     { name: "OKX Wallet", href: `https://www.okx.com/download?deeplink=${encodeURIComponent(`okx://wallet/dapp/url?dappUrl=${encoded}`)}` },
-    // Until Owllet shares the link that opens a website inside its browser, this opens its store page.
-    { name: "Owllet", href: OWLLET_PLAY_STORE_URL },
+    // Owllet's App Link opens its Discover browser on this page, or offers the Play Store when it is not installed.
+    { name: "Owllet", href: `https://owlletapp.com/open?url=${encoded}` },
     { name: "Bitget Wallet", href: `https://bkcode.vip?action=dapp&url=${encoded}` },
     { name: "Coinbase Wallet", href: `https://go.cb-w.com/dapp?cb_url=${encoded}` },
   ];
