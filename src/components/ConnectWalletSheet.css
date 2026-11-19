@@ -84,8 +84,7 @@
   margin-top: 12px;
 }
 
-.cw-wallet-link,
-.cw-get {
+.cw-wallet-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -101,8 +100,7 @@
   text-decoration: none;
 }
 
-.cw-wallet-link svg,
-.cw-get svg { color: #12D9F5; flex: 0 0 auto; }
+.cw-wallet-link svg { color: #12D9F5; flex: 0 0 auto; }
 
 .cw-copy {
   display: flex;
@@ -121,9 +119,6 @@
   cursor: pointer;
 }
 
-.cw-get-list { display: grid; gap: 8px; margin-top: 10px; }
-.cw-get { justify-content: flex-start; }
-.cw-get span { flex: 1; color: #8DA9B3; font-size: 12px; font-weight: 500; }
 
 .cw-safety {
   margin: 14px 2px 0;

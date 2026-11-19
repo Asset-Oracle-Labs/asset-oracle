@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowUpRight, Copy, Globe, QrCode, Smartphone, X } from "lucide-react";
+import { ArrowUpRight, Copy, Globe, Smartphone, X } from "lucide-react";
 import { SITE_URL } from "../config/env";
 import "./ConnectWalletSheet.css";
 
@@ -23,20 +23,14 @@ function walletBrowserLinks(pageUrl: string): Array<{ name: string; href: string
     { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=60&url=${encoded}` },
     { name: "OKX Wallet", href: `https://www.okx.com/download?deeplink=${encodeURIComponent(`okx://wallet/dapp/url?dappUrl=${encoded}`)}` },
     { name: "Coinbase Wallet", href: `https://go.cb-w.com/dapp?cb_url=${encoded}` },
+    // Owllet goes here once its team shares the link that opens a website inside its browser.
   ];
 }
 
-const GET_A_WALLET = [
-  { name: "Owllet", note: "Made for Africa", href: "https://play.google.com/store/apps/details?id=com.fomowl.owllet" },
-  { name: "MetaMask", note: "Android and iPhone", href: "https://metamask.io/download/" },
-  { name: "Trust Wallet", note: "Android and iPhone", href: "https://trustwallet.com/download" },
-];
-
 /**
- * The phone browser's "Connect wallet" sheet: the wallet list first, then the two ways that always work when a
- * wallet does not come back to the browser (open the site inside the wallet, or scan a QR code on a computer),
- * then where to get a wallet. Shown only in an ordinary phone browser; desktops and wallet browsers go straight
- * to the wallet list.
+ * The phone browser's "Connect wallet" sheet: the wallet list first (it also offers each wallet's download page),
+ * then the way that always works when a wallet does not come back to the browser: open the site inside the
+ * wallet. Shown only in an ordinary phone browser; desktops and wallet browsers go straight to the wallet list.
  */
 export default function ConnectWalletSheet({ open, onClose, onChooseWallet }: ConnectWalletSheetProps) {
   const [copied, setCopied] = useState(false);
@@ -95,27 +89,6 @@ export default function ConnectWalletSheet({ open, onClose, onChooseWallet }: Co
             <Copy size={14} aria-hidden="true" />
             {copied ? "Link copied. Paste it in your wallet's browser." : `Another wallet? Copy ${SITE_URL.replace(/^https?:\/\//, "")}`}
           </button>
-        </div>
-
-        <div className="cw-section">
-          <div className="cw-section-title">
-            <QrCode size={16} aria-hidden="true" />
-            <h3>On a computer? Scan a QR code</h3>
-          </div>
-          <p>Open Asset Oracle on your computer, choose your wallet, and scan the code with your phone.</p>
-        </div>
-
-        <div className="cw-section">
-          <div className="cw-section-title"><h3>No wallet yet?</h3></div>
-          <div className="cw-get-list">
-            {GET_A_WALLET.map((wallet) => (
-              <a key={wallet.name} className="cw-get" href={wallet.href} target="_blank" rel="noopener noreferrer">
-                <strong>{wallet.name}</strong>
-                <span>{wallet.note}</span>
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-            ))}
-          </div>
         </div>
 
         <p className="cw-safety">Never share your recovery phrase or private keys. Asset Oracle will never ask for them.</p>
