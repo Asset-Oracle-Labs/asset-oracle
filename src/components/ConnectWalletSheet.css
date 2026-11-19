@@ -2,7 +2,8 @@
 .cw-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2147483000;
+  /* Above the wallet popup, which uses the top layer too; this sheet is added after it, so it shows on top. */
+  z-index: 2147483647;
   display: flex;
   align-items: flex-end;
   justify-content: center;

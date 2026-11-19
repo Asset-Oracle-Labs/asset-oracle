@@ -24,7 +24,15 @@ import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 /** Shown under the wallet list: opens the "open Asset Oracle inside your wallet" sheet. */
 function WalletTroubleLink() {
   return (
-    <button type="button" className="cw-trouble" onClick={() => window.dispatchEvent(new Event(OPEN_IN_WALLET_EVENT))}>
+    <button
+      type="button"
+      className="cw-trouble"
+      onClick={() => {
+        // Close the wallet popup first (it closes on Escape), then open the sheet in its place.
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        window.setTimeout(() => window.dispatchEvent(new Event(OPEN_IN_WALLET_EVENT)), 120);
+      }}
+    >
       Wallet not connecting? Click here
     </button>
   );
