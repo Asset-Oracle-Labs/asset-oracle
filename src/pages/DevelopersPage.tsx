@@ -2,6 +2,10 @@ import { ArrowLeft, Code, FileSearch, Link2, ShieldAlert } from "lucide-react";
 import EmailLink from "../components/EmailLink";
 import ApiKeysPanel from "../components/ApiKeysPanel";
 import "./sitePages.css";
+import { NETWORK } from "../config/network";
+
+const IS_MAINNET = NETWORK.name === "mainnet";
+const API_HOST = IS_MAINNET ? "https://api.assetoracleapp.xyz" : "https://api-testnet.assetoracleapp.xyz";
 
 type DevelopersPageProps = {
   onBack: () => void;
@@ -15,13 +19,15 @@ const features = [
 ];
 
 const steps = [
-  "Connect your wallet and create a key below. It is free on testnet.",
+  IS_MAINNET
+    ? "Connect your wallet and create a key below. The Free plan needs no payment."
+    : "Connect your wallet and create a key below. It is free on testnet.",
   "Send your key in the X-API-Key header with every request.",
   "Read markets and results. The free plan covers testing; on mainnet you can upgrade to Builder or Pro, paid in USDT from your wallet.",
 ];
 
 const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
-  "https://api-testnet.assetoracleapp.xyz/v1/markets?limit=5"`;
+  "${API_HOST}/v1/markets?limit=5"`;
 
 const example = `{
   "marketId": "...",
@@ -40,13 +46,17 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         <span className="eyebrow">ASSET ORACLE · DEVELOPERS</span>
         <h1>Verify real-world outcomes with one API.</h1>
         <p>Check market results and the evidence behind them from your own prediction market or DeFi app.</p>
-        <div className="terms-meta"><span>Status: Testnet</span><span>Free for now</span></div>
+        <div className="terms-meta">{IS_MAINNET
+          ? <><span>Status: Mainnet</span><span>Free, Builder and Pro plans</span></>
+          : <><span>Status: Testnet</span><span>Free for now</span></>}</div>
       </div>
 
-      <div className="terms-notice" role="note">
-        <ShieldAlert size={20} aria-hidden="true" />
-        <p><strong>Testnet only.</strong> The API reads Asset Chain testnet markets. It is free for now, and details may change before mainnet.</p>
-      </div>
+      {!IS_MAINNET && (
+        <div className="terms-notice" role="note">
+          <ShieldAlert size={20} aria-hidden="true" />
+          <p><strong>Testnet only.</strong> The API reads Asset Chain testnet markets. It is free for now, and details may change before mainnet.</p>
+        </div>
+      )}
 
       <div className="site-section">
         <h2>What it will do</h2>
