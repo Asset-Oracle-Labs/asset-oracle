@@ -1,0 +1,45 @@
+/* Six deadline windows always on one line, on every screen width. */
+.time-slot-bar { display: grid; gap: 8px; margin: 12px 0; }
+.time-slot-days { display: flex; gap: 6px; }
+.time-slot-days button,
+.time-slot-row button {
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.time-slot-days button { padding: 6px 12px; font-size: 0.85rem; }
+.time-slot-days button span { opacity: 0.7; margin-left: 4px; }
+.time-slot-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.time-slot-row button {
+  min-width: 0;
+  padding: 6px 2px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: clamp(0.62rem, 2.6vw, 0.85rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.time-slot-label { overflow: hidden; text-overflow: clip; max-width: 100%; }
+.time-slot-count { font-weight: 700; font-size: 1.05em; opacity: 0.55; }
+.time-slot-row button.has-items .time-slot-count { opacity: 1; }
+.time-slot-row button.is-past { opacity: 0.5; }
+.time-slot-days button.is-active,
+.time-slot-row button.is-active {
+  border-color: var(--accent, #22d3ee);
+  background: color-mix(in srgb, var(--accent, #22d3ee) 18%, transparent);
+}
+.time-slot-hint { margin: 0; font-size: 0.8rem; opacity: 0.75; }
+.time-slot-overdue {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  font-size: 0.85rem;
+}
+.time-slot-overdue-item { outline: 1px solid rgba(239, 68, 68, 0.6); }

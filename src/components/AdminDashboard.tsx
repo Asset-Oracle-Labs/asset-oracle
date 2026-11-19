@@ -38,6 +38,19 @@ import {
 } from "../markets/marketApi";
 import { NETWORK } from "../config/network";
 import { useRouteTab } from "../hooks/useRouteTab";
+import { OverdueHeading, useTimeSlots } from "./TimeSlotBar";
+import { formatLagosDeadline } from "../utils/timeSlots";
+
+/** Proposals must be approved at least 3 hours before they close, so people have time to stake. */
+const APPROVAL_LEAD_MS = 3 * 60 * 60_000;
+/** Latest time to act on a proposal; finished ones have no deadline and sort last. */
+function approveByMs(proposal: { status: string; closesAt: string }): number {
+  if (proposal.status !== "PENDING_APPROVAL" && proposal.status !== "CHANGES_REQUESTED") return Number.NaN;
+  return Date.parse(proposal.closesAt) - APPROVAL_LEAD_MS;
+}
+function candidateApproveByMs(candidate: { proposal: { closesAt: string } }): number {
+  return Date.parse(candidate.proposal.closesAt) - APPROVAL_LEAD_MS;
+}
 
 const API = API_BASE_URL;
 
@@ -339,6 +352,10 @@ export default function AdminDashboard({
   const awaitingPublication = [...proposals, ...automatedProposals]
     .filter((proposal) => proposal.status === "APPROVED" && !proposal.onchainMarketId)
     .sort((a, b) => new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime());
+  // Work lists sorted by deadline and split into 4-hour windows (Lagos time).
+  const proposalSlots = useTimeSlots(visibleProposals, approveByMs);
+  const automatedSlots = useTimeSlots(visibleAutomated, approveByMs);
+  const candidateSlots = useTimeSlots(generatedCandidates, candidateApproveByMs);
 
   function publishArea(proposal: StoredMarketProposal) {
     if (proposal.status !== "APPROVED") return null;
@@ -423,9 +440,11 @@ export default function AdminDashboard({
         </div>
       )}
 
+      {visibleProposals.length > 0 && proposalSlots.bar}
+      <OverdueHeading count={proposalSlots.overdue.length} />
       <div className="market-grid admin-proposal-grid">
-        {visibleProposals.map((proposal) => (
-          <article className="market-card" key={proposal.id}>
+        {[...proposalSlots.overdue, ...proposalSlots.shown].map((proposal) => (
+          <article className={`market-card${proposalSlots.overdue.includes(proposal) ? " time-slot-overdue-item" : ""}`} key={proposal.id}>
             <div className="market-card-top">
               <span className="market-category">{proposal.category}</span>
               <span className="market-status">
@@ -492,6 +511,7 @@ export default function AdminDashboard({
 
             {publishArea(proposal)}
 
+            {Number.isFinite(approveByMs(proposal)) && <div className="market-meta"><span>Act before</span><span>{formatLagosDeadline(approveByMs(proposal))}</span></div>}
             <div className="market-meta">
               <span>Submitted</span>
               <span>{new Date(proposal.submittedAt).toLocaleDateString()}</span>
@@ -521,8 +541,10 @@ export default function AdminDashboard({
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {address && !loading && automatedProposals.length === 0 && !error && <div className="empty-state"><h3>No private automated markets loaded</h3><p>Select “Load automated markets” to retrieve API-generated markets.</p></div>}
+        {visibleAutomated.length > 0 && automatedSlots.bar}
+        <OverdueHeading count={automatedSlots.overdue.length} />
         <div className="market-grid admin-proposal-grid">
-          {visibleAutomated.map((proposal) => <article className="market-card" key={proposal.id}>
+          {[...automatedSlots.overdue, ...automatedSlots.shown].map((proposal) => <article className={`market-card${automatedSlots.overdue.includes(proposal) ? " time-slot-overdue-item" : ""}`} key={proposal.id}>
             <div className="market-card-top"><span className="market-category">{proposal.category}</span><span className="market-status">{proposal.status.replaceAll("_", " ")}</span></div>
             {proposal.status === "PENDING_APPROVAL" && <div className="hero-actions admin-proposal-actions">
               <button className="primary-button" type="button" disabled={!!busyId || loading} onClick={() => decide(proposal.id, "APPROVED")}><Check size={16} /> {busyId === proposal.id ? "Processing..." : "Approve"}</button>
@@ -531,6 +553,7 @@ export default function AdminDashboard({
             <h3>{proposal.question}</h3><p className="market-description">{proposal.description}</p>
             <div className="market-meta"><span>Source ID</span><span>{proposal.resolutionRule?.sourceId || "Not provided"}</span></div>
             <div className="market-meta"><span>Visibility</span><span>{proposal.visibility}</span></div>
+            {Number.isFinite(approveByMs(proposal)) && <div className="market-meta"><span>Act before</span><span>{formatLagosDeadline(approveByMs(proposal))}</span></div>}
             {publishArea(proposal)}
             <div className="market-meta"><span>Submitted</span><span>{new Date(proposal.submittedAt).toLocaleDateString()}</span></div>
             <div className="market-meta"><span>Closes</span><span>{formatProposalTime(proposal.closesAt)}</span></div>
@@ -570,11 +593,14 @@ export default function AdminDashboard({
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {address && !loading && generatedCandidates.length === 0 && !error && <div className="empty-state"><h3>No pending candidates loaded</h3><p>Load the candidate queue to check for generated market drafts.</p></div>}
+        {generatedCandidates.length > 0 && candidateSlots.bar}
+        <OverdueHeading count={candidateSlots.overdue.length} />
         <div className="market-grid admin-proposal-grid">
-          {generatedCandidates.map((candidate) => <article className="market-card" key={candidate.id}>
+          {[...candidateSlots.overdue, ...candidateSlots.shown].map((candidate) => <article className={`market-card${candidateSlots.overdue.includes(candidate) ? " time-slot-overdue-item" : ""}`} key={candidate.id}>
             <div className="market-card-top"><span className="market-category">{candidate.category}</span><span className="market-status">PENDING REVIEW</span></div>
             <h3>{candidate.proposal.question}</h3>
             <p className="market-description">{candidate.proposal.description}</p>
+            <div className="market-meta"><span>Act before</span><span>{formatLagosDeadline(candidateApproveByMs(candidate))}</span></div>
             <div className="market-meta"><span>Template</span><span>{candidate.templateId}</span></div>
             <div className="market-meta"><span>Data source</span><span>{candidate.proposal.resolutionRule.sourceId}</span></div>
             <div className="market-meta"><span>Metric</span><span>{candidate.proposal.resolutionRule.metric}</span></div>
