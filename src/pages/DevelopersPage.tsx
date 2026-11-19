@@ -17,7 +17,7 @@ const features = [
 const steps = [
   "Connect your wallet and create a key below. It is free on testnet.",
   "Send your key in the X-API-Key header with every request.",
-  "Read markets and results. Paid plans will be announced before mainnet.",
+  "Read markets and results. The free plan covers testing; on mainnet you can upgrade to Builder or Pro, paid in USDT from your wallet.",
 ];
 
 const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
