@@ -19,6 +19,16 @@ import "./features.css";
 import "./motion.css";
 import { installDepthEffects } from "./ui/depth";
 import { isServerWaking } from "./markets/marketApi";
+import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
+
+/** Shown under the wallet list: opens the "open Asset Oracle inside your wallet" sheet. */
+function WalletTroubleLink() {
+  return (
+    <button type="button" className="cw-trouble" onClick={() => window.dispatchEvent(new Event(OPEN_IN_WALLET_EVENT))}>
+      Wallet not connecting? Click here
+    </button>
+  );
+}
 
 // One shared cache for every page: data a page already loaded is shown at once when the user
 // returns, and refreshed quietly in the background when it is older than its stale time.
@@ -59,6 +69,7 @@ function renderApp() {
             appInfo={{
               appName: "Asset Oracle",
               learnMoreUrl: SITE_URL,
+              disclaimer: WalletTroubleLink,
             }}
           >
             <App />

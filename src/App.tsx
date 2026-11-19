@@ -19,7 +19,7 @@ import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
 import { NETWORK } from "./config/network";
-import { SITE_URL, API_BASE_URL } from "./config/env";
+import { API_BASE_URL } from "./config/env";
 import {
   CONFIGURED_CHAIN_ID,
 } from "./contracts/assetOracle";
@@ -34,6 +34,9 @@ import {
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
 import NetworkStatusLine from "./components/NetworkStatusLine";
+import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
+import { getAccount, reconnect } from "wagmi/actions";
+import { wagmiConfig } from "./walletConnect";
 import HomePage, {
   type DisplayMarket,
 } from "./pages/HomePage";
@@ -966,61 +969,41 @@ export default function App() {
     }
   }
 
-  const isWalletBrowser = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    const ua = navigator.userAgent || "";
-    if (/MetaMaskMobile|TrustWallet|TokenPocket|imToken|CoinbaseWallet|OKApp|OKXWallet|BitKeep|BitgetWallet|SafePal|MathWallet|OneKey|Zerion|Rainbow/i.test(ua)) return true;
-    const mobile = /android|iphone|ipad|ipod/i.test(ua);
-    const ethereum = (window as Window & { ethereum?: { isMetaMask?: boolean; isTrust?: boolean; isCoinbaseWallet?: boolean; isTokenPocket?: boolean } }).ethereum;
-    return Boolean(mobile && (ethereum?.isMetaMask || ethereum?.isTrust || ethereum?.isCoinbaseWallet || ethereum?.isTokenPocket));
-  }, []);
 
   function openWalletHelp() {
     openConnectModal?.();
   }
-
+  // "Wallet not connecting? Click here" in the wallet popup opens the "open inside your wallet" sheet.
+  const [connectSheetOpen, setConnectSheetOpen] = useState(false);
   useEffect(() => {
-    if (isWalletBrowser) return;
-    const installWalletGuide = () => {
-      const dialog = document.querySelector<HTMLElement>('[data-rk] [role="dialog"]');
-      if (!dialog || dialog.querySelector(".ao-rainbowkit-guide")) return;
-      const heading = [...dialog.querySelectorAll<HTMLElement>("h1,h2,h3,h4,div,span,p")].find((element) => element.textContent?.trim() === "What is a Wallet?");
-      if (!heading) return;
-      // RainbowKit's mobile chooser lays out its wallet list and its "What is a Wallet?" panel side-by-side.
-      // Place the guide inside that existing lower panel, not as a sibling of the modal panels.
-      let panel: HTMLElement | null = heading.parentElement;
-      while (panel && panel !== dialog && !(panel.textContent?.includes("Get a Wallet") && panel.textContent?.includes("Learn More"))) {
-        panel = panel.parentElement;
-      }
-      if (!panel || panel === dialog) return;
-      const guide = document.createElement("section");
-      guide.className = "ao-rainbowkit-guide";
-      guide.innerHTML = `<div class="ao-rainbowkit-guide-heading"><span class="ao-rainbowkit-guide-icon">◎</span><div><h3>Wallet not connecting?</h3><p>Copy the official site link and open it in your wallet browser.</p></div></div><p>Copy <strong>${SITE_URL}</strong>, then open MetaMask, Trust Wallet, or OKX Wallet. Go to its Browser or Discover tab and paste the link.</p><button type="button" class="ao-wallet-copy-link">Copy ${SITE_URL}</button><p class="ao-rainbowkit-guide-safety">Never share your recovery phrase or private keys.</p>`;
-      const copyButton = guide.querySelector<HTMLButtonElement>(".ao-wallet-copy-link");
-      copyButton?.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(SITE_URL);
-          copyButton.textContent = "Copied!";
-        } catch {
-          const field = document.createElement("textarea");
-          field.value = SITE_URL;
-          field.setAttribute("readonly", "");
-          field.style.position = "fixed";
-          field.style.opacity = "0";
-          document.body.appendChild(field);
-          field.select();
-          const copied = document.execCommand("copy");
-          field.remove();
-          copyButton.textContent = copied ? "Copied!" : "Copy failed — select the link above";
-        }
-      });
-      panel.appendChild(guide);
+    const show = () => setConnectSheetOpen(true);
+    window.addEventListener(OPEN_IN_WALLET_EVENT, show);
+    return () => window.removeEventListener(OPEN_IN_WALLET_EVENT, show);
+  }, []);
+  const closeConnectSheet = useCallback(() => setConnectSheetOpen(false), []);
+
+  // Coming back from the wallet app: phones often reload or pause the tab while the wallet is open. When the page
+  // is visible again and no wallet is connected, pick up the WalletConnect session the wallet just approved
+  // instead of leaving the person disconnected.
+  useEffect(() => {
+    let lastTry = 0;
+    const resume = () => {
+      if (document.visibilityState !== "visible") return;
+      if (getAccount(wagmiConfig).status === "connected") return;
+      const now = Date.now();
+      if (now - lastTry < 3_000) return;
+      lastTry = now;
+      void reconnect(wagmiConfig).catch(() => undefined);
     };
-    installWalletGuide();
-    const observer = new MutationObserver(installWalletGuide);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [isWalletBrowser]);
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    window.addEventListener("focus", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("focus", resume);
+    };
+  }, []);
 
   function renderContent() {
     if (verificationMarketId && marketsLoading) {
@@ -1303,6 +1286,7 @@ export default function App() {
       >
         <span />
       </div>
+      <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
       <Header
         page={page}
         navItems={navItems}

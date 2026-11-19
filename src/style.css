@@ -11166,84 +11166,11 @@ select.brand-select option,
   .wallet-inline-help-heading h3 { font-size: 17px; }
 }
 
-/* Keep the original RainbowKit chooser; extend it with Asset Oracle onboarding. */
-
-[data-rk] [role="dialog"] .ao-rainbowkit-guide {
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: 18px;
-  padding: 18px;
-  border: 1px solid rgba(18,217,245,.28);
-  border-radius: 16px;
-  background: linear-gradient(145deg, #0b2a35, #071a24);
-  color: #f2fcff;
-  font-family: inherit;
-}
-.ao-rainbowkit-guide-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.ao-rainbowkit-guide-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border: 1px solid rgba(18,217,245,.35); border-radius: 50%; color: #12d9f5; font-size: 24px; }
-.ao-rainbowkit-guide h3 { margin: 0 0 4px; color: #f2fcff; font-size: 17px; font-weight: 750; }
-.ao-rainbowkit-guide-heading p { margin: 0; color: #8da9b3; font-size: 12px; }
-.ao-rainbowkit-guide > p { margin: 10px 0 0; color: #b7cbd1; font-size: 12px; line-height: 1.65; }
-.ao-rainbowkit-guide .ao-rainbowkit-guide-safety { padding-top: 10px; border-top: 1px solid rgba(18,217,245,.14); color: #63f3ff; }
-@media (max-width: 560px) {
-  [data-rk] [role="dialog"] .ao-rainbowkit-guide { padding: 14px; margin-top: 14px; }
-  .ao-rainbowkit-guide h3 { font-size: 15px; }
-}
-
 /* Brand the existing RainbowKit modal itself; do not replace its wallet chooser. */
 [data-rk] [role="dialog"] {
   color-scheme: dark;
 }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  flex: 0 0 100%;
-  margin-top: 18px;
-  padding: 16px;
-  border: 1px solid rgba(18,217,245,.32);
-  border-radius: 14px;
-  background: linear-gradient(145deg, #0b2a35, #071a24);
-  color: #f2fcff;
-  font-family: inherit;
-}
-[data-rk] [role="dialog"] .ao-rainbowkit-guide-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border: 1px solid rgba(18,217,245,.35); border-radius: 50%; color: #12d9f5; font-size: 22px; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide h3 { margin: 0 0 4px; color: #f2fcff; font-size: 16px; font-weight: 750; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide-heading p { margin: 0; color: #8da9b3; font-size: 12px; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide > p { margin: 10px 0 0; color: #b7cbd1; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide > p strong { color: #63f3ff; }
-[data-rk] [role="dialog"] .ao-rainbowkit-guide .ao-rainbowkit-guide-safety { padding-top: 9px; border-top: 1px solid rgba(18,217,245,.14); color: #63f3ff; }
 
-/* Match the guide to Asset Oracle's normal navy surfaces rather than a bright callout. */
-[data-rk] [role="dialog"] .ao-rainbowkit-guide {
-  background: linear-gradient(180deg, #0a222c 0%, #071a24 100%);
-  border-color: #1d6675;
-  box-shadow: inset 0 1px 0 rgba(99,243,255,.035);
-}
-[data-rk] [role="dialog"] .ao-wallet-copy-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  max-width: 100%;
-  margin-top: 12px;
-  padding: 10px 14px;
-  border: 1px solid rgba(18,217,245,.4);
-  border-radius: 10px;
-  background: #0b2a35;
-  color: #63f3ff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 750;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-[data-rk] [role="dialog"] .ao-wallet-copy-link:hover,
-[data-rk] [role="dialog"] .ao-wallet-copy-link:focus-visible {
-  background: rgba(18,217,245,.12);
-  border-color: #12d9f5;
-}
 
 /* Admin dashboard section switcher */
 .admin-section-nav{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid rgba(99,243,255,.14);border-radius:16px;background:rgba(7,27,37,.72)}
