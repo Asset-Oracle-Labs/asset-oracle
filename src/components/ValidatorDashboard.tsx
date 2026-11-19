@@ -16,6 +16,17 @@ import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { votesNeeded, votesRuleText } from "../utils/validatorVotes";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { useRouteTab } from "../hooks/useRouteTab";
+import { OverdueHeading, useTimeSlots } from "./TimeSlotBar";
+import { formatLagosDeadline } from "../utils/timeSlots";
+
+/** Validators should vote a little before the on-chain window closes. */
+const VOTE_BUFFER_MS = 15 * 60_000;
+const DISPUTE_WINDOW_MS = 7 * 24 * 60 * 60_000;
+/** Latest time to vote: before the voting window ends, or, for a disputed result, before the 7-day review ends. */
+function voteByMs(market: { status: number; closeTime: bigint; challengePeriod: bigint; resolvedAt: bigint }): number {
+  if (market.status === MARKET_STATUS.ARBITRATION) return Number(market.resolvedAt) * 1000 + DISPUTE_WINDOW_MS - VOTE_BUFFER_MS;
+  return Number(market.closeTime + market.challengePeriod) * 1000 - VOTE_BUFFER_MS;
+}
 
 type ChainMarket = {
   id: bigint;
@@ -289,6 +300,9 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
     const read = (market.status === MARKET_STATUS.ARBITRATION ? disputeVotedReads : votedReads).data?.[index];
     return !(read?.status === "success" && read.result === true);
   });
+  // Sorted by vote deadline and split into 4-hour windows (Lagos time), so the most pressing vote comes first.
+  const voteSlots = useTimeSlots(shownMarkets, voteByMs);
+  const slotMarkets = [...voteSlots.overdue, ...voteSlots.shown];
   const voteCountReads = useReadContracts({
     contracts: markets.flatMap((market) => {
       const evidenceHash = evidenceHashFor(market);
@@ -491,8 +505,10 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
       {managerCountReads.isPending || marketReads.isPending ? <p>Loading on-chain markets…</p>
         : managerCountReads.isError || marketReads.isError ? <p role="alert">Unable to load markets from the canonical manager.</p>
         : shownMarkets.length === 0 ? <div className="empty-state"><h3>{activeValidatorSection === "disputed" ? "No disputed markets" : activeValidatorSection === "waiting" ? "Nothing waiting for evidence" : activeValidatorSection === "manual" ? "No markets need a manual check" : "No markets awaiting validation"}</h3><p>{activeValidatorSection === "disputed" ? "A market appears here when its result is challenged and validators must vote again." : activeValidatorSection === "waiting" ? "Closed markets whose API result the bot is still preparing appear here, with the time it is due. Nothing to do yet." : activeValidatorSection === "manual" ? "A market appears here only when the bot could not produce an API result in time, or validators disagree." : "Closed markets with an API result appear here, ready to approve with one click."}</p><div className="validator-market-meta" style={{ display: "grid", gap: "8px", marginTop: "16px", textAlign: "left" }}><strong>Market loading diagnostics</strong>{managerDiagnostics.map((item) => <div key={item.managerAddress}><span>Main manager: </span><span>{item.count === null ? `marketCount read ${item.readStatus}` : `${item.count} markets returned`}</span><span>{item.failedMarketReads > 0 ? ` · ${item.failedMarketReads} market reads failed` : ""}</span></div>)}</div></div>
-        : <div className="validator-market-list">
-          {shownMarkets.map((market) => {
+        : <>{voteSlots.bar}<OverdueHeading count={voteSlots.overdue.length} />
+          {slotMarkets.length === 0 && <p className="time-slot-hint">Nothing due in this window. Pick another window or day above.</p>}
+          <div className="validator-market-list">
+          {slotMarkets.map((market) => {
             const index = markets.findIndex((entry) => entry.id === market.id && entry.managerAddress.toLowerCase() === market.managerAddress.toLowerCase());
             const id = market.id.toString();
             const isArbitration = market.status === MARKET_STATUS.ARBITRATION;
@@ -530,6 +546,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
             return <article className="validator-market-card" key={`${market.managerAddress.toLowerCase()}-${id}`}>
               <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : isArbitration ? "Disputed · validators re-reviewing" : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
               <h2>{market.question}</h2>
+              {!(market.status === MARKET_STATUS.DISPUTED) && <p className={`validator-vote-count${voteSlots.overdue.includes(market) ? " time-slot-overdue" : ""}`}>Vote before {formatLagosDeadline(voteByMs(market))} (Lagos time)</p>}
               <p>{displayResolutionRules(market.resolutionRules)}</p>
               <div className="validator-market-meta"><span>Closed {new Date(Number(market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
               <BotChecklist steps={botSteps} />
@@ -587,7 +604,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
               {market.status === MARKET_STATUS.DISPUTED ? <button className="primary-button" type="button" disabled={!canFinalize || isPending || receipt.isLoading} onClick={() => finalizeMarket(market)}>{isPending && actionType === "finalize" ? "Confirm finalization in wallet…" : receipt.isLoading && actionType === "finalize" ? "Finalizing market…" : canFinalize ? "Finalize market" : "Challenge period active"}</button> : hasVoted ? <p role="status">Your vote is recorded on-chain.</p> : <button className="primary-button" type="button" disabled={!evidence || !(sourceUrls[market.managerAddress.toLowerCase() + "-" + id] ?? "").trim() || isPending || receipt.isLoading || savingSource} onClick={() => submitVote(market)}>{isPending && actionType === "close" ? "Confirm closing in wallet…" : receipt.isLoading && actionType === "close" ? "Closing market…" : isPending && actionType === "vote" ? "Confirm vote in wallet…" : receipt.isLoading && actionType === "vote" ? "Recording vote…" : savingSource ? "Saving source link…" : quickApprove ? `Approve API result: ${selectedOutcome === 1 ? "YES" : "NO"}` : `${isArbitration ? "Re-review vote" : "Vote"} ${selectedOutcome === 1 ? "YES" : selectedOutcome === 2 ? "NO" : "INVALID"}`}</button>}
             </article>;
           })}
-        </div>}
+        </div></>}
       </>}
     </section>
   );
