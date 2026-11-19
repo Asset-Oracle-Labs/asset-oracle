@@ -8,7 +8,7 @@
       name="description"
       content="Asset Oracle — Real-world data. Smarter decisions. Global insights, market trends, and on-chain data."
     />
-    <link rel="canonical" href="https://testnet.assetoracleapp.xyz/" />
+    <link rel="canonical" href="%SITE_URL%/" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
@@ -17,7 +17,8 @@
     <meta name="apple-mobile-web-app-title" content="Asset Oracle" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
-    <!-- Open Graph: read directly from the initial HTML by social crawlers. -->
+    <!-- Open Graph: read directly from the initial HTML by social crawlers. %SITE_URL% is filled in by the
+         build with the network's own site address (src/config/siteMeta.ts). -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Asset Oracle" />
@@ -26,19 +27,19 @@
       property="og:description"
       content="Global insights, market trends, and on-chain data. Explore Asset Oracle."
     />
-    <meta property="og:url" content="https://testnet.assetoracleapp.xyz/" />
+    <meta property="og:url" content="%SITE_URL%/" />
     <meta
       property="og:image"
-      content="https://images.weserv.nl/?url=testnet.assetoracleapp.xyz%2Fasset-oracle-social-preview.png&amp;w=1200&amp;h=630&amp;fit=cover&amp;output=jpg&amp;q=78&amp;v=20261030-compact-layout"
+      content="%SITE_URL%/social-preview.jpg?v=20261119"
     />
     <meta
       property="og:image:secure_url"
-      content="https://images.weserv.nl/?url=testnet.assetoracleapp.xyz%2Fasset-oracle-social-preview.png&amp;w=1200&amp;h=630&amp;fit=cover&amp;output=jpg&amp;q=78&amp;v=20261014"
+      content="%SITE_URL%/social-preview.jpg?v=20261119"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:alt" content="Asset Oracle — Real-World Data. Smarter Decisions." />
+    <meta property="og:image:alt" content="Asset Oracle: predict the real world, settled on-chain." />
 
     <!-- X/Twitter card metadata. -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -49,9 +50,9 @@
     />
     <meta
       name="twitter:image"
-      content="https://images.weserv.nl/?url=testnet.assetoracleapp.xyz%2Fasset-oracle-social-preview.png&amp;w=1200&amp;h=630&amp;fit=cover&amp;output=jpg&amp;q=78&amp;v=20261014"
+      content="%SITE_URL%/social-preview.jpg?v=20261119"
     />
-    <meta name="twitter:image:alt" content="Asset Oracle — Real-World Data. Smarter Decisions." />
+    <meta name="twitter:image:alt" content="Asset Oracle: predict the real world, settled on-chain." />
     <title>Asset Oracle | Real-World Data. Smarter Decisions.</title>
 
 
