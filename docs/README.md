@@ -26,7 +26,11 @@ Asset Oracle markets allow participants to take YES or NO positions on defined q
 
 ## Developers
 
-- [Developer API](developer-api.md)
+- [Developer API Overview](developer-api.md)
+- [API Reference](api-reference.md)
+- [API Keys and Plans](api-keys-and-plans.md)
+- [JavaScript Quickstart](api-quickstart-javascript.md)
+- [Protocol Architecture](protocol-architecture.md)
 
 ## Help
 
