@@ -37,6 +37,7 @@ export const FOUNDER = {
     "https://www.linkedin.com/in/dreazyempire",
     "https://t.me/dreazyempire",
     "https://www.tiktok.com/@dreazyempire",
+    "https://zindavi.com/dreazyempire",
   ],
 };
 
