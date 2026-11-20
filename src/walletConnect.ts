@@ -19,7 +19,9 @@ import {
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
 import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
-import { createConfig, fallback, http } from "wagmi";
+import { createConfig, createConnector, fallback, http } from "wagmi";
+import { injected } from "wagmi/connectors";
+import type { EIP1193Provider } from "viem";
 import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
@@ -32,21 +34,70 @@ const chains = [assetChain] as const;
 /** Play Store page of Owllet. */
 export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";
 
+type InjectedProvider = EIP1193Provider & Record<string, unknown>;
+
+/** Owllet's provider, announced through EIP-6963 when the site is open inside Owllet's Discover browser. */
+let announcedOwllet: InjectedProvider | undefined;
+const looksLikeOwllet = (text: string) => /owllet|fomowl/i.test(text);
+if (typeof window !== "undefined") {
+  window.addEventListener("eip6963:announceProvider", (event) => {
+    const detail = (event as CustomEvent<{ info?: { name?: string; rdns?: string }; provider?: InjectedProvider }>).detail;
+    if (detail?.provider && looksLikeOwllet(`${detail.info?.name ?? ""} ${detail.info?.rdns ?? ""}`)) announcedOwllet = detail.provider;
+  });
+  // Owllet injects its provider before page scripts run, so it answers this request straight away.
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+}
+
+/** Flags other wallets set on window.ethereum; when one is present, the page is not inside Owllet. */
+const OTHER_WALLET_FLAGS = [
+  "isMetaMask", "isTrust", "isTrustWallet", "isOkxWallet", "isOKExWallet", "isBitKeep", "isBitgetWallet", "isCoinbaseWallet",
+  "isBinance", "isRabby", "isTokenPocket", "isSafePal", "isPhantom", "isRainbow", "isZerion", "isOneKey", "isBybit",
+];
+
 /**
- * Owllet (Android). On a phone, choosing it sends the WalletConnect pairing to Owllet through its App Link, which
- * opens the app when installed and offers the Play Store when not. Inside Owllet's Discover browser, Owllet injects
- * its own provider, so the site sees it as the installed wallet without any link.
+ * The provider of Owllet's in-app browser, or undefined outside it. Owllet is recognised by its EIP-6963
+ * announcement, an Owllet flag, or its name in the browser's user agent; failing those, an injected provider on a
+ * phone that is not one of the other known wallets is taken to be Owllet's.
  */
-const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: string; walletConnectParameters?: Parameters<typeof getWalletConnectConnector>[0]["walletConnectParameters"] }): Wallet => ({
-  id: "owllet",
-  name: "Owllet",
-  iconUrl: "/logos/owllet.png",
-  iconBackground: "#FFFFFF",
-  downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
-  mobile: { getUri: (uri: string) => `https://owlletapp.com/wc?uri=${encodeURIComponent(uri)}` },
-  qrCode: { getUri: (uri: string) => uri },
-  createConnector: getWalletConnectConnector({ projectId: id, walletConnectParameters }),
-});
+function owlletInjectedProvider(): InjectedProvider | undefined {
+  if (typeof window === "undefined") return undefined;
+  if (announcedOwllet) return announcedOwllet;
+  const ethereum = (window as Window & { ethereum?: InjectedProvider }).ethereum;
+  if (!ethereum) return undefined;
+  if (ethereum.isOwllet || ethereum.isOwlletWallet || looksLikeOwllet(navigator.userAgent)) return ethereum;
+  const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (phone && !OTHER_WALLET_FLAGS.some((flag) => Boolean(ethereum[flag]))) return ethereum;
+  return undefined;
+}
+
+/**
+ * Owllet (Android).
+ * - Inside Owllet's Discover browser it is shown as Installed, at the top, and connects directly to Owllet's own
+ *   injected provider: one tap, no links, no switching apps.
+ * - In Chrome on a phone, choosing it sends the WalletConnect pairing to Owllet through its App Link, which opens the
+ *   app when installed and offers the Play Store when not.
+ */
+const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: string; walletConnectParameters?: Parameters<typeof getWalletConnectConnector>[0]["walletConnectParameters"] }): Wallet => {
+  const insideOwllet = Boolean(owlletInjectedProvider());
+  return {
+    id: "owllet",
+    name: "Owllet",
+    iconUrl: "/logos/owllet.png?v=2",
+    iconBackground: "#FFFFFF",
+    installed: insideOwllet,
+    downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
+    ...(insideOwllet ? {} : {
+      mobile: { getUri: (uri: string) => `https://owlletapp.com/wc?uri=${encodeURIComponent(uri)}` },
+      qrCode: { getUri: (uri: string) => uri },
+    }),
+    createConnector: insideOwllet
+      ? (walletDetails) => createConnector((config) => ({
+          ...injected({ target: () => ({ id: "owllet", name: "Owllet", provider: owlletInjectedProvider() as EIP1193Provider }) })(config),
+          ...walletDetails,
+        }))
+      : getWalletConnectConnector({ projectId: id, walletConnectParameters }),
+  };
+};
 
 /**
  * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
