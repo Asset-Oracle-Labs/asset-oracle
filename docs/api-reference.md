@@ -54,7 +54,7 @@ curl "$ASSET_ORACLE_API/v1/markets/123" \
 
 `GET /v1/markets/:id/result`
 
-This endpoint returns evidence and recorded validator votes for a published market.
+This endpoint returns evidence and recorded validator source/outcome records for a published market. An optional `manager` query parameter can scope the result to a specific market-manager contract when market IDs have restarted across contract deployments.
 
 Possible statuses include:
 
@@ -67,6 +67,9 @@ When evidence is available, the response includes an evidence object with provid
 ```bash
 curl "$ASSET_ORACLE_API/v1/markets/123/result" \
   -H "X-API-Key: $ASSET_ORACLE_API_KEY"
+
+# Optional contract scope:
+# curl "$ASSET_ORACLE_API/v1/markets/123/result?manager=0x..." -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
 
 ### Version and service information
