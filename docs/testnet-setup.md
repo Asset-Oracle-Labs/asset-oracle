@@ -1,6 +1,6 @@
 # Asset Chain Enugu Testnet Setup
 
-This documentation and the current application experience are testnet-focused. Test assets have no real-world value.
+Asset Oracle's Testnet market-manager contract is deployed and source-verified on the Enugu Testnet explorer. Test assets have no real-world value.
 
 ## Network details
 
@@ -9,6 +9,15 @@ This documentation and the current application experience are testnet-focused. T
 - **RPC:** https://enugu-rpc.assetchain.org
 - **Explorer:** https://scan-testnet.assetchain.org
 - **Native gas token:** RWA
+
+## Verified contract
+
+- **Contract:** AssetOracleMarketManager (V3)
+- **Address:** `0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3`
+- **Verification:** Verified source code
+- **Compiler:** Solidity 0.8.28
+- **Optimizer:** Enabled (200 runs); viaIR enabled
+- **Explorer contract page:** https://scan-testnet.assetchain.org/address/0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3
 
 ## Add the network
 
