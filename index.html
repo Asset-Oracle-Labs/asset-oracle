@@ -53,11 +53,39 @@
       content="%SITE_URL%/social-preview.jpg?v=20261119"
     />
     <meta name="twitter:image:alt" content="Asset Oracle: predict the real world, settled on-chain." />
+    <style>
+      /* Opening animation: about 2 s, once per visit, until the app is ready. Plain CSS so it shows before any script. */
+      #ao-splash{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
+        background:radial-gradient(circle at 50% 42%,#0f4a61 0%,#0a2f40 30%,#071A24 62%,#040e15 100%);
+        font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;transition:opacity .45s ease,visibility .45s ease}
+      #ao-splash{animation:ao-failsafe .4s 10s forwards}
+      #ao-splash.ao-done{opacity:0;visibility:hidden}
+      @keyframes ao-failsafe{to{opacity:0;visibility:hidden}}
+      .ao-stage{position:relative;width:180px;height:180px;perspective:700px}
+      .ao-glow{position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,rgba(18,217,245,.45),rgba(18,217,245,.08) 55%,transparent 70%);animation:ao-pulse 1s ease-in-out infinite}
+      .ao-ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(99,243,255,.25);border-top-color:#12D9F5;border-right-color:#2FD98A;animation:ao-spin 1s linear infinite;box-shadow:0 0 24px rgba(18,217,245,.35)}
+      .ao-mark{position:absolute;inset:16px;background:url(/splash-mark.webp) center/contain no-repeat;animation:ao-turn 1s cubic-bezier(.6,0,.4,1) infinite;filter:brightness(1.25) saturate(1.2) drop-shadow(0 0 18px rgba(18,217,245,.8))}
+      .ao-word{color:#F2FCFF;font-weight:800;font-size:19px;letter-spacing:.32em;opacity:0;animation:ao-in .6s .25s ease forwards}
+      .ao-bar{width:150px;height:3px;border-radius:3px;background:rgba(18,217,245,.15);overflow:hidden;margin-top:-18px}
+      .ao-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#12D9F5,#2FD98A);animation:ao-fill 2s ease-in-out forwards}
+      @keyframes ao-turn{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(180deg) scale(1.08)}100%{transform:rotateY(360deg) scale(1)}}
+      @keyframes ao-spin{to{transform:rotate(360deg)}}
+      @keyframes ao-pulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.08);opacity:1}}
+      @keyframes ao-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+      @keyframes ao-fill{to{width:100%}}
+      @media (prefers-reduced-motion: reduce){.ao-glow,.ao-ring,.ao-mark,.ao-word,.ao-bar i{animation:none}.ao-word{opacity:1}.ao-bar i{width:100%}}
+    </style>
     <title>Asset Oracle | Real-World Data. Smarter Decisions.</title>
 
 
   </head>
   <body>
+    <div id="ao-splash" aria-hidden="true">
+      <div class="ao-stage"><div class="ao-glow"></div><div class="ao-ring"></div><div class="ao-mark"></div></div>
+      <div class="ao-word">ASSET ORACLE</div>
+      <div class="ao-bar"><i></i></div>
+    </div>
+    <script src="/splash.js"></script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

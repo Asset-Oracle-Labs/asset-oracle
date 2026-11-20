@@ -68,6 +68,8 @@ if ("serviceWorker" in navigator && window.location.protocol === "https:") {
 const root = createRoot(rootElement);
 
 function renderApp() {
+  // Lets the opening animation (index.html) finish once the first screen is on the page.
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.dispatchEvent(new Event("ao-app-ready"))));
   root.render(
     <React.StrictMode>
       <WagmiProvider config={wagmiConfig as never}>
