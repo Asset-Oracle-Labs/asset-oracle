@@ -31,6 +31,10 @@ Resolution relies on market-specific criteria and relevant evidence. Evidence re
 
 Finalization records the market outcome on-chain. Participants use the contract's settlement and claim mechanisms according to the market's status and contract rules.
 
+## Contract-version differences
+
+The backend repository maintains distinct contract versions for testnet and mainnet preparation. The exact market creation, resolution vote thresholds, challenge/dispute requirements, fee handling and refund paths are contract-version-specific. This overview is conceptual; consult the verified deployment and the contract version actually used by the market before relying on a particular rule. Do not assume the testnet contract's behavior is identical to a mainnet-ready contract version.
+
 ## Important limitations
 
 - Market outcomes depend on the criteria and information sources specified for each market.
