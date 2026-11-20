@@ -1,16 +1,33 @@
 # Developer API
 
-Asset Oracle provides a developer API for access to published market information and resolution-related data. The API is designed to expose published information, rather than unpublished proposals or administrative controls.
+Asset Oracle provides a versioned API for published-market data.
 
-## API overview
+## Scope
 
-The backend repository contains a versioned developer API. Its documented public data scope includes:
+The public developer API is intended to provide read-only access to published markets, market details, results and evidence associated with results.
 
-- Published markets
-- Individual market details
-- Market result information
-- Resolution evidence associated with market results
+## Authentication
 
-API access, usage limits and plan availability may vary by deployment and network. Consult the current API version response and platform announcements before integrating.
+API requests use an API key supplied in the `X-API-Key` header.
 
-> This page is a high-level overview, not a complete endpoint reference. Detailed endpoint specifications will be added after the public API contract is verified against the current implementation.
+## API endpoints
+
+The current API overview identifies:
+
+- `GET /v1/markets?category=&limit=`
+- `GET /v1/markets/:id`
+- `GET /v1/markets/:id/result`
+
+The API's network, plans, limits and endpoint overview are available from the version endpoint. The plans endpoint describes current plan information.
+
+## API plans
+
+The current code defines Free, Builder and Pro plans. Limits and pricing may be changed; consult the live plans endpoint before relying on fixed numbers.
+
+## Network and base URL
+
+The API is deployment-specific. Use the API base URL supplied by the official application or current developer information. Do not assume a testnet API URL is valid for mainnet.
+
+## API reference status
+
+A full request/response reference with examples, schemas, error codes and pagination details should be published only after verifying each route against the current implementation. This page is a starting overview.
