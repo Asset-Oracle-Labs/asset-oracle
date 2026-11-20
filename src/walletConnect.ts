@@ -101,14 +101,14 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
 
 /**
  * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
- * wallet used come first automatically; then the most used wallets; then many more, each with its own logo.
- * WalletConnect at the end covers every other wallet.
+ * wallet used come first automatically; then Owllet leads the Popular group, followed by the most used wallets;
+ * then many more, each with its own logo. WalletConnect at the end covers every other wallet.
  */
 const connectors = connectorsForWallets(
   [
     {
       groupName: "Popular",
-      wallets: [metaMaskWallet, trustWallet, okxWallet, owlletWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
+      wallets: [owlletWallet, metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
     },
     {
       groupName: "More wallets",
