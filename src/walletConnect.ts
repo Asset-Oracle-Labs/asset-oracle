@@ -1,21 +1,57 @@
 import { connectorsForWallets, darkTheme } from "@rainbow-me/rainbowkit";
 import {
+  argentWallet,
+  backpackWallet,
+  bifrostWallet,
   binanceWallet,
   bitgetWallet,
+  bitskiWallet,
+  bitverseWallet,
+  bloomWallet,
+  braveWallet,
   bybitWallet,
+  clvWallet,
+  coin98Wallet,
   coinbaseWallet,
+  compassWallet,
+  coreWallet,
+  dawnWallet,
+  desigWallet,
+  enkryptWallet,
+  foxWallet,
+  frameWallet,
+  frontierWallet,
+  gateWallet,
+  imTokenWallet,
   injectedWallet,
+  krakenWallet,
+  kresusWallet,
+  ledgerWallet,
+  magicEdenWallet,
   metaMaskWallet,
+  mewWallet,
+  oktoWallet,
   okxWallet,
+  omniWallet,
+  oneInchWallet,
   oneKeyWallet,
   phantomWallet,
   rabbyWallet,
   rainbowWallet,
+  roninWallet,
+  safeWallet,
   safepalWallet,
+  subWallet,
+  tahoWallet,
+  talismanWallet,
+  tokenaryWallet,
   tokenPocketWallet,
   trustWallet,
   uniswapWallet,
   walletConnectWallet,
+  xdefiWallet,
+  xPortalWallet,
+  zealWallet,
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
 import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
@@ -101,8 +137,8 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
 
 /**
  * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
- * wallet used come first automatically; then Owllet leads the Popular group, followed by the most used wallets;
- * then many more, each with its own logo. WalletConnect at the end covers every other wallet.
+ * wallet used come first automatically; then Owllet leads the Popular group, followed by the most used wallets
+ * (Bitget included); then many more, each with its own logo. WalletConnect at the end covers every other wallet.
  */
 const connectors = connectorsForWallets(
   [
@@ -112,8 +148,15 @@ const connectors = connectorsForWallets(
     },
     {
       groupName: "More wallets",
-      // Kept to the wallets people here use most: every wallet adds a logo the phone downloads when the popup opens.
-      wallets: [safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet, oneKeyWallet, walletConnectWallet],
+      wallets: [
+        safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet, oneKeyWallet,
+        ledgerWallet, krakenWallet, gateWallet, imTokenWallet, coin98Wallet, coreWallet, argentWallet, backpackWallet,
+        braveWallet, safeWallet, omniWallet, oneInchWallet, roninWallet, foxWallet, frontierWallet, magicEdenWallet,
+        tahoWallet, talismanWallet, xdefiWallet, enkryptWallet, mewWallet, bitskiWallet, bitverseWallet, bloomWallet,
+        compassWallet, zealWallet, xPortalWallet, oktoWallet, kresusWallet, bifrostWallet, clvWallet, dawnWallet,
+        desigWallet, frameWallet, subWallet, tokenaryWallet,
+        walletConnectWallet,
+      ],
     },
   ],
   {
