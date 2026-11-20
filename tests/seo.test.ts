@@ -50,5 +50,5 @@ test("index.html gets its robots tag and structured data per network", () => {
 });
 
 test("every public page has a title", () => {
-  for (const meta of Object.values(PAGE_META)) assert.ok(meta.title.endsWith("Asset Oracle") || meta.title.includes("| Asset Oracle"));
+  for (const meta of Object.values(PAGE_META)) assert.ok(meta.title.includes("Asset Oracle") && meta.title.length <= 75, meta.title);
 });
