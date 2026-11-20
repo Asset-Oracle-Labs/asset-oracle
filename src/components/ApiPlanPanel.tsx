@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { NETWORK } from "../config/network";
+import BrandedSelect from "./BrandedSelect";
 
 /**
  * Developer API plans. A paid plan is bought from the developer's own wallet: an exact stablecoin transfer to the
@@ -102,6 +103,22 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
         Current plan: <strong>{info.plans.find((plan) => plan.name === currentPlan)?.label ?? "Free"}</strong>
         {expiresAt ? `, active until ${new Date(expiresAt).toLocaleDateString()}` : ""}. A plan covers all your keys.
       </p>
+      {info.enabled && (
+        <div className="api-plans-months">
+          <label htmlFor="api-plan-months">Choose how long</label>
+          <BrandedSelect
+            id="api-plan-months"
+            className="api-plans-months-select"
+            value={months}
+            onChange={(value) => setMonths(Number(value))}
+            disabled={!!buying}
+            ariaLabel="Plan length"
+            dropDown
+            options={info.months.map((value) => ({ value: String(value), label: value === 1 ? "30 days" : `${value * 30} days (${value} × 30 days)` }))}
+          />
+          <span className="api-plans-months-hint">The Pay buttons below show the total for the length you choose.</span>
+        </div>
+      )}
       <div className="api-plans-grid">
         {info.plans.map((plan) => (
           <article key={plan.name} className={`api-plan-card${plan.name === currentPlan ? " is-current" : ""}`}>
@@ -118,13 +135,10 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
         ))}
       </div>
       {info.enabled && (
-        <div className="api-plans-months">
-          <label htmlFor="api-plan-months">Length</label>
-          <select id="api-plan-months" value={months} onChange={(event) => setMonths(Number(event.target.value))} disabled={!!buying}>
-            {info.months.map((value) => <option key={value} value={value}>{value === 1 ? "30 days" : `${value} × 30 days`}</option>)}
-          </select>
-          <p className="site-note">{info.note} Payment goes from your connected wallet to the Asset Oracle Treasury on {NETWORK.chainName}.</p>
-        </div>
+        <p className="site-note">
+          {info.note} Payment goes from your connected wallet to the Asset Oracle Treasury on {NETWORK.chainName}
+          {info.treasury ? <> (<a href={`${NETWORK.explorerUrl.replace(/\/$/, "")}/address/${info.treasury}`} target="_blank" rel="noopener noreferrer">{info.treasury.slice(0, 6)}…{info.treasury.slice(-4)}</a>)</> : null}.
+        </p>
       )}
       {status && <p role="status">{status}</p>}
       {error && <p role="alert" className="api-keys-error">{error}</p>}
