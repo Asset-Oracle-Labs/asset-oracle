@@ -71,8 +71,6 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         </div>
       </div>
 
-      <ApiKeysPanel />
-
       <div className="site-section">
         <h2>How access works</h2>
         <ol className="site-steps">
@@ -91,6 +89,9 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         <pre className="site-code" aria-label="Example API response"><code>{example}</code></pre>
         <p className="site-code-note">Illustrative only. Field names and values will change.</p>
       </div>
+
+      {/* Keys and plans come after the explanation, so developers read how it works before they subscribe. */}
+      <ApiKeysPanel />
 
       <div className="site-actions">
         <EmailLink className="primary-button" subject="Developer API">Ask a question</EmailLink>

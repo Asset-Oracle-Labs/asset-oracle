@@ -15,6 +15,8 @@ type Props = {
   id?: string;
   ariaLabel?: string;
   className?: string;
+  /** Always open the list below the field (scrolling the page up a little first when needed). */
+  dropDown?: boolean;
 };
 
 type MenuPosition = {
@@ -32,6 +34,7 @@ export default function BrandedSelect({
   id,
   ariaLabel,
   className = "",
+  dropDown = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -48,7 +51,7 @@ export default function BrandedSelect({
     const viewportPadding = 8;
     const availableBelow = Math.max(0, window.innerHeight - rect.bottom - gap - viewportPadding);
     const availableAbove = Math.max(0, rect.top - gap - viewportPadding);
-    const openAbove = availableBelow < Math.min(160, availableAbove);
+    const openAbove = !dropDown && availableBelow < Math.min(160, availableAbove);
     const availableSpace = openAbove ? availableAbove : availableBelow;
     const maxHeight = Math.max(80, Math.min(300, Math.floor(availableSpace)));
     const width = Math.min(rect.width, window.innerWidth - viewportPadding * 2);
@@ -63,6 +66,14 @@ export default function BrandedSelect({
 
   function openMenu(index = selectedIndex) {
     if (disabled || options.length === 0) return;
+    if (dropDown) {
+      // Make room for the list below the field, so it always drops down.
+      const rect = triggerRef.current?.getBoundingClientRect();
+      const needed = Math.min(300, options.length * 46 + 24);
+      if (rect && window.innerHeight - rect.bottom < needed + 90) {
+        window.scrollBy({ top: needed + 90 - (window.innerHeight - rect.bottom), behavior: "auto" });
+      }
+    }
     updateMenuPosition();
     setActiveIndex(Math.max(0, Math.min(index, options.length - 1)));
     setOpen(true);
