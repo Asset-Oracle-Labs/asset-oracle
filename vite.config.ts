@@ -1,7 +1,9 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { buildNetwork, networkBuildErrors } from "./src/config/network";
-import { fillSiteUrl } from "./src/config/siteMeta";
+import { fillIndexHtml } from "./src/config/siteMeta";
+import { robotsTxt, sitemapXml, structuredDataJson } from "./src/config/seo";
+import { faqItems } from "./src/content/faq";
 
 export default defineConfig(({ command, mode }) => {
   // "." is the project root (where npm runs vite); avoids needing Node typings for process.cwd().
@@ -18,8 +20,22 @@ export default defineConfig(({ command, mode }) => {
     base: "/",
     plugins: [
       react(),
-      // Fill %SITE_URL% in index.html (canonical link, social preview tags) with this network's site.
-      { name: "asset-oracle-site-url", transformIndexHtml: (html: string) => fillSiteUrl(html, network.siteUrl) },
+      // index.html placeholders (site address, robots tag, structured data), plus robots.txt and sitemap.xml, per
+      // network. Only mainnet is listed in search results; testnet tells search engines not to list it.
+      {
+        name: "asset-oracle-seo",
+        transformIndexHtml: (html: string) => fillIndexHtml(html, {
+          siteUrl: network.siteUrl,
+          listed: !network.isTestnet,
+          structuredData: structuredDataJson(network.siteUrl, faqItems({ isTestnet: network.isTestnet, feeTokenSymbol: network.feeToken.symbol })),
+        }),
+        generateBundle() {
+          this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(network.siteUrl, !network.isTestnet) });
+          if (!network.isTestnet) {
+            this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(network.siteUrl, new Date().toISOString().slice(0, 10)) });
+          }
+        },
+      },
     ],
     server: {
       host: "0.0.0.0",

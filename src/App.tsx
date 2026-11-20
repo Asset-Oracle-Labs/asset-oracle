@@ -20,6 +20,7 @@ import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
 import { NETWORK } from "./config/network";
 import { API_BASE_URL } from "./config/env";
+import { PAGE_META } from "./config/seo";
 import {
   CONFIGURED_CHAIN_ID,
 } from "./contracts/assetOracle";
@@ -597,6 +598,17 @@ export default function App() {
 
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  // Each page has its own title and description in the browser tab and in search results. Personal and
+  // restricted pages ask search engines not to list them; testnet is never listed at all.
+  useEffect(() => {
+    const meta = PAGE_META[page] ?? PAGE_META.Home;
+    const marketQuestion = selectedMarketId ? publishedMarkets.find((market) => market.id === selectedMarketId || market.onchainMarketId === selectedMarketId)?.question : undefined;
+    document.title = marketQuestion ? `${marketQuestion} | Asset Oracle` : meta.title;
+    const setMeta = (selector: string, content: string) => document.querySelector(selector)?.setAttribute("content", content);
+    setMeta('meta[name="description"]', marketQuestion ? `${marketQuestion} Predict the outcome on Asset Oracle; the result is resolved from verified data and settled on Asset Chain.` : meta.description);
+    setMeta('meta[name="robots"]', NETWORK.isTestnet || !meta.index ? "noindex, nofollow" : "index, follow, max-image-preview:large");
+  }, [page, selectedMarketId, publishedMarkets]);
 
   // Keep ?category= in the address while browsing Markets.
   useEffect(() => {

@@ -1,0 +1,44 @@
+/**
+ * The Home page FAQ. The same text is shown on the page and given to search engines (FAQPage structured data,
+ * added to index.html at build time), so the two always match.
+ */
+export type FaqItem = { question: string; answer: string };
+
+export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }): FaqItem[] {
+  return [
+    {
+      question: "What is Asset Oracle?",
+      answer: "Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, real-world assets and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain on Asset Chain.",
+    },
+    {
+      question: "How do I make a prediction?",
+      answer: "Open a live market, read the question and its rules, then connect your wallet and stake on Yes or No before the market closes. After it closes you can follow its result, and a winning stake can be claimed from your Portfolio or Claims page.",
+    },
+    {
+      question: "How is a result decided?",
+      answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Independent validators review that evidence, and there is a short challenge period before the result is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
+    },
+    {
+      question: "What is Asset Chain?",
+      answer: "Asset Chain is a blockchain built for real-world assets. Asset Oracle runs on it, so every stake, result and payout is recorded on-chain where anyone can verify it.",
+    },
+    {
+      question: "Which wallets can I use?",
+      answer: "Most popular wallets work, including MetaMask, Trust Wallet, OKX Wallet, Bitget Wallet, Binance Wallet and Owllet. Connect through WalletConnect from your browser, or open Asset Oracle inside your wallet's own browser.",
+    },
+    {
+      question: "Can I suggest a market?",
+      answer: "Yes. Go to Markets and choose Propose a market, then submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published. After you submit, open My Proposals to see whether it was approved or sent back to you for changes.",
+    },
+    {
+      question: "Is this real money?",
+      answer: network.isTestnet
+        ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works before mainnet."
+        : `Yes. Asset Oracle runs on Asset Chain mainnet, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
+    },
+    {
+      question: "Can I use the data in my own app?",
+      answer: `Yes. The Asset Oracle API gives apps the published markets, their results and the evidence behind each result. Connect your wallet on the Developers page to create a key${network.isTestnet ? "; it is free while we are on testnet" : ""}.`,
+    },
+  ];
+}
