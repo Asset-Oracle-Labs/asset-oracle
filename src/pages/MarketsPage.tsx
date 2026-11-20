@@ -608,9 +608,11 @@ export default function MarketsPage({
       {marketsLoading ? (
         <MarketGridSkeleton />
       ) : marketsError ? (
-        <div className="empty-state" role="alert">
-          <h3>Unable to load markets</h3><p>{marketsError}</p>
-          <button className="primary-button" type="button" onClick={onRetryMarkets}>Try again</button>
+        // Shown when the market service cannot be reached. Calm wording: it is usually temporary (a waking server).
+        <div className="empty-state market-empty-state" role="status">
+          <h3>Markets aren&apos;t available right now</h3>
+          <p>We&apos;re refreshing the market list. Once markets are active, you&apos;ll find them here. Please check back in a moment.</p>
+          <button className="primary-button" type="button" onClick={onRetryMarkets}>Refresh</button>
         </div>
       ) : visibleMarkets.length === 0 ? (
         <div className="empty-state market-empty-state">

@@ -400,7 +400,7 @@ export default function HomePage({
         {marketsLoading ? (
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
-          <div className="featured-market-placeholder" role="alert">Markets are unavailable right now.</div>
+          <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
         ) : markets.length === 0 ? (
           <div className="featured-market-placeholder" role="status">
             <span className="featured-market-orbit" aria-hidden="true">◎</span>
