@@ -1,0 +1,37 @@
+# Frequently Asked Questions
+
+## Is Asset Oracle currently on testnet or mainnet?
+
+The application has separate testnet and mainnet configurations. Confirm the network label in the official app before interacting.
+
+## Are testnet tokens real money?
+
+No. Testnet tokens have no real-world monetary value.
+
+## Does submitting a proposal make it a live market?
+
+No. A proposal must pass the applicable review and publication process. Confirm that the market is published on-chain before participating.
+
+## Why does my wallet ask for approval?
+
+Token approval allows a contract to spend a token within the allowance granted. Review the token, spender and allowance before confirming.
+
+## Why do I need gas?
+
+Blockchain transactions require the network's native gas token to pay transaction costs.
+
+## Can I change my YES or NO position?
+
+Position changes depend on the market state and contract rules. Review the market interface and transaction preview.
+
+## When can I claim?
+
+Claims depend on the market's closure, resolution, finalization and contract rules. Check the market status and your position.
+
+## Where can I check a transaction?
+
+Use the explorer for the network on which the transaction was made.
+
+## Does a proposal fee guarantee approval?
+
+No. Payment of a proposal fee does not guarantee approval or publication.
