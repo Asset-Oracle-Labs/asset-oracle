@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PAGE_META, robotsTxt, sitemapXml, structuredDataJson, FOUNDER } from "../src/config/seo.ts";
+import { faqItems } from "../src/content/faq.ts";
+import { fillIndexHtml } from "../src/config/siteMeta.ts";
+
+const MAINNET = "https://assetoracleapp.xyz";
+const faq = faqItems({ isTestnet: false, feeTokenSymbol: "USDT" });
+
+test("mainnet robots.txt points to the sitemap and keeps personal pages out", () => {
+  const robots = robotsTxt(MAINNET, true);
+  assert.ok(robots.includes("Sitemap: https://assetoracleapp.xyz/sitemap.xml"));
+  assert.ok(robots.includes("Disallow: /portfolio"));
+  assert.ok(!robots.includes("Disallow: /markets"));
+});
+
+test("testnet robots.txt has no sitemap", () => {
+  assert.ok(!robotsTxt("https://testnet.assetoracleapp.xyz", false).includes("Sitemap"));
+});
+
+test("the sitemap lists only public pages", () => {
+  const xml = sitemapXml(MAINNET, "2026-11-20");
+  assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/</loc>"));
+  assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/markets</loc>"));
+  assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/developers</loc>"));
+  assert.ok(!xml.includes("/portfolio") && !xml.includes("/admin"));
+});
+
+test("structured data names Asset Oracle, its founder and the FAQ", () => {
+  const data = JSON.parse(structuredDataJson(MAINNET, faq));
+  const types = data["@graph"].map((node: { "@type": string }) => node["@type"]);
+  assert.deepEqual(types, ["Organization", "Person", "WebSite", "FAQPage"]);
+  const person = data["@graph"][1];
+  assert.equal(person.name, FOUNDER.name);
+  assert.equal(person.alternateName, "Damilare Ogunmodede");
+  assert.equal(person.jobTitle, "Founder & CEO");
+  assert.ok(person.sameAs.includes("https://x.com/dreazyempire"));
+  assert.equal(data["@graph"][3].mainEntity.length, faq.length);
+});
+
+test("index.html gets its robots tag and structured data per network", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const mainnet = fillIndexHtml(html, { siteUrl: MAINNET, listed: true, structuredData: structuredDataJson(MAINNET, faq) });
+  assert.ok(mainnet.includes('<meta name="robots" content="index, follow'));
+  assert.ok(mainnet.includes('"@type":"Person"'));
+  assert.ok(!mainnet.includes("%ROBOTS%") && !mainnet.includes("%STRUCTURED_DATA%"));
+  const testnet = fillIndexHtml(html, { siteUrl: "https://testnet.assetoracleapp.xyz", listed: false, structuredData: "{}" });
+  assert.ok(testnet.includes('<meta name="robots" content="noindex, nofollow"'));
+});
+
+test("every public page has a title", () => {
+  for (const meta of Object.values(PAGE_META)) assert.ok(meta.title.includes("Asset Oracle") && meta.title.length <= 75, meta.title);
+});

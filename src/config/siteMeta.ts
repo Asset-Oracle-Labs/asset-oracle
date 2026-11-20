@@ -9,3 +9,13 @@ export function fillSiteUrl(html: string, siteUrl: string): string {
   const base = siteUrl.replace(/\/+$/, "");
   return html.split(SITE_URL_PLACEHOLDER).join(base);
 }
+
+export const ROBOTS_PLACEHOLDER = "%ROBOTS%";
+export const STRUCTURED_DATA_PLACEHOLDER = "%STRUCTURED_DATA%";
+
+/** Fills every build-time placeholder in index.html for one network. */
+export function fillIndexHtml(html: string, values: { siteUrl: string; listed: boolean; structuredData: string }): string {
+  return fillSiteUrl(html, values.siteUrl)
+    .split(ROBOTS_PLACEHOLDER).join(values.listed ? "index, follow, max-image-preview:large" : "noindex, nofollow")
+    .split(STRUCTURED_DATA_PLACEHOLDER).join(values.structuredData);
+}

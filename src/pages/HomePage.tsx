@@ -3,6 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import { NETWORK } from "../config/network";
+import { faqItems } from "../content/faq";
 import {
   ArrowUpRight,
   ChartNoAxesCombined,
@@ -426,32 +427,12 @@ export default function HomePage({
           <h2 id="home-faq-title">Frequently asked questions.</h2>
         </div>
         <div className="home-faq-list">
-          <details>
-            <summary>What is Asset Oracle?</summary>
-            <p>Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, real-world assets and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided.</p>
-          </details>
-          <details>
-            <summary>How do I make a prediction?</summary>
-            <p>Open a live market, read the question and its rules, then connect your wallet and stake on Yes or No before the market closes. After it closes you can follow its result, and a winning stake can be claimed from your Portfolio or Claims page.</p>
-          </details>
-          <details>
-            <summary>How is a result decided?</summary>
-            <p>When a market closes, the result is read from the data source named in its rules. Independent validators review that evidence, and there is a short challenge period before the result is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.</p>
-          </details>
-          <details>
-            <summary>Can I suggest a market?</summary>
-            <p>Yes. Go to Markets and choose Propose a market, then submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published. After you submit, open My Proposals to see whether it was approved or sent back to you for changes.</p>
-          </details>
-          <details>
-            <summary>Is this real money?</summary>
-            <p>{NETWORK.isTestnet
-              ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works before mainnet."
-              : `Yes. Asset Oracle runs on Asset Chain mainnet, and stakes and fees use real ${NETWORK.feeToken.symbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`}</p>
-          </details>
-          <details>
-            <summary>Can I use the data in my own app?</summary>
-            <p>Yes. The Asset Oracle API gives apps the published markets, their results and the evidence behind each result. Connect your wallet on the Developers page to create a key{NETWORK.isTestnet ? "; it is free while we are on testnet" : ""}.</p>
-          </details>
+          {faqItems({ isTestnet: NETWORK.isTestnet, feeTokenSymbol: NETWORK.feeToken.symbol }).map((item) => (
+            <details key={item.question}>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
         </div>
       </section>
 

@@ -1,0 +1,104 @@
+import type { FaqItem } from "../content/faq";
+
+/**
+ * Search-engine settings in one place: each page's title and description, which pages search engines may list,
+ * the sitemap, robots.txt, and the structured data (Asset Oracle, its founder, the FAQ) that search engines read.
+ * Only mainnet is listed in search results; testnet asks search engines not to list it.
+ */
+export type PageMeta = { path: string; title: string; description: string; index: boolean };
+
+const DEFAULT_DESCRIPTION =
+  "Prediction markets on crypto, sports, real-world assets and the economy. Every result is resolved from verified data and settled on Asset Chain.";
+
+export const PAGE_META: Record<string, PageMeta> = {
+  Home: { path: "/", title: "Asset Oracle | Predict real-world outcomes, settled on-chain", description: DEFAULT_DESCRIPTION, index: true },
+  Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, real-world assets and economics", description: "Browse live prediction markets on crypto, sports, real-world assets and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
+  Developers: { path: "/developers", title: "Developer API | Asset Oracle: verified real-world outcomes", description: "Read published markets, verified results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },
+  "Terms of Service": { path: "/terms", title: "Terms of Service | Asset Oracle", description: "The terms for using Asset Oracle.", index: true },
+  Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },
+  Contact: { path: "/contact", title: "Contact | Asset Oracle", description: "Get in touch with the Asset Oracle team.", index: true },
+  // Personal or restricted pages: shown with a title, never listed in search results.
+  Portfolio: { path: "/portfolio", title: "Portfolio | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Claims: { path: "/claims", title: "Claims | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  History: { path: "/history", title: "History | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  "My Proposals": { path: "/my-proposals", title: "My Proposals | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Referrals: { path: "/referrals", title: "Referrals | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Admin: { path: "/admin", title: "Admin | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  "Market Creators": { path: "/market-creators", title: "Market Creators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Validators: { path: "/validators", title: "Validators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+};
+
+export const FOUNDER = {
+  name: "Dreazy Empire",
+  realName: "Damilare Ogunmodede",
+  jobTitle: "Founder & CEO",
+  profiles: [
+    "https://x.com/dreazyempire",
+    "https://www.linkedin.com/in/dreazyempire",
+    "https://t.me/dreazyempire",
+    "https://www.tiktok.com/@dreazyempire",
+  ],
+};
+
+export const ORGANIZATION_PROFILES = ["https://x.com/assetoracle", "https://t.me/assetoracle", "https://discord.gg/2HfFcsWEFq"];
+
+const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
+
+export function robotsTxt(siteUrl: string, listed: boolean): string {
+  if (!listed) return "# Testnet: crawl allowed so search engines see each page's noindex tag.\nUser-agent: *\nAllow: /\n";
+  const privatePaths = Object.values(PAGE_META).filter((page) => !page.index).map((page) => `Disallow: ${page.path}`);
+  return ["User-agent: *", "Allow: /", ...privatePaths, "", `Sitemap: ${base(siteUrl)}/sitemap.xml`, ""].join("\n");
+}
+
+export function sitemapXml(siteUrl: string, today: string): string {
+  const urls = Object.values(PAGE_META).filter((page) => page.index).map((page) =>
+    `  <url><loc>${base(siteUrl)}${page.path === "/" ? "/" : page.path}</loc><lastmod>${today}</lastmod><changefreq>${page.path === "/" || page.path === "/markets" ? "daily" : "monthly"}</changefreq><priority>${page.path === "/" ? "1.0" : page.path === "/markets" ? "0.9" : "0.6"}</priority></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+}
+
+/** Structured data for search engines (JSON-LD): Asset Oracle, its founder, the website and the FAQ. Not shown on the page. */
+export function structuredDataJson(siteUrl: string, faq: FaqItem[]): string {
+  const site = base(siteUrl);
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${site}/#organization`,
+        name: "Asset Oracle",
+        url: `${site}/`,
+        logo: `${site}/icon-512.png`,
+        description: DEFAULT_DESCRIPTION,
+        founder: { "@id": `${site}/#founder` },
+        sameAs: ORGANIZATION_PROFILES,
+      },
+      {
+        "@type": "Person",
+        "@id": `${site}/#founder`,
+        name: FOUNDER.name,
+        alternateName: FOUNDER.realName,
+        jobTitle: FOUNDER.jobTitle,
+        worksFor: { "@id": `${site}/#organization` },
+        sameAs: FOUNDER.profiles,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${site}/#website`,
+        url: `${site}/`,
+        name: "Asset Oracle",
+        publisher: { "@id": `${site}/#organization` },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${site}/#faq`,
+        mainEntity: faq.map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      },
+    ],
+  };
+  // "<" is escaped so the JSON can never close its <script> tag.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

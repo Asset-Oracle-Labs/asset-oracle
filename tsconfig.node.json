@@ -11,5 +11,5 @@
     "moduleDetection": "force",
     "noEmit": true
   },
-  "include": ["vite.config.ts", "src/config/network.ts", "src/config/siteMeta.ts"]
+  "include": ["vite.config.ts", "src/config/network.ts", "src/config/siteMeta.ts", "src/config/seo.ts", "src/content/faq.ts"]
 }
