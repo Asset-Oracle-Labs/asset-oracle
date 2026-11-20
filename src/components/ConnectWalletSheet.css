@@ -59,9 +59,8 @@
 .cw-wallet-link {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 48px;
+  gap: 10px;
+  min-height: 56px;
   padding: 10px 12px;
   border: 1px solid rgba(18, 217, 245, 0.22);
   border-radius: 12px;
@@ -73,6 +72,35 @@
 }
 
 .cw-wallet-link svg { color: #12D9F5; flex: 0 0 auto; }
+
+/* The wallet's own logo, as in the main wallet list. */
+.cw-wallet-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(18, 217, 245, 0.12);
+  color: #F2FCFF;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.cw-wallet-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cw-wallet-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
 
 .cw-copy {
   display: flex;
