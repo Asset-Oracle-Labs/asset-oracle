@@ -1,17 +1,17 @@
 # Asset Chain Mainnet Setup
 
-This guide explains the configured Asset Chain Mainnet network profile. **It is not confirmation that Asset Oracle markets or the market-manager contract are live on mainnet.** Confirm availability in the official application and the published deployment directory before transacting.
+Asset Oracle's Mainnet market-manager contract has been deployed and source-verified on the Asset Chain explorer. Verification confirms the published source corresponds to the deployed contract; it is not an independent security audit or a statement that markets are currently open.
 
 ## Network details
 
-- Network: Asset Chain Mainnet
-- Chain ID: 42420
-- RPC: https://mainnet-rpc.assetchain.org
-- Explorer: https://scan.assetchain.org
+- **Network:** Asset Chain Mainnet
+- **Chain ID:** 42420
+- **RPC:** https://mainnet-rpc.assetchain.org
+- **Explorer:** https://scan.assetchain.org
 
 ## Add Mainnet to your wallet
 
-Add the network using the details above or the official Asset Chain network instructions. Verify the chain ID and RPC carefully. Confirm the network's native gas token from official Asset Chain documentation before funding your wallet.
+Add the network using the details above or the official Asset Chain network instructions. Verify the chain ID and RPC carefully. Confirm the native gas token from official Asset Chain documentation before funding your wallet.
 
 ## Mainnet token configuration
 
@@ -25,16 +25,20 @@ The application reads token decimals on-chain. Always verify the token contract 
 
 Website: https://assetoracleapp.xyz
 
-## Contract deployment status
+## Verified contract
 
-Mainnet deployment and readiness are separate from the network configuration. The backend and contract repository contain deployment preparation and readiness gates, but this documentation does not establish that the market manager, proposal escrow or other protocol contracts have been deployed, audited or verified on mainnet.
-
-The official contract directory should be populated only after deployment addresses and transactions are independently verified. Do not rely on an unconfirmed manager address or interact with a contract address copied from unofficial sources.
+- **Contract:** AssetOracleMarketManagerV4
+- **Address:** `0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`
+- **Verification:** Verified source code
+- **Compiler:** Solidity 0.8.28
+- **Optimizer:** Enabled (1 run); viaIR enabled
+- **Explorer contract page:** https://scan.assetchain.org/address/0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6
 
 ## Safety checks
 
 - Confirm the URL and network before every transaction.
 - Never use testnet tokens or addresses for mainnet transactions, or vice versa.
-- Verify each protocol contract against the official deployment directory and explorer.
+- Verify protocol contracts on the explorer and against official project documentation.
+- Contract verification is not equivalent to an independent audit.
 - Never share a seed phrase, private key or wallet recovery information.
 - Read the market question, resolution conditions and applicable fees before staking.
