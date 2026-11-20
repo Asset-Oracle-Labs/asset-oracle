@@ -136,8 +136,7 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
       </div>
       {info.enabled && (
         <p className="site-note">
-          {info.note} Payment goes from your connected wallet to the Asset Oracle Treasury on {NETWORK.chainName}
-          {info.treasury ? <> (<a href={`${NETWORK.explorerUrl.replace(/\/$/, "")}/address/${info.treasury}`} target="_blank" rel="noopener noreferrer">{info.treasury.slice(0, 6)}…{info.treasury.slice(-4)}</a>)</> : null}.
+          {info.note} Payment goes from your connected wallet to the Asset Oracle Treasury on {NETWORK.chainName}.
         </p>
       )}
       {status && <p role="status">{status}</p>}
