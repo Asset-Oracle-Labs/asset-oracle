@@ -1,17 +1,38 @@
-# Asset Oracle
+# Asset Oracle Documentation
 
-Asset Oracle is a prediction-market and real-world-data oracle built on Asset Chain. It connects market participation with verifiable real-world information and on-chain outcomes.
+Welcome to Asset Oracle — prediction-market infrastructure designed to connect real-world information with on-chain outcomes.
 
-> This documentation currently describes the Enugu testnet experience. Test tokens have no real-world value.
+Asset Oracle markets allow participants to take YES or NO positions on defined questions and criteria. Markets use evidence-based resolution processes and on-chain settlement.
 
-## Explore the documentation
+## Start here
 
-- [How Asset Oracle works](how-it-works.md)
-- [Market categories](market-categories.md)
-- [Participating in a market](participating.md)
-- [Testnet setup](testnet-setup.md)
-- [Market proposals](market-proposals.md)
-- [Resolution and evidence](resolution.md)
+- [How Asset Oracle Works](how-it-works.md)
+- [Market Categories](market-categories.md)
+- [Wallets and Wallet Safety](wallets.md)
+- [Participating in a Market](participating.md)
+
+## Networks
+
+- [Testnet Setup](testnet-setup.md)
+- [Mainnet Setup](mainnet-setup.md)
+
+## Markets
+
+- [Market Lifecycle](market-lifecycle.md)
+- [Market Proposals](market-proposals.md)
+- [Resolution and Evidence](resolution.md)
+- [Disputes](disputes.md)
+- [Fees](fees.md)
+
+## Developers
+
 - [Developer API](developer-api.md)
 
-Testnet application: https://testnet.assetoracleapp.xyz
+## Help
+
+- [Frequently Asked Questions](faq.md)
+- [Security](security.md)
+- [Glossary](glossary.md)
+- [Changelog](changelog.md)
+
+> Always confirm the network and contract information on the official application before signing or sending a transaction.
