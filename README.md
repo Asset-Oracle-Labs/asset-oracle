@@ -5,6 +5,7 @@ Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on
 > **Testnet only.** The app currently runs on the Asset Chain **Enugu testnet** (chain ID `42421`). Test tokens have no real-world value.
 
 - Live app: https://testnet.assetoracleapp.xyz
+- Documentation: https://docs.assetoracleapp.xyz (source in [`docs/`](docs/), synced to GitBook)
 - Backend API: [assetoracle/asset-oracle-backend](https://github.com/assetoracle/asset-oracle-backend)
 - Tester guide: [docs/TESTNET-TESTER-GUIDE.md](docs/TESTNET-TESTER-GUIDE.md)
 
@@ -43,7 +44,7 @@ The same code builds two separate sites:
 | Chain | Asset Chain Enugu testnet, 42421 | Asset Chain mainnet, 42420 |
 | Token | USDC `0xc337…11a2` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
 | Proposal fee | 10 USDC | 10 USDT |
-| Manager | pinned `0xa3c1…feD2` | `VITE_MARKET_MANAGER_ADDRESS` |
+| Manager | pinned `0x1Cdc…9D3` (V3) | `VITE_MARKET_MANAGER_ADDRESS` |
 | API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
 | Site | testnet.assetoracleapp.xyz | assetoracleapp.xyz |
 
@@ -68,8 +69,12 @@ src/
   contracts/    Contract addresses and ABIs
   config/       Environment and chain configuration
   hooks/, utils/
-docs/           Testnet guides and market proposal notes
+docs/           Public documentation (GitBook source; see docs/SUMMARY.md) and testnet runbooks
 ```
+
+## Documentation
+
+The public docs at https://docs.assetoracleapp.xyz are built from [`docs/`](docs/) via GitBook Git Sync. Edit the Markdown files here and merge to `main`; GitBook picks up the change automatically. Navigation is defined in [`docs/SUMMARY.md`](docs/SUMMARY.md) and site settings in [`docs/gitbook-docs.yaml`](docs/gitbook-docs.yaml).
 
 ## Deployment
 
