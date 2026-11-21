@@ -167,10 +167,15 @@
   }
 }
 
-@media (max-width: 420px) {
+/* Phones: Product, Support and Legal stay side by side in one row; none drops below. */
+@media (max-width: 760px) {
   .site-footer-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
+  .site-footer-column h2 { margin-bottom: 8px; font-size: 10.5px; letter-spacing: 0.1em; }
+  .site-footer-column a,
+  .site-footer-column button { min-height: 28px; font-size: 12.5px; }
 }
 
 /* Leave room for the fixed bottom navigation on phones, so the social icons are never covered. */
