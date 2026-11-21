@@ -3,18 +3,24 @@
 ## Before staking
 
 - Connect an EVM-compatible wallet on the network required by the market.
-- Confirm the market is published and verified on-chain.
+- Confirm the market is published and check its on-chain status.
 - Review the question, resolution criteria and closing time.
 - Make sure you hold the market's accepted token and sufficient network gas.
+- Review the minimum stake and any fee shown for the market.
 
 ## Taking a position
 
 1. Open the market.
 2. Select **YES** or **NO**.
 3. Enter the stake amount.
-4. Review any token-approval request and transaction details.
-5. Confirm the transaction in your wallet.
-6. Verify the transaction and position after it confirms.
+4. Review the trading fee and total amount due.
+5. Review any token-approval request and transaction details.
+6. Confirm the transaction in your wallet.
+7. Verify the transaction and position after it confirms.
+
+On Mainnet Market Manager V4, the 1% trading fee is charged **in addition to** the stake and rounded up. The approval and stake transaction must cover the stake plus fee. The trading fee is held while the market is open; if the market becomes refundable because both sides do not meet the configured minimum conditions, the stake and trading fee are refunded.
+
+The minimum stake, minimum required on each side and other market settings may vary. Validators cannot stake on markets they are assigned to resolve. Contract versions and network rules may differ.
 
 A transaction may require token approval before staking. Approval and staking are separate wallet transactions in many cases.
 
