@@ -3,7 +3,7 @@ import { useValidatorAccess } from "../hooks/useValidatorAccess";
 import { useQuery } from "@tanstack/react-query";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
-import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
+import { useAccount, useChainId, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract, useSignMessage } from "wagmi";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import {
@@ -19,6 +19,8 @@ import { useRouteTab } from "../hooks/useRouteTab";
 import { OverdueHeading, useTimeSlots } from "./TimeSlotBar";
 import { formatLagosDeadline } from "../utils/timeSlots";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
+import VerifyValidatorDashboard from "./VerifyValidatorDashboard";
+import { marketManagerV5Abi } from "../contracts/assetOracleVerify";
 
 /** Validators should vote a little before the on-chain window closes. */
 const VOTE_BUFFER_MS = 15 * 60_000;
@@ -129,7 +131,7 @@ const VALIDATOR_SECTIONS = ["voting", "waiting", "manual", "disputed", "partner"
 /** How long after its due time a missing API result is still treated as "on its way" rather than missing. */
 const RESULT_GRACE_MS = 30 * 60_000;
 
-export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: number } = {}) {
+function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
@@ -611,4 +613,24 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
       </>}
     </section>
   );
+}
+
+/**
+ * Markets V5 takes its results from Asset Oracle Verify, so its validators vote there (VerifyValidatorDashboard).
+ * Older market contracts (V3 on testnet, V4) have no verify() and keep the dashboard above.
+ */
+export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: number } = {}) {
+  const verifyRead = useReadContract({
+    address: assetOracleMarketManagerAddress,
+    abi: marketManagerV5Abi,
+    functionName: "verify",
+    query: { retry: false, staleTime: 10 * 60_000 },
+  });
+  if (verifyRead.isPending) {
+    return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Loading…</p></section>;
+  }
+  const verifyAddress = verifyRead.isSuccess && verifyRead.data && !/^0x0{40}$/i.test(verifyRead.data) ? verifyRead.data : null;
+  return verifyAddress
+    ? <VerifyValidatorDashboard routeDepth={routeDepth} verifyAddress={verifyAddress} />
+    : <ValidatorDashboardV4 routeDepth={routeDepth} />;
 }
