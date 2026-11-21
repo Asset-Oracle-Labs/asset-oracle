@@ -10,6 +10,7 @@
 * [Participating in a Market](participating.md)
 * [Fees](fees.md)
 * [Testnet Setup](testnet-setup.md)
+* [Testnet Tester Guide](TESTNET-TESTER-GUIDE.md)
 * [Mainnet Setup](mainnet-setup.md)
 * [Verified Contracts](verified-contracts.md)
 * --- Markets ---
