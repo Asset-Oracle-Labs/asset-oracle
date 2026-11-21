@@ -1,3 +1,4 @@
+import owlletLogo from "../assets/owllet.png";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Copy, X } from "lucide-react";
@@ -50,7 +51,7 @@ function walletBrowserLinks(pageUrl: string): WalletBrowserLink[] {
   const withoutProtocol = pageUrl.replace(/^https?:\/\//, "");
   return [
     // Owllet's App Link opens its Discover browser on this page, or offers the Play Store when it is not installed.
-    { name: "Owllet", href: `https://owlletapp.com/open?url=${encoded}`, icon: "/logos/owllet.png?v=2", iconBackground: "#FFFFFF" },
+    { name: "Owllet", href: `https://owlletapp.com/open?url=${encoded}`, icon: owlletLogo, iconBackground: "#FFFFFF" },
     { name: "MetaMask", href: `https://metamask.app.link/dapp/${withoutProtocol}`, ...logoOf(metaMaskWallet({ projectId })) },
     { name: "Trust Wallet", href: `https://link.trustwallet.com/open_url?coin_id=60&url=${encoded}`, ...logoOf(trustWallet({ projectId })) },
     { name: "OKX Wallet", href: `https://www.okx.com/download?deeplink=${encodeURIComponent(`okx://wallet/dapp/url?dappUrl=${encoded}`)}`, ...logoOf(okxWallet({ projectId })) },
