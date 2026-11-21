@@ -3,9 +3,10 @@
    headlines. */
 :root, body, button, input, select, textarea, [data-rk] {
   font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-  font-variant-numeric: tabular-nums;
 }
+/* Numbers of equal width only where figures are shown, so prices and countdowns line up. */
+.data-panel-value, .data-panel-change, .market-card-closes, .match-banner-kickoff, .account-summary-card strong,
+.market-meta, .data-feed-value, td { font-variant-numeric: tabular-nums; }
 h1, h2, h3, h1 *, h2 *, h3 * {
   font-family: 'Bricolage Grotesque', sans-serif !important;
-  font-variant-numeric: normal;
 }
