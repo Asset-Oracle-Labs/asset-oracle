@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## November 21, 2026 (product lines)
+- Organized the documentation by Asset Oracle Labs product line: Asset Oracle Markets, Asset Oracle Verify and Asset Oracle Data.
+- Added Our Products, Asset Oracle Verify (planned) and Asset Oracle Data (planned) pages.
+
 ## November 21, 2026 (pre-publication accuracy review)
 - Added testnet Market Manager V3 rules: trading fee goes to the treasury at stake time, single-vote automated markets, 75% refund when no one staked on the winning side.
 - Documented refund cases for cancelled markets, resolution timeouts and dispute timeouts, including when the trading fee is refunded.
