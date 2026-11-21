@@ -122,7 +122,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
     try {
       const result = await votePartnerQuestion(address, question.id, outcome, sourceUrl);
       setNotice(result.decided
-        ? "Vote recorded. A majority agrees, so the result is proposed and its challenge window has started."
+        ? "Vote recorded. Three validators agree, so the result is proposed and its challenge window has started."
         : `Vote recorded. ${needed} matching votes propose the result.`);
       await load();
     } catch (error) {
