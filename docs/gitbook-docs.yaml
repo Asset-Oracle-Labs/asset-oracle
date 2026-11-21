@@ -1,3 +1,11 @@
-root: .
-structure:
-  summary: SUMMARY.md
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: Asset Oracle Labs Docs
+  structure:
+    - type: space
+      key: asset-oracle-docs
+      title: Asset Oracle Labs Docs
+      path: asset-oracle-docs
+      default: true
+      content:
+        directory: ./
