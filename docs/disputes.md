@@ -1,15 +1,21 @@
 # Disputes
 
-Resolution disputes are handled according to the market's rules and the deployed contract.
+Disputes follow the rules of the market and its deployed contract. On Mainnet Market Manager V4, a dispute must be filed by a participant who has a position in the market during the challenge period.
 
 ## Before disputing
 
-- Review the original market question and resolution criteria.
+- Review the market question and resolution criteria.
 - Check the evidence cited for the proposed outcome.
-- Confirm that your concern relates to the stated criteria.
+- Make sure the concern relates to the stated criteria.
+- Review the dispute-bond amount configured for that market, if any.
 
-## Dispute process
+## Mainnet V4 dispute process
 
-The platform's dispute and arbitration mechanism may involve additional evidence and validator decisions. The exact procedure, timing and result depend on the applicable market and contract version.
+1. A participant files a dispute before the challenge period ends.
+2. The participant pays the configured dispute bond, if one is required.
+3. The market enters arbitration and validators vote on the challenged result.
+4. Two matching validator votes determine the dispute outcome.
+5. If the validators change the result, the dispute bond is returned. If they uphold the challenged result, the bond is forfeited to the treasury.
+6. If the validators fail to decide within seven days of the dispute being filed, the market becomes refundable and the bond is returned to the disputant.
 
-Do not assume that filing a dispute automatically cancels a market or unlocks funds.
+These details describe V4 and may differ on other networks or older deployments. Filing a dispute does not guarantee a change of outcome.
