@@ -36,7 +36,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="site-card-icon"><Database size={19} aria-hidden="true" /></span>
           <span className="product-status is-planned">Planned</span>
           <h3>Asset Oracle Data</h3>
-          <p>Verified data for DeFi platforms, focused on Asset Chain tokens and real-world assets.</p>
+          <p>Verified data for DeFi platforms, focused on regional tokens and real-world assets.</p>
           <a className="site-card-action" href={`${SITE.docsUrl}/data`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>

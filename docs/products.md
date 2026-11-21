@@ -27,7 +27,7 @@ Outcome verification for other prediction markets and applications. A partner su
 
 ## Asset Oracle Data — planned
 
-Verified data for DeFi platforms, with a focus on Asset Chain tokens and real-world assets that general-purpose oracles serve less well.
+Verified data for DeFi platforms, with a focus on regional tokens and real-world assets that general-purpose oracles serve less well.
 
 - Details: [Asset Oracle Data](data.md)
 
