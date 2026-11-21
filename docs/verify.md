@@ -16,7 +16,7 @@ This is the same process that resolves Asset Oracle Markets today; see [Resoluti
 
 ## Planned rollout
 
-- **Pilot:** requests and results exchanged through an API with selected partners, with signed results and signed callbacks. See [Verify API (pilot)](verify-api.md).
+- **Pilot:** requests and results exchanged through an API with selected partners, with signed results and signed callbacks. See [Asset Oracle Verify API (pilot)](verify-api.md).
 - **On-chain:** a public resolver contract on Asset Chain that partner contracts can call and read, subject to an independent security review.
 
 ## Become a pilot partner

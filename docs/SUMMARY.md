@@ -25,12 +25,12 @@
 ## Asset Oracle Verify
 
 * [Asset Oracle Verify (planned)](verify.md)
-* [Verify API (pilot)](verify-api.md)
+* [Asset Oracle Verify API (pilot)](verify-api.md)
 
 ## Asset Oracle Data
 
 * [Asset Oracle Data](data.md)
-* [Data API (pilot)](data-api.md)
+* [Asset Oracle Data API (pilot)](data-api.md)
 
 ## Developers
 
