@@ -1,19 +1,25 @@
 # Developer API Reference
 
-Asset Oracle's developer API exposes read-only data for published markets and their resolution records. The API is versioned and uses API keys.
+Asset Oracle's developer API exposes read-only data for published markets and their recorded resolution data. API-key authentication is required for the data endpoints.
 
 ## Base URL
 
-Use the API base URL displayed by the official Asset Oracle app or API deployment. Testnet and mainnet services are separate. Do not assume one base URL serves both networks.
+Use the base URL displayed by the official Asset Oracle app or deployment. Testnet and mainnet deployments are separate; do not assume one base URL serves both networks.
 
 Append the endpoint paths below to your base URL.
 
 ## Authentication
 
-Send your API key in the `X-API-Key` header:
+Send your key in either supported form:
 
 ```http
 X-API-Key: YOUR_API_KEY
+```
+
+or
+
+```http
+Authorization: Bearer YOUR_API_KEY
 ```
 
 ## Endpoints
@@ -22,14 +28,10 @@ X-API-Key: YOUR_API_KEY
 
 `GET /v1/markets`
 
-Query parameters:
-
 | Parameter | Type | Details |
 |---|---|---|
-| `category` | string | Optional category filter. The server normalizes it to lowercase. |
-| `limit` | integer | Optional; defaults to 50 and is bounded from 1 to 100. |
-
-Example:
+| `category` | string | Optional category filter; normalized to lowercase. |
+| `limit` | integer | Optional; defaults to 50 and is clamped between 1 and 100. |
 
 ```bash
 curl -G "$ASSET_ORACLE_API/v1/markets" \
@@ -37,71 +39,71 @@ curl -G "$ASSET_ORACLE_API/v1/markets" \
   --data-urlencode "limit=20"
 ```
 
-The response contains `count` and a `markets` array. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, and a `contract` object containing `chainId`, `manager`, and `transaction`.
+The response is `{ "count": number, "markets": [...] }`. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, and a `contract` object containing `chainId`, `manager`, and `transaction`.
 
 ### Get a market
 
 `GET /v1/markets/:id`
 
-The ID must be a positive integer string. The response is the market object described above. Unknown markets return HTTP 404.
+The ID must be a positive integer string. A successful response is the market object described above. Invalid IDs return HTTP 400; unknown markets return HTTP 404.
 
 ```bash
 curl "$ASSET_ORACLE_API/v1/markets/123" \
   -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
 
-### Get market result and verification details
+### Get market resolution information
 
 `GET /v1/markets/:id/result`
 
-This endpoint returns evidence and recorded validator source/outcome records for a published market. An optional `manager` query parameter can scope the result to a specific market-manager contract when market IDs have restarted across contract deployments.
+Returns resolution evidence and recorded validator source/outcome records, when available. If no evidence recommendation has been recorded, the response status is `AWAITING_EVIDENCE` with `evidence: null`. Otherwise the status is `AWAITING_FINALIZATION` until a finalization transaction is recorded, then `FINALIZED`.
 
-Possible statuses include:
+The evidence object includes the provider, source URL, retrieval timestamp, metric, observed value, comparison, target value, proposed outcome and evidence hash. When present, validator records include validator address, outcome, source URL, transaction and timestamp. Finalization details are provided when recorded.
 
-- `AWAITING_EVIDENCE` — a resolution recommendation is not yet available.
-- `AWAITING_FINALIZATION` — evidence/recommendation data is available, but finalization has not been recorded.
-- `FINALIZED` — a finalization transaction is recorded.
-
-When evidence is available, the response includes an evidence object with provider, source URL, retrieval timestamp, metric, observed value, comparison, target value, proposed outcome and evidence hash; validator records; and finalization transaction details when available.
+Market IDs may restart across contract deployments. An optional `manager` query parameter scopes the request to a specific manager contract:
 
 ```bash
 curl "$ASSET_ORACLE_API/v1/markets/123/result" \
   -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 
-# Optional contract scope:
+# Optional manager scope:
 # curl "$ASSET_ORACLE_API/v1/markets/123/result?manager=0x..." -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
 
-### Version and service information
+### Service information
 
 `GET /v1`
 
-Returns the API version, network label, authentication guidance, configured plan limits, a plans route and the endpoint list.
+Returns API version, network label, plan rate-limit information, a plans route and the data-endpoint list.
 
 ### Plans
 
 `GET /plans`
 
-Returns the current network, plan availability, token and treasury information when enabled, allowed subscription durations, and plan data. Check this endpoint before purchasing or relying on current pricing/limits.
+Returns current network, plan availability, token details and treasury (when enabled), allowed subscription durations and plan data. Check this endpoint before purchasing or relying on plan availability or prices.
 
-## Response and error handling
+## Rate limits and response headers
 
-The API uses JSON. Handle HTTP status codes rather than assuming every response is successful.
+Rate limits apply per API key and plan. Successful data responses include:
 
-| HTTP status | Meaning in common API flows |
+- `X-API-Plan`
+- `X-RateLimit-Daily-Limit`
+- `X-RateLimit-Daily-Remaining`
+
+Minute limits apply as well. Daily allowances reset at midnight UTC. When a limit is reached, HTTP 429 is returned. The error code may be `RATE_LIMITED` for minute limits or `DAILY_LIMIT` for daily limits.
+
+## Errors
+
+| HTTP status | Meaning |
 |---|---|
 | 400 | Invalid input or request format |
-| 401 | API key missing/invalid or wallet session not authenticated (for key-management routes) |
-| 404 | Resource or endpoint not found |
+| 401 | API key missing, invalid or revoked |
+| 404 | Market or endpoint not found |
 | 429 | Rate limit reached |
-| 503 | A service or feature is temporarily unavailable/configuration-gated |
+| 503 | A service or feature is temporarily unavailable or configuration-gated |
 
-Error payloads generally include an `error` message. Specific responses can include additional fields.
-
-## Limits
-
-Limits depend on the API plan and network deployment. Read `GET /v1` and `GET /plans` for current values. The implementation caps market-list requests at 100 records per request.
+JSON error responses include an `error` message and may include a `code` field. Handle status codes rather than assuming every request succeeds.
 
 ## Scope
 
-The data endpoints are read-only. They are not trading, market creation, or wallet transaction endpoints.
+These data endpoints are read-only. They are not market-creation, staking, trading or wallet-transaction endpoints.
