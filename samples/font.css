@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* PROPOSAL: Inter for body text, numbers and small labels (numbers of equal width); Bricolage Grotesque stays for
+   headlines. */
+:root, body, button, input, select, textarea, [data-rk] {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, h1 *, h2 *, h3 * {
+  font-family: 'Bricolage Grotesque', sans-serif !important;
+  font-variant-numeric: normal;
+}
