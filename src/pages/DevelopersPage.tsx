@@ -1,6 +1,7 @@
-import { ArrowLeft, Code, FileSearch, Link2, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Code, Database, FileSearch, Link2, ShieldAlert } from "lucide-react";
 import EmailLink from "../components/EmailLink";
 import ApiKeysPanel from "../components/ApiKeysPanel";
+import DataFeedsPanel from "../components/DataFeedsPanel";
 import "./sitePages.css";
 import { NETWORK } from "../config/network";
 
@@ -16,6 +17,7 @@ const features = [
   { icon: Code, title: "Check an outcome", text: "Look up the result of a settled market by its ID." },
   { icon: FileSearch, title: "Read the evidence", text: "See the source, the time and the record behind each result." },
   { icon: Link2, title: "Match it on-chain", text: "Compare every answer with its on-chain record." },
+  { icon: Database, title: "Asset Oracle Data", text: "Prices, exchange rates, RWA figures, US releases and sports results, each with a fingerprint." },
 ];
 
 const steps = [
@@ -27,7 +29,13 @@ const steps = [
 ];
 
 const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
-  "${API_HOST}/v1/markets?limit=5"`;
+  "${API_HOST}/v1/markets?limit=5"
+
+curl -H "X-API-Key: YOUR_KEY" \\
+  "${API_HOST}/v1/data/feeds/usd-ngn"
+
+curl -H "X-API-Key: YOUR_KEY" \\
+  "${API_HOST}/v1/data/sports/football/results?date=2026-11-22"`;
 
 const example = `{
   "marketId": "...",
@@ -76,7 +84,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         <ol className="site-steps">
           {steps.map((step) => <li key={step}>{step}</li>)}
         </ol>
-        <p className="site-note" style={{ marginTop: 14 }}>Endpoints: GET /v1/markets, GET /v1/markets/:id and GET /v1/markets/:id/result. The API is read-only.</p>
+        <p className="site-note" style={{ marginTop: 14 }}>Markets: GET /v1/markets, GET /v1/markets/:id and GET /v1/markets/:id/result. Asset Oracle Data: GET /v1/data/feeds, GET /v1/data/feeds/:id, GET /v1/data/feeds/:id/history and GET /v1/data/sports/:sport/results. The API is read-only.</p>
       </div>
 
       <div className="site-section">
@@ -92,6 +100,8 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
 
       {/* Keys and plans come after the explanation, so developers read how it works before they subscribe. */}
       <ApiKeysPanel />
+
+      <DataFeedsPanel />
 
       <div className="site-actions">
         <EmailLink className="primary-button" subject="Developer API">Ask a question</EmailLink>
