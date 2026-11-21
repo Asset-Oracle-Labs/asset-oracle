@@ -15,4 +15,12 @@ A market's stages in the application and its on-chain status are not always iden
 
 On Mainnet Market Manager V4, both YES and NO sides must meet the configured minimum conditions by close; otherwise the market becomes refundable rather than proceeding to outcome resolution. The contract's status and rules govern, and older contract versions may differ.
 
+## Other ways a market can end
+
+- **Cancelled:** the owner can cancel a market while it is still open. Participants are refunded.
+- **Resolution timeout:** if validators do not resolve a closed market before its close time plus its challenge period, anyone can make it refundable.
+- **Dispute timeout:** if validators do not decide a dispute within seven days, the market becomes refundable.
+
+What a refund includes (stake only, or stake plus trading fee) depends on the contract version and the reason. See [Fees](fees.md) and [Testnet market rules](testnet-setup.md#testnet-market-rules-market-manager-v3).
+
 A proposal or approved item is not necessarily a published or open market. Check the market and transaction details before participating.

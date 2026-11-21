@@ -7,11 +7,14 @@ Evidence collection or an automated recommendation does not itself finalize a ma
 ## Mainnet Market Manager V4
 
 - Markets require **two matching validator votes** for the initial outcome.
-- The initial outcome starts the configured challenge period.
-- An eligible participant may dispute the result during that period, subject to contract requirements and any configured dispute bond.
-- A dispute is adjudicated through two matching validator votes.
-- Anyone may finalize a market after the applicable challenge process, as permitted by the contract.
+- The initial outcome starts the market's challenge period (set per market, between 1 hour and 7 days).
+- An eligible participant may dispute the result during that period, subject to contract requirements and any configured dispute bond. Each market can be disputed only once.
+- A dispute is adjudicated through two matching validator votes. The decision starts a new challenge period before the market can be finalized.
+- Anyone may finalize a market after the applicable challenge period has ended.
+- If validators do not resolve a closed market before its close time plus the challenge period, anyone can make it refundable.
 
 For automated evidence checks, a recommendation is not a validator vote and the worker does not itself finalize markets.
+
+On the Enugu testnet (Market Manager V3), automated markets resolve on a single validator vote. See [Testnet market rules](testnet-setup.md#testnet-market-rules-market-manager-v3).
 
 Contract versions differ. Check the network, deployed contract and market-specific resolution criteria.
