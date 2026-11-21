@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
+import HomeProducts from "../components/HomeProducts";
 import "./sitePages.css";
 import { NETWORK } from "../config/network";
 import { faqItems } from "../content/faq";
@@ -420,6 +421,8 @@ export default function HomePage({
         <article className="principle"><span className="principle-number">02</span><h2>Make your prediction</h2><p>Connect your wallet and stake.</p></article>
         <article className="principle"><span className="principle-number">03</span><h2>Check the result</h2><p>See the evidence and the on-chain record.</p></article>
       </section>
+
+      <HomeProducts onExploreMarkets={onExploreMarkets} />
 
       <section className="home-faq" aria-labelledby="home-faq-title">
         <div className="home-faq-intro">
