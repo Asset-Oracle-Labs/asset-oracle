@@ -31,3 +31,16 @@ Use the network details above to add Enugu testnet to an EVM-compatible wallet. 
 4. If test USDC distribution is unavailable, contact the testnet administrator.
 
 Use only the approved test token for the current testnet deployment. Never send mainnet funds to testnet contracts.
+
+## Testnet market rules (Market Manager V3)
+
+The testnet runs Market Manager **V3**. Several rules differ from the Mainnet V4 contract described in [Fees](fees.md), [Resolution and Evidence](resolution.md) and [Disputes](disputes.md):
+
+- **Trading fee:** 1% of the stake, charged in addition to the stake and rounded up. On V3 it is credited to the treasury when you stake and is **not refunded**, including when a market is cancelled or becomes refundable.
+- **No both-sides requirement:** a V3 market can be resolved even if one side has no stakes.
+- **No winning-side stakes:** if the final outcome is a side nobody staked on, each participant receives **75%** of their stake back and the remaining 25% goes to the treasury.
+- **Settlement fee:** the snapshotted settlement fee (default 10%) is taken from the market pool. On V3 it is not capped by the losing-side pool.
+- **Validator votes:** automated markets resolve on **one** validator vote; manual markets need two matching votes out of three. Disputes always need two matching votes.
+- **Refunds:** cancelled or refundable markets return your stake only (not the trading fee).
+
+Dispute bonds, the seven-day dispute timeout, and the 15% / 85% validator / treasury split of the settlement fee work the same way as on V4.

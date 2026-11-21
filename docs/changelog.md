@@ -1,11 +1,19 @@
 # Documentation Changelog
 
+This page tracks significant changes to the documentation and published guides.
+
+## November 21, 2026 (pre-publication accuracy review)
+- Added testnet Market Manager V3 rules: trading fee goes to the treasury at stake time, single-vote automated markets, 75% refund when no one staked on the winning side.
+- Documented refund cases for cancelled markets, resolution timeouts and dispute timeouts, including when the trading fee is refunded.
+- Clarified that validator wallets cannot stake on any market, that each market can be disputed once, and that a new challenge period follows a dispute decision.
+- Stated the 14-day proposal-fee reclaim period.
+- Added developer API base URLs, valid category filter values, the `/keys/plan` request body, and that the testnet API is free.
+
 ## November 21, 2026
 - Final documentation review: clarified that November 2026 proposal definitions are historical and not live markets after their stated deadlines.
 - Corrected the expected Enugu Testnet Market Manager address in the rehearsal runbook to the verified V3 deployment listed in Verified Contracts.
 - Reviewed network setup, verified deployment references, testnet tester instructions, lifecycle, dispute, resolution, participation, FAQ, security and architecture pages for clarity and deployment-specific caveats.
 
-This page tracks significant changes to the documentation and published guides.
-
-- **November 2026:** Developer API reference and JavaScript quickstart audited against backend implementation; clarified authentication methods, response fields, status behavior, error codes, and rate-limit headers. Updated contract deployment and market lifecycle documentation, verified-contract listings, and core user guides.
-- **November 2026:** Initial GitBook documentation structure created. Added introduction, participation, network setup, market lifecycle, wallet safety, fees, FAQ, glossary, developer API overview, and resolution guidance.
+## November 2026
+- Developer API reference and JavaScript quickstart audited against backend implementation; clarified authentication methods, response fields, status behavior, error codes, and rate-limit headers. Updated contract deployment and market lifecycle documentation, verified-contract listings, and core user guides.
+- Initial GitBook documentation structure created. Added introduction, participation, network setup, market lifecycle, wallet safety, fees, FAQ, glossary, developer API overview, and resolution guidance.
