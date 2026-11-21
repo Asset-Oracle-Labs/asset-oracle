@@ -35,17 +35,19 @@ jobs:
               await page.waitForTimeout(4000);
               if (variant === "proposed") await page.addStyleTag({ content: css });
               await page.waitForTimeout(1500);
-              const grid = page.locator(".markets-section .market-grid").first();
-              await grid.scrollIntoViewIfNeeded().catch(() => {});
-              const box = await grid.boundingBox();
+              const rect = await page.evaluate(() => {
+                const el = document.querySelector(".markets-section .market-grid");
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return { y: r.top + window.scrollY, h: r.height };
+              });
               const clipHeight = view.name === "phone" ? 1500 : 1100;
-              if (box) {
-                await page.setViewportSize({ width: view.viewport.width, height: Math.ceil(box.y + Math.min(box.height, clipHeight) + 40) });
-                await page.waitForTimeout(800);
-                const b2 = await grid.boundingBox();
-                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, clip: { x: 0, y: Math.max(0, b2.y - 20), width: view.viewport.width, height: Math.min(b2.height, clipHeight) + 40 } });
+              if (rect && rect.h > 0) {
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: true,
+                  clip: { x: 0, y: Math.max(0, rect.y - 20), width: view.viewport.width, height: Math.min(rect.h, clipHeight) + 40 } });
               } else {
-                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: false });
+                console.log(`No market grid found for ${view.name} ${variant}`);
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: true });
               }
               await context.close();
             }
