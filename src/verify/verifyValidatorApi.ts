@@ -69,7 +69,15 @@ async function call<T>(address: string, path: string, init: RequestInit = {}): P
 }
 
 export function listPartnerQuestions(address: string) {
-  return call<{ count: number; requests: PartnerQuestion[] }>(address, "/requests?limit=100");
+  return call<{ validators?: number; votesToDecide?: number; count: number; requests: PartnerQuestion[] }>(address, "/requests?limit=100");
+}
+
+/** Public check: is this address one of Verify's validators (and is Verify switched on)? Needs no wallet session. */
+export async function checkVerifyValidator(address: string): Promise<{ enabled: boolean; validator: boolean }> {
+  const response = await fetch(`${API_BASE_URL}/api/verify-validators/check/${encodeURIComponent(address)}`);
+  if (!response.ok) return { enabled: false, validator: false };
+  const data = await response.json().catch(() => null) as { enabled?: unknown; validator?: unknown } | null;
+  return { enabled: data?.enabled === true, validator: data?.validator === true };
 }
 
 export function votePartnerQuestion(address: string, id: string, outcome: PartnerOutcome, sourceUrl: string) {

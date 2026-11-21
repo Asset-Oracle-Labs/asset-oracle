@@ -48,7 +48,8 @@ import AccountPage from "./pages/AccountPage";
 import ContactPage from "./pages/ContactPage";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { checkVerifyValidator } from "./verify/verifyValidatorApi";
 import {
   ensureWalletSession,
   revokeStoredWalletSessionForAccountChange,
@@ -100,6 +101,7 @@ function lazyScreen<T extends ComponentType<any>>(load: () => Promise<{ default:
 const MarketVerificationPage = lazyScreen(() => import("./components/MarketVerificationPage"));
 const MarketProposalForm = lazyScreen(() => import("./components/MarketProposalForm").then((module) => ({ default: module.MarketProposalForm })));
 const AdminDashboard = lazyScreen(() => import("./components/AdminDashboard"));
+const PartnerQuestionsPanel = lazyScreen(() => import("./components/PartnerQuestionsPanel"));
 const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashboard"));
 const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
 const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
@@ -165,6 +167,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Admin: "/admin",
     "Market Creators": "/market-creators",
     Validators: "/validators",
+    Verify: "/verify-validators",
     "Terms of Service": "/terms",
     Developers: "/developers",
     Privacy: "/privacy",
@@ -254,6 +257,7 @@ function parseRoutePath(pathname: string): {
     admin: "Admin",
     "market-creators": "Market Creators",
     validators: "Validators",
+    "verify-validators": "Verify",
     terms: "Terms of Service",
     developers: "Developers",
     privacy: "Privacy",
@@ -454,6 +458,15 @@ export default function App() {
   const isAdmin = isEnvAdmin || walletRole?.isOwner === true;
   const validatorAccess = useValidatorAccess(address, networkState === "correct");
   const canAccessValidatorDashboard = validatorAccess.status === "allowed";
+  // Asset Oracle Verify has its own validators (some are not Markets validators). Markets validators and the owner
+  // reach Verify from their dashboards; anyone else on Verify's list gets a Verify page of their own.
+  const verifyValidatorQuery = useQuery({
+    queryKey: ["verify-validator-check", address?.toLowerCase()],
+    queryFn: () => checkVerifyValidator(address!),
+    enabled: Boolean(address) && networkState === "correct",
+    staleTime: 5 * 60_000,
+  });
+  const showVerifyPage = verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
   const onchainValidatorStatus =
     validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
   const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
@@ -490,9 +503,12 @@ export default function App() {
     if (canAccessValidatorDashboard && !isAdmin) {
       items.push({ label: "Validators", icon: ShieldCheck });
     }
+    if (showVerifyPage) {
+      items.push({ label: "Verify", icon: ShieldCheck });
+    }
 
     return items;
-  }, [isAdmin, walletRole?.role, canAccessValidatorDashboard]);
+  }, [isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1242,6 +1258,15 @@ export default function App() {
           : "Only the three validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
       }
       return <ValidatorDashboard />;
+    }
+
+    if (page === "Verify") {
+      if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
+      if (!wallet || !address) {
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect your Asset Oracle Verify validator wallet to review partner questions.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
+      }
+      // The backend decides access; this page only shows what it allows.
+      return <section className="validator-dashboard page-section"><header className="section-heading"><div><span className="eyebrow"><ShieldCheck size={14} /> ASSET ORACLE VERIFY</span><h1>Partner questions</h1></div></header><PartnerQuestionsPanel address={address} signMessage={signWalletMessage} /></section>;
     }
 
     if (page === "Market Creators") {

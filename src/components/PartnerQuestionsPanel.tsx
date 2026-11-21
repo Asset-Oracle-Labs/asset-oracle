@@ -5,8 +5,8 @@ import { listPartnerQuestions, votePartnerQuestion, VerifyApiError, type Partner
 import { safeHttpUrl } from "../utils/safeUrl";
 
 /**
- * Asset Oracle Verify: questions sent by partner apps, for validators to check and vote on. Two matching votes
- * propose a result; the partner may dispute it once, and the dispute comes back here for a second vote.
+ * Asset Oracle Verify: questions sent by partner apps, for validators to check and vote on. A majority of
+ * validators (3 of 5) proposes a result; the partner may dispute it once, and the dispute comes back here for a second vote.
  */
 const OUTCOMES: readonly PartnerOutcome[] = ["YES", "NO", "INVALID"];
 const STATUS_LABEL: Record<PartnerQuestion["status"], string> = {
@@ -46,6 +46,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
   const [sources, setSources] = useState<Record<string, string>>({});
   const [confirmAgainst, setConfirmAgainst] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<string | null>(null);
+  const [needed, setNeeded] = useState(2);
   const [hasSession, setHasSession] = useState(() => Boolean(getWalletSession(address)));
 
   useEffect(() => {
@@ -58,6 +59,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
     try {
       const result = await listPartnerQuestions(address);
       setQuestions(result.requests);
+      if (typeof result.votesToDecide === "number" && result.votesToDecide >= 2) setNeeded(result.votesToDecide);
       setProblem(null);
       // Pre-fill each vote with the provider's recommendation, so agreeing with it is one click.
       setChoices((current) => {
@@ -120,8 +122,8 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
     try {
       const result = await votePartnerQuestion(address, question.id, outcome, sourceUrl);
       setNotice(result.decided
-        ? "Vote recorded. Two validators agree, so the result is proposed and its challenge window has started."
-        : "Vote recorded. One more matching vote proposes the result.");
+        ? "Vote recorded. A majority agrees, so the result is proposed and its challenge window has started."
+        : `Vote recorded. ${needed} matching votes propose the result.`);
       await load();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "The vote could not be recorded. Try again.");
@@ -155,7 +157,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
   const others = questions.filter((question) => !needsVote(question));
 
   return <div className="partner-questions">
-    <p>Questions sent by partner apps through Asset Oracle Verify. Check each one against its source and vote. Two matching votes propose the result; the partner can dispute it once during its challenge window, and a disputed question comes back here for a second vote. Nothing here is on-chain.</p>
+    <p>Questions sent by partner apps through Asset Oracle Verify. Check each one against its source and vote. {needed} matching votes propose the result; the partner can dispute it once during its challenge window, and a disputed question comes back here for a second vote. Nothing here is on-chain.</p>
     <button className="secondary-button refresh-action-button" type="button" onClick={() => void load()} disabled={loading}>
       <RefreshCw size={16} className={loading ? "refresh-action-spinning" : ""} /> {loading ? "Refreshing..." : "Refresh"}
     </button>
@@ -206,7 +208,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
               disabled={busy}
               required
             />
-            <p className="validator-vote-count">Votes so far: {roundVotes.length} · {roundVotes.map((entry) => entry.outcome).join(", ") || "none"} (2 matching needed)</p>
+            <p className="validator-vote-count">Votes so far: {roundVotes.length} · {roundVotes.map((entry) => entry.outcome).join(", ") || "none"} ({needed} matching needed)</p>
             <button className="primary-button" type="button" disabled={busy || !choice || !(sources[question.id] ?? "").trim()} onClick={() => void vote(question)}>
               {busy ? "Recording vote…" : choice ? `${question.status === "DISPUTED" ? "Re-review vote" : "Vote"} ${choice}` : "Choose an outcome"}
             </button>
