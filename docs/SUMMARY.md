@@ -11,6 +11,7 @@
 * [Fees](fees.md)
 * [Testnet Setup](testnet-setup.md)
 * [Mainnet Setup](mainnet-setup.md)
+* [Verified Contracts](verified-contracts.md)
 * --- Markets ---
 * [Market Lifecycle](market-lifecycle.md)
 * [Market Proposals](market-proposals.md)
