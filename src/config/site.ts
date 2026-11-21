@@ -9,6 +9,8 @@ export const SITE = {
   contactEmail: "assetoraclee@gmail.com",
   /** How long we promise to take to reply. */
   replyTime: "3 business days",
+  /** Public documentation (user guides, contracts, developer API). */
+  docsUrl: "https://docs.assetoracleapp.xyz",
   social: {
     x: "https://x.com/assetoracle",
     telegram: "https://t.me/assetoracle",

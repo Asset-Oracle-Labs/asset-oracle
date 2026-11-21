@@ -90,6 +90,9 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
             <h2>Support</h2>
             <ul>
               <li>
+                <a href={SITE.docsUrl} target="_blank" rel="noopener noreferrer">Docs</a>
+              </li>
+              <li>
                 <button type="button" onClick={onOpenHelp}><CircleHelp size={14} aria-hidden="true" /> Help</button>
               </li>
               <li>
