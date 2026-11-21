@@ -1,6 +1,6 @@
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useHasWalletSession } from "../data/queries";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
@@ -88,6 +88,15 @@ export default function AdminDashboard({
   const cached = adminListCache.get(cacheKey) ?? emptyLists();
   const [proposals, setProposals] = useState<StoredMarketProposal[]>(cached.proposals);
   const [evidenceProposals, setEvidenceProposals] = useState<StoredMarketProposal[]>(cached.evidence);
+  // Refundable or cancelled markets need no evidence any more (the bot and validators could not settle them),
+  // so they leave the provider evidence page.
+  const publishedMarkets = usePublishedMarkets();
+  const evidenceShown = useMemo(() => {
+    const ended = new Set((publishedMarkets.data ?? [])
+      .filter((market) => market.onchainLifecycleStatus === "REFUNDABLE" || market.onchainLifecycleStatus === "CANCELLED")
+      .map((market) => market.id));
+    return ended.size ? evidenceProposals.filter((proposal) => !ended.has(proposal.id)) : evidenceProposals;
+  }, [evidenceProposals, publishedMarkets.data]);
   const [automatedProposals, setAutomatedProposals] = useState<StoredMarketProposal[]>(cached.automated);
   const [generatedCandidates, setGeneratedCandidates] = useState<GeneratedMarketCandidate[]>(cached.candidates);
   useEffect(() => {
@@ -349,7 +358,10 @@ export default function AdminDashboard({
   // it leaves their list. The owner sees everything, and approved markets wait under "Awaiting publication".
   const isOwner = role === "OWNER";
   const visibleProposals = isOwner ? proposals : pending;
-  const visibleAutomated = isOwner ? automatedProposals : pendingAutomated;
+  // A market that was never published before its closing time can no longer go live: it leaves the list,
+  // but still counts in the totals above it.
+  const missedAutomated = automatedProposals.filter((proposal) => !proposal.onchainMarketId && Date.parse(proposal.closesAt) <= Date.now());
+  const visibleAutomated = (isOwner ? automatedProposals : pendingAutomated).filter((proposal) => !missedAutomated.includes(proposal));
   const awaitingPublication = [...proposals, ...automatedProposals]
     .filter((proposal) => proposal.status === "APPROVED" && !proposal.onchainMarketId)
     .sort((a, b) => new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime());
@@ -535,7 +547,8 @@ export default function AdminDashboard({
         <div className="account-summary-grid admin-summary-grid">
           <article className="account-summary-card"><span>Private automated markets</span><strong>{automatedProposals.length}</strong></article>
           <article className="account-summary-card"><span>Awaiting approval</span><strong>{pendingAutomated.length}</strong></article>
-          <article className="account-summary-card"><span>Approved, awaiting publication</span><strong>{automatedProposals.filter((p) => p.status === "APPROVED" && !p.onchainMarketId).length}</strong></article>
+          <article className="account-summary-card"><span>Approved, awaiting publication</span><strong>{automatedProposals.filter((p) => p.status === "APPROVED" && !p.onchainMarketId && !missedAutomated.includes(p)).length}</strong></article>
+          <article className="account-summary-card"><span>Not published before closing (hidden)</span><strong>{missedAutomated.length}</strong></article>
         </div>
         <button className="primary-button" type="button" onClick={loadAutomatedProposals} disabled={loading || !!busyId || !address}>
           <RefreshCw size={16} /> {loadingKey === "automated" ? "Loading private markets..." : "Load automated markets"}
@@ -624,8 +637,8 @@ export default function AdminDashboard({
       </>}
       {role === "OWNER" && activeSection === "validators" && <ValidatorDashboard routeDepth={2} />}
       {role === "OWNER" && activeSection === "evidence" && <>
-        <ProviderEvidenceCollectionPanel address={address} signMessage={signMessage} proposals={evidenceProposals} />
-        <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceProposals} />
+        <ProviderEvidenceCollectionPanel address={address} signMessage={signMessage} proposals={evidenceShown} />
+        <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceShown} />
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}

@@ -31,6 +31,8 @@ export type StoredMarketProposal = MarketProposalInput & {
   onchainTxHash?: string | null;
   onchainManagerAddress?: string | null;
   onchainChainId?: number | null;
+  /** Live contract status from /api/markets/public (OPEN, CLOSED, SETTLED, REFUNDABLE, …). */
+  onchainLifecycleStatus?: string | null;
   origin?: "MANUAL" | "AUTOMATED";
   visibility?: "PRIVATE" | "PUBLIC";
   assetIdentity?: { name: string; logoUrl: string } | null;

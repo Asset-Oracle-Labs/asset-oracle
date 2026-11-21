@@ -1,0 +1,32 @@
+/** A data provider's display name from its source ID (what the bot publishes as a market's evidence source). */
+const PROVIDER_NAMES: Record<string, string> = {
+  "coingecko": "CoinGecko",
+  "coinmarketcap": "CoinMarketCap",
+  "coinmarketcap-rwa": "CoinMarketCap",
+  "defillama": "DeFiLlama",
+  "dexscreener": "DexScreener",
+  "rwapipe": "RWA Pipe",
+  "bls": "US Bureau of Labor Statistics",
+  "exchangerate": "ExchangeRate-API",
+  "fred": "Federal Reserve Economic Data",
+  "world-bank": "World Bank",
+  "football-data": "football-data.org",
+  "api-football": "API-Football",
+  "api-nba": "API-NBA",
+  "sportmonks": "Sportmonks",
+  "assetchain": "Asset Chain",
+  "gdelt": "GDELT News",
+  "open-meteo": "Open-Meteo",
+};
+
+export function providerName(sourceId: string): string {
+  const value = sourceId.trim();
+  if (!value) return "its data provider";
+  const known = PROVIDER_NAMES[value.toLowerCase()];
+  if (known) return known;
+  try {
+    return new URL(value).hostname.replace(/^www\./, "");
+  } catch {
+    return value.replaceAll("-", " ").replaceAll("_", " ");
+  }
+}

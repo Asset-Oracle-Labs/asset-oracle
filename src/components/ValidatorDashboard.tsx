@@ -15,6 +15,7 @@ import {
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { votesNeeded, votesRuleText } from "../utils/validatorVotes";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { providerName } from "../utils/providerName";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { OverdueHeading, useTimeSlots } from "./TimeSlotBar";
 import { formatLagosDeadline } from "../utils/timeSlots";
@@ -548,13 +549,20 @@ function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) 
                 : { title: "Dispute window", state: "pending", detail: `Starts once validators agree. Lasts ${Number(market.challengePeriod) === 3600 ? "1 hour" : `${Number(market.challengePeriod) / 3600} hours`}.` },
               { title: "Winners paid", state: "pending", detail: "The bot pays winners after the market is finalized." },
             ];
+            // Waiting for evidence: nothing for validators to do yet, so no vote form, only who the evidence comes from.
+            const awaitingEvidence = activeValidatorSection === "waiting";
             return <article className="validator-market-card" key={`${market.managerAddress.toLowerCase()}-${id}`}>
-              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : isArbitration ? "Disputed · validators re-reviewing" : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
+              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Main manager</span><span className="validator-status-pill">{market.status === MARKET_STATUS.DISPUTED ? (canFinalize ? "Challenge period ended · ready to finalize" : "In challenge period") : isArbitration ? "Disputed · validators re-reviewing" : awaitingEvidence ? "Awaiting evidence" : market.status === MARKET_STATUS.CLOSED ? "Ready for validation" : "Expired · ready to vote"}</span></div>
               <h2>{market.question}</h2>
-              {!(market.status === MARKET_STATUS.DISPUTED) && <p className={`validator-vote-count${voteSlots.overdue.includes(market) ? " time-slot-overdue" : ""}`}>Vote before {formatLagosDeadline(voteByMs(market))} (Lagos time)</p>}
+              {!(market.status === MARKET_STATUS.DISPUTED) && !awaitingEvidence && <p className={`validator-vote-count${voteSlots.overdue.includes(market) ? " time-slot-overdue" : ""}`}>Vote before {formatLagosDeadline(voteByMs(market))} (Lagos time)</p>}
               <p>{displayResolutionRules(market.resolutionRules)}</p>
               <div className="validator-market-meta"><span>Closed {new Date(Number(market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
               <BotChecklist steps={botSteps} />
+              {awaitingEvidence ? <div className="validator-evidence">
+                <span>Status</span>
+                <strong>Market awaiting evidence from {providerName(evidence)}</strong>
+                {resultDueAt[marketKey(market)] !== undefined && <p>Expected by {formatLagosDeadline(resultDueAt[marketKey(market)])} (Lagos time). Nothing to do yet.</p>}
+              </div> : <>
               <div className="validator-evidence">
                 <span>Published evidence</span>
                 {evidence ? <a href={safeHttpUrl(evidence) ?? undefined} target="_blank" rel="noreferrer">{evidence}</a> : <strong>Missing evidence source — voting disabled</strong>}
@@ -607,6 +615,7 @@ function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) 
               </>}
               <p className="validator-vote-count">{market.status === MARKET_STATUS.DISPUTED ? `Challenge period ends ${new Date(Number(challengeEndsAt) * 1000).toLocaleString()}` : `Matching votes: ${matchingVotes}/2`}</p>
               {market.status === MARKET_STATUS.DISPUTED ? <button className="primary-button" type="button" disabled={!canFinalize || isPending || receipt.isLoading} onClick={() => finalizeMarket(market)}>{isPending && actionType === "finalize" ? "Confirm finalization in wallet…" : receipt.isLoading && actionType === "finalize" ? "Finalizing market…" : canFinalize ? "Finalize market" : "Challenge period active"}</button> : hasVoted ? <p role="status">Your vote is recorded on-chain.</p> : <button className="primary-button" type="button" disabled={!evidence || !(sourceUrls[market.managerAddress.toLowerCase() + "-" + id] ?? "").trim() || isPending || receipt.isLoading || savingSource} onClick={() => submitVote(market)}>{isPending && actionType === "close" ? "Confirm closing in wallet…" : receipt.isLoading && actionType === "close" ? "Closing market…" : isPending && actionType === "vote" ? "Confirm vote in wallet…" : receipt.isLoading && actionType === "vote" ? "Recording vote…" : savingSource ? "Saving source link…" : quickApprove ? `Approve API result: ${selectedOutcome === 1 ? "YES" : "NO"}` : `${isArbitration ? "Re-review vote" : "Vote"} ${selectedOutcome === 1 ? "YES" : selectedOutcome === 2 ? "NO" : "INVALID"}`}</button>}
+              </>}
             </article>;
           })}
         </div></>}

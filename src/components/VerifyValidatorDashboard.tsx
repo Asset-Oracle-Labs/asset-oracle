@@ -13,6 +13,7 @@ import {
   VERIFY_QUESTION_STATUS, VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi,
 } from "../contracts/assetOracleVerify";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
 
 /**
@@ -32,6 +33,9 @@ type Question = {
 type Row = { market: ChainMarket; questionId: bigint; question: Question };
 
 const OUTCOME_LABEL = ["", "YES", "NO", "INVALID"];
+
+/** The bot has this long after close to collect evidence before validators check by hand. */
+const EVIDENCE_HANDOFF_MS = 6 * 3_600_000;
 
 function voteKey(outcome: number, evidenceHash: `0x${string}`) {
   return keccak256(encodeAbiParameters([{ type: "uint8" }, { type: "bytes32" }], [outcome, evidenceHash]));
@@ -269,6 +273,18 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
               const countReadForRow = countReads.data?.[index];
               const matching = Number(countReadForRow?.status === "success" ? countReadForRow.result ?? 0 : 0);
               const busy = isPending || receipt.isLoading;
+              // No API result yet and the bot is still within its 6 hours: nothing to vote on, only who the evidence comes from.
+              const awaitingEvidence = !dispute && !rec && now < Number(row.market.closeTime) * 1000 + EVIDENCE_HANDOFF_MS;
+              if (awaitingEvidence) return <article className="validator-market-card" key={id}>
+                <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Awaiting evidence</span></div>
+                <h2>{row.market.question}</h2>
+                <p>{rulesText(row.market.resolutionRules)}</p>
+                <div className="validator-evidence">
+                  <span>Status</span>
+                  <strong>Market awaiting evidence from {providerName(row.market.evidenceSource)}</strong>
+                  <p>If none arrives by {new Date(Number(row.market.closeTime) * 1000 + EVIDENCE_HANDOFF_MS).toLocaleString()}, validators check it by hand. Nothing to do yet.</p>
+                </div>
+              </article>;
               return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">{dispute ? `Disputed · was ${OUTCOME_LABEL[row.question.challengedOutcome] ?? "?"}` : "Ready for validation"}</span></div>
                 <h2>{row.market.question}</h2>
