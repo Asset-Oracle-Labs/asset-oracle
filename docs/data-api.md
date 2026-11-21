@@ -1,6 +1,6 @@
 # Asset Oracle Data API (pilot)
 
-Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures, African exchange rates and real-world-asset figures. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
+Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures, African exchange rates, real-world-asset figures, US economic releases and final football and NBA results. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
 
 {% hint style="warning" %}
 Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free provider plans, so do not use it for live trading or to secure funds. Faster refreshes and signed on-chain feeds come later.
@@ -18,6 +18,8 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 | GET | `/feeds` | Every feed with its latest value. Optional `group`, for example `Exchange rates`. |
 | GET | `/feeds/{id}` | One feed with its latest value. |
 | GET | `/feeds/{id}/history` | Past values, newest first. Optional `from` and `to` (ISO 8601; the last 7 days by default) and `limit` (up to 1000). |
+| GET | `/sports/{sport}/results` | Final results of games that kicked off on one UTC date. `sport` is `football` or `nba`. Optional `date` (YYYY-MM-DD, today by default) and `competition` (for example `Serie A`). |
+| GET | `/sports/{sport}/results/{matchId}` | One game's final result. |
 
 ## Feeds
 
@@ -30,8 +32,20 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 | Tokenized stocks | `tesla-tokenized-market-cap`, `nvidia-tokenized-volume-24h` | CoinMarketCap | 6 hours |
 | Tokenized treasuries | `buidl-fund-value`, `usdy-yield`, `ousg-market-cap` | RWA Pipe, CoinMarketCap | 6 hours |
 | RWA | `ondo-finance-tvl`, `rwa-total-tvl`, `paxg-usd` | DeFiLlama | 1 hour |
+| US economic releases | `us-cpi-yoy`, `us-core-cpi-yoy`, `us-unemployment-rate`, `us-nonfarm-payrolls-change`, `us-ppi-mom` | US Bureau of Labor Statistics | Daily |
 
 `GET /feeds` always returns the complete, current list.
+
+US economic releases have one value per month: `observedAt` is the first day of the month the figure is for, and the value is kept as first published (later BLS revisions are not applied).
+
+## Sports results
+
+| Sport | Provider | Competitions | Score | Refresh |
+|---|---|---|---|---|
+| `football` | football-data.org | Premier League, Championship, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Brasileirão, Champions League, European Championship, World Cup | Regular time (90 minutes plus stoppage). When a match goes to extra time or penalties, `finalHomeScore` and `finalAwayScore` give the final score and `decidedIn` says how it ended. | Every 2 hours |
+| `nba` | API-Sports | NBA | Final, overtime included | Every 3 hours |
+
+Only finished games are listed, and a recorded result never changes. Each result has its own `fingerprint` and `payload`, checked the same way as a feed reading.
 
 ## A reading
 
