@@ -1,6 +1,6 @@
-# How Asset Oracle Works
+# How Asset Oracle Markets Works
 
-Asset Oracle enables participants to engage with binary prediction markets whose outcomes are determined using defined resolution rules and supporting real-world data.
+Asset Oracle Markets enables participants to engage with binary prediction markets whose outcomes are determined using defined resolution rules and supporting real-world data.
 
 ## The basic flow
 
