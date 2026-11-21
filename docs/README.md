@@ -1,15 +1,23 @@
-# Asset Oracle Documentation
+# Asset Oracle Labs Documentation
 
-Welcome to Asset Oracle — prediction-market infrastructure designed to connect real-world information with on-chain outcomes.
+Asset Oracle Labs builds verification infrastructure that connects real-world information to on-chain outcomes on Asset Chain.
 
-Asset Oracle markets allow participants to take YES or NO positions on defined questions and criteria. Markets use evidence-based resolution processes and on-chain settlement.
+Our work is organized into three product lines:
+
+| Product | What it does | Status |
+|---|---|---|
+| **Asset Oracle Markets** | Binary YES / NO prediction markets with evidence-based resolution and on-chain settlement. | Live on Enugu testnet |
+| **Asset Oracle Verify** | Outcome verification for other prediction markets and applications. | Planned |
+| **Asset Oracle Data** | Verified data for DeFi platforms, focused on Asset Chain and real-world assets. | Planned |
+
+See [Our Products](products.md) for how they fit together.
 
 ## Start here
 
-- [How Asset Oracle Works](how-it-works.md)
-- [Market Categories](market-categories.md)
+- [How Asset Oracle Markets Works](how-it-works.md)
 - [Wallets and Wallet Safety](wallets.md)
 - [Participating in a Market](participating.md)
+- [Market Categories](market-categories.md)
 
 ## Networks and contracts
 

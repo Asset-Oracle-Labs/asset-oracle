@@ -1,0 +1,18 @@
+# Asset Oracle Data (planned)
+
+> **Status: planned.** Asset Oracle Data is not yet available. This page describes the intended service; details may change before launch.
+
+Asset Oracle Data will supply verified data to DeFi platforms such as lending, trading and insurance protocols. The focus is data that general-purpose oracles serve less well: **Asset Chain tokens and real-world assets**.
+
+## How it is intended to work
+
+- **Signed data API:** data from multiple sources, signed by Asset Oracle so smart contracts can confirm where it came from.
+- **On-chain feeds:** selected feeds published on Asset Chain on a regular schedule and when values move significantly, using a widely adopted feed interface so integrations stay simple.
+
+## Safety first
+
+Price and asset data can secure real funds. Before any feed goes live it will use multiple data sources, multiple signers and an independent security review.
+
+## Get in touch
+
+If your protocol needs Asset Chain or real-world-asset data, contact us at [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=Asset%20Oracle%20Data).

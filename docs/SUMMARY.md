@@ -1,31 +1,36 @@
 # Summary
 
-* [Welcome to Asset Oracle](README.md)
+* [Welcome to Asset Oracle Labs](README.md)
+* [Our Products](products.md)
 
-## Introduction
-
-* [How Asset Oracle Works](how-it-works.md)
-* [Market Categories](market-categories.md)
-* [Glossary](glossary.md)
-
-## User Guide
+## Getting Started
 
 * [Wallets and Wallet Safety](wallets.md)
-* [Participating in a Market](participating.md)
-* [Fees](fees.md)
 * [Testnet Setup](testnet-setup.md)
 * [Testnet Tester Guide](TESTNET-TESTER-GUIDE.md)
 * [Mainnet Setup](mainnet-setup.md)
 * [Verified Contracts](verified-contracts.md)
 
-## Markets
+## Asset Oracle Markets
 
+* [How Asset Oracle Markets Works](how-it-works.md)
+* [Market Categories](market-categories.md)
+* [Participating in a Market](participating.md)
+* [Fees](fees.md)
 * [Market Lifecycle](market-lifecycle.md)
 * [Market Proposals](market-proposals.md)
 * [Resolution and Evidence](resolution.md)
 * [Disputes](disputes.md)
 
-## Developer
+## Asset Oracle Verify
+
+* [Asset Oracle Verify (planned)](verify.md)
+
+## Asset Oracle Data
+
+* [Asset Oracle Data (planned)](data.md)
+
+## Developers
 
 * [Developer API Overview](developer-api.md)
 * [API Reference](api-reference.md)
@@ -37,4 +42,5 @@
 
 * [Security](security.md)
 * [Frequently Asked Questions](faq.md)
+* [Glossary](glossary.md)
 * [Documentation Changelog](changelog.md)

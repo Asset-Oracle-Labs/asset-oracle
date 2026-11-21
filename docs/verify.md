@@ -1,0 +1,24 @@
+# Asset Oracle Verify (planned)
+
+> **Status: planned.** Asset Oracle Verify is not yet available. This page describes the intended service; details may change before launch.
+
+Asset Oracle Verify will provide outcome verification for other prediction markets and applications. Instead of building their own resolution process, partners send their questions to Asset Oracle and receive a verified result.
+
+## How it is intended to work
+
+1. **Request:** a partner submits a question, its resolution rules, the evidence source and a deadline.
+2. **Evidence:** Asset Oracle collects evidence from the specified sources.
+3. **Validation:** independent validators review the evidence and vote; matching votes decide the outcome.
+4. **Challenge period:** the proposed outcome can be challenged before it becomes final.
+5. **Result:** the verified outcome (YES, NO or INVALID) is returned to the partner.
+
+This is the same process that resolves Asset Oracle Markets today; see [Resolution and Evidence](resolution.md).
+
+## Planned rollout
+
+- **Pilot:** requests and results exchanged through an API with selected partners.
+- **On-chain:** a public resolver contract on Asset Chain that partner contracts can call and read, subject to an independent security review.
+
+## Become a pilot partner
+
+If you operate a prediction market or an application that needs verified outcomes, contact us at [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=Asset%20Oracle%20Verify%20pilot).
