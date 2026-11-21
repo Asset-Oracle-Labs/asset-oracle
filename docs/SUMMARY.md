@@ -29,7 +29,8 @@
 
 ## Asset Oracle Data
 
-* [Asset Oracle Data (planned)](data.md)
+* [Asset Oracle Data](data.md)
+* [Data API (pilot)](data-api.md)
 
 ## Developers
 
