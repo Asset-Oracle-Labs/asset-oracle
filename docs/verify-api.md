@@ -16,7 +16,7 @@ Verify is a **testnet pilot** for invited partners and is **not switched on yet*
 
 1. **Accepted.** You send a question. It waits until its `resolveAfter` time.
 2. **Awaiting evidence.** Asset Oracle reads the provider named in your rule and works out the outcome.
-3. **Voting.** Validators review the evidence. Two matching votes propose a result. If no provider reading is available 6 hours after `resolveAfter`, validators decide from their own sources.
+3. **Voting.** Validators review the evidence. Two matching votes propose a result. If no provider reading is available 6 hours after `resolveAfter`, validators decide from their own sources. If the validators all vote differently, the result is `INVALID` at once. If no two agree within 48 hours of voting opening, the result is proposed as `INVALID`, and you can still dispute it.
 4. **Proposed.** The result waits out your challenge window (1 to 168 hours, 24 by default).
 5. **Disputed (optional).** You may dispute once, inside the window. Validators vote again, and their decision starts a new window. If they do not decide within 7 days, the result becomes `INVALID`.
 6. **Final.** The window has ended. The result will not change.
