@@ -48,7 +48,7 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
     "observedAt": "2026-12-01T11:59:00.000Z",
     "retrievedAt": "2026-12-01T12:00:02.114Z",
     "provider": "exchangerate",
-    "sourceUrl": "https://open.er-api.com/v6/latest/USD",
+    "sourceUrl": "https://v6.exchangerate-api.com/v6/[REDACTED]/latest/USD",
     "contentHash": "9f2c…",
     "fingerprint": "0x7a41…",
     "payload": "{\"format\":\"asset-oracle-data-v1\",…}"
