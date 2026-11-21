@@ -86,6 +86,7 @@ export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket
       onchainTxHash: market.onchainTxHash ?? null,
       onchainManagerAddress: market.onchainManagerAddress ?? null,
       onchainChainId: market.onchainChainId ?? null,
+      onchainLifecycleStatus: market.onchainLifecycleStatus ?? null,
     })) as DisplayMarket[];
 }
 
