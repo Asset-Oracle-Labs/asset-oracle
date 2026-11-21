@@ -1,15 +1,18 @@
 # Market Lifecycle
 
-A market may move through several stages.
+A market's stages in the application and its on-chain status are not always identical.
 
-1. **Proposal:** a question and resolution criteria are submitted for consideration.
-2. **Review:** the proposal is reviewed for clarity, feasibility and suitable evidence.
-3. **Approved:** the proposal has passed the relevant approval process but may not yet be live on-chain.
-4. **Published:** the market is created and confirmed on-chain.
-5. **Active:** participants may interact while the market is open, subject to market rules.
-6. **Closed:** the staking period has ended.
-7. **Resolution:** evidence is considered and an outcome is determined through the applicable process.
-8. **Finalized:** the resolution is finalized on-chain after the required process.
-9. **Claim:** eligible participants may claim according to contract rules.
+1. **Proposal:** A question and resolution criteria are submitted for consideration.
+2. **Review:** The proposal is assessed for clarity, feasibility and suitable evidence.
+3. **Approved:** The proposal has passed the relevant approval process; this does not necessarily mean it is live on-chain.
+4. **Published:** The market is created and confirmed on-chain.
+5. **Open:** Participants can stake before the market's closing time, subject to contract rules.
+6. **Closed:** The staking period has ended and the market can be closed on-chain.
+7. **Resolution voting:** Validators submit outcome and evidence-hash votes. The required consensus depends on the deployed contract version.
+8. **Challenge/dispute:** A resolved outcome may be challenged during the configured challenge period by an eligible participant, subject to the contract's dispute rules and any required deposit.
+9. **Settled:** The market is finalized on-chain after the applicable challenge process.
+10. **Claim/refund:** Participants claim their payout, or receive refunds if the market is refundable or invalid, according to the contract.
 
-A proposal or approved item is not necessarily a published or active market. Verify the on-chain market status before participating.
+On Mainnet Market Manager V4, both YES and NO sides must meet the configured minimum conditions by close; otherwise the market becomes refundable rather than proceeding to outcome resolution. The contract's status and rules govern, and older contract versions may differ.
+
+A proposal or approved item is not necessarily a published or open market. Check the market and transaction details before participating.
