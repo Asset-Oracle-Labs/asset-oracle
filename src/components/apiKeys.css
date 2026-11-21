@@ -44,3 +44,18 @@
   border-color: rgba(18, 217, 245, .65); font-size: 15px; font-weight: 700; color: #F2FCFF;
   background: linear-gradient(135deg, #0e3644, #071a24);
 }
+
+/* Asset Oracle Data on the Developers page */
+.data-feeds-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.data-feeds-tabs button {
+  min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer;
+}
+.data-feeds-tabs button.is-active { border-color: rgba(18, 217, 245, .65); color: var(--highlight); background: rgba(18, 217, 245, .08); }
+.data-feeds-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.data-feeds-controls .branded-select { min-width: 200px; }
+.data-date-input {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: #061520; color: inherit; font: inherit; color-scheme: dark;
+}
+.data-feed-value { color: #F2FCFF; font-size: 18px; font-weight: 800; }
