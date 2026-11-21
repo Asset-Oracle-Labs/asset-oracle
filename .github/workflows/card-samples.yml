@@ -41,7 +41,10 @@ jobs:
                 const r = el.getBoundingClientRect();
                 return { y: r.top + window.scrollY, h: r.height };
               });
-              const clipHeight = view.name === "phone" ? 1500 : 1100;
+              const sizes = await page.evaluate(() => [...document.querySelectorAll(".markets-section .market-card-compact")].slice(0, 6)
+                .map((card) => { const r = card.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
+              console.log(`SIZES ${view.name} ${variant}: ${sizes.join(" ")}`);
+              const clipHeight = view.name === "phone" ? 1100 : 1000;
               if (rect && rect.h > 0) {
                 await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: true,
                   clip: { x: 0, y: Math.max(0, rect.y - 20), width: view.viewport.width, height: Math.min(rect.h, clipHeight) + 40 } });
