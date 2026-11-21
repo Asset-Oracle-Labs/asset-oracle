@@ -25,6 +25,7 @@ import {
   feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
+import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
@@ -55,6 +56,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [yesSide, setYesSide] = useState(true);
   const [codeVerified, setCodeVerified] = useState(false);
   const [managerCompatible, setManagerCompatible] = useState(false);
+  // Markets V5: the Asset Oracle Verify contract that decides this market (null on V3/V4).
+  const [verifyAddress, setVerifyAddress] = useState<Address | null>(null);
   const [codeCheckDone, setCodeCheckDone] = useState(false);
   const [message, setMessage] = useState("");
   const [lastAction, setLastAction] = useState<"approve" | "stake" | "close" | "claim" | "refund" | "timeout" | "dispute" | null>(null);
@@ -79,6 +82,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     setCodeCheckDone(false);
     setCodeVerified(false);
     setManagerCompatible(false);
+    setVerifyAddress(null);
     if (!client || !managerCode || chainId !== CONFIGURED_CHAIN_ID || !isAddress(FEE_TOKEN_ADDRESS)) {
       setCodeCheckDone(true);
       return;
@@ -92,6 +96,21 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       setCodeVerified(codeExists);
       setCodeCheckDone(true);
       if (!codeExists) return;
+      // Markets V5 has verify() and no validators of its own; V3/V4 are checked below as before.
+      const verifyOfManager = await client.readContract({ address: managerCode, abi: marketManagerV5Abi, functionName: "verify" })
+        .then((value) => (/^0x0{40}$/i.test(value) ? null : value), () => null);
+      if (verifyOfManager) {
+        try {
+          const shape = await client.readContract({ address: managerCode, abi: assetOracleMarketManagerAbi, functionName: "getMarket", args: [marketId] });
+          if (!cancelled) {
+            setVerifyAddress(verifyOfManager);
+            setManagerCompatible(Boolean(shape && typeof shape === "object" && "marketType" in shape && "evidenceHash" in shape));
+          }
+        } catch {
+          if (!cancelled) setManagerCompatible(false);
+        }
+        return;
+      }
       try {
         const [disputeTimeout, disputeConsensusProbe, currentMarketShape] = await Promise.all([
           client.readContract({
@@ -151,6 +170,21 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     functionName: "participantCountByMarket",
     args: [marketId],
     query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+  });
+  // Markets V5: this market's question on Verify (status, proposed result, challenge window, dispute).
+  const verifyQuestionId = useReadContract({
+    address: manager,
+    abi: marketManagerV5Abi,
+    functionName: "verifyQuestionId",
+    args: [marketId],
+    query: { enabled: Boolean(manager && verifyAddress) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+  });
+  const verifyQuestion = useReadContract({
+    address: verifyAddress ?? undefined,
+    abi: assetOracleVerifyAbi,
+    functionName: "getQuestion",
+    args: [verifyQuestionId.data ?? 0n],
+    query: { enabled: Boolean(verifyAddress && verifyQuestionId.data) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
   });
   const disputeConsensus = useReadContract({
     address: manager,
@@ -338,16 +372,25 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const canRefund = safe && isConnected && hasPosition && !claimed &&
     (Number(marketData?.status) === MARKET_STATUS.CANCELLED ||
      Number(marketData?.status) === MARKET_STATUS.REFUNDABLE);
+  // Markets V5 keeps a market CLOSED while Verify decides; its safety refund opens 30 days after close.
+  const question = verifyAddress && Number(marketData?.status) === MARKET_STATUS.CLOSED ? verifyQuestion.data : undefined;
+  const v5Stage = question ? Number(question.status) : null;
   const canStartTimeoutRefund = safe && isConnected && hasPosition && !claimed &&
     Number(marketData?.status) === MARKET_STATUS.CLOSED &&
-    Date.now() / 1000 >= closeTime + Number(marketData?.challengePeriod ?? 0n);
+    (verifyAddress
+      ? v5Stage !== VERIFY_QUESTION_STATUS.FINAL && Date.now() / 1000 >= closeTime + 30 * 24 * 3600
+      : Date.now() / 1000 >= closeTime + Number(marketData?.challengePeriod ?? 0n));
 
   // Dispute: a staker may challenge a validator result while its challenge window is open.
   // The contract allows one dispute per market; after the validators re-review it, the result cannot be disputed again.
   const marketStatus = Number(marketData?.status);
-  const challengeEndsAt = marketData ? Number(marketData.resolvedAt + marketData.challengePeriod) : 0;
+  // V4: the challenge stage is the DISPUTED status. V5: Verify has proposed a result and its window is running.
+  const inChallengeStage = verifyAddress ? v5Stage === VERIFY_QUESTION_STATUS.PROPOSED : marketStatus === MARKET_STATUS.DISPUTED;
+  const challengeEndsAt = question && v5Stage === VERIFY_QUESTION_STATUS.PROPOSED
+    ? Number(question.proposedAt + question.challengePeriod)
+    : marketData ? Number(marketData.resolvedAt + marketData.challengePeriod) : 0;
   const challengeOpen = Date.now() / 1000 < challengeEndsAt;
-  const disputeAlreadyDecided = disputeConsensus.data === true;
+  const disputeAlreadyDecided = verifyAddress ? Boolean(question?.disputed) : disputeConsensus.data === true;
   const disputeUrlValid = (() => {
     try {
       const parsed = new URL(disputeUrl.trim());
@@ -356,12 +399,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   })();
   const canDispute = safe && isConnected && hasPosition &&
     (disputeBondAmount === 0n || (balance.data ?? 0n) >= disputeBondAmount) &&
-    marketStatus === MARKET_STATUS.DISPUTED && challengeOpen && !disputeAlreadyDecided && disputeUrlValid;
-  const resultLabel = Number(marketData?.outcome) === MARKET_OUTCOME.YES
+    inChallengeStage && challengeOpen && !disputeAlreadyDecided && disputeUrlValid;
+  const shownOutcome = question && v5Stage === VERIFY_QUESTION_STATUS.PROPOSED ? Number(question.outcome) : Number(marketData?.outcome);
+  const resultLabel = shownOutcome === MARKET_OUTCOME.YES
     ? "YES"
-    : Number(marketData?.outcome) === MARKET_OUTCOME.NO
+    : shownOutcome === MARKET_OUTCOME.NO
       ? "NO"
-      : Number(marketData?.outcome) === MARKET_OUTCOME.INVALID
+      : shownOutcome === MARKET_OUTCOME.INVALID
         ? "INVALID"
         : "not set";
 
@@ -609,9 +653,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && (canManageMarkets
             ? <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>
             : <p className="disabled-note">Staking has ended for this market. It is closed automatically shortly after its closing time.</p>)}
-          {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p className="disabled-note">This market is closed.</p>}
+          {Number(marketData?.status) === MARKET_STATUS.CLOSED && !verifyAddress && <p className="disabled-note">This market is closed.</p>}
+          {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.VOTING && question && <p className="disabled-note">This market is closed. Asset Oracle Verify's validators are deciding the result (3 of 5 must agree) until {new Date((Number(question.askedAt) + 48 * 3600) * 1000).toLocaleString()}. Without a majority by then, the result is INVALID and stakes are refunded.</p>}
+          {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.FINAL && <p className="disabled-note">The result is final on Asset Oracle Verify. The market is settled automatically within a few minutes, then payouts follow.</p>}
           {Number(marketData?.status) === MARKET_STATUS.SETTLED && <button className="primary-button" type="button" disabled={!canClaim || isWalletPending || receipt.isLoading} onClick={() => submitAction("claim")}>Claim settlement</button>}
-          {marketStatus === MARKET_STATUS.DISPUTED && <div className="dispute-panel">
+          {inChallengeStage && <div className="dispute-panel">
             <p>The validators decided <strong>{resultLabel}</strong>. {challengeOpen
               ? `The challenge window ends ${new Date(challengeEndsAt * 1000).toLocaleString()}.`
               : "The challenge window has ended. The result is finalized automatically within about 10 minutes, then payouts follow."}</p>
@@ -623,7 +669,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <button className="secondary-button" type="button" disabled={!canDispute || isWalletPending || receipt.isLoading} onClick={submitDispute}>
                 {isWalletPending && lastAction === "dispute" ? "Confirm dispute in wallet…" : receipt.isLoading && lastAction === "dispute" ? "Filing dispute…" : "Dispute this result"}
               </button>
-              <p className="disabled-note">Disputing sends the result to the validators for a second review; two must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
+              <p className="disabled-note">Disputing sends the result to the validators for a second review; {verifyAddress ? "three of five" : "two"} must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
               {disputeBondAmount > 0n && <p className="disabled-note">
                 A refundable deposit of {formatUnits(disputeBondAmount, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} is needed. You get it back if the validators change the result or do not decide in time; it goes to the treasury if they confirm the original result.
                 {(allowance.data ?? 0n) < disputeBondAmount ? " Your wallet will first ask you to approve the deposit, then you press Dispute again." : ""}
@@ -631,9 +677,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               </p>}
             </>}
           </div>}
-          {marketStatus === MARKET_STATUS.ARBITRATION && <p>This result was disputed and the validators are reviewing it again. If they cannot agree within 7 days, every stake becomes refundable.</p>}
-          {Number(marketData?.status) === MARKET_STATUS.CLOSED && <p>This market has closed but has not been resolved. After the contract timeout, an eligible participant can enable refunds.</p>}
-          {Number(marketData?.status) === MARKET_STATUS.CLOSED && <button className="primary-button" type="button" disabled={!canStartTimeoutRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("timeout")}>Enable timeout refunds</button>}
+          {(marketStatus === MARKET_STATUS.ARBITRATION || v5Stage === VERIFY_QUESTION_STATUS.DISPUTED) && <p>This result was disputed and the validators are reviewing it again. If they cannot agree within 7 days, every stake becomes refundable.</p>}
+          {Number(marketData?.status) === MARKET_STATUS.CLOSED && (!verifyAddress || canStartTimeoutRefund) && <p>This market has closed but has not been resolved. After the contract timeout, an eligible participant can enable refunds.</p>}
+          {Number(marketData?.status) === MARKET_STATUS.CLOSED && (!verifyAddress || canStartTimeoutRefund) && <button className="primary-button" type="button" disabled={!canStartTimeoutRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("timeout")}>Enable timeout refunds</button>}
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
           {Number(marketData?.outcome) === MARKET_OUTCOME.INVALID && <p>Invalid outcome: the contract returns the net stake through the settlement claim path.</p>}
         </>}
