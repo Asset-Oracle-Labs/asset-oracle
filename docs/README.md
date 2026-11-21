@@ -11,10 +11,11 @@ Asset Oracle markets allow participants to take YES or NO positions on defined q
 - [Wallets and Wallet Safety](wallets.md)
 - [Participating in a Market](participating.md)
 
-## Networks
+## Networks and contracts
 
 - [Testnet Setup](testnet-setup.md)
 - [Mainnet Setup](mainnet-setup.md)
+- [Verified Contracts](verified-contracts.md) — official contract addresses and explorer verification status.
 
 ## Markets
 
