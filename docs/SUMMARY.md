@@ -25,6 +25,7 @@
 ## Asset Oracle Verify
 
 * [Asset Oracle Verify (planned)](verify.md)
+* [Verify API (pilot)](verify-api.md)
 
 ## Asset Oracle Data
 

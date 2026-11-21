@@ -1,6 +1,6 @@
 # Asset Oracle Verify (planned)
 
-> **Status: planned.** Asset Oracle Verify is not yet available. This page describes the intended service; details may change before launch.
+> **Status: planned.** Asset Oracle Verify is not yet available. A testnet pilot API for invited partners is built but not switched on yet; see [Verify API (pilot)](verify-api.md). Details may change before launch.
 
 Asset Oracle Verify will provide outcome verification for other prediction markets and applications. Instead of building their own resolution process, partners send their questions to Asset Oracle and receive a verified result.
 
@@ -16,7 +16,7 @@ This is the same process that resolves Asset Oracle Markets today; see [Resoluti
 
 ## Planned rollout
 
-- **Pilot:** requests and results exchanged through an API with selected partners.
+- **Pilot:** requests and results exchanged through an API with selected partners, with signed results and signed callbacks. See [Verify API (pilot)](verify-api.md).
 - **On-chain:** a public resolver contract on Asset Chain that partner contracts can call and read, subject to an independent security review.
 
 ## Become a pilot partner
