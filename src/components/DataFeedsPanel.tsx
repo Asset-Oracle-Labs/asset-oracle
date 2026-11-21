@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Database } from "lucide-react";
 import "./apiKeys.css";
 import { API_BASE_URL } from "../config/env";
 import BrandedSelect from "./BrandedSelect";
