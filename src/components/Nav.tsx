@@ -13,6 +13,7 @@ export type Page =
   | "Admin"
   | "Market Creators"
   | "Validators"
+  | "Verify"
   | "Terms of Service"
   | "Developers"
   | "Privacy"
