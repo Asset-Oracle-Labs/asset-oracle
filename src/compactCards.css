@@ -1,0 +1,118 @@
+/* Compact cards everywhere (approved 21 Nov 2026).
+   Market cards: phones 2 per row, about 180 x 194; computers 3 per row, 4 on wide screens and 5 on very wide
+   screens, about 308 x 364 on a 1440-pixel screen. Nothing is removed; only sizes and spacing change.
+   Loaded last, so it wins over the older card rules. */
+@media (max-width: 768px) {
+  .markets-section .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; }
+  .markets-section .market-card-compact { padding: 6px 7px 5px !important; border-radius: 10px !important; min-width: 0; gap: 2px !important; min-height: 0 !important; }
+  .markets-section .market-card-compact .market-card-top { gap: 4px !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; align-items: center !important; flex-wrap: nowrap !important; }
+  .markets-section .market-card-compact .market-symbol { width: 18px !important; height: 18px !important; min-width: 18px !important; font-size: 7px !important; border-radius: 5px !important; }
+  .markets-section .market-card-compact .market-symbol svg, .markets-section .market-card-compact .market-symbol img { width: 12px !important; height: 12px !important; }
+  .markets-section .market-card-compact .market-card-top .market-card-kicker { font-size: 6.5px !important; letter-spacing: .04em !important; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .markets-section .market-card-compact .market-status-live,
+  .markets-section .market-card-compact .market-status { padding: 1px 5px !important; font-size: 6.5px !important; letter-spacing: .04em !important; }
+  .markets-section .market-card-compact h3 { margin: 2px 0 0 !important; font-size: 10.5px !important; line-height: 1.22 !important; }
+  .markets-section .market-card-compact .market-card-desc { margin: 0 !important; font-size: 8.5px !important; line-height: 1.28 !important; -webkit-line-clamp: 2 !important; }
+  .markets-section .market-card-compact .market-card-footline { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: 0 6px !important; margin-top: 2px !important; padding-top: 2px !important; font-size: 8px !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin: 0 !important; position: static !important; }
+  .markets-section .market-card-compact .market-card-link { min-height: 16px !important; font-size: 9.5px !important; }
+  .markets-section .market-card-compact .market-card-link svg { width: 11px; height: 11px; }
+  .markets-section .market-card-compact .market-card-odds-labels { font-size: 8px !important; gap: 3px; }
+  .markets-section .market-card-compact .settled-outcome-preview { margin-bottom: 4px !important; padding: 4px 6px !important; gap: 2px !important; }
+  .markets-section .market-card-compact .settled-outcome-preview span { font-size: 7px !important; }
+  .markets-section .market-card-compact .settled-outcome-preview strong,
+  .markets-section .market-card-compact .settled-outcome-preview a { font-size: 9px !important; }
+  /* Data panel */
+  .markets-section .market-card-compact .data-panel { gap: 2px !important; margin: 2px 0 0 !important; min-height: 0 !important; padding: 4px 6px 5px !important; border-radius: 8px !important; }
+  .markets-section .market-card-compact .data-panel-head { font-size: 6px !important; }
+  .markets-section .market-card-compact .data-panel-tag { padding: 0 4px !important; }
+  .markets-section .market-card-compact .data-panel-identity { gap: 5px !important; }
+  .markets-section .market-card-compact .data-panel-disc,
+  .markets-section .market-card-compact .data-panel-disc.is-icon { width: 20px !important; height: 20px !important; }
+  .markets-section .market-card-compact .data-panel-initials { font-size: 7px !important; }
+  .markets-section .market-card-compact .data-panel-names strong { font-size: 9px !important; }
+  .markets-section .market-card-compact .data-panel-names span { font-size: 7px !important; }
+  .markets-section .market-card-compact .data-panel-value small { font-size: 6px !important; }
+  .markets-section .market-card-compact .data-panel-value strong { font-size: 10px !important; }
+  .markets-section .market-card-compact .data-panel-change { padding: 0 3px !important; font-size: 6.5px !important; }
+  .markets-section .market-card-compact .data-panel-spark { height: 14px !important; }
+  .markets-section .market-card-compact .data-panel-gauge-labels { margin-top: 2px !important; font-size: 6px !important; }
+  /* Match banner */
+  .markets-section .market-card-compact .match-banner { gap: 1px !important; margin: 2px 0 0 !important; padding: 3px 5px 4px !important; border-radius: 8px !important; min-height: 0 !important; }
+  .markets-section .market-card-compact .match-banner-head { font-size: 6px !important; }
+  .markets-section .market-card-compact .match-banner-tag { padding: 0 4px !important; }
+  .markets-section .market-card-compact .match-banner-team { gap: 1px !important; }
+  .markets-section .market-card-compact .match-banner-crest { width: 22px !important; height: 22px !important; margin-bottom: 1px !important; }
+  .markets-section .market-card-compact .match-banner-initials { font-size: 8px !important; }
+  .markets-section .market-card-compact .match-banner-name { font-size: 8.5px !important; line-height: 1.1 !important; }
+  .markets-section .market-card-compact .match-banner-side { font-size: 5.5px !important; }
+  .markets-section .market-card-compact .match-banner-vs { width: 15px !important; height: 15px !important; margin-bottom: 6px !important; font-size: 6px !important; }
+  .markets-section .market-card-compact .match-banner-kickoff { padding: 1px 5px !important; font-size: 6.5px !important; }
+}
+@media (min-width: 769px) {
+  .markets-section .market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .markets-section .market-card-compact { zoom: .74; }
+}
+@media (min-width: 1200px) {
+  .markets-section .market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1680px) {
+  .markets-section .market-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+
+/* ---------------------------------------------------------------------------
+   Every other card in the app (portfolio, admin and owner pages, validator and
+   Verify dashboards, account and referral stats, market details, developer
+   cards): the same content and design, scaled down as a whole. Phones: 2 per
+   row; computers: about three quarters of the old size, like the market cards.
+   --------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .market-grid,
+  .validator-market-list,
+  .account-summary-grid,
+  .site-grid,
+  .dashboard-stats-grid,
+  .referral-overview-grid,
+  .market-detail-grid,
+  .verification-detail-grid,
+  .proposal-team-grid,
+  .api-plans-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .market-grid > .market-card:not(.market-card-compact),
+  .validator-market-card,
+  .detail-info-card,
+  .verification-detail-card,
+  .site-card,
+  .proposal-team-card,
+  .api-plan-card,
+  .dashboard-stat-card,
+  .referral-stat-card,
+  .portfolio-token-card { zoom: .62; min-width: 0; }
+  .account-summary-card { zoom: .75; min-width: 0; }
+}
+@media (min-width: 769px) {
+  .market-grid:not(.markets-section .market-grid),
+  .validator-market-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .market-grid > .market-card:not(.market-card-compact),
+  .validator-market-card,
+  .detail-info-card,
+  .verification-detail-card,
+  .site-card,
+  .proposal-team-card,
+  .api-plan-card,
+  .dashboard-stat-card,
+  .referral-stat-card,
+  .portfolio-token-card,
+  .account-summary-card { zoom: .74; }
+}
+@media (min-width: 1200px) {
+  .market-grid:not(.markets-section .market-grid),
+  .validator-market-list { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
