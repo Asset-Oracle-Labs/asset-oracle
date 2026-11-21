@@ -1,3 +1,4 @@
+import owlletLogo from "./assets/owllet.png";
 import { connectorsForWallets, darkTheme } from "@rainbow-me/rainbowkit";
 import {
   argentWallet,
@@ -118,9 +119,11 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
   return {
     id: "owllet",
     name: "Owllet",
-    iconUrl: "/logos/owllet.png?v=2",
+    iconUrl: owlletLogo,
     iconBackground: "#FFFFFF",
-    installed: insideOwllet,
+    // Only "true" inside Owllet. Outside it stays unset (like MetaMask and the others), never false, so the
+    // wallet list always shows Owllet and connects it through WalletConnect.
+    installed: insideOwllet ? true : undefined,
     downloadUrls: { android: OWLLET_PLAY_STORE_URL, mobile: OWLLET_PLAY_STORE_URL },
     ...(insideOwllet ? {} : {
       mobile: { getUri: (uri: string) => `https://owlletapp.com/wc?uri=${encodeURIComponent(uri)}` },
