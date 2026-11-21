@@ -14,6 +14,7 @@ Asset Oracle markets allow participants to take YES or NO positions on defined q
 ## Networks and contracts
 
 - [Testnet Setup](testnet-setup.md)
+- [Testnet Tester Guide](TESTNET-TESTER-GUIDE.md) — practical instructions for testing on Enugu.
 - [Mainnet Setup](mainnet-setup.md)
 - [Verified Contracts](verified-contracts.md) — official contract addresses and explorer verification status.
 
