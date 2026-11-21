@@ -1,0 +1,12 @@
+// Cloudflare Workers static site for the public docs (docs.assetoracleapp.xyz).
+// Cloudflare build settings: root path "docs", build command "npm install && npm run docs:build",
+// deploy command "npx wrangler deploy". The Worker name must match the Cloudflare project name.
+{
+  "name": "asset-oracle-docs",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./.vitepress/dist",
+    // VitePress writes 404.html; serve it for unknown paths.
+    "not_found_handling": "404-page"
+  }
+}
