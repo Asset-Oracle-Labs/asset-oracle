@@ -1,5 +1,7 @@
 # November 2026 Market Proposals
 
+> **Historical proposal set:** The November 1 and November 7, 2026 observation deadlines listed below have passed as of November 21, 2026. These are not active market listings. Do not publish or use them as live markets without re-dating, rechecking source conditions, and fresh approval.
+
 Status: proposed only. These definitions are not live markets and must not be presented as published until the corresponding on-chain creation transactions are confirmed.
 
 Network context: Asset Chain Enugu testnet (chain ID 42421). Any initial publication on this deployment uses test USDC and is on testnet, not mainnet.
