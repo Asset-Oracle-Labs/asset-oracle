@@ -1,33 +1,25 @@
 # Developer API
 
-Asset Oracle provides a versioned API for published-market data.
+Asset Oracle exposes read-only data for published markets and recorded resolution information. API access requires a key.
 
-## Scope
+## Available endpoints
 
-The public developer API is intended to provide read-only access to published markets, market details, results and evidence associated with results.
+- `GET /v1/markets?category=&limit=` — list published markets.
+- `GET /v1/markets/:id` — retrieve a published market by on-chain ID.
+- `GET /v1/markets/:id/result` — retrieve resolution evidence, validator records and finalization details where available.
 
 ## Authentication
 
-API requests use an API key supplied in the `X-API-Key` header.
+Send the API key in the `X-API-Key` header. The API also accepts `Authorization: Bearer YOUR_API_KEY`.
 
-## API endpoints
+Do not expose keys in browser bundles or public repositories.
 
-The current API overview identifies:
+## Plans and limits
 
-- `GET /v1/markets?category=&limit=`
-- `GET /v1/markets/:id`
-- `GET /v1/markets/:id/result`
-
-The API's network, plans, limits and endpoint overview are available from the version endpoint. The plans endpoint describes current plan information.
-
-## API plans
-
-The current code defines Free, Builder and Pro plans. Limits and pricing may be changed; consult the live plans endpoint before relying on fixed numbers.
+Free, Builder and Pro plan definitions are in the backend. Prices, limits and purchase availability can vary by deployment. Query `GET /plans` for current network, token, Treasury, plan, limits and duration details before purchasing. Paid plan purchases may be disabled by deployment configuration.
 
 ## Network and base URL
 
-The API is deployment-specific. Use the API base URL supplied by the official application or current developer information. Do not assume a testnet API URL is valid for mainnet.
+Testnet and mainnet deployments are separate. Use the API base URL provided by the official app for the network you intend to query.
 
-## API reference status
-
-A full request/response reference with examples, schemas, error codes and pagination details should be published only after verifying each route against the current implementation. This page is a starting overview.
+See the [API Reference](api-reference.md), [API Keys and Plans](api-keys-and-plans.md), and [JavaScript Quickstart](api-quickstart-javascript.md) for detailed instructions.
