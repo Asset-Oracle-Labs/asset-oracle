@@ -1,0 +1,59 @@
+/* PROPOSAL (sample only): smaller market cards, same content and design.
+   Phones: 2 per row. Computers: 3 per row, 4 on wide screens, 5 on very wide screens. */
+@media (max-width: 768px) {
+  .markets-section .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .markets-section .market-card-compact { padding: 9px 9px 10px !important; border-radius: 13px !important; min-width: 0; }
+  .markets-section .market-card-compact .market-card-top { gap: 5px !important; margin-bottom: 6px !important; }
+  .markets-section .market-card-compact .market-symbol { width: 24px !important; height: 24px !important; min-width: 24px !important; font-size: 9px !important; border-radius: 7px !important; }
+  .markets-section .market-card-compact .market-symbol svg { width: 14px !important; height: 14px !important; }
+  .markets-section .market-card-compact .market-card-top .market-card-kicker { font-size: 8px !important; letter-spacing: .06em !important; line-height: 1.2; }
+  .markets-section .market-card-compact .market-status-live,
+  .markets-section .market-card-compact .market-status { padding: 2px 6px !important; font-size: 8px !important; letter-spacing: .06em !important; }
+  .markets-section .market-card-compact h3 { margin: 7px 0 4px !important; font-size: 12.5px !important; line-height: 1.25 !important; }
+  .markets-section .market-card-compact .market-card-desc { margin: 0 0 6px !important; font-size: 10.5px !important; line-height: 1.35 !important; }
+  .markets-section .market-card-compact .market-card-footline { flex-direction: column; align-items: flex-start !important; gap: 1px !important; padding-top: 6px !important; font-size: 10px !important; }
+  .markets-section .market-card-compact .market-card-source { text-align: left !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin-top: 5px !important; position: static !important; }
+  .markets-section .market-card-compact .market-card-link { min-height: 26px !important; font-size: 11.5px !important; }
+  .markets-section .market-card-compact .market-card-link svg { width: 13px; height: 13px; }
+  .markets-section .market-card-compact .market-card-odds-labels { font-size: 9px !important; gap: 4px; }
+  .markets-section .market-card-compact .settled-outcome-preview { margin-bottom: 6px !important; padding: 6px 7px !important; gap: 4px !important; }
+  .markets-section .market-card-compact .settled-outcome-preview span { font-size: 8px !important; }
+  .markets-section .market-card-compact .settled-outcome-preview strong,
+  .markets-section .market-card-compact .settled-outcome-preview a { font-size: 10.5px !important; }
+  /* Data panel */
+  .markets-section .market-card-compact .data-panel { gap: 5px !important; margin-top: 6px !important; padding: 6px 7px 7px !important; border-radius: 10px !important; }
+  .markets-section .market-card-compact .data-panel-head { font-size: 7px !important; }
+  .markets-section .market-card-compact .data-panel-tag { padding: 1px 5px !important; }
+  .markets-section .market-card-compact .data-panel-identity { gap: 6px !important; }
+  .markets-section .market-card-compact .data-panel-disc,
+  .markets-section .market-card-compact .data-panel-disc.is-icon { width: 26px !important; height: 26px !important; }
+  .markets-section .market-card-compact .data-panel-initials { font-size: 9px !important; }
+  .markets-section .market-card-compact .data-panel-names strong { font-size: 10.5px !important; }
+  .markets-section .market-card-compact .data-panel-names span { font-size: 8px !important; }
+  .markets-section .market-card-compact .data-panel-value small { font-size: 7px !important; }
+  .markets-section .market-card-compact .data-panel-value strong { font-size: 12px !important; }
+  .markets-section .market-card-compact .data-panel-change { padding: 1px 4px !important; font-size: 7.5px !important; }
+  .markets-section .market-card-compact .data-panel-spark { height: 22px !important; }
+  .markets-section .market-card-compact .data-panel-gauge-labels { margin-top: 5px !important; font-size: 7px !important; }
+  /* Match banner */
+  .markets-section .market-card-compact .match-banner { gap: 5px !important; margin-top: 6px !important; padding: 6px 6px 8px !important; border-radius: 10px !important; }
+  .markets-section .market-card-compact .match-banner-head { font-size: 7px !important; }
+  .markets-section .market-card-compact .match-banner-tag { padding: 1px 5px !important; }
+  .markets-section .market-card-compact .match-banner-crest { width: 32px !important; height: 32px !important; margin-bottom: 2px !important; }
+  .markets-section .market-card-compact .match-banner-initials { font-size: 10px !important; }
+  .markets-section .market-card-compact .match-banner-name { font-size: 9.5px !important; }
+  .markets-section .market-card-compact .match-banner-side { font-size: 6.5px !important; }
+  .markets-section .market-card-compact .match-banner-vs { width: 20px !important; height: 20px !important; margin-bottom: 12px !important; font-size: 8px !important; }
+  .markets-section .market-card-compact .match-banner-kickoff { padding: 2px 6px !important; font-size: 8px !important; }
+}
+@media (min-width: 769px) {
+  .markets-section .market-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .markets-section .market-card-compact { zoom: .82; }
+}
+@media (min-width: 1200px) {
+  .markets-section .market-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 1680px) {
+  .markets-section .market-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}

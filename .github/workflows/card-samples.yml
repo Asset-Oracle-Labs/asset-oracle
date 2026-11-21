@@ -1,0 +1,64 @@
+name: Card samples (screenshots only)
+on:
+  push:
+    branches: [card-samples]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Screenshots of the live testnet markets, current and proposed
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cat > shot.mjs <<'JS'
+          import { chromium } from "playwright";
+          import { readFileSync, mkdirSync } from "node:fs";
+          const css = readFileSync(process.env.CSS, "utf8");
+          const out = process.env.OUT; mkdirSync(out, { recursive: true });
+          const browser = await chromium.launch();
+          const views = [
+            { name: "phone", viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+            { name: "computer", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+          ];
+          for (const view of views) {
+            for (const variant of ["current", "proposed"]) {
+              const context = await browser.newContext(view);
+              const page = await context.newPage();
+              await page.goto("https://testnet.assetoracleapp.xyz/markets", { waitUntil: "networkidle", timeout: 90000 }).catch(() => {});
+              await page.waitForSelector(".markets-section .market-card-compact", { timeout: 60000 }).catch(() => {});
+              await page.waitForTimeout(4000);
+              if (variant === "proposed") await page.addStyleTag({ content: css });
+              await page.waitForTimeout(1500);
+              const grid = page.locator(".markets-section .market-grid").first();
+              await grid.scrollIntoViewIfNeeded().catch(() => {});
+              const box = await grid.boundingBox();
+              const clipHeight = view.name === "phone" ? 1500 : 1100;
+              if (box) {
+                await page.setViewportSize({ width: view.viewport.width, height: Math.ceil(box.y + Math.min(box.height, clipHeight) + 40) });
+                await page.waitForTimeout(800);
+                const b2 = await grid.boundingBox();
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, clip: { x: 0, y: Math.max(0, b2.y - 20), width: view.viewport.width, height: Math.min(b2.height, clipHeight) + 40 } });
+              } else {
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: false });
+              }
+              await context.close();
+            }
+          }
+          await browser.close();
+          JS
+          CSS="$GITHUB_WORKSPACE/samples/compact-cards.css" OUT="$GITHUB_WORKSPACE/shots" node shot.mjs
+      - name: Save screenshots to the card-samples-shots branch
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git checkout --orphan card-samples-shots
+          git rm -rf --cached . >/dev/null
+          git add shots/*.png
+          git commit -m "Card sample screenshots" >/dev/null
+          git push -f origin card-samples-shots
