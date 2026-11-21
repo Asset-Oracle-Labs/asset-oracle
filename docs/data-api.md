@@ -1,6 +1,6 @@
 # Data API (pilot)
 
-Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and Asset Chain token figures, African exchange rates and real-world-asset figures. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
+Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures, African exchange rates and real-world-asset figures. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
 
 {% hint style="warning" %}
 Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free provider plans, so do not use it for live trading or to secure funds. Faster refreshes and signed on-chain feeds come later.
@@ -25,7 +25,7 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 |---|---|---|---|
 | Crypto prices | `btc-usd`, `eth-usd`, `bnb-usd`, `sol-usd`, `xrp-usd`, `rwa-usd`, `tart-usd` | CoinGecko | 6 hours |
 | Stablecoins | `usdt-market-cap`, `cngn-market-cap`, `kesm-volume-24h`, `ghsm-market-cap` | CoinGecko | 6 hours |
-| Asset Chain and regional tokens | `pht-market-cap`, `wkc-volume-24h`, `ocicat-market-cap` | CoinGecko | 6 hours |
+| Regional tokens | `pht-market-cap`, `wkc-volume-24h`, `ocicat-market-cap` | CoinGecko | 6 hours |
 | Exchange rates | `usd-ngn`, `usd-ghs`, `usd-kes`, `usd-zar`, `usd-egp`, `eur-usd`, `gbp-usd`, `gbp-ngn` | ExchangeRate-API | 12 hours |
 | Tokenized stocks | `tesla-tokenized-market-cap`, `nvidia-tokenized-volume-24h` | CoinMarketCap | 6 hours |
 | Tokenized treasuries | `buidl-fund-value`, `usdy-yield`, `ousg-market-cap` | RWA Pipe, CoinMarketCap | 6 hours |

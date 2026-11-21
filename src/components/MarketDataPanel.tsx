@@ -158,7 +158,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     }
   } else if (source === "assetchain") {
     const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
-    title ||= symbol || "Asset Chain token";
+    title ||= symbol || "Regional token";
     if (metric === "total_supply") {
       tag = "SUPPLY";
       subtitle = "Total supply on Asset Chain";
