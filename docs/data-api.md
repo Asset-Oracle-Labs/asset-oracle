@@ -1,4 +1,4 @@
-# Data API (pilot)
+# Asset Oracle Data API (pilot)
 
 Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures, African exchange rates and real-world-asset figures. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
 
