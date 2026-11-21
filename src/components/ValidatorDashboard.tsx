@@ -18,6 +18,7 @@ import { safeHttpUrl } from "../utils/safeUrl";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { OverdueHeading, useTimeSlots } from "./TimeSlotBar";
 import { formatLagosDeadline } from "../utils/timeSlots";
+import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
 
 /** Validators should vote a little before the on-chain window closes. */
 const VOTE_BUFFER_MS = 15 * 60_000;
@@ -123,7 +124,8 @@ function BotChecklist({ steps }: { steps: Array<{ title: string; state: BotStepS
 // Each section has its own address: /validators/waiting, or /admin/validators/waiting.
 // Validators only see what needs them: once they vote, the market leaves their list. The bot collects and approves
 // provider evidence and finalizes markets after the challenge period, so those are not validator tabs.
-const VALIDATOR_SECTIONS = ["voting", "waiting", "manual", "disputed"] as const;
+// "partner" holds Asset Oracle Verify questions from partner apps (off-chain, voted through the backend).
+const VALIDATOR_SECTIONS = ["voting", "waiting", "manual", "disputed", "partner"] as const;
 /** How long after its due time a missing API result is still treated as "on its way" rather than missing. */
 const RESULT_GRACE_MS = 30 * 60_000;
 
@@ -497,8 +499,9 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
         <button type="button" className={activeValidatorSection === "waiting" ? "active" : ""} aria-pressed={activeValidatorSection === "waiting"} onClick={() => setActiveValidatorSection("waiting")}>Waiting for evidence</button>
         <button type="button" className={activeValidatorSection === "manual" ? "active" : ""} aria-pressed={activeValidatorSection === "manual"} onClick={() => setActiveValidatorSection("manual")}>Needs manual check</button>
         <button type="button" className={activeValidatorSection === "disputed" ? "active" : ""} aria-pressed={activeValidatorSection === "disputed"} onClick={() => setActiveValidatorSection("disputed")}>Disputed</button>
+        <button type="button" className={activeValidatorSection === "partner" ? "active" : ""} aria-pressed={activeValidatorSection === "partner"} onClick={() => setActiveValidatorSection("partner")}>Partner questions</button>
       </nav>
-      {<>
+      {activeValidatorSection === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">Transaction was not submitted: the wallet rejected it or the contract returned an error. If the closing transaction failed, refresh the market list and try again.</p>}
       {receipt.isSuccess && txHash && <p className="wallet-message" role="status">{actionType === "close" ? "Market close transaction confirmed. Refresh the list to load it for voting." : actionType === "finalize" ? "Market finalized on-chain. Participants can now claim eligible payouts." : "Vote transaction confirmed."} <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a> <button type="button" className="secondary-button refresh-action-button" onClick={() => void refreshMarketData()} disabled={refreshingMarkets}><RefreshCw size={13} className={refreshingMarkets ? "refresh-action-spinning" : ""} /> {refreshingMarkets ? "Refreshing..." : "Refresh list"}</button></p>}
