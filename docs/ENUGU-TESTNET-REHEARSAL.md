@@ -13,7 +13,7 @@ Scope: end-to-end testnet rehearsal only. This runbook does not authorize mainne
 - Chain ID expected: `42421`
 - RPC: `https://enugu-rpc.assetchain.org`
 - Explorer: `https://scan-testnet.assetchain.org`
-- Market Manager expected: `0x5fc327f55cf533ed5d05337f835be37ff1e0db1f`
+- Market Manager expected: `0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3`
 - Approved test USDC expected: `0xc33741fddEBeA854d265db6F9707900Efb0211a2` (6 decimals)
 
 Record transaction hashes and public addresses only. Never paste credentials, recovery phrases, private keys, signed raw transactions, or API secrets into this document or an issue.
