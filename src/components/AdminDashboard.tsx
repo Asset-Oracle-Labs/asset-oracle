@@ -546,7 +546,7 @@ export default function AdminDashboard({
       {activeSection === "automated" && <>
         <div className="account-summary-grid admin-summary-grid">
           <article className="account-summary-card"><span>Private automated markets</span><strong>{automatedProposals.length}</strong></article>
-          <article className="account-summary-card"><span>Awaiting approval</span><strong>{pendingAutomated.length}</strong></article>
+          <article className="account-summary-card"><span>Awaiting approval</span><strong>{pendingAutomated.filter((p) => !missedAutomated.includes(p)).length}</strong></article>
           <article className="account-summary-card"><span>Approved, awaiting publication</span><strong>{automatedProposals.filter((p) => p.status === "APPROVED" && !p.onchainMarketId && !missedAutomated.includes(p)).length}</strong></article>
           <article className="account-summary-card"><span>Not published before closing (hidden)</span><strong>{missedAutomated.length}</strong></article>
         </div>
