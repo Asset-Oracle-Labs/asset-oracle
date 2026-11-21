@@ -3,7 +3,7 @@
 A market's stages in the application and its on-chain status are not always identical.
 
 1. **Proposal:** A question and resolution criteria are submitted for consideration.
-2. **Review:** The proposal is assessed for clarity, feasibility and suitable evidence.
+2. **Review:** The proposal is assessed for clarity, feasibility and suitable evidence. Markets generated from Asset Oracle's approved templates are checked and approved automatically; anything that fails a check, and every proposal submitted by a user, is reviewed by Asset Oracle.
 3. **Approved:** The proposal has passed the relevant approval process; this does not necessarily mean it is live on-chain.
 4. **Published:** The market is created and confirmed on-chain.
 5. **Open:** Participants can stake before the market's closing time, subject to contract rules.
