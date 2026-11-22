@@ -539,20 +539,6 @@ export default function MarketsPage({
           />
         </div>
 
-        <div className="category-list category-list-desktop" aria-label="Market categories">
-          {categories.filter((category) => !["All Markets", "Live", "Settled Markets"].includes(category)).map((category) => (
-            <button
-              className={["category-button", activeCategory === category ? "active" : ""].filter(Boolean).join(" ")}
-              key={category}
-              type="button"
-              onClick={() => changeCategory(category)}
-              aria-pressed={activeCategory === category}
-            >
-              {category === "RWA" ? "Real World Assets" : category}
-            </button>
-          ))}
-        </div>
-
         {subTabs.length > 0 && (
           <div className="market-sub-tabs" role="group" aria-label={`${activeCategory} types`}>
             {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (

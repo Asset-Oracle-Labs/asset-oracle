@@ -130,3 +130,6 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 }
 .data-panel-value, .data-panel-change, .market-card-closes, .match-banner-kickoff, .account-summary-card strong,
 .market-meta, .data-feed-value, td { font-variant-numeric: tabular-nums; }
+
+/* Market categories are a dropdown on phones and computers (22 Nov 2026). */
+.market-category-filter { display: grid !important; gap: 7px; max-width: 320px; }
