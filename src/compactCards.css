@@ -179,6 +179,6 @@ h1, h2, h3, h1 *, h2 *, h3 * {
     padding: 0 4px !important; font-size: 10.5px !important; letter-spacing: 0 !important;
     white-space: nowrap !important; justify-content: center; gap: 3px !important;
   }
-  .market-status-filters .live-indicator { width: 6px !important; height: 6px !important; }
+  .market-status-filters .live-indicator { flex: 0 0 6px !important; width: 6px !important; height: 6px !important; min-width: 6px !important; padding: 0 !important; border-radius: 50% !important; }
   .market-category-filter { max-width: 100% !important; width: 100% !important; }
 }
