@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw, Check, X } from "lucide-react";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useAccount, useSignMessage } from "wagmi";
 import {
   getProviderEvidenceReviewQueue,
@@ -236,13 +237,13 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
         const active = tabs.find((item) => item.key === tab) ?? tabs[0]!;
         return (
           <>
-            <nav className="page-section-tabs evidence-tabs" aria-label="Provider evidence">
+            <ResponsiveSectionTabs as="nav" className="page-section-tabs evidence-tabs" ariaLabel="Provider evidence">
               {tabs.map((item) => (
                 <button key={item.key} type="button" className={tab === item.key ? "active" : ""} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>
                   {item.label} ({item.count})
                 </button>
               ))}
-            </nav>
+            </ResponsiveSectionTabs>
             <p className="market-description">{active.note}</p>
             {active.key === "ready" && (ready.length === 0
               ? <div className="empty-state"><p>{loading ? "Loading…" : "Nothing is waiting for your review right now."}</p></div>

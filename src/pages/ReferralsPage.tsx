@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
@@ -111,10 +112,10 @@ export default function ReferralsPage({
         <div className="referral-heading-icon"><Trophy size={28} /></div>
       </div>
 
-      <nav className="page-section-tabs" aria-label="Referral sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Referral sections">
         <button type="button" className={activeReferralSection === "my-referrals" ? "active" : ""} aria-pressed={activeReferralSection === "my-referrals"} onClick={() => setActiveReferralSection("my-referrals")}>My referral link</button>
         <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {activeReferralSection === "my-referrals" && <>
       {teamRole && (
         <p className="wallet-message" role="status">
@@ -185,11 +186,11 @@ export default function ReferralsPage({
           <div><span className="eyebrow">COMMUNITY RANKINGS</span><h2>Leaderboard</h2></div>
           <span className="network-label">All time</span>
         </div>
-        <div className="referral-view-tabs" role="tablist" aria-label="Leaderboard view">
+        <ResponsiveSectionTabs as="div" className="referral-view-tabs" ariaLabel="Leaderboard view" role="tablist">
           <button type="button" role="tab" aria-selected={activeLeaderboard === "referral"} className={activeLeaderboard === "referral" ? "active" : ""} onClick={() => setActiveLeaderboard("referral")}>Referral</button>
           <button type="button" role="tab" aria-selected={activeLeaderboard === "points"} className={activeLeaderboard === "points" ? "active" : ""} onClick={() => setActiveLeaderboard("points")}>Points</button>
           <button type="button" role="tab" aria-selected={activeLeaderboard === "total"} className={activeLeaderboard === "total" ? "active" : ""} onClick={() => setActiveLeaderboard("total")}>Total</button>
-        </div>
+        </ResponsiveSectionTabs>
         <label className="leaderboard-search">
           <Search size={17} aria-hidden="true" />
           <span className="leaderboard-search-label">Find a wallet</span>

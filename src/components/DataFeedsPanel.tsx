@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import "./apiKeys.css";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { API_BASE_URL } from "../config/env";
 import BrandedSelect from "./BrandedSelect";
 
@@ -107,10 +108,10 @@ export default function DataFeedsPanel() {
         <p className="site-note">Used only for the requests below and never saved. Each request counts towards your plan.</p>
       </div>
 
-      <div className="data-feeds-tabs" role="tablist" aria-label="Asset Oracle Data">
+      <ResponsiveSectionTabs as="div" className="data-feeds-tabs" ariaLabel="Asset Oracle Data" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "feeds"} className={tab === "feeds" ? "is-active" : ""} onClick={() => setTab("feeds")}>Data feeds</button>
         <button type="button" role="tab" aria-selected={tab === "sports"} className={tab === "sports" ? "is-active" : ""} onClick={() => setTab("sports")}>Sports results</button>
-      </div>
+      </ResponsiveSectionTabs>
 
       {tab === "feeds" ? (
         <>

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { formatUnits } from "viem";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
@@ -148,11 +149,11 @@ function MarketDetailPage({
         </div>
       </section>
 
-      <nav className="page-section-tabs" aria-label="Market detail sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">
         <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>
         <button type="button" className={activeMarketDetailSection === "timeline" ? "active" : ""} aria-pressed={activeMarketDetailSection === "timeline"} onClick={() => setActiveMarketDetailSection("timeline")}>Timeline</button>
         <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Resolution rules</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
       <div className="market-detail-onchain">
         {validOnchainMarketId && validCloseTime !== undefined && (

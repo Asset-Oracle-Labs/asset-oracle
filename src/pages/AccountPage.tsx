@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
@@ -285,10 +286,10 @@ function AccountPage({
           {actionMessage && <p className="wallet-message" role="status">{actionMessage}</p>}
           {actionError && <p className="wallet-message" role="alert">{actionError}</p>}
 
-          <nav className="page-section-tabs" aria-label={isClaims ? "Claims sections" : "History sections"}>
+          <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel={isClaims ? "Claims sections" : "History sections"}>
             <button type="button" className={activeAccountSection === "primary" ? "active" : ""} aria-pressed={activeAccountSection === "primary"} onClick={() => setActiveAccountSection("primary")}>{isClaims ? "Available claims" : "On-chain positions"}</button>
             <button type="button" className={activeAccountSection === "secondary" ? "active" : ""} aria-pressed={activeAccountSection === "secondary"} onClick={() => setActiveAccountSection("secondary")}>{isClaims ? "Completed claims" : "Transaction history"}</button>
-          </nav>
+          </ResponsiveSectionTabs>
           {isClaims ? (
             <section className="account-record-section">
               {activeAccountSection === "primary" && <>

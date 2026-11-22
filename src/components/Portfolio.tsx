@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NetworkStatusPill } from "./NetworkStatusLine";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
 import {
@@ -142,10 +143,10 @@ export default function Portfolio({
             </strong>
           </div>
 
-          <nav className="page-section-tabs" aria-label="Portfolio sections">
+          <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Portfolio sections">
             <button type="button" className={activePortfolioSection === "balance" ? "active" : ""} aria-pressed={activePortfolioSection === "balance"} onClick={() => setActivePortfolioSection("balance")}>Token balance</button>
             <button type="button" className={activePortfolioSection === "positions" ? "active" : ""} aria-pressed={activePortfolioSection === "positions"} onClick={() => setActivePortfolioSection("positions")}>Market positions</button>
-          </nav>
+          </ResponsiveSectionTabs>
           {activePortfolioSection === "balance" && <>
           <div className="portfolio-token-heading">
             <div>

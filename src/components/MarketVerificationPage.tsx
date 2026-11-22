@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink, ShieldCheck, FileCheck2, WalletCards } from "lucide-react";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { getValidatorSourceLinks, getMarketResolutionVerification, type ValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { useAccount, useReadContract } from "wagmi";
 import { formatUnits } from "viem";
@@ -75,12 +76,12 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
         <p>{market.label} · Market #{market.onchainMarketId ?? market.id}</p>
       </header>
 
-      <nav className="page-section-tabs" aria-label="Market verification sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market verification sections">
         <button type="button" className={activeVerificationSection === "outcome" ? "active" : ""} aria-pressed={activeVerificationSection === "outcome"} onClick={() => setActiveVerificationSection("outcome")}>Outcome</button>
         <button type="button" className={activeVerificationSection === "details" ? "active" : ""} aria-pressed={activeVerificationSection === "details"} onClick={() => setActiveVerificationSection("details")}>Verification details</button>
         <button type="button" className={activeVerificationSection === "sources" ? "active" : ""} aria-pressed={activeVerificationSection === "sources"} onClick={() => setActiveVerificationSection("sources")}>Validator sources</button>
         <button type="button" className={activeVerificationSection === "position" ? "active" : ""} aria-pressed={activeVerificationSection === "position"} onClick={() => setActiveVerificationSection("position")}>Your position</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {activeVerificationSection === "outcome" && <section className="verification-section outcome-section">
         <div className="verification-section-title"><span className="verification-section-icon"><ShieldCheck size={19} /></span><div><span className="eyebrow">01</span><h2>Market Outcome</h2></div></div>
         <div className="verification-outcome-panel">
