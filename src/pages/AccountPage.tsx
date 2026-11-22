@@ -267,7 +267,7 @@ function AccountPage({
         </div>
       ) : (
         <>
-          <div className="account-summary-grid">
+          <div className={`account-summary-grid${summary.length === 3 ? " summary-three-up" : ""}`}>
             {summary.map(([label, value]) => (
               <article className="account-summary-card" key={label}><span>{label}</span><strong>{loading ? <ValueSkeleton /> : value}</strong></article>
             ))}

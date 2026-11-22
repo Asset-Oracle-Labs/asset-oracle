@@ -197,7 +197,7 @@ h1, h2, h3, h1 *, h2 *, h3 * {
    invisible, so it can be measured again when the screen size changes. */
 .responsive-section-tabs { position: relative; min-width: 0; }
 .responsive-section-tabs-row { flex-wrap: nowrap !important; display: flex !important; }
-.responsive-section-tabs-row > * { flex: 0 1 auto; white-space: nowrap !important; }
+.responsive-section-tabs-row > * { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; white-space: nowrap !important; }
 .responsive-section-tabs.is-collapsed .responsive-section-tabs-row {
   position: absolute !important; inset: 0 0 auto 0; visibility: hidden; pointer-events: none; overflow: hidden;
 }
@@ -225,4 +225,9 @@ h1, h2, h3, h1 *, h2 *, h3 * {
     position: fixed !important; left: 12px !important; right: 12px !important; width: auto !important;
     top: 84px !important; max-height: calc(100vh - 170px) !important;
   }
+}
+
+@media (max-width: 760px) {
+  .account-summary-grid.summary-three-up { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .account-summary-grid.summary-three-up > .account-summary-card { grid-column: auto !important; }
 }
