@@ -120,7 +120,7 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
     id: "owllet",
     name: "Owllet",
     iconUrl: owlletLogo,
-    iconBackground: "#FFFFFF",
+    iconBackground: "#000000",
     // Only "true" inside Owllet. Outside it stays unset (like MetaMask and the others), never false, so the
     // wallet list always shows Owllet and connects it through WalletConnect.
     installed: insideOwllet ? true : undefined,
