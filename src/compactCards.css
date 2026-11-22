@@ -161,3 +161,7 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   .closing-soon-list > .market-card-mini { flex-basis: 150px !important; width: 150px !important; height: 150px !important; }
   .closing-soon-list > .market-card-mini h3 { font-size: 12px !important; }
 }
+
+/* Owner page: the section picker is a branded dropdown on phones and computers (22 Nov 2026). */
+.admin-section-select { display: grid !important; gap: 7px; max-width: 320px; margin-bottom: 14px; }
+.admin-section-select > label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

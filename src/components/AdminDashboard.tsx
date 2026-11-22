@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BrandedSelect from "./BrandedSelect";
 import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
@@ -394,16 +395,30 @@ export default function AdminDashboard({
 
       <ContractOwnerPanel />
 
-      <nav className="admin-section-nav" aria-label="Market operations sections">
-        {(role === "OWNER" || role === "MARKET_CREATOR") && <button type="button" className={activeSection === "proposals" ? "primary-button" : "text-action"} aria-current={activeSection === "proposals" ? "page" : undefined} onClick={() => setActiveSection("proposals")}>Normal proposals</button>}
-        <button type="button" className={activeSection === "automated" ? "primary-button" : "text-action"} aria-current={activeSection === "automated" ? "page" : undefined} onClick={() => setActiveSection("automated")}>Automated markets</button>
-        {(role === "OWNER" || role === "MARKET_CREATOR") && <button type="button" className={activeSection === "candidates" ? "primary-button" : "text-action"} aria-current={activeSection === "candidates" ? "page" : undefined} onClick={() => setActiveSection("candidates")}>Generated candidates</button>}
-        {role === "OWNER" && <button type="button" className={activeSection === "publication" ? "primary-button" : "text-action"} aria-current={activeSection === "publication" ? "page" : undefined} onClick={() => setActiveSection("publication")}>Awaiting publication</button>}
-        {role === "OWNER" && <button type="button" className={activeSection === "validators" ? "primary-button" : "text-action"} aria-current={activeSection === "validators" ? "page" : undefined} onClick={() => setActiveSection("validators")}>Validator operations</button>}
-        {role === "OWNER" && <button type="button" className={activeSection === "evidence" ? "primary-button" : "text-action"} aria-current={activeSection === "evidence" ? "page" : undefined} onClick={async () => { setActiveSection("evidence"); await loadEvidenceProposals(); }}>Provider evidence</button>}
-        {role === "OWNER" && <button type="button" className={activeSection === "referrals" ? "primary-button" : "text-action"} aria-current={activeSection === "referrals" ? "page" : undefined} onClick={() => setActiveSection("referrals")}>Referral review</button>}
-        {role === "OWNER" && <button type="button" className={activeSection === "health" ? "primary-button" : "text-action"} aria-current={activeSection === "health" ? "page" : undefined} onClick={() => setActiveSection("health")}>Health</button>}
-      </nav>
+      <div className="admin-section-nav admin-section-select">
+        <label htmlFor="admin-section-select">Section</label>
+        <BrandedSelect
+          id="admin-section-select"
+          ariaLabel="Market operations section"
+          value={activeSection}
+          options={[
+            ...(role === "OWNER" || role === "MARKET_CREATOR" ? [{ value: "proposals", label: "Normal proposals" }] : []),
+            { value: "automated", label: "Automated markets" },
+            ...(role === "OWNER" || role === "MARKET_CREATOR" ? [{ value: "candidates", label: "Generated candidates" }] : []),
+            ...(role === "OWNER" ? [
+              { value: "publication", label: "Awaiting publication" },
+              { value: "validators", label: "Validator operations" },
+              { value: "evidence", label: "Provider evidence" },
+              { value: "referrals", label: "Referral review" },
+              { value: "health", label: "Health" },
+            ] : []),
+          ]}
+          onChange={(value) => {
+            setActiveSection(value as typeof activeSection);
+            if (value === "evidence") void loadEvidenceProposals();
+          }}
+        />
+      </div>
 
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "proposals" && <>
       <div className="account-summary-grid admin-summary-grid">
