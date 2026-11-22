@@ -1,0 +1,66 @@
+name: Font sample (screenshots only)
+on:
+  push:
+    branches: [phone-status-row-check]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Screenshots of the live testnet, current and proposed font
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cat > shot.mjs <<'JS'
+          import { chromium } from "playwright";
+          import { readFileSync, mkdirSync } from "node:fs";
+          const css = readFileSync(process.env.CSS, "utf8");
+          const out = process.env.OUT; mkdirSync(out, { recursive: true });
+          const browser = await chromium.launch();
+          const views = [
+            { name: "phone", viewport: { width: 441, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+            { name: "computer", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+          ];
+          for (const view of views) {
+            for (const variant of ["current", "proposed"]) {
+              const context = await browser.newContext(view);
+              const page = await context.newPage();
+              await page.goto("https://testnet.assetoracleapp.xyz/markets", { waitUntil: "networkidle", timeout: 90000 }).catch(() => {});
+              await page.waitForTimeout(4000);
+              if (variant === "proposed") { await page.addStyleTag({ content: css }); await page.waitForTimeout(3000); }
+              const rect = await page.evaluate(() => {
+                const el = document.querySelector(".market-filter-panel");
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return { y: r.top + window.scrollY, h: r.height };
+              });
+              const sizes = await page.evaluate(() => [...document.querySelectorAll(".markets-section .market-grid .market-card-compact")].slice(0, 2)
+                .map((card) => { const r = card.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
+              console.log(`SIZES ${view.name} ${variant}: ${sizes.join(" ")}`);
+              const clipHeight = 400;
+              if (rect && rect.h > 0) {
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png`, fullPage: true,
+                  clip: { x: 0, y: Math.max(0, rect.y - 20), width: view.viewport.width, height: Math.min(rect.h, clipHeight) + 40 } });
+              } else {
+                await page.screenshot({ path: `${out}/${view.name}-${variant}.png` });
+              }
+              await context.close();
+            }
+          }
+          await browser.close();
+          JS
+          CSS="$GITHUB_WORKSPACE/src/compactCards.css" OUT="$GITHUB_WORKSPACE/shots" node shot.mjs
+      - name: Save screenshots
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git checkout --orphan status-row-shots
+          git rm -rf --cached . >/dev/null
+          git add shots/*.png
+          git commit -m "Font sample screenshots" >/dev/null
+          git push -f origin status-row-shots
