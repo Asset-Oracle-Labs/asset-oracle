@@ -24,11 +24,18 @@ export default defineConfig(({ command, mode }) => {
       // network. Only mainnet is listed in search results; testnet tells search engines not to list it.
       {
         name: "asset-oracle-seo",
-        transformIndexHtml: (html: string) => fillIndexHtml(html, {
-          siteUrl: network.siteUrl,
-          listed: !network.isTestnet,
-          structuredData: structuredDataJson(network.siteUrl, faqItems({ isTestnet: network.isTestnet, feeTokenSymbol: network.feeToken.symbol })),
-        }),
+        transformIndexHtml: (html: string) => {
+          const filled = fillIndexHtml(html, {
+            siteUrl: network.siteUrl,
+            listed: !network.isTestnet,
+            structuredData: structuredDataJson(network.siteUrl, faqItems({ isTestnet: network.isTestnet, feeTokenSymbol: network.feeToken.symbol })),
+          });
+          // Mainnet has its own browser-tab icon (the Asset Oracle mark); testnet keeps the original one.
+          return network.isTestnet ? filled : filled
+            .replace('href="/favicon-48.png"', 'href="/favicon-mainnet-48.png"')
+            .replace('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+              '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-mainnet-192.png" />\n    <link rel="apple-touch-icon" href="/apple-touch-icon-mainnet.png" />');
+        },
         generateBundle() {
           this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(network.siteUrl, !network.isTestnet) });
           if (!network.isTestnet) {
