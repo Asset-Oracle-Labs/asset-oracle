@@ -202,3 +202,16 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   position: absolute !important; inset: 0 0 auto 0; visibility: hidden; pointer-events: none; overflow: hidden;
 }
 .responsive-section-tabs-select { width: 100%; }
+
+/* Summary cards (owner page, health, evidence): pairs on phones, so 4 cards are 2 + 2 instead of 2 + 1 + a wide
+   one. Only a final odd card spans the row. On computers they share one row. (22 Nov 2026) */
+@media (max-width: 760px) {
+  .admin-summary-grid .account-summary-card:last-child { grid-column: auto !important; }
+  .admin-summary-grid .account-summary-card:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+}
+@media (max-width: 420px) {
+  .admin-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (min-width: 761px) {
+  .admin-summary-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
+}
