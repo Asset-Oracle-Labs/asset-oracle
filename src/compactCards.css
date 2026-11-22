@@ -163,7 +163,7 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 }
 
 /* Owner page: the section picker is a branded dropdown on phones and computers (22 Nov 2026). */
-.admin-section-select { display: grid !important; gap: 7px; max-width: 320px; margin-bottom: 14px; }
+.admin-section-select { display: grid !important; gap: 7px; width: 100%; max-width: none !important; margin-bottom: 14px; }
 .admin-section-select > label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
 /* Phones: All, Live, Disputed, Refundable and Settled fit in one row, and the category dropdown spans the page
@@ -182,3 +182,13 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   .market-status-filters .live-indicator { flex: 0 0 6px !important; width: 6px !important; height: 6px !important; min-width: 6px !important; padding: 0 !important; border-radius: 50% !important; }
   .market-category-filter { max-width: 100% !important; width: 100% !important; }
 }
+
+/* Every branded dropdown: label on the left, arrow button on the right (22 Nov 2026). The owner page's section
+   picker and the market category picker fill the width. */
+.branded-select-trigger { justify-content: space-between !important; text-align: left !important; }
+.branded-select-trigger > span:first-child { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.branded-select-trigger > .branded-select-icon { margin-left: auto; }
+.admin-section-select .branded-select-wrap,
+.admin-section-select .branded-select-trigger { width: 100% !important; }
+.admin-section-select .branded-select-trigger { padding: 0 8px 0 14px !important; border-radius: 12px !important; }
+.market-category-filter { max-width: none !important; width: 100% !important; }
