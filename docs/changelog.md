@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## November 22, 2026 (voting windows)
+- Documented the validators' voting window: 3 hours after close, 4 hours for football and NBA markets.
+- Added the night rule: a voting deadline that would fall between 22:00 and 11:00 Lagos time moves to 11:00 that morning.
+
 ## November 21, 2026 (product lines)
 - Organized the documentation by Asset Oracle Labs product line: Asset Oracle Markets, Asset Oracle Verify and Asset Oracle Data.
 - Added Our Products, Asset Oracle Verify (planned) and Asset Oracle Data (planned) pages.
