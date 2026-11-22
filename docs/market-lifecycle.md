@@ -8,7 +8,7 @@ A market's stages in the application and its on-chain status are not always iden
 4. **Published:** The market is created and confirmed on-chain.
 5. **Open:** Participants can stake before the market's closing time, subject to contract rules.
 6. **Closed:** The staking period has ended and the market can be closed on-chain.
-7. **Resolution voting:** Validators submit outcome and evidence-hash votes. The required consensus depends on the deployed contract version.
+7. **Resolution voting:** Validators submit outcome and evidence-hash votes. The required consensus depends on the deployed contract version. Validators have 3 hours after close (4 hours for football and NBA), and a deadline that would fall between 22:00 and 11:00 Lagos time moves to 11:00. See [Voting window and night rule](resolution.md#voting-window-and-night-rule).
 8. **Challenge/dispute:** A resolved outcome may be challenged during the configured challenge period by an eligible participant, subject to the contract's dispute rules and any required deposit.
 9. **Settled:** The market is finalized on-chain after the applicable challenge process.
 10. **Claim/refund:** Participants claim their payout, or receive refunds if the market is refundable or invalid, according to the contract.
