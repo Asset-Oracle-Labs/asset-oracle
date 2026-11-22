@@ -184,6 +184,8 @@ type MarketsPageProps = {
   activeCategory: MarketFilter;
   search: string;
   markets: DisplayMarket[];
+  /** Every published market, whatever category is selected: the source of the Closing soon strip. */
+  closingSoonMarkets?: DisplayMarket[];
   liveMarketIds: Set<string>;
   settledMarketIds: Set<string>;
   marketOutcomes: Map<string, number>;
@@ -210,6 +212,7 @@ export default function MarketsPage({
   activeCategory,
   search,
   markets,
+  closingSoonMarkets,
   liveMarketIds,
   settledMarketIds,
   marketOutcomes,
@@ -312,18 +315,19 @@ export default function MarketsPage({
     return dateA - dateB;
   });
 
-  // Live markets that close within a day, soonest first: shown above the list while browsing.
+  // Live markets that close within a day, soonest first, from every category (the category and sub-tab do not
+  // filter this strip): shown above the list while browsing.
   const nowMs = Date.now();
-  const closingSoon = search.trim() || (statusView !== "all" && statusView !== "live") || activeSubTab !== "all"
+  const closingSoon = search.trim() || (statusView !== "all" && statusView !== "live")
     ? []
-    : statusMarkets
+    : (closingSoonMarkets ?? markets)
       .filter((market) => {
         const closes = Date.parse(market.closesAt ?? "");
         const live = (market.onchainLifecycleStatus ?? "OPEN") === "OPEN";
         return live && !Number.isNaN(closes) && closes > nowMs && closes - nowMs < 24 * 3_600_000;
       })
       .sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt))
-      .slice(0, 4);
+      .slice(0, 30);
 
   // "No live Football markets right now", "No disputed Real World Assets markets", …
   const sectionName = subTabLabel || (selectedSubjectCategory === "All Markets" ? "" : selectedSubjectCategory === "RWA" ? "Real World Assets" : selectedSubjectCategory);

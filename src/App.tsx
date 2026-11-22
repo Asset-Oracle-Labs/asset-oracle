@@ -1143,6 +1143,7 @@ export default function App() {
           activeCategory={activeCategory}
           search={search}
           markets={filteredMarkets}
+          closingSoonMarkets={activeMarkets}
           liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
