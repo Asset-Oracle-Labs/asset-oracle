@@ -215,3 +215,14 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 @media (min-width: 761px) {
   .admin-summary-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
 }
+
+/* Phones only (22 Nov 2026): a row of exactly three summary cards (account stats) sits on one line, and the
+   notification list opens inside the screen instead of running off the left edge. Computers are unchanged. */
+@media (max-width: 760px) {
+  .account-summary-grid:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .account-summary-grid:has(> :nth-child(3):last-child) > .account-summary-card:last-child { grid-column: auto !important; }
+  .notification-panel {
+    position: fixed !important; left: 12px !important; right: 12px !important; width: auto !important;
+    top: 84px !important; max-height: calc(100vh - 170px) !important;
+  }
+}
