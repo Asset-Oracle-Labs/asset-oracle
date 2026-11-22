@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ReclaimProposalFee from "../components/ReclaimProposalFee";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import { CHANGES_WINDOW_MINUTES, type StoredMarketProposal, type WalletRoleResponse } from "../markets/marketApi";
 import { categoryLabel, formatDate } from "../utils/format";
@@ -87,10 +88,10 @@ export default function MyProposalsPage({
         </div>
       </div>
 
-      <nav className="page-section-tabs" aria-label="My proposals sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="My proposals sections">
         <button type="button" className={activeProposalsSection === "submissions" ? "active" : ""} aria-pressed={activeProposalsSection === "submissions"} onClick={() => setActiveProposalsSection("submissions")}>My submissions</button>
         <button type="button" className={activeProposalsSection === "permissions" ? "active" : ""} aria-pressed={activeProposalsSection === "permissions"} onClick={() => setActiveProposalsSection("permissions")}>Wallet permissions</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {!walletConnected ? (
         <div className="empty-state">
           <h3>Sign in to continue</h3>

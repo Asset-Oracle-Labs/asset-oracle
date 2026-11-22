@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
   ArrowUpRight,
   Search,
@@ -485,10 +486,10 @@ export default function MarketsPage({
 
       </div>
 
-      <nav className="page-section-tabs" aria-label="Markets sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
         <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {activeMarketSection === "browse" && <>
       {proposalMessage && (
         <div className="empty-state" role="status">
@@ -544,7 +545,7 @@ export default function MarketsPage({
         </div>
 
         {subTabs.length > 0 && (
-          <div className="market-sub-tabs" role="group" aria-label={`${activeCategory} types`}>
+          <ResponsiveSectionTabs as="div" className="market-sub-tabs" ariaLabel={`${activeCategory} role="group">
             {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
               <button
                 className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
@@ -557,7 +558,7 @@ export default function MarketsPage({
                 <span className="market-sub-tab-count">{tab.key === "all" ? statusMarkets.length : subTabCounts.get(tab.key) ?? 0}</span>
               </button>
             ))}
-          </div>
+          </ResponsiveSectionTabs>
         )}
       </div>
 

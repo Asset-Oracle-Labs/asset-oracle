@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
@@ -250,11 +251,11 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         <strong>{address}</strong>
         <span>3 of 5 on Asset Oracle Verify · {NETWORK.chainName}</span>
       </div>
-      <nav className="page-section-tabs" aria-label="Validator sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validator sections">
         <button type="button" className={section === "voting" ? "active" : ""} aria-pressed={section === "voting"} onClick={() => setSection("voting")}>Review & vote</button>
         <button type="button" className={section === "disputed" ? "active" : ""} aria-pressed={section === "disputed"} onClick={() => setSection("disputed")}>Disputed</button>
         <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {section === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">The vote was not submitted: the wallet rejected it or Verify refused it. Refresh and try again.</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useValidatorAccess } from "../hooks/useValidatorAccess";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useQuery } from "@tanstack/react-query";
 import BrandedSelect from "./BrandedSelect";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
@@ -497,13 +498,13 @@ function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) 
         <strong>{address}</strong>
         <span>{votesRuleText(NETWORK.name)} · {NETWORK.chainName}</span>
       </div>
-      <nav className="page-section-tabs" aria-label="Validator sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validator sections">
         <button type="button" className={activeValidatorSection === "voting" ? "active" : ""} aria-pressed={activeValidatorSection === "voting"} onClick={() => setActiveValidatorSection("voting")}>Review & vote</button>
         <button type="button" className={activeValidatorSection === "waiting" ? "active" : ""} aria-pressed={activeValidatorSection === "waiting"} onClick={() => setActiveValidatorSection("waiting")}>Waiting for evidence</button>
         <button type="button" className={activeValidatorSection === "manual" ? "active" : ""} aria-pressed={activeValidatorSection === "manual"} onClick={() => setActiveValidatorSection("manual")}>Needs manual check</button>
         <button type="button" className={activeValidatorSection === "disputed" ? "active" : ""} aria-pressed={activeValidatorSection === "disputed"} onClick={() => setActiveValidatorSection("disputed")}>Disputed</button>
         <button type="button" className={activeValidatorSection === "partner" ? "active" : ""} aria-pressed={activeValidatorSection === "partner"} onClick={() => setActiveValidatorSection("partner")}>Partner questions</button>
-      </nav>
+      </ResponsiveSectionTabs>
       {activeValidatorSection === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">Transaction was not submitted: the wallet rejected it or the contract returned an error. If the closing transaction failed, refresh the market list and try again.</p>}
