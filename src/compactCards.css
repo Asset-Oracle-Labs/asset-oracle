@@ -165,3 +165,20 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 /* Owner page: the section picker is a branded dropdown on phones and computers (22 Nov 2026). */
 .admin-section-select { display: grid !important; gap: 7px; max-width: 320px; margin-bottom: 14px; }
 .admin-section-select > label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+/* Phones: All, Live, Disputed, Refundable and Settled fit in one row, and the category dropdown spans the page
+   width (22 Nov 2026). */
+@media (max-width: 768px) {
+  .market-status-filters {
+    display: flex !important; flex-wrap: nowrap !important; gap: 4px !important;
+    width: 100% !important; max-width: 100% !important; overflow: hidden;
+  }
+  .market-status-filters .status-filter-button,
+  .market-status-filters .category-button {
+    flex: 1 1 0 !important; min-width: 0 !important; min-height: 34px !important;
+    padding: 0 4px !important; font-size: 10.5px !important; letter-spacing: 0 !important;
+    white-space: nowrap !important; justify-content: center; gap: 3px !important;
+  }
+  .market-status-filters .live-indicator { width: 6px !important; height: 6px !important; }
+  .market-category-filter { max-width: 100% !important; width: 100% !important; }
+}
