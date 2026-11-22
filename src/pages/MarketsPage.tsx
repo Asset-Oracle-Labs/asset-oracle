@@ -545,7 +545,7 @@ export default function MarketsPage({
         </div>
 
         {subTabs.length > 0 && (
-          <ResponsiveSectionTabs as="div" className="market-sub-tabs" ariaLabel={`${activeCategory} role="group">
+          <ResponsiveSectionTabs as="div" className="market-sub-tabs" ariaLabel={`${activeCategory} types`} role="group">
             {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
               <button
                 className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
