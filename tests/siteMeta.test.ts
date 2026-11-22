@@ -11,11 +11,11 @@ test("index.html has no hard-coded site address in its link and preview tags", (
   assert.ok(!html.includes("images.weserv.nl"));
 });
 
-test("each network's build points the preview at its own site", () => {
+test("each network's build points its links at its own site, and every link preview uses the mainnet image", () => {
   const mainnet = fillSiteUrl(html, "https://assetoracleapp.xyz/");
   assert.ok(mainnet.includes('content="https://assetoracleapp.xyz/social-preview.jpg'));
   assert.ok(mainnet.includes('<link rel="canonical" href="https://assetoracleapp.xyz/"'));
   assert.ok(!mainnet.includes(SITE_URL_PLACEHOLDER));
   const testnet = fillSiteUrl(html, "https://testnet.assetoracleapp.xyz");
-  assert.ok(testnet.includes('content="https://testnet.assetoracleapp.xyz/social-preview.jpg'));
+  assert.ok(testnet.includes('content="https://assetoracleapp.xyz/social-preview.jpg'), "testnet links show the same preview as mainnet");
 });
