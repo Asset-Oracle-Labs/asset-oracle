@@ -5,6 +5,7 @@ export type SubTab = { key: string; label: string };
 export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
+  { key: "american-football", label: "NFL" },
   { key: "tennis", label: "Tennis" },
 ];
 
@@ -34,9 +35,10 @@ const REGIONAL_COIN_IDS = new Set([
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
 /** The game a sports market belongs to. A stored sport wins; older markets fall back to their wording. */
-export function sportOf(market: Groupable): "football" | "basketball" | "tennis" {
-  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis") return market.sport;
+export function sportOf(market: Groupable): "football" | "basketball" | "tennis" | "american-football" {
+  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis" || market.sport === "american-football") return market.sport;
   const words = text(market);
+  if (/\b(nfl|american football|gridiron)\b/.test(words)) return "american-football";
   if (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(words)) return "basketball";
   if (/\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(words)) return "tennis";
   return "football";
