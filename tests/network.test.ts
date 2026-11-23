@@ -38,7 +38,18 @@ test("default build is the live Enugu testnet, unchanged", () => {
   assert.deepEqual(networkBuildErrors({}), []);
 });
 
-test("optional testnet V5 manager override changes only the manager address", () => {\n  const v3 = buildNetwork({});\n  const v5 = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });\n  assert.equal(v5.marketManagerAddress, MANAGER);\n  assert.equal(v5.chainId, v3.chainId);\n  assert.equal(v5.feeToken.address, v3.feeToken.address);\n  assert.equal(v5.proposalEscrowAddress, v3.proposalEscrowAddress);\n  assert.equal(v5.apiBaseUrl, v3.apiBaseUrl);\n  assert.equal(buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).marketManagerAddress, v3.marketManagerAddress);\n});\n\ntest("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
+test("optional testnet V5 manager override changes only the manager address", () => {
+  const v3 = buildNetwork({});
+  const v5 = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });
+  assert.equal(v5.marketManagerAddress, MANAGER);
+  assert.equal(v5.chainId, v3.chainId);
+  assert.equal(v5.feeToken.address, v3.feeToken.address);
+  assert.equal(v5.proposalEscrowAddress, v3.proposalEscrowAddress);
+  assert.equal(v5.apiBaseUrl, v3.apiBaseUrl);
+  assert.equal(buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).marketManagerAddress, v3.marketManagerAddress);
+});
+
+test("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
   const n = buildNetwork({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER });
   assert.equal(n.chainId, 42420);
   assert.equal(n.rpcUrl, "https://mainnet-rpc.assetchain.org");
