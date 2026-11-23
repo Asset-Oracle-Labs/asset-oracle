@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useQueryClient } from "@tanstack/react-query";
