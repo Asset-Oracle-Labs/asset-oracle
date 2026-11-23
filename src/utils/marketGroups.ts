@@ -5,7 +5,7 @@ export type SubTab = { key: string; label: string };
 export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
-  { key: "american-football", label: "American Football" },
+  { key: "american-football", label: "NFL" },
   { key: "tennis", label: "Tennis" },
 ];
 
