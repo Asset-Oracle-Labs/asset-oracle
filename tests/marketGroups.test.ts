@@ -33,8 +33,8 @@ test("everything else in Digital Assets is a major coin", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will Bitcoin close above $100,000?", resolutionRule: { sourceId: "coingecko" } }), "major");
 });
 
-test("only Sports and Digital Assets have sub-tabs", () => {
-  assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "Tennis"]);
+test("Sports and Digital Assets have sub-tabs including NFL", () => {
+  assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis"]);
   assert.deepEqual(subTabsFor("Digital Assets").map((tab) => tab.label), ["Major Coins", "Stablecoins", "Regional Tokens"]);
   assert.deepEqual(subTabsFor("Economics"), []);
   assert.equal(subTabKeyOf("Economics", { question: "Q?" }), "");
