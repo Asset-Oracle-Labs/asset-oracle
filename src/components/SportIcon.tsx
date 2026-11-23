@@ -18,6 +18,7 @@ const labels: Record<SportKind, string> = {
   football: "Football",
   basketball: "Basketball",
   tennis: "Tennis",
+  "american-football": "NFL",
 };
 
 export default function SportIcon({ sport, size = 28, className }: SportIconProps) {
