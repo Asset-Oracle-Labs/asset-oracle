@@ -1,0 +1,19 @@
+/* Portfolio token cards side-by-side when space permits. */
+.account-page .portfolio-token-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+.account-page .portfolio-token-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+.account-page .portfolio-token-card .portfolio-token-balance { margin: 0; }
+.account-page .portfolio-token-card .portfolio-token-link { margin-top: auto; }
+@media (max-width: 480px) {
+  .account-page .portfolio-token-list { grid-template-columns: minmax(0, 1fr); }
+}
