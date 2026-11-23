@@ -204,3 +204,11 @@
   .market-sub-tab { padding: 0 9px; min-height: 32px; font-size: 12px; gap: 5px; }
   .market-sub-tab-count { font-size: 10px; }
 }
+
+
+/* Digital Assets subcategories fit a single row on phones without changing desktop or Sports tabs. */
+@media (max-width: 600px) {
+  .market-sub-tabs-digital-assets { flex-wrap: nowrap; gap: 3px; }
+  .market-sub-tabs-digital-assets .market-sub-tab { flex: 1 1 0; justify-content: center; white-space: nowrap; padding: 0 4px; font-size: 10px; gap: 3px; min-height: 30px; }
+  .market-sub-tabs-digital-assets .market-sub-tab-count { font-size: 9px; }
+}
