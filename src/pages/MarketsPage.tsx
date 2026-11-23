@@ -545,7 +545,7 @@ export default function MarketsPage({
         </div>
 
         {subTabs.length > 0 && (
-          <div className="market-sub-tabs" aria-label={`${activeCategory} types`} role="group">
+          <div className={`market-sub-tabs${activeCategory === "Digital Assets" ? " market-sub-tabs-digital-assets" : ""}`} aria-label={`${activeCategory} types`} role="group">
             {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
               <button
                 className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
