@@ -251,3 +251,32 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   .markets-section .market-card-compact .market-card-footline { padding-top: 10px !important; }
   .markets-section .market-card-compact .market-card-action-row { margin-top: 12px !important; }
 }
+
+
+/* Branded market-card compactness refinement (23 Nov 2026).
+   Preserve the existing Asset Oracle visual language, category accents, card identity,
+   and content. Only reduce vertical whitespace on the public market listing cards. */
+@media (max-width: 768px) {
+  .markets-section .market-card-compact {
+    min-height: 230px !important;
+    height: auto !important;
+    padding: 12px 14px !important;
+  }
+  .markets-section .market-card-compact .market-card-top { margin-bottom: 8px !important; gap: 9px !important; }
+  .markets-section .market-card-compact h3 { margin: 9px 0 5px !important; line-height: 1.28 !important; }
+  .markets-section .market-card-compact .market-card-desc { margin-bottom: 8px !important; line-height: 1.4 !important; }
+  .markets-section .market-card-compact .market-card-footline { padding-top: 8px !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin-top: 8px !important; }
+}
+@media (min-width: 769px) {
+  .markets-section .market-card-compact {
+    min-height: 260px !important;
+    height: auto !important;
+    padding: 15px 17px !important;
+  }
+  .markets-section .market-card-compact .market-card-top { margin-bottom: 9px !important; gap: 10px !important; }
+  .markets-section .market-card-compact h3 { margin: 11px 0 5px !important; line-height: 1.28 !important; }
+  .markets-section .market-card-compact .market-card-desc { margin-bottom: 9px !important; line-height: 1.42 !important; }
+  .markets-section .market-card-compact .market-card-footline { padding-top: 8px !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin-top: 9px !important; }
+}
