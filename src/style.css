@@ -11793,3 +11793,29 @@ select.brand-select option,
     font-size: 9px !important;
   }
 }
+
+
+/* Correct target: compact validator market cards remain full-phone-width (not square/two-column).
+   Aim for about half the previous vertical footprint, with natural growth for longer content. */
+@media (max-width: 600px) {
+  .validator-dashboard .validator-market-list { grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
+  .validator-dashboard .validator-market-card {
+    aspect-ratio: auto !important; min-height: 300px !important; height: auto !important; max-height: none !important;
+    overflow: visible !important; padding: 11px 13px !important; border-radius: 14px !important;
+    display: flex !important; flex-direction: column !important; gap: 5px !important; box-shadow: initial !important;
+  }
+  .validator-dashboard .validator-market-card-header { gap: 6px !important; margin-bottom: 2px !important; flex-wrap: wrap !important; }
+  .validator-dashboard .validator-market-card-header .eyebrow { display: inline !important; font-size: 9px !important; letter-spacing: .06em !important; }
+  .validator-dashboard .validator-market-card-header > strong { font-size: 11px !important; }
+  .validator-dashboard .validator-status-pill { max-width: 100% !important; font-size: 8px !important; padding: 3px 6px !important; white-space: normal !important; }
+  .validator-dashboard .validator-market-card h2 { font-size: 14px !important; line-height: 1.25 !important; margin: 4px 0 !important; display: -webkit-box !important; -webkit-line-clamp: 3 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
+  .validator-dashboard .validator-market-card > p, .validator-dashboard .validator-market-meta,
+  .validator-dashboard .validator-market-card label, .validator-dashboard .validator-market-card .validator-vote-count,
+  .validator-dashboard .validator-market-card .disabled-note { font-size: 10px !important; line-height: 1.3 !important; margin: 3px 0 !important; }
+  .validator-dashboard .validator-market-card input, .validator-dashboard .validator-market-card .validator-outcome-select,
+  .validator-dashboard .validator-market-card .branded-select-trigger { min-height: 34px !important; height: auto !important; padding: 5px 8px !important; font-size: 11px !important; }
+  .validator-dashboard .validator-market-card .validator-evidence { margin: 5px 0 !important; padding: 8px !important; gap: 4px !important; font-size: 10px !important; }
+  .validator-dashboard .validator-market-card .validator-evidence p, .validator-dashboard .validator-market-card .validator-evidence a,
+  .validator-dashboard .validator-market-card .validator-evidence strong { font-size: 10px !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }
+  .validator-dashboard .validator-market-card .primary-button, .validator-dashboard .validator-market-card .secondary-button { min-height: 34px !important; height: auto !important; padding: 7px 9px !important; font-size: 11px !important; margin-top: 4px !important; }
+}
