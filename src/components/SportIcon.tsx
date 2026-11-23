@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type SportKind = "football" | "basketball" | "tennis";
+export type SportKind = "football" | "basketball" | "tennis" | "american-football";
 
 type SportIconProps = {
   sport: SportKind;
@@ -32,7 +32,7 @@ export default function SportIcon({ sport, size = 28, className }: SportIconProp
 
   return (
     <img
-      src={`data:image/webp;base64,${icons[sport]}`}
+      src={`data:image/webp;base64,${sport === "american-football" ? icons.football : icons[sport]}`}
       alt={labels[sport]}
       width={size}
       height={size}
