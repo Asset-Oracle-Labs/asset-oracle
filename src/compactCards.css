@@ -226,3 +226,28 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   .account-summary-grid.summary-three-up { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .account-summary-grid.summary-three-up > .account-summary-card { grid-column: auto !important; }
 }
+
+
+/* Market cards: reduce excess vertical space on phone and desktop while allowing content to expand. */
+@media (max-width: 768px) {
+  .markets-section .market-card-compact {
+    min-height: 280px !important;
+    height: auto !important;
+    padding: 14px 16px !important;
+  }
+  .markets-section .market-card-compact h3 { margin-top: 12px !important; margin-bottom: 6px !important; }
+  .markets-section .market-card-compact .market-card-desc { margin-bottom: 10px !important; line-height: 1.45 !important; }
+  .markets-section .market-card-compact .market-card-footline { padding-top: 10px !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin-top: 10px !important; }
+}
+@media (min-width: 769px) {
+  .markets-section .market-card-compact {
+    min-height: 320px !important;
+    height: auto !important;
+    padding: 18px 20px !important;
+  }
+  .markets-section .market-card-compact h3 { margin-top: 14px !important; margin-bottom: 6px !important; }
+  .markets-section .market-card-compact .market-card-desc { margin-bottom: 12px !important; line-height: 1.45 !important; }
+  .markets-section .market-card-compact .market-card-footline { padding-top: 10px !important; }
+  .markets-section .market-card-compact .market-card-action-row { margin-top: 12px !important; }
+}
