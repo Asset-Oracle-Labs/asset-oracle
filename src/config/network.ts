@@ -80,7 +80,10 @@ export function buildNetwork(env: Env): FrontendNetwork {
         decimals: 6,
         stablecoinIndex: 0,
       },
-      marketManagerAddress: TESTNET_MARKET_MANAGER_ADDRESS,
+      // Optional isolated V5 trial manager; unset keeps the existing V3 testnet configuration unchanged.
+      marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
+        ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
+        : TESTNET_MARKET_MANAGER_ADDRESS,
       proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
