@@ -11669,9 +11669,6 @@ select.brand-select option,
   .validator-dashboard .validator-market-card .validator-bot-checklist,
   .validator-dashboard .validator-market-card .validator-market-meta,
   .validator-dashboard .validator-market-card > p:not(.validator-vote-count),
-  .validator-dashboard .validator-market-card .validator-evidence:not(.validator-evidence-compact) {
-    display: none !important;
-  }
   .validator-dashboard .validator-market-card label {
     font-size: 9px !important;
     margin: 2px 0 !important;
@@ -11694,5 +11691,21 @@ select.brand-select option,
     font-size: 10px !important;
     line-height: 1.2 !important;
     margin-top: auto !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .validator-dashboard .validator-market-card .validator-evidence {
+    margin: 3px 0 !important;
+    padding: 6px !important;
+    gap: 4px !important;
+    font-size: 9px !important;
+  }
+  .validator-dashboard .validator-market-card .validator-evidence p,
+  .validator-dashboard .validator-market-card .validator-evidence a,
+  .validator-dashboard .validator-market-card .validator-evidence strong {
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
   }
 }
