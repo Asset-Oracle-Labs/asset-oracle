@@ -1,4 +1,4 @@
-/* Portfolio token cards side-by-side when space permits. */
+/* Portfolio token cards side-by-side on desktop and mobile. */
 .account-page .portfolio-token-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -14,6 +14,9 @@
 }
 .account-page .portfolio-token-card .portfolio-token-balance { margin: 0; }
 .account-page .portfolio-token-card .portfolio-token-link { margin-top: auto; }
+
+/* Keep the two cards side-by-side on narrow screens too. */
 @media (max-width: 480px) {
-  .account-page .portfolio-token-list { grid-template-columns: minmax(0, 1fr); }
+  .account-page .portfolio-token-list { gap: 10px; }
+  .account-page .portfolio-token-card { padding: 12px; }
 }
