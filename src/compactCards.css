@@ -362,3 +362,20 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 .closing-soon-list .market-card-mini .market-card-kicker { order:0!important; margin:0!important; flex:1 1 auto!important; text-align:left!important; }
 .closing-soon-list .market-card-mini .market-card-badges { order:1!important; margin:0!important; flex:0 0 auto!important; }
 .closing-soon-list .market-card-mini .market-card-top > *:not(.market-card-kicker):not(.market-card-badges) { display:none!important; }
+
+/* Unified market-card behaviour across the marketplace: category/status only, no identity slots or CTA arrows. */
+.market-grid .market-card-compact .market-symbol,
+.market-grid .market-card-compact .market-identity-symbol,
+.market-grid .market-card-compact .market-identity-image,
+.market-grid .market-card-compact .market-identity-fallback,
+.closing-soon-list .market-card-mini .market-symbol,
+.closing-soon-list .market-card-mini .market-identity-symbol,
+.closing-soon-list .market-card-mini .market-identity-image,
+.closing-soon-list .market-card-mini .market-identity-fallback { display:none!important; }
+.market-card-compact[role="button"] { cursor:pointer!important; }
+.market-card-compact[role="button"]:focus-visible { outline:2px solid var(--theme-accent, #12D9F5); outline-offset:3px; }
+.market-card-compact .market-card-action-row { display:none!important; }
+.market-card-compact .market-card-top { display:flex!important; flex-direction:row!important; justify-content:space-between!important; align-items:center!important; gap:8px!important; }
+.market-card-compact .market-card-kicker { text-align:left!important; margin:0!important; flex:1 1 auto!important; }
+.market-card-compact .market-card-badges { flex:0 0 auto!important; margin:0!important; }
+.closing-soon-list .market-card-mini h3 { border-bottom:none!important; padding-bottom:0!important; }
