@@ -56,7 +56,7 @@ function formatClosingDateTime(value: string | undefined): string {
   if (!value) return "Closing time unavailable";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Closing time unavailable";
-  return `Closing: ${date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+  return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}`;
 }
 function safeEvidenceUrl(value: string | undefined): URL | null {
   const source = value?.trim();
