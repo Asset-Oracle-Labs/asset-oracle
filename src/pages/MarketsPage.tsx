@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
+  ArrowUpRight,
   Search,
   ShieldCheck,
 } from "lucide-react";
