@@ -379,3 +379,26 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 .market-card-compact .market-card-kicker { text-align:left!important; margin:0!important; flex:1 1 auto!important; }
 .market-card-compact .market-card-badges { flex:0 0 auto!important; margin:0!important; }
 .closing-soon-list .market-card-mini h3 { border-bottom:none!important; padding-bottom:0!important; }
+
+
+/* Follow-up: preserve market visuals while adapting normal cards to the Closing Soon layout. */
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) {
+  flex: 0 0 min(92vw, 360px) !important; width: min(92vw, 360px) !important;
+  min-height: 290px !important; padding: 12px 14px !important; gap: 8px !important;
+  border-radius: 20px !important; scroll-snap-align: start !important;
+}
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .market-card-top { padding-bottom: 6px !important; border-bottom: 0 !important; margin-bottom: 0 !important; }
+/* The header remains category + status only. Restore the existing market-specific content visuals below it. */
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .match-banner,
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .data-panel { display:flex !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .match-banner { margin: 4px 0 0 !important; padding: 8px 10px !important; gap: 6px !important; border-radius: 12px !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .match-banner-crest { width: 42px !important; height: 42px !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .match-banner-vs { width: 24px !important; height: 24px !important; margin-bottom: 8px !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .data-panel { margin: 4px 0 0 !important; padding: 8px 10px !important; gap: 6px !important; border-radius: 12px !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) h3 { margin: 5px 0 !important; font-size: 1rem !important; line-height: 1.28 !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .market-card-odds { margin-top: 3px !important; }
+.markets-section .market-grid > .market-card-compact:not(.market-card-mini) .market-card-footline { margin-top: auto !important; padding-top: 6px !important; }
+@media (max-width: 600px) {
+  .markets-section .market-grid > .market-card-compact:not(.market-card-mini) { flex-basis: min(92vw, 340px) !important; width: min(92vw, 340px) !important; min-height: 250px !important; padding: 10px 12px !important; }
+  .markets-section .market-grid > .market-card-compact:not(.market-card-mini) .match-banner-crest { width: 38px !important; height: 38px !important; }
+}
