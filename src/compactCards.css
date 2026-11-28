@@ -355,3 +355,10 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 .closing-soon-list .market-card-compact .market-card-link { min-height:28px!important; padding:4px 8px!important; font-size:10px!important; }
 .closing-soon-list .market-card-compact .market-card-desc,.closing-soon-list .market-card-compact .match-banner,.closing-soon-list .market-card-compact .data-panel,.closing-soon-list .market-card-compact .market-card-odds,.closing-soon-list .market-card-compact .settled-outcome-preview { display:none!important; }
 @media(max-width:768px){ .closing-soon-list .market-card-compact { width:285px!important; min-width:285px!important; max-width:285px!important; height:148px!important; min-height:148px!important; max-height:148px!important; padding:9px 10px!important; gap:4px!important; border-radius:18px!important; } .closing-soon-list .market-card-compact h3 { font-size:12px!important; line-height:1.22!important; } }
+
+/* Closing Soon: remove every identity icon/number slot (including sport glyphs) and align category/status directly. */
+.closing-soon-list .market-card-mini .market-card-top { display:flex!important; flex-direction:row!important; justify-content:space-between!important; align-items:center!important; }
+.closing-soon-list .market-card-mini .market-symbol,.closing-soon-list .market-card-mini .market-identity-symbol,.closing-soon-list .market-card-mini .market-identity-image,.closing-soon-list .market-card-mini .market-identity-fallback { display:none!important; }
+.closing-soon-list .market-card-mini .market-card-kicker { order:0!important; margin:0!important; flex:1 1 auto!important; text-align:left!important; }
+.closing-soon-list .market-card-mini .market-card-badges { order:1!important; margin:0!important; flex:0 0 auto!important; }
+.closing-soon-list .market-card-mini .market-card-top > *:not(.market-card-kicker):not(.market-card-badges) { display:none!important; }
