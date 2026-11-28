@@ -4,7 +4,6 @@ import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
   ArrowUpRight,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
@@ -363,6 +362,10 @@ export default function MarketsPage({
         className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
         style={accent ? ({ "--theme-accent": accent } as CSSProperties) : undefined}
         key={market.id}
+        role="button"
+        tabIndex={0}
+        onClick={() => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market)}
+        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market); } }}
       >
         <div className="market-card-top">
           <span className={`market-symbol market-identity-symbol${headerVisual || headerEconomicKind ? " has-image" : ""}`}>
@@ -421,24 +424,6 @@ export default function MarketsPage({
         )}
         <div className="market-card-footline">
           <span className="market-card-closes">{formatClosingDateTime(market.closesAt)}</span>
-        </div>
-        <div className="market-card-action-row">
-          {settledMarketIds.has(market.id) ? (
-            <button className="market-card-link" type="button" onClick={() => onVerify(market)}>
-              <span>Verify result</span>
-              <ShieldCheck size={16} aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              className="market-card-link"
-              type="button"
-              onClick={() => onOpenMarket(market)}
-              title={liveMarketIds.has(market.id) ? "Open market details and participate while open." : "View closed market details; staking is unavailable."}
-            >
-              <span>{liveMarketIds.has(market.id) ? "Open market" : "View details"}</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
-          )}
         </div>
       </article>
     );
