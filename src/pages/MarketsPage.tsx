@@ -425,7 +425,6 @@ export default function MarketsPage({
         <div className="market-card-footline">
           <span className="market-card-closes">{formatClosingDateTime(market.closesAt)}</span>
         </div>
-div>
       </article>
     );
   }
