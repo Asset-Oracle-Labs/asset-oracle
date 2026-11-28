@@ -2,7 +2,6 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
-  ArrowUpRight,
   Search,
   ShieldCheck,
 } from "lucide-react";
@@ -16,7 +15,7 @@ import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
-import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
+import { categoryLine } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
@@ -58,22 +57,6 @@ function formatClosingDateTime(value: string | undefined): string {
   if (Number.isNaN(date.getTime())) return "Closing time unavailable";
   return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}`;
 }
-function safeEvidenceUrl(value: string | undefined): URL | null {
-  const source = value?.trim();
-  if (!source || /[\s<>"']/u.test(source)) return null;
-  try {
-    // Validators sometimes record a domain such as "FireScreener.com" rather
-    // than a fully qualified URL. Treat bare domains as HTTPS source links.
-    const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(source) ? source : `https://${source}`;
-    const url = new URL(candidate);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (!url.hostname.includes(".") || url.hostname.startsWith(".") || url.hostname.endsWith(".")) return null;
-    return url;
-  } catch {
-    return null;
-  }
-}
-
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
 
 /**
@@ -233,8 +216,6 @@ export default function MarketsPage({
   closingSoonMarkets,
   liveMarketIds,
   settledMarketIds,
-  marketOutcomes,
-  marketEvidenceSources,
   onVerify,
   marketsLoading,
   marketsError,
@@ -375,7 +356,6 @@ export default function MarketsPage({
     // When the data panel carries the logo, the card's corner shows a small category mark instead.
     const headerEconomicKind = dataPanel ? null : economicKind;
     const headerVisual = dataPanel ? null : identityVisual;
-    const cardSource = sourceName(market.resolutionRule?.sourceId);
     const accent = cardAccent(market.label);
     return (
       <article
