@@ -52,6 +52,19 @@ function cardStatus(market: DisplayMarket, liveIds: Set<string>, settledIds: Set
   }
   return "CLOSED";
 }
+function formatClosesIn(value: string | undefined): string {
+  const target = Date.parse(value ?? "");
+  if (Number.isNaN(target)) return "Closing time unavailable";
+  const remaining = target - Date.now();
+  if (remaining <= 0) return "Closed";
+  const totalMinutes = Math.floor(remaining / 60_000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days) return `Closes in: ${days}d ${hours}h`;
+  if (hours) return `Closes in: ${hours}h ${minutes}m`;
+  return `Closes in: ${minutes}m`;
+}
 function formatClosingDateTime(value: string | undefined): string {
   if (!value) return "Closing time unavailable";
   const date = new Date(value);
@@ -420,7 +433,7 @@ export default function MarketsPage({
           </div>
         )}
         <div className="market-card-footline">
-          <span className="market-card-closes">{formatClosingDateTime(market.closesAt)}</span>
+          <span className="market-card-closes">{mini ? formatClosesIn(market.closesAt) : formatClosingDateTime(market.closesAt)}</span>
         </div>
         <div className="market-card-action-row">
           {settledMarketIds.has(market.id) ? (
