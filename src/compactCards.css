@@ -343,3 +343,18 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 .markets-section .market-card-compact .market-card-action-row { margin-top:8px; }
 .markets-section .market-card-compact .match-banner, .markets-section .market-card-compact .data-panel { border-radius:20px !important; }
 @media(max-width:768px){ .markets-section .market-card-compact { border-radius:24px !important; padding:14px !important; } .markets-section .market-card-compact .market-card-top { gap:7px !important; } .markets-section .market-card-compact .market-card-kicker { font-size:10px !important; letter-spacing:.08em !important; } .markets-section .market-card-compact .market-status { padding:4px 8px !important; font-size:9px !important; } .markets-section .market-card-compact h3 { font-size:1rem !important; line-height:1.3 !important; margin:8px 0 !important; } }
+
+/* Closing Soon cards: reference layout (category/status, question, countdown, action). */
+.closing-soon-list > .market-card-mini { border-radius:24px!important; height:auto!important; min-height:190px!important; padding:14px!important; display:flex!important; flex-direction:column!important; gap:10px!important; }
+.closing-soon-list > .market-card-mini .market-symbol { display:none!important; }
+.closing-soon-list > .market-card-mini .market-card-top { display:flex!important; justify-content:space-between!important; align-items:center!important; flex-wrap:nowrap!important; gap:8px!important; padding-bottom:8px!important; border-bottom:1px solid color-mix(in srgb, var(--theme-accent, #12D9F5) 40%, transparent)!important; }
+.closing-soon-list > .market-card-mini .market-card-kicker { font-size:10px!important; white-space:normal!important; }
+.closing-soon-list > .market-card-mini .market-card-badges { margin-left:auto!important; }
+.closing-soon-list > .market-card-mini .market-status { padding:4px 9px!important; font-size:9px!important; border-radius:999px!important; }
+.closing-soon-list > .market-card-mini h3 { font-size:13px!important; line-height:1.3!important; margin:0!important; display:-webkit-box!important; -webkit-line-clamp:3!important; -webkit-box-orient:vertical!important; overflow:hidden!important; border-bottom:1px solid color-mix(in srgb, var(--theme-accent, #12D9F5) 30%, transparent)!important; padding-bottom:8px!important; }
+.closing-soon-list > .market-card-mini .market-card-odds, .closing-soon-list > .market-card-mini .match-banner, .closing-soon-list > .market-card-mini .data-panel { display:none!important; }
+.closing-soon-list > .market-card-mini .market-card-footline { margin-top:auto!important; padding:0!important; font-size:10px!important; }
+.closing-soon-list > .market-card-mini .market-card-action-row { margin:0!important; }
+.closing-soon-list > .market-card-mini .market-card-link { min-height:34px!important; width:100%!important; justify-content:center!important; font-size:11px!important; padding:6px 10px!important; }
+@media(max-width:768px){ .closing-soon-list > .market-card-mini { flex-basis:min(88vw,300px)!important; width:min(88vw,300px)!important; min-height:190px!important; } }
+@media(min-width:769px){ .closing-soon-list > .market-card-mini { flex-basis:260px!important; width:260px!important; min-height:190px!important; } }
