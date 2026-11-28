@@ -16,7 +16,7 @@ import BrandedSelect from "../components/BrandedSelect";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
-import { categoryLine, formatClosesIn, sourceName } from "../utils/marketCard";
+import { categoryLine } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
@@ -41,22 +41,23 @@ const STATUS_EMPTY_HINTS: Record<StatusView, string> = {
   settled: "Markets move here after their on-chain settlement status is confirmed.",
 };
 
-function safeEvidenceUrl(value: string | undefined): URL | null {
-  const source = value?.trim();
-  if (!source || /[\s<>"']/u.test(source)) return null;
-  try {
-    // Validators sometimes record a domain such as "FireScreener.com" rather
-    // than a fully qualified URL. Treat bare domains as HTTPS source links.
-    const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(source) ? source : `https://${source}`;
-    const url = new URL(candidate);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    if (!url.hostname.includes(".") || url.hostname.startsWith(".") || url.hostname.endsWith(".")) return null;
-    return url;
-  } catch {
-    return null;
+function cardStatus(market: DisplayMarket, liveIds: Set<string>, settledIds: Set<string>): string {
+  if (settledIds.has(market.id) || market.onchainLifecycleStatus === "SETTLED") return "SETTLED";
+  const status = (market.onchainLifecycleStatus ?? "").toUpperCase();
+  if (status === "DISPUTED" || status === "ARBITRATION") return "DISPUTED";
+  if (status === "REFUNDABLE") return "REFUNDABLE";
+  if (liveIds.has(market.id) || status === "OPEN") {
+    const closes = Date.parse(market.closesAt ?? "");
+    return !Number.isNaN(closes) && closes <= Date.now() ? "CLOSED" : "OPEN";
   }
+  return "CLOSED";
 }
-
+function formatClosingDateTime(value: string | undefined): string {
+  if (!value) return "Closing time unavailable";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Closing time unavailable";
+  return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}`;
+}
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
 
 /**
@@ -216,8 +217,6 @@ export default function MarketsPage({
   closingSoonMarkets,
   liveMarketIds,
   settledMarketIds,
-  marketOutcomes,
-  marketEvidenceSources,
   onVerify,
   marketsLoading,
   marketsError,
@@ -358,7 +357,6 @@ export default function MarketsPage({
     // When the data panel carries the logo, the card's corner shows a small category mark instead.
     const headerEconomicKind = dataPanel ? null : economicKind;
     const headerVisual = dataPanel ? null : identityVisual;
-    const cardSource = sourceName(market.resolutionRule?.sourceId);
     const accent = cardAccent(market.label);
     return (
       <article
@@ -398,16 +396,9 @@ export default function MarketsPage({
           </span>
           <span className="market-category market-card-kicker">{categoryLine(market.label, sportsMarket ? sportKind : null)}</span>
           <div className="market-card-badges">
-            {settledMarketIds.has(market.id) ? (
-              <span className="market-status market-status-settled">SETTLED</span>
-            ) : liveMarketIds.has(market.id) ? (
-              <span className="market-status market-status-live">OPEN</span>
-            ) : market.onchainLifecycleStatus && market.onchainLifecycleStatus !== "CLOSED" && market.onchainLifecycleStatus !== "OPEN" ? (
-              <span className="market-status">{market.onchainLifecycleStatus}</span>
-            ) : (
-              // A market that is not live has passed its closing time, even if the bot has not yet recorded the close on-chain.
-              <span className="market-status">CLOSED</span>
-            )}
+            <span className={`market-status market-status-${cardStatus(market, liveMarketIds, settledMarketIds).toLowerCase()}`}>
+              {cardStatus(market, liveMarketIds, settledMarketIds)}
+            </span>
           </div>
         </div>
         {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
@@ -422,27 +413,6 @@ export default function MarketsPage({
           />
         )}
         <h3>{market.question}</h3>
-        {!mini && market.description?.trim() && <p className="market-card-desc">{market.description}</p>}
-        {settledMarketIds.has(market.id) && (() => {
-          const outcome = marketOutcomes.get(market.id);
-          const label = outcome === 1 ? "YES" : outcome === 2 ? "NO" : outcome === 3 ? "INVALID" : "Outcome pending";
-          const sourceUrl = safeEvidenceUrl(marketEvidenceSources.get(market.id));
-          return (
-            <div className="settled-outcome-preview">
-              <div className="settled-outcome-result"><span>Final outcome</span><strong className={label === "YES" ? "outcome-yes" : label === "NO" ? "outcome-no" : ""}>{label}</strong></div>
-              <div className="settled-verified-source">
-                <span>Verified source</span>
-                {sourceUrl ? (
-                  <a href={sourceUrl.href} target="_blank" rel="noopener noreferrer" aria-label={`Open verified source ${sourceUrl.hostname} in a new tab`}>
-                    {sourceUrl.hostname.replace(/^www\./i, "")} <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                ) : (
-                  <strong>{marketEvidenceSources.get(market.id)?.trim() || "Source not recorded on-chain"}</strong>
-                )}
-              </div>
-            </div>
-          );
-        })()}
         {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
           <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
             <div className="market-card-odds-labels"><span>YES {market.oddsYes}%</span><span>{formatPool(market)}</span><span>NO {100 - market.oddsYes}%</span></div>
@@ -450,8 +420,7 @@ export default function MarketsPage({
           </div>
         )}
         <div className="market-card-footline">
-          <span className="market-card-closes">{settledMarketIds.has(market.id) ? "Resolution confirmed on-chain" : formatClosesIn(market.closesAt)}</span>
-          {cardSource && !mini && <span className="market-card-source">Source: {cardSource}</span>}
+          <span className="market-card-closes">{formatClosingDateTime(market.closesAt)}</span>
         </div>
         <div className="market-card-action-row">
           {settledMarketIds.has(market.id) ? (
