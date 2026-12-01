@@ -107,7 +107,13 @@
   }
 }
 
-/* The same pill inside Portfolio's network card. */
+/* The same pill inside Portfolio's network card, which is light: a dark pill so it stands out. */
 .portfolio-network-banner .network-pill {
   flex-shrink: 0;
+}
+
+.portfolio-network-banner .network-pill.is-active {
+  color: #2FD98A;
+  background: #071A24;
+  border-color: #071A24;
 }

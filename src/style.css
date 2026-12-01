@@ -11709,3 +11709,12 @@ select.brand-select option,
     overflow-wrap: anywhere !important;
   }
 }
+
+/* Portfolio (testnet): one link to the faucet for test gas and USDC. */
+.portfolio-faucet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 20px;
+  text-decoration: none;
+}
