@@ -151,6 +151,7 @@ export default function RegionalCreatorPage({ address, signMessage }: Props) {
           address={address}
           signMessage={signMessage}
           lockedCategory="Regional"
+          feeExempt
           submitProposal={(proposal) => createRegionalProposal(proposal, address, signMessage)}
           onClose={() => setFormOpen(false)}
           onCreated={(proposal) => {
