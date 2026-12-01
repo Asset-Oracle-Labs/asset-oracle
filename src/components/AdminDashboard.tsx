@@ -481,7 +481,13 @@ export default function AdminDashboard({
               </span>
             </div>
 
-            {proposal.status === "PENDING_APPROVAL" && (
+            {proposal.reviewPath === "BOT" && (
+              <p className="disabled-note" role="status">
+                Regional creator proposal · {proposal.botCheckedAt ? "passed the bot's check" : "bot check pending"} · only the owner wallet can approve or reject it.
+              </p>
+            )}
+
+            {proposal.status === "PENDING_APPROVAL" && (proposal.reviewPath !== "BOT" || isOwner) && (
               <div className="hero-actions admin-proposal-actions">
                 <button
                   className="primary-button"
@@ -492,14 +498,14 @@ export default function AdminDashboard({
                   <Check size={16} />
                   {busyId === proposal.id ? "Processing..." : "Approve"}
                 </button>
-                <button
+                {proposal.reviewPath !== "BOT" && <button
                   className="text-action"
                   type="button"
                   disabled={!!busyId || loading}
                   onClick={() => decide(proposal.id, "CHANGES")}
                 >
                   <MessageSquareWarning size={16} /> Request changes
-                </button>
+                </button>}
                 <button
                   className="text-action"
                   type="button"
