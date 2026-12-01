@@ -817,14 +817,23 @@ export async function decideGeneratedMarketCandidate(
   });
 }
 
-export type WalletRole = "OWNER" | "VALIDATOR_2" | "VALIDATOR_3" | "MARKET_CREATOR" | "REGIONAL_CREATOR" | "USER";
+export type WalletRole =
+  | "OWNER"
+  | "VALIDATOR_1"
+  | "VALIDATOR_2"
+  | "VALIDATOR_3"
+  | "VALIDATOR_4"
+  | "VALIDATOR_5"
+  | "MARKET_CREATOR"
+  | "REGIONAL_CREATOR"
+  | "USER";
 
 export type WalletRoleResponse = {
   address: string;
   role: WalletRole;
   isOwner: boolean;
   humanValidator: boolean;
-  validatorNumber: 1 | 2 | 3 | null;
+  validatorNumber: 1 | 2 | 3 | 4 | 5 | null;
   permissions: {
     createMarketProposal: boolean;
     /** Regional creators: free Regional proposals, pre-checked by the bot and approved by the owner. */
@@ -833,7 +842,7 @@ export type WalletRoleResponse = {
     reviewAllProposals: boolean;
     approveOrRejectProposals: boolean;
     isHumanValidator: boolean;
-    validatorNumber: 1 | 2 | 3 | null;
+    validatorNumber: 1 | 2 | 3 | 4 | 5 | null;
   };
 };
 
