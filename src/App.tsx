@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
 import { isServerWaking } from "./markets/marketApi";
-import StarterGuide from "./components/StarterGuide";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
 import {
   BriefcaseBusiness,
@@ -1200,7 +1199,6 @@ export default function App() {
     if (page === "Portfolio") {
       return (
         <>
-          <StarterGuide onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />
           <Portfolio
             address={address}
             onConnect={openWalletHelp}

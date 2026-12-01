@@ -1,7 +1,9 @@
 import { useState } from "react";
 import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
-import { TESTNET_FAUCET_URL } from "./StarterGuide";
+
+/** One faucet for both test gas (RWA) and test USDC. */
+const TESTNET_FAUCET_URL = "https://assetclaw.xyz/testnet";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
