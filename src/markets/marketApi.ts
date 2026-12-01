@@ -41,6 +41,8 @@ export type StoredMarketProposal = MarketProposalInput & {
   reviewNote?: string | null;
   /** When changes were requested. The proposer has a limited time from this moment to resubmit. */
   changesRequestedAt?: string | null;
+  /** BOT: a Regional creator proposal that the bot checks and approves; OWNER: reviewed by people. */
+  reviewPath?: "OWNER" | "BOT";
 };
 
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
@@ -427,6 +429,22 @@ export async function createMarketProposal(
   });
 }
 
+/** Regional creators: a free Regional proposal. The bot checks and approves it; validators settle the market. */
+export async function createRegionalProposal(
+  proposal: MarketProposalInput,
+  address: string,
+  signMessage: (message: string) => Promise<string>,
+) {
+  await ensureWalletSession(address, signMessage);
+  return request<{
+    message: string;
+    proposal: StoredMarketProposal;
+  }>("/api/markets/proposals/regional/session", {
+    method: "POST",
+    body: JSON.stringify({ proposal, address }),
+  });
+}
+
 type InjectedWalletProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
@@ -740,7 +758,7 @@ export async function decideGeneratedMarketCandidate(
   });
 }
 
-export type WalletRole = "OWNER" | "VALIDATOR_2" | "VALIDATOR_3" | "MARKET_CREATOR" | "USER";
+export type WalletRole = "OWNER" | "VALIDATOR_2" | "VALIDATOR_3" | "MARKET_CREATOR" | "REGIONAL_CREATOR" | "USER";
 
 export type WalletRoleResponse = {
   address: string;
@@ -750,6 +768,8 @@ export type WalletRoleResponse = {
   validatorNumber: 1 | 2 | 3 | null;
   permissions: {
     createMarketProposal: boolean;
+    /** Regional creators: free Regional proposals, checked and approved by the bot. */
+    createRegionalProposal?: boolean;
     viewOwnProposals: boolean;
     reviewAllProposals: boolean;
     approveOrRejectProposals: boolean;
