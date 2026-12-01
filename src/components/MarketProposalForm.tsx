@@ -27,6 +27,10 @@ type Props = {
   onCreated: (proposal: StoredMarketProposal) => void;
   initialProposal?: StoredMarketProposal | null;
   onUpdated?: (proposal: StoredMarketProposal) => void;
+  /** Fixes the category and hides the category picker (Regional creators). */
+  lockedCategory?: MarketProposalInput["category"];
+  /** Replaces the default submission (free or paid, chosen by role). The server validates the proposal. */
+  submitProposal?: (proposal: MarketProposalInput) => Promise<{ proposal: StoredMarketProposal; message?: string }>;
 };
 
 const categories = [
@@ -62,12 +66,14 @@ export function MarketProposalForm({
   onCreated,
   initialProposal = null,
   onUpdated,
+  lockedCategory,
+  submitProposal,
 }: Props)
  {
   const [question, setQuestion] = useState(initialProposal?.question ?? "");
   const [description, setDescription] = useState(initialProposal?.description ?? "");
   const [category, setCategory] =
-    useState<MarketProposalInput["category"]>(initialProposal?.category ?? "Crypto");
+    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? "Crypto");
   const [sport, setSport] = useState<NonNullable<MarketProposalInput["sport"]> | "">(initialProposal?.sport ?? "");
   const [closesAt, setClosesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.closesAt) : "");
   const [resolvesAt, setResolvesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.resolvesAt) : "");
@@ -182,6 +188,12 @@ export function MarketProposalForm({
     setBusy(true);
 
     try {
+      if (submitProposal) {
+        const result = await submitProposal(proposal);
+        if (result.message) setMessage(result.message);
+        onCreated(result.proposal);
+        return;
+      }
       const validation = await validateMarketProposal(proposal);
 
       if (!validation.valid) {
@@ -368,7 +380,7 @@ export function MarketProposalForm({
             />
           </label>
 
-          <label style={labelStyle}>
+          {!lockedCategory && <label style={labelStyle}>
             Category
             <BrandedSelect
               value={category}
@@ -386,7 +398,7 @@ export function MarketProposalForm({
               options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item === "RWA" ? "Real World Assets" : item }))}
               ariaLabel="Market category"
             />
-          </label>
+          </label>}
 
           {category === "Sports" && (
             <fieldset

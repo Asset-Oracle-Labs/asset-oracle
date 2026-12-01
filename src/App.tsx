@@ -13,6 +13,7 @@ import {
   Trophy,
   WalletCards,
   CircleHelp,
+  Globe,
   X,
 } from "lucide-react";
 import { useReadContracts, useSignMessage } from "wagmi";
@@ -106,6 +107,7 @@ const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashbo
 const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
 const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
 const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
+const RegionalCreatorPage = lazyScreen(() => import("./pages/RegionalCreatorPage"));
 const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
 
 if (typeof window !== "undefined") {
@@ -166,6 +168,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Referrals: "/referrals",
     Admin: "/admin",
     "Market Creators": "/market-creators",
+    "Regional Creator": "/regional-creator",
     Validators: "/validators",
     Verify: "/verify-validators",
     "Terms of Service": "/terms",
@@ -256,6 +259,7 @@ function parseRoutePath(pathname: string): {
     referrals: "Referrals",
     admin: "Admin",
     "market-creators": "Market Creators",
+    "regional-creator": "Regional Creator",
     validators: "Validators",
     "verify-validators": "Verify",
     terms: "Terms of Service",
@@ -498,6 +502,8 @@ export default function App() {
       items.push({ label: "Admin", icon: ShieldCheck });
     } else if (walletRole?.role === "MARKET_CREATOR") {
       items.push({ label: "Market Creators", icon: ShieldCheck });
+    } else if (walletRole?.permissions.createRegionalProposal) {
+      items.push({ label: "Regional Creator", icon: Globe });
     }
     // Owners manage validator operations from the Admin dashboard, so do not show a duplicate Validators page.
     if (canAccessValidatorDashboard && !isAdmin) {
@@ -508,7 +514,7 @@ export default function App() {
     }
 
     return items;
-  }, [isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  }, [isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1268,6 +1274,14 @@ export default function App() {
       }
       // The backend decides access; this page only shows what it allows.
       return <section className="validator-dashboard page-section"><header className="section-heading"><div><span className="eyebrow"><ShieldCheck size={14} /> ASSET ORACLE VERIFY</span><h1>Partner questions</h1></div></header><PartnerQuestionsPanel address={address} signMessage={signWalletMessage} /></section>;
+    }
+
+    if (page === "Regional Creator") {
+      if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
+      if (!address || walletRole?.permissions.createRegionalProposal !== true) {
+        return <div className="empty-state"><h3>Regional creator access unavailable</h3><p>{roleError || "This page is for Regional creator wallets. Connect the wallet the owner added."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
+      }
+      return <RegionalCreatorPage address={address} signMessage={signWalletMessage} />;
     }
 
     if (page === "Market Creators") {

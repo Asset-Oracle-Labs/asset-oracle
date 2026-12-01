@@ -71,6 +71,8 @@ export default function MyProposalsPage({
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
   const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
+  // Regional creators also propose for free, but cannot edit: the bot decides their proposals.
+  const noFee = canCreateFree || Boolean(walletRole?.permissions.createRegionalProposal);
 
   useEffect(() => {
     if (!hasOpenChangeRequest) return;
@@ -230,10 +232,10 @@ export default function MyProposalsPage({
                     {changeWindowOpen ? (
                       <p>
                         Edit and resubmit within <strong>{formatCountdown(timeLeft)}</strong>. If you do not, this proposal closes
-                        {canCreateFree ? "." : ` and your 10 ${NETWORK.feeToken.symbol} fee is refunded to your wallet.`}
+                        {noFee ? "." : ` and your 10 ${NETWORK.feeToken.symbol} fee is refunded to your wallet.`}
                       </p>
                     ) : (
-                      <p>The time to make changes has passed. This proposal is closed{canCreateFree ? "." : " and your fee is being refunded to your wallet."}</p>
+                      <p>The time to make changes has passed. This proposal is closed{noFee ? "." : " and your fee is being refunded to your wallet."}</p>
                     )}
                   </div>
                 )}
@@ -242,7 +244,7 @@ export default function MyProposalsPage({
                   <div className="proposal-review-note" role="status">
                     <strong>Rejected</strong>
                     {proposal.reviewNote ? <p>{proposal.reviewNote}</p> : <p>No reason was added by the reviewer.</p>}
-                    {!canCreateFree && <p>Any proposal fee you paid is refunded to your wallet. You can submit a new proposal at any time.</p>}
+                    {!noFee && <p>Any proposal fee you paid is refunded to your wallet. You can submit a new proposal at any time.</p>}
                   </div>
                 )}
 
@@ -273,7 +275,7 @@ export default function MyProposalsPage({
                   <span>{formatDate(proposal.submittedAt)}</span>
                 </div>
 
-                {proposal.status === "PENDING_APPROVAL" && !canCreateFree && <ReclaimProposalFee proposalId={proposal.id} />}
+                {proposal.status === "PENDING_APPROVAL" && !noFee && proposal.reviewPath !== "BOT" && <ReclaimProposalFee proposalId={proposal.id} />}
 
                 <div className="market-meta">
                   <span>Market closes</span>
