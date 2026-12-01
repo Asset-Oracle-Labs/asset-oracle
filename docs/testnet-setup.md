@@ -25,10 +25,9 @@ Use the network details above to add Enugu testnet to an EVM-compatible wallet. 
 
 ## Get test tokens
 
-1. Claim test RWA from the [Asset Chain faucet](https://faucet.assetchain.org/) for gas.
-2. Visit [Asset Oracle Testnet](https://testnet.assetoracleapp.xyz).
-3. Connect your wallet and use the test-USDC claim option if it is available.
-4. If test USDC distribution is unavailable, contact the testnet administrator.
+1. Claim test RWA (for gas) and test USDC at [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet). The Portfolio page's **Claim test gas and USDC here** button opens it.
+2. Visit [Asset Oracle Testnet](https://testnet.assetoracleapp.xyz) and connect your wallet.
+3. If the faucet is unavailable, contact the testnet administrator.
 
 Use only the approved test token for the current testnet deployment. Never send mainnet funds to testnet contracts.
 

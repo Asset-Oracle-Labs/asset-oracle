@@ -16,10 +16,9 @@ Official network setup guide: [Asset Chain documentation](https://docs.assetchai
 
 ## 2. Get test gas and test USDC
 
-1. Claim native test RWA from the [Asset Chain testnet faucet](https://faucet.assetchain.org/) to pay transaction gas.
-2. On Asset Oracle, open **Markets** and connect your test wallet.
-3. Use the **Get test USDC** panel if it confirms that public minting is available. Claiming requires an explicit wallet confirmation.
-4. If the faucet is disabled, do not use a different token address. Ask the testnet administrator to distribute the approved test USDC.
+1. Open [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) (or tap **Claim test gas and USDC here** on the Portfolio page) and claim test RWA for gas and test USDC.
+2. On Asset Oracle, connect your test wallet; the Portfolio page ticks the step off once both arrive.
+3. Never use a different token address. If the faucet is unavailable, ask the testnet administrator.
 
 Approved test USDC address for this deployment: `0xc33741fddEBeA854d265db6F9707900Efb0211a2` (6 decimals).
 
