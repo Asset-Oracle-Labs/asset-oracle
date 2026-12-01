@@ -41,8 +41,10 @@ export type StoredMarketProposal = MarketProposalInput & {
   reviewNote?: string | null;
   /** When changes were requested. The proposer has a limited time from this moment to resubmit. */
   changesRequestedAt?: string | null;
-  /** BOT: a Regional creator proposal that the bot checks and approves; OWNER: reviewed by people. */
+  /** BOT: a Regional creator proposal, pre-checked by the bot and approved only by the owner; OWNER: reviewed by people. */
   reviewPath?: "OWNER" | "BOT";
+  /** When the bot's pre-check passed; the proposal then waits for the owner. */
+  botCheckedAt?: string | null;
 };
 
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
@@ -429,7 +431,7 @@ export async function createMarketProposal(
   });
 }
 
-/** Regional creators: a free Regional proposal. The bot checks and approves it; validators settle the market. */
+/** Regional creators: a free Regional proposal. The bot pre-checks it, the owner approves it, validators settle it. */
 export async function createRegionalProposal(
   proposal: MarketProposalInput,
   address: string,
@@ -768,7 +770,7 @@ export type WalletRoleResponse = {
   validatorNumber: 1 | 2 | 3 | null;
   permissions: {
     createMarketProposal: boolean;
-    /** Regional creators: free Regional proposals, checked and approved by the bot. */
+    /** Regional creators: free Regional proposals, pre-checked by the bot and approved by the owner. */
     createRegionalProposal?: boolean;
     viewOwnProposals: boolean;
     reviewAllProposals: boolean;

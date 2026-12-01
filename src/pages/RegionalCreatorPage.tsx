@@ -16,11 +16,11 @@ type Props = {
   signMessage: (message: string) => Promise<string>;
 };
 
-/** What the Regional creator sees for each status. The bot decides, so "pending" means "waiting for the bot". */
+/** What the Regional creator sees for each status: first the bot's check, then the owner's approval. */
 function statusLabel(proposal: StoredMarketProposal): string {
   if (proposal.onchainMarketId) return "LIVE";
   switch (proposal.status) {
-    case "PENDING_APPROVAL": return "BOT CHECKING";
+    case "PENDING_APPROVAL": return proposal.botCheckedAt ? "WAITING FOR OWNER" : "BOT CHECKING";
     case "APPROVED": return "APPROVED · PUBLISHING";
     case "REJECTED": return "REJECTED";
     default: return proposal.status.replace(/_/g, " ");
@@ -28,9 +28,9 @@ function statusLabel(proposal: StoredMarketProposal): string {
 }
 
 /**
- * Regional creator page: propose Regional markets for free. There is no owner approval: the bot checks each proposal
- * against the market rules within a few minutes and approves or rejects it with a reason. Approved markets are
- * published by the bot and settled by the validators' votes.
+ * Regional creator page: propose Regional markets for free. The bot pre-checks each proposal within a few minutes and
+ * rejects any that break the market rules, with the reason. The rest wait for the owner wallet's approval. Approved
+ * markets are published by the bot and settled by the validators' votes.
  */
 export default function RegionalCreatorPage({ address, signMessage }: Props) {
   const [proposals, setProposals] = useState<StoredMarketProposal[]>([]);
@@ -85,8 +85,9 @@ export default function RegionalCreatorPage({ address, signMessage }: Props) {
       <div className="account-summary-card">
         <p>Proposals here are <strong>free</strong>. You can only propose <strong>Regional</strong> markets.</p>
         <p>
-          The bot checks each proposal within a few minutes and approves it or tells you why not. Approved markets are
-          published automatically, and the validators vote on the result after the resolution time.
+          The bot checks each proposal within a few minutes and tells you if something is wrong. Proposals that pass go
+          to the owner for approval. Approved markets are published automatically, and the validators vote on the
+          result after the resolution time.
         </p>
         <p>
           Write criteria a validator can check without guessing: name the official source (for example the CBN or NBS
@@ -120,6 +121,12 @@ export default function RegionalCreatorPage({ address, signMessage }: Props) {
                   {statusLabel(proposal)}
                 </span>
               </div>
+              {proposal.status === "PENDING_APPROVAL" && proposal.botCheckedAt && (
+                <div className="proposal-review-note" role="status">
+                  <strong>Passed the bot's check</strong>
+                  <p>Waiting for the owner's approval.</p>
+                </div>
+              )}
               {proposal.status === "REJECTED" && (
                 <div className="proposal-review-note" role="status">
                   <strong>Rejected</strong>
@@ -145,7 +152,7 @@ export default function RegionalCreatorPage({ address, signMessage }: Props) {
           onClose={() => setFormOpen(false)}
           onCreated={(proposal) => {
             setFormOpen(false);
-            setNotice("Submitted. The bot will check it within a few minutes.");
+            setNotice("Submitted. The bot will check it within a few minutes, then it goes to the owner for approval.");
             setProposals((current) => [proposal, ...current.filter((item) => item.id !== proposal.id)]);
             setLoaded(true);
           }}
