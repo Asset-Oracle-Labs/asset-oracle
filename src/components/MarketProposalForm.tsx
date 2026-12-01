@@ -135,7 +135,7 @@ export function MarketProposalForm({
     const dates = [closesAt, resolvesAt];
 
     if (category === "Sports" && !sport) {
-      setErrors(["Choose Football, Basketball, or Tennis for this sports market."]);
+      setErrors(["Choose Football, Basketball, NFL or Tennis for this sports market."]);
       return;
     }
 
@@ -393,7 +393,7 @@ export function MarketProposalForm({
               aria-label="Choose sport"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                 gap: 10,
                 padding: 14,
                 border: "1px solid #1D6675",
@@ -406,6 +406,7 @@ export function MarketProposalForm({
               {([
                 { sport: "football", label: "Football" },
                 { sport: "basketball", label: "Basketball" },
+                { sport: "american-football", label: "NFL" },
                 { sport: "tennis", label: "Tennis" },
               ] as const).map((item) => {
                 const selected = sport === item.sport;
