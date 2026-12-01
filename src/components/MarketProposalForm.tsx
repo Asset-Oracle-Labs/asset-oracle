@@ -2,6 +2,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { toIsoDate, toLocalDateTime } from "../utils/marketTime";
 
 import { useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import BrandedSelect from "./BrandedSelect";
 import SportIcon from "./SportIcon";
 import {
@@ -27,6 +28,8 @@ type Props = {
   onCreated: (proposal: StoredMarketProposal) => void;
   initialProposal?: StoredMarketProposal | null;
   onUpdated?: (proposal: StoredMarketProposal) => void;
+  /** No submission fee for this wallet (Regional creators): hides the $10 fee notice. */
+  feeExempt?: boolean;
   /** Fixes the category and hides the category picker (Regional creators). */
   lockedCategory?: MarketProposalInput["category"];
   /** Replaces the default submission (free or paid, chosen by role). The server validates the proposal. */
@@ -67,6 +70,7 @@ export function MarketProposalForm({
   initialProposal = null,
   onUpdated,
   lockedCategory,
+  feeExempt = false,
   submitProposal,
 }: Props)
  {
@@ -228,7 +232,8 @@ export function MarketProposalForm({
     }
   }
 
-  return (
+  // Rendered on <body> so the page around it (footer, banners) can never paint over the form.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -308,7 +313,7 @@ export function MarketProposalForm({
         <p style={{ margin: "12px 0 0", color: "#8DA9B3", lineHeight: 1.7 }}>
           Create a clear market question and explain exactly what must happen for each outcome.
         </p>
-        {!initialProposal && (
+        {!initialProposal && !feeExempt && (
           <div
             role="note"
             aria-label="Proposal submission fee"
@@ -599,10 +604,11 @@ export function MarketProposalForm({
 
           <p style={{ color: "#8DA9B3", fontSize: 12, lineHeight: 1.7 }}>
             Submissions are subject to review. Submitting a proposal
-            does not publish a market or guarantee approval. For new proposals, configured market makers submit for free; regular users pay exactly 10 {NETWORK.feeToken.symbol} on {NETWORK.chainName}. {initialProposal ? "Saving changes returns it to pending approval." : ""}
+            does not publish a market or guarantee approval. {feeExempt ? "Regional proposals are free." : <>For new proposals, configured market makers submit for free; regular users pay exactly 10 {NETWORK.feeToken.symbol} on {NETWORK.chainName}.</>} {initialProposal ? "Saving changes returns it to pending approval." : ""}
           </p>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
