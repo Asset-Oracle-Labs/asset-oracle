@@ -11,8 +11,11 @@ import { friendlyError } from "../utils/friendlyError";
  * Once accepted, a contract drops out of the panel; remove entries after the hand-over is done.
  */
 const HANDOVERS: Record<string, ReadonlyArray<{ label: string; address: Address }>> = {
-  // Verify (0x6cD6…7Bb9) and Markets V5 (0x93FC…4d7D) were accepted on 1 Dec 2026.
-  testnet: [],
+  // Redeployed 1 Dec 2026 with the pinned compiler (the first pair, 0x6cD6…7Bb9 / 0x93FC…4d7D, was accepted earlier).
+  testnet: [
+    { label: "Asset Oracle Verify", address: "0x0AA49939B48639A34b78514f330B1CCFb2510290" },
+    { label: "Asset Oracle Markets V5", address: "0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d" },
+  ],
   mainnet: [],
 };
 
