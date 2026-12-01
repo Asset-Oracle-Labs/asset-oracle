@@ -12,6 +12,7 @@ import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon"
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import BrandedSelect from "../components/BrandedSelect";
+import ClosingSoonCard from "../components/ClosingSoonCard";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
@@ -545,7 +546,19 @@ export default function MarketsPage({
         <section className="closing-soon-strip" aria-label="Closing soon">
           <span className="eyebrow">CLOSING SOON</span>
           <div className="closing-soon-list">
-            {closingSoon.map((market, index) => renderMarketCard(market, index, true))}
+            {closingSoon.map((market) => {
+              const sportsMarket = market.label.trim().toLowerCase() === "sports";
+              return (
+                <ClosingSoonCard
+                  key={market.id}
+                  category={categoryLine(market.label, sportsMarket ? sportOf(market) : null)}
+                  status={cardStatus(market, liveMarketIds, settledMarketIds)}
+                  question={market.question}
+                  closesAt={market.closesAt}
+                  onOpen={() => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market)}
+                />
+              );
+            })}
           </div>
         </section>
       )}
