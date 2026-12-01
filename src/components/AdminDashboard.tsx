@@ -9,6 +9,7 @@ import ReleaseDatesPanel from "./ReleaseDatesPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ValidatorDashboard from "./ValidatorDashboard";
 import ContractOwnerPanel from "./ContractOwnerPanel";
+import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
@@ -394,6 +395,7 @@ export default function AdminDashboard({
         <ShieldCheck size={30} />
       </div>
 
+      <OwnershipHandoverPanel />
       <ContractOwnerPanel />
 
       <div className="admin-section-nav admin-section-select">
