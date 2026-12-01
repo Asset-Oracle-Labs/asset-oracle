@@ -227,7 +227,10 @@ function decodeRoutePath(value: string): string {
 function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" {
   const path = pathname.replace(/\/$/, "");
   if (path === "/markets/propose") return "propose";
+  if (path === "/markets/browse") return "browse";
   if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
+  // Testnet in "Quick Rounds only" mode: /markets opens Quick Rounds, the only markets shown there.
+  if (NETWORK.quickRoundsOnly) return "quick";
   return "browse";
 }
 
@@ -248,7 +251,7 @@ function parseRoutePath(pathname: string): {
   }
 
   // /markets/propose and /markets/quick-rounds are sections of Markets, not markets.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds") {
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds" && parts[1] !== "browse") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -1129,7 +1132,8 @@ export default function App() {
           markets={liveMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
-          onExploreMarkets={() => navigateTo("Markets")}
+          onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
+          quickRoundsOnly={NETWORK.quickRoundsOnly}
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
@@ -1176,7 +1180,7 @@ export default function App() {
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
         />
       );
     }

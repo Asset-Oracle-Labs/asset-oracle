@@ -448,7 +448,14 @@ export default function MarketsPage({
         <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
       </ResponsiveSectionTabs>
       {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
-      {activeMarketSection === "browse" && <>
+      {activeMarketSection === "browse" && NETWORK.quickRoundsOnly && (
+        <div className="empty-state market-empty-state" role="status">
+          <h3>Quick Rounds are the markets on testnet</h3>
+          <p>Will Bitcoin go up or down in the next 5 minutes? A new round opens every 5 minutes, with results in minutes.</p>
+          <button className="primary-button" type="button" onClick={() => setActiveMarketSection("quick")}>Play Quick Rounds</button>
+        </div>
+      )}
+      {activeMarketSection === "browse" && !NETWORK.quickRoundsOnly && <>
       {proposalMessage && (
         <div className="empty-state" role="status">
           <h3>Proposal received</h3>
