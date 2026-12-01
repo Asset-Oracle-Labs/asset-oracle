@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Globe, Plus, RefreshCw } from "lucide-react";
 import { MarketProposalForm } from "../components/MarketProposalForm";
+import ReleaseDatesPanel from "../components/ReleaseDatesPanel";
 import {
   createRegionalProposal,
   ensureWalletSession,
@@ -142,6 +143,8 @@ export default function RegionalCreatorPage({ address, signMessage }: Props) {
           ))}
         </div>
       )}
+
+      <ReleaseDatesPanel address={address} signMessage={signMessage} mode="submit" />
 
       {formOpen && (
         <MarketProposalForm
