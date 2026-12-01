@@ -26,11 +26,14 @@ test("Max leaves room for the rounded-up fee", () => {
   assert.ok(getStakeTotalWithFee(maxStakeForBalance(7_777_777n)) <= 7_777_777n);
 });
 
-test("on mainnet a winner never gets back less than the stake", () => {
-  // 900 USDC joins YES against 1 USDC on NO. Uncapped, the 10% fee (90.1) would leave 810.9.
+test("Markets V5: the settlement fee is charged on the winners' profit only", () => {
+  // 900 USDC joins YES against 1 USDC on NO. The live V3 testnet takes 10% of the whole pool (90.1), leaving 810.9.
   assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n), 810_900_000n);
-  assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n, true), 900_000_000n);
-  // When the losing side covers the fee, the cap changes nothing.
-  assert.equal(estimatePayout(90_000_000n, 0n, 10_000_000n, 1_000n, true), 90_000_000n);
-  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n, true), estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n));
+  // V5 takes 10% of the 1 USDC profit: the winner gets 900 + 0.9.
+  assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n, true), 900_900_000n);
+  // 90 v 10: stake back plus 9 of the 10 profit.
+  assert.equal(estimatePayout(90_000_000n, 0n, 10_000_000n, 1_000n, true), 99_000_000n);
+  // 50 v 50: 95 on profit, against 90 on the whole pool.
+  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n, true), 95_000_000n);
+  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n), 90_000_000n);
 });
