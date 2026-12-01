@@ -32,6 +32,11 @@ export type FrontendNetwork = {
     stablecoinIndex: 0 | 1;
   };
   marketManagerAddress: Address | null;
+  /**
+   * Markets V5 charges the settlement fee on the winners' profit (the losing side's pool); the live testnet's V3
+   * charges it on the whole pool. True on mainnet and on a testnet build pointed at the V5 trial manager.
+   */
+  settlementFeeOnProfit: boolean;
   /** ProposalFeeEscrow (version 2, with the 14-day reclaim). Null hides the reclaim button. */
   proposalEscrowAddress: Address | null;
   /** The bot's public wallet address (never a key). Used to check its refund permission. */
@@ -84,6 +89,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
       marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
         : TESTNET_MARKET_MANAGER_ADDRESS,
+      settlementFeeOnProfit: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS")),
       proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
@@ -111,6 +117,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
       stablecoinIndex: 1,
     },
     marketManagerAddress: isAddressLike(manager) ? manager : null,
+    settlementFeeOnProfit: true,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
     // No fallback: a mainnet build must never talk to the testnet API.

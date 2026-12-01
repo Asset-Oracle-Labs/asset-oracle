@@ -8,19 +8,25 @@ export function getStakeTotalWithFee(stakeAmount: bigint): bigint {
 }
 
 /**
- * What a stake would pay if its side wins, assuming nobody else stakes after it. Mirrors the
- * contract: winners share the whole pool minus the settlement fee, in proportion to their stake.
- * The mainnet contract caps the fee at the losing side's pool (capAtLosingPool), so a winner never
- * gets back less than the stake.
+ * The settlement fee for a settled market. Markets V5 (feeOnProfit) charges it on the winners' profit only, that is on
+ * the losing side's pool, so a winner always gets the stake back plus the rest of the profit. The live testnet's V3
+ * charges it on the whole pool.
  */
-export function estimatePayout(stake: bigint, sidePool: bigint, totalPool: bigint, settlementFeeBps: bigint, capAtLosingPool = false): bigint {
+export function settlementFee(totalPool: bigint, losingPool: bigint, settlementFeeBps: bigint, feeOnProfit: boolean): bigint {
+  return ((feeOnProfit ? losingPool : totalPool) * settlementFeeBps) / 10_000n;
+}
+
+/** A winner's payout: their share of the whole pool after the fee, in proportion to their winning stake. */
+export function winnerPayout(winningStake: bigint, winningPool: bigint, totalPool: bigint, settlementFeeBps: bigint, feeOnProfit: boolean): bigint {
+  if (winningStake <= 0n || winningPool <= 0n) return 0n;
+  const fee = settlementFee(totalPool, totalPool - winningPool, settlementFeeBps, feeOnProfit);
+  return (winningStake * (totalPool - fee)) / winningPool;
+}
+
+/** What a stake would pay if its side wins, assuming nobody else stakes after it. Mirrors the contract. */
+export function estimatePayout(stake: bigint, sidePool: bigint, totalPool: bigint, settlementFeeBps: bigint, feeOnProfit = false): bigint {
   if (stake <= 0n) return 0n;
-  const newTotal = totalPool + stake;
-  const newSide = sidePool + stake;
-  let fee = (newTotal * settlementFeeBps) / 10_000n;
-  const losingPool = newTotal - newSide;
-  if (capAtLosingPool && fee > losingPool) fee = losingPool;
-  return (stake * (newTotal - fee)) / newSide;
+  return winnerPayout(stake, sidePool + stake, totalPool + stake, settlementFeeBps, feeOnProfit);
 }
 
 /** The largest stake whose total (stake + 1% fee, rounded up) fits in this balance. */

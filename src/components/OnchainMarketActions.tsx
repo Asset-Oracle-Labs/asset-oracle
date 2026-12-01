@@ -29,7 +29,7 @@ import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from
 import { ensureWalletSession } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
-import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance } from "../utils/stakeFee";
+import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
@@ -259,7 +259,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const poolNo = market.data?.totalNo ?? 0n;
   const oddsYes = poolYes + poolNo > 0n ? Number((poolYes * 100n) / (poolYes + poolNo)) : null;
   const payoutIfRight = market.data && parsedAmount > 0n
-    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.name === "mainnet")
+    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.settlementFeeOnProfit)
     : null;
   const allowance = useReadContract({
     address: FEE_TOKEN_ADDRESS,
@@ -304,7 +304,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       const won = outcome === MARKET_OUTCOME.YES ? positionYes : positionNo;
       const winPool = outcome === MARKET_OUTCOME.YES ? data.totalYes : data.totalNo;
       if (won === 0n || winPool === 0n) return null;
-      const paid = (won * (data.totalStaked - (data.totalStaked * feeBps) / 10_000n)) / winPool;
+      const paid = winnerPayout(won, winPool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit);
       return {
         kind: "win", marketId: marketId.toString(), question: data.question, side: outcome === MARKET_OUTCOME.YES ? "YES" : "NO",
         staked: fmt(won), payout: fmt(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
@@ -628,7 +628,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <div className="stake-payout-preview" role="status">
                 <span>If {yesSide ? "YES" : "NO"} wins you get about</span>
                 <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}</strong>
-                <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</small>
+                <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
+                  ? <>winners get their stake back plus their share of the other side, after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</>
+                  : <>winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</>}</small>
               </div>
             )}
             {(allowance.data ?? 0n) < totalRequired && parsedAmount > 0n && (
