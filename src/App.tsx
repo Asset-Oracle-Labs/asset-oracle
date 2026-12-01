@@ -223,6 +223,14 @@ function decodeRoutePath(value: string): string {
   }
 }
 
+/** Which Markets section an address opens: /markets/quick-rounds, /markets/propose, or the market list. */
+function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" {
+  const path = pathname.replace(/\/$/, "");
+  if (path === "/markets/propose") return "propose";
+  if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
+  return "browse";
+}
+
 function parseRoutePath(pathname: string): {
   page: Page;
   marketId: string | null;
@@ -239,8 +247,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  // /markets/propose is the "Propose a market" section of Markets, not a market.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose") {
+  // /markets/propose and /markets/quick-rounds are sections of Markets, not markets.
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -357,10 +365,8 @@ export default function App() {
     initialRoute.marketId,
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
-  // The Markets page's two sections each have their own address: /markets and /markets/propose.
-  const [marketsSection, setMarketsSection] = useState<"browse" | "propose">(
-    () => (window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse"),
-  );
+  // The Markets page's sections each have their own address: /markets/quick-rounds, /markets and /markets/propose.
+  const [marketsSection, setMarketsSection] = useState<"quick" | "browse" | "propose">(() => marketsSectionFromPath(window.location.pathname));
   // The market category is part of the address (/markets?category=sports), so a refresh or a
   // shared link opens the same list.
   const [activeCategory, setActiveCategory] =
@@ -600,7 +606,7 @@ export default function App() {
       setPage(route.page);
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
-      setMarketsSection(window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse");
+      setMarketsSection(marketsSectionFromPath(window.location.pathname));
       const categoryInUrl = categoryFromSearch(window.location.search);
       if (route.page === "Markets" && categoryInUrl) setActiveCategory(categoryInUrl);
       setMobileMenuOpen(false);
@@ -1170,7 +1176,7 @@ export default function App() {
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : "/markets")}
         />
       );
     }

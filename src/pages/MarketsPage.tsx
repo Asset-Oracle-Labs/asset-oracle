@@ -13,6 +13,7 @@ import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import BrandedSelect from "../components/BrandedSelect";
 import ClosingSoonCard from "../components/ClosingSoonCard";
+import QuickRoundsPanel from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
@@ -205,8 +206,8 @@ type MarketsPageProps = {
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket) => void;
   /** "propose" when the address is /markets/propose. */
-  section: "browse" | "propose";
-  onSectionChange: (section: "browse" | "propose") => void;
+  section: "quick" | "browse" | "propose";
+  onSectionChange: (section: "quick" | "browse" | "propose") => void;
 };
 
 export default function MarketsPage({
@@ -442,9 +443,11 @@ export default function MarketsPage({
       </div>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
+        {NETWORK.quickRoundsAddress && <button type="button" className={activeMarketSection === "quick" ? "active" : ""} aria-pressed={activeMarketSection === "quick"} onClick={() => setActiveMarketSection("quick")}>Quick Rounds</button>}
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
         <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
       </ResponsiveSectionTabs>
+      {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
       {activeMarketSection === "browse" && <>
       {proposalMessage && (
         <div className="empty-state" role="status">
