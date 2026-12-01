@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
+import { TESTNET_FAUCET_URL } from "./StarterGuide";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
@@ -117,6 +118,12 @@ export default function Portfolio({
           <ExternalLink size={17} />
         </a>
       </div>
+
+      {NETWORK.isTestnet && (
+        <a className="primary-button portfolio-faucet-link" href={TESTNET_FAUCET_URL} target="_blank" rel="noopener noreferrer">
+          Claim test gas and {FEE_TOKEN_SYMBOL} here <ExternalLink size={15} aria-hidden="true" />
+        </a>
+      )}
 
       {!address ? (
         <div className="account-empty-state">
