@@ -226,6 +226,8 @@ function decodeRoutePath(value: string): string {
 /** Which Markets section an address opens: /markets/quick-rounds, /markets/propose, or the market list. */
 function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" {
   const path = pathname.replace(/\/$/, "");
+  // Testnet in "Quick Rounds only" mode: every Markets address opens Quick Rounds.
+  if (NETWORK.quickRoundsOnly) return "quick";
   if (path === "/markets/propose") return "propose";
   if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
   return "browse";
@@ -1129,7 +1131,8 @@ export default function App() {
           markets={liveMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
-          onExploreMarkets={() => navigateTo("Markets")}
+          onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
+          quickRoundsOnly={NETWORK.quickRoundsOnly}
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}

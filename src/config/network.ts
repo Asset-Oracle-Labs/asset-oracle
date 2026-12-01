@@ -35,6 +35,12 @@ export type FrontendNetwork = {
   /** Quick Rounds (5-minute BTC up/down) contract. Null hides the Quick Rounds tab. */
   quickRoundsAddress: Address | null;
   /**
+   * Testnet only (VITE_TESTNET_QUICK_ROUNDS_ONLY=true, with a Quick Rounds address): the public site shows Quick
+   * Rounds only. Normal market lists and proposing are hidden; direct market links, My proposals and the admin
+   * dashboard keep working, so the team can still run a private test market.
+   */
+  quickRoundsOnly: boolean;
+  /**
    * Markets V5 charges the settlement fee on the winners' profit (the losing side's pool); the live testnet's V3
    * charges it on the whole pool. True on mainnet and on a testnet build pointed at the V5 trial manager.
    */
@@ -93,6 +99,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
         : TESTNET_MARKET_MANAGER_ADDRESS,
       settlementFeeOnProfit: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS")),
       quickRoundsAddress: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) ? str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS") as Address : null,
+      quickRoundsOnly: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) && str("VITE_TESTNET_QUICK_ROUNDS_ONLY") === "true",
       proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
@@ -122,6 +129,7 @@ export function buildNetwork(env: Env): FrontendNetwork {
     marketManagerAddress: isAddressLike(manager) ? manager : null,
     settlementFeeOnProfit: true,
     quickRoundsAddress: isAddressLike(str("VITE_QUICK_ROUNDS_ADDRESS")) ? str("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
+    quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
     // No fallback: a mainnet build must never talk to the testnet API.

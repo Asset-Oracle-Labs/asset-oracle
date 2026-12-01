@@ -444,11 +444,13 @@ export default function MarketsPage({
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
         {NETWORK.quickRoundsAddress && <button type="button" className={activeMarketSection === "quick" ? "active" : ""} aria-pressed={activeMarketSection === "quick"} onClick={() => setActiveMarketSection("quick")}>Quick Rounds</button>}
+        {!NETWORK.quickRoundsOnly && <>
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
         <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
+        </>}
       </ResponsiveSectionTabs>
       {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
-      {activeMarketSection === "browse" && <>
+      {activeMarketSection === "browse" && !NETWORK.quickRoundsOnly && <>
       {proposalMessage && (
         <div className="empty-state" role="status">
           <h3>Proposal received</h3>
@@ -602,7 +604,7 @@ export default function MarketsPage({
         Every market is reviewed before it is published. Read a market's rules before you predict{NETWORK.isTestnet ? ", and remember that testnet tokens have no real-world value" : ""}.
       </p>
       </>}
-      {activeMarketSection === "propose" && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}
+      {activeMarketSection === "propose" && !NETWORK.quickRoundsOnly && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}
     </section>
   );
 }
