@@ -5,6 +5,7 @@ import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
+import ReleaseDatesPanel from "./ReleaseDatesPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ValidatorDashboard from "./ValidatorDashboard";
 import ContractOwnerPanel from "./ContractOwnerPanel";
@@ -15,7 +16,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 
 // Each section has its own address: /admin/automated, /market-creators/candidates…
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence", "health"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence", "release-dates", "health"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -410,6 +411,7 @@ export default function AdminDashboard({
               { value: "validators", label: "Validator operations" },
               { value: "evidence", label: "Provider evidence" },
               { value: "referrals", label: "Referral review" },
+              { value: "release-dates", label: "Release dates" },
               { value: "health", label: "Health" },
             ] : []),
           ]}
@@ -662,6 +664,7 @@ export default function AdminDashboard({
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceShown} />
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseDatesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
 
       {confirmation && createPortal((() => {

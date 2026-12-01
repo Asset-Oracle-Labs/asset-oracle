@@ -447,6 +447,63 @@ export async function createRegionalProposal(
   });
 }
 
+// ------------------------------------------------------------------ Release dates (official calendar)
+
+export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean };
+
+export type ReleaseSubmission = {
+  id: string;
+  event: string;
+  at: string;
+  period: string;
+  observationDate: string;
+  source: string;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  submittedBy: string;
+  submittedAt: string;
+  decidedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type ReleaseSubmissionInput = { event: string; at: string; period: string; source: string; note?: string; observationDate?: string };
+
+/** The events this wallet may submit dates for (Regional creators: Regional events; the owner: all). */
+export async function getReleaseEvents(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ events: ReleaseEventOption[] }>("/api/release-calendar/events/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function submitReleaseDate(entry: ReleaseSubmissionInput, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; submission: ReleaseSubmission }>("/api/release-calendar/submissions/session", {
+    method: "POST", body: JSON.stringify({ address, entry }),
+  });
+}
+
+export async function getMyReleaseDates(address: string) {
+  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/mine/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+/** Owner only: every waiting date, then recent decisions. */
+export async function getReleaseDatesForReview(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/review/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function decideReleaseDate(id: string, status: "APPROVED" | "REJECTED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; submission: ReleaseSubmission }>(`/api/release-calendar/submissions/${encodeURIComponent(id)}/decision/session`, {
+    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
+  });
+}
+
 type InjectedWalletProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
