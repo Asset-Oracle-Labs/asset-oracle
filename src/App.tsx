@@ -477,7 +477,8 @@ export default function App() {
     enabled: Boolean(address) && networkState === "correct",
     staleTime: 5 * 60_000,
   });
-  const showVerifyPage = verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
+  // The Verify page only has partner questions, so it is shown only while the Verify pilot is switched on.
+  const showVerifyPage = verifyValidatorQuery.data?.enabled === true && verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
   const onchainValidatorStatus =
     validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
   const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;

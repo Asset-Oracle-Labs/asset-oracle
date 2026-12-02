@@ -16,6 +16,7 @@ import {
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { checkVerifyValidator } from "../verify/verifyValidatorApi";
 
 /**
  * Validator dashboard for Markets V5: results are decided on Asset Oracle Verify (5 validators, 3 matching votes),
@@ -59,7 +60,16 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const access = useValidatorAccess(address, chainId === CONFIGURED_CHAIN_ID);
   const allowed = Boolean(address && access.status === "allowed" && chainId === CONFIGURED_CHAIN_ID);
   const manager = assetOracleMarketManagerAddress;
-  const [section, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
+  const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
+  // Partner questions only exist once the Asset Oracle Verify pilot is switched on; until then the tab is hidden.
+  const verifyPilot = useQuery({
+    queryKey: ["verify-validator-check", address?.toLowerCase()],
+    queryFn: () => checkVerifyValidator(address!),
+    enabled: Boolean(address),
+    staleTime: 5 * 60_000,
+  });
+  const partnerTab = verifyPilot.data?.enabled === true;
+  const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
 
   // Markets, then each closed market's question on Verify.
   const countRead = useReadContracts({
@@ -254,7 +264,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validator sections">
         <button type="button" className={section === "voting" ? "active" : ""} aria-pressed={section === "voting"} onClick={() => setSection("voting")}>Review & vote</button>
         <button type="button" className={section === "disputed" ? "active" : ""} aria-pressed={section === "disputed"} onClick={() => setSection("disputed")}>Disputed</button>
-        <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>
+        {partnerTab && <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>}
       </ResponsiveSectionTabs>
       {section === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
         {notice && <p role="status">{notice}</p>}
