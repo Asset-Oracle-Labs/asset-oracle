@@ -107,7 +107,12 @@ export default function QuickRoundsPanel() {
   }, [loadHistory]);
 
   // ------------------------------------------------------------ on-chain reads
-  const watched = useMemo(() => [betting, ...myRounds.filter((round) => round !== betting)], [betting, myRounds]);
+  // The round taking bets, the last 30 minutes of rounds (so running bets show even if the event lookup fails) and
+  // every round in the wallet's history.
+  const watched = useMemo(() => {
+    const recent = Array.from({ length: 7 }, (_, i) => betting - ROUND * i);
+    return [...new Set([...recent, ...myRounds])];
+  }, [betting, myRounds]);
   const roundReads = useReadContracts({
     contracts: watched.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
     query: { refetchInterval: 10_000 },
