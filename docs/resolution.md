@@ -1,31 +1,42 @@
 # Resolution and Evidence
 
-Markets are resolved using the criteria stated in the market description and resolution rules. Evidence may come from data providers, public records, event results or other sources specified by the market's rules.
+Markets are resolved using the criteria stated in the market description and resolution rules. Evidence may come from
+data providers, public records, event results or other sources specified by the market's rules.
 
-Evidence collection or an automated recommendation does not itself finalize a market. Validators must submit on-chain votes according to the deployed contract's requirements.
+Evidence collection or an automated recommendation does not itself decide a market. Results are decided by
+validators voting on-chain through **Asset Oracle Verify**.
 
-## Mainnet Market Manager V4
+## How a result is decided (Markets V5 with Asset Oracle Verify)
 
-- Markets require **two matching validator votes** for the initial outcome.
-- The initial outcome starts the market's challenge period (set per market, between 1 hour and 7 days).
-- An eligible participant may dispute the result during that period, subject to contract requirements and any configured dispute bond. Each market can be disputed only once.
-- A dispute is adjudicated through two matching validator votes. The decision starts a new challenge period before the market can be finalized.
-- Anyone may finalize a market after the applicable challenge period has ended.
-- If validators do not resolve a closed market before its close time plus the challenge period, anyone can make it refundable.
+1. When a market closes with stakes on both sides, it asks Asset Oracle Verify for the result.
+2. Five validators review the evidence and vote YES, NO or INVALID, each with a fingerprint of the evidence they used.
+3. **Three matching votes** (same outcome and same evidence fingerprint) propose the result.
+4. If the votes split so that no outcome can reach three, **INVALID** is proposed at once.
+5. If three matching votes are not reached within **48 hours**, anyone can propose INVALID.
+6. The proposed result then waits out the market's **dispute window**. A participant may dispute once during it; see
+   [Disputes](disputes.md).
+7. After the window, anyone can make the result final, and winners can claim.
 
-## Voting window and night rule
+A validator can never vote on a market it holds a position in, and validator wallets cannot stake.
 
-The challenge period is also the validators' voting window: a closed market must be resolved before its close time plus its challenge period, or it becomes refundable.
+## Dispute window
 
-- New markets get a **3-hour** window. **Football and NBA** markets get **4 hours**, so the game can finish and its result can be collected first.
-- **Night rule:** validators are not expected to vote at night (Lagos time, UTC+1). When a market's voting deadline would fall **after 22:00 or before 11:00**, the market is published with a longer challenge period, so the deadline is **11:00** that morning. Validators can then vote from 09:00. A deadline of exactly 22:00 is not moved.
-- **Examples:** a football match kicking off at 21:00 closes at 20:50, and its deadline moves from 00:50 to 11:00 the next day. An NBA game tipping off at 01:30 closes at 01:25, and its deadline moves from 05:25 to 11:00.
-- **Payouts come later:** the same period applies after the result as the dispute window, so markets extended by the night rule also pay out later.
+Each market's dispute window is fixed when it is published and shown in its on-chain details:
 
-Each market's challenge period is fixed when it is published and is shown in its on-chain details.
+- **3 hours** for most markets;
+- **4 hours** for football and NBA, **6 hours** for NFL and tennis;
+- **24 hours** for official announcements (for example FRED figures and central-bank decisions), which can be
+  published late;
+- markets that close late at night (Lagos time, UTC+1) get a longer window, so it does not run out overnight.
 
-For automated evidence checks, a recommendation is not a validator vote and the worker does not itself finalize markets.
+A longer window also means a later payout.
 
-On the Enugu testnet (Market Manager V3), automated markets resolve on a single validator vote. See [Testnet market rules](testnet-setup.md#testnet-market-rules-market-manager-v3).
+## Safety net
 
-Contract versions differ. Check the network, deployed contract and market-specific resolution criteria.
+If a market still has no final result **30 days** after it closed, anyone can make it refundable, and every participant
+gets their stake back.
+
+For automated evidence checks, a recommendation is not a validator vote, and the bot never chooses an outcome.
+
+Quick Rounds are different: their result comes from recorded BTC prices, not from validators. See
+[Quick Rounds](quick-rounds.md).

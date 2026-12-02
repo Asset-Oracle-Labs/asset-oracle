@@ -1,6 +1,6 @@
 # Asset Chain Mainnet Setup
 
-Asset Oracle's Mainnet market-manager contract has been deployed and source-verified on the Asset Chain explorer. Verification confirms the published source corresponds to the deployed contract; it is not an independent security audit or a statement that markets are currently open.
+Asset Oracle is preparing for Asset Chain mainnet. Markets are **not open on mainnet yet**. Mainnet will run Asset Oracle Verify, Markets V5 and Quick Rounds, with USDT; their addresses will be listed in [Verified Contracts](verified-contracts.md) once deployed.
 
 ## Network details
 
@@ -25,14 +25,10 @@ The application reads token decimals on-chain. Always verify the token contract 
 
 Website: https://assetoracleapp.xyz
 
-## Verified contract
+## Contracts
 
-- **Contract:** AssetOracleMarketManagerV4
-- **Address:** `0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`
-- **Verification:** Verified source code
-- **Compiler:** Solidity 0.8.28
-- **Optimizer:** Enabled (1 run); viaIR enabled
-- **Explorer contract page:** https://scan.assetchain.org/address/0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6
+Not deployed yet. An earlier Market Manager V4 contract (`0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`) was deployed
+but never opened and will not be used. Only use the addresses listed in [Verified Contracts](verified-contracts.md).
 
 ## Safety checks
 

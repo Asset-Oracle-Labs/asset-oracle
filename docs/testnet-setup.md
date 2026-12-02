@@ -1,6 +1,6 @@
 # Asset Chain Enugu Testnet Setup
 
-Asset Oracle's Testnet market-manager contract is deployed and source-verified on the Enugu Testnet explorer. Test assets have no real-world value.
+Asset Oracle's testnet contracts are deployed and source-verified on the Enugu Testnet explorer. Test assets have no real-world value.
 
 ## Network details
 
@@ -10,14 +10,13 @@ Asset Oracle's Testnet market-manager contract is deployed and source-verified o
 - **Explorer:** https://scan-testnet.assetchain.org
 - **Native gas token:** RWA
 
-## Verified contract
+## Contracts
 
-- **Contract:** AssetOracleMarketManager (V3)
-- **Address:** `0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3`
-- **Verification:** Verified source code
-- **Compiler:** Solidity 0.8.28
-- **Optimizer:** Enabled (200 runs); viaIR enabled
-- **Explorer contract page:** https://scan-testnet.assetchain.org/address/0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3
+- **Quick Rounds:** `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` (open to testers; see [Quick Rounds](quick-rounds.md))
+- **Asset Oracle Markets V5:** `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d` (new markets paused for now)
+- **Asset Oracle Verify:** `0x0AA49939B48639A34b78514f330B1CCFb2510290`
+
+All are source-verified (Solidity 0.8.28). Full list: [Verified Contracts](verified-contracts.md).
 
 ## Add the network
 
@@ -31,15 +30,9 @@ Use the network details above to add Enugu testnet to an EVM-compatible wallet. 
 
 Use only the approved test token for the current testnet deployment. Never send mainnet funds to testnet contracts.
 
-## Testnet market rules (Market Manager V3)
+## Testnet market rules
 
-The testnet runs Market Manager **V3**. Several rules differ from the Mainnet V4 contract described in [Fees](fees.md), [Resolution and Evidence](resolution.md) and [Disputes](disputes.md):
-
-- **Trading fee:** 1% of the stake, charged in addition to the stake and rounded up. On V3 it is credited to the treasury when you stake and is **not refunded**, including when a market is cancelled or becomes refundable.
-- **No both-sides requirement:** a V3 market can be resolved even if one side has no stakes.
-- **No winning-side stakes:** if the final outcome is a side nobody staked on, each participant receives **75%** of their stake back and the remaining 25% goes to the treasury.
-- **Settlement fee:** the snapshotted settlement fee (default 10%) is taken from the market pool. On V3 it is not capped by the losing-side pool.
-- **Validator votes:** automated markets resolve on **one** validator vote; manual markets need two matching votes out of three. Disputes always need two matching votes.
-- **Refunds:** cancelled or refundable markets return your stake only (not the trading fee).
-
-Dispute bonds, the seven-day dispute timeout, and the 15% / 85% validator / treasury split of the settlement fee work the same way as on V4.
+Testnet runs the same contracts mainnet will use: Markets V5 with Asset Oracle Verify, and Quick Rounds. The rules in
+[Fees](fees.md), [Resolution and Evidence](resolution.md) and [Disputes](disputes.md) apply on testnet as written,
+with test USDC instead of USDT. The testnet minimums are a 2 USDC stake, 5 USDC on each side by close, and a 5 USDC
+dispute deposit.

@@ -14,6 +14,7 @@
 ## Asset Oracle Markets
 
 * [How Asset Oracle Markets Works](how-it-works.md)
+* [Quick Rounds](quick-rounds.md)
 * [Market Categories](market-categories.md)
 * [Participating in a Market](participating.md)
 * [Fees](fees.md)
@@ -24,7 +25,7 @@
 
 ## Asset Oracle Verify
 
-* [Asset Oracle Verify (planned)](verify.md)
+* [Asset Oracle Verify](verify.md)
 * [Asset Oracle Verify API (pilot)](verify-api.md)
 
 ## Asset Oracle Data

@@ -2,6 +2,14 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 2, 2026 (Markets V5, Verify and Quick Rounds)
+- Testnet now runs Asset Oracle Verify, Markets V5 and Quick Rounds v2; Market Manager V3 is retired. Rules pages
+  (fees, resolution, disputes, lifecycle, participating) describe V5: 3 of 5 validators through Verify, 48-hour voting,
+  settlement fee on profit only, full refunds for one-sided markets.
+- Added the Quick Rounds page (5-minute BTC rounds, prices, refunds, 5% price limit, 48-hour operator delay).
+- Verified Contracts and Mainnet Setup: mainnet contracts are not deployed yet; the unused V4 contract is noted.
+- Tester guide refocused on Quick Rounds; the old V3 rehearsal runbook is marked historical.
+
 ## November 22, 2026 (voting windows)
 - Documented the validators' voting window: 3 hours after close, 4 hours for football and NBA markets.
 - Added the night rule: a voting deadline that would fall between 22:00 and 11:00 Lagos time moves to 11:00 that morning.
