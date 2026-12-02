@@ -6,6 +6,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   "defillama": "DeFiLlama",
   "dexscreener": "DexScreener",
   "rwapipe": "RWA Pipe",
+  "assetclaw": "AssetClaw Markets",
   "bls": "US Bureau of Labor Statistics",
   "exchangerate": "ExchangeRate-API",
   "fred": "Federal Reserve Economic Data",
