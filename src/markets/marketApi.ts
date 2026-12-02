@@ -1133,22 +1133,6 @@ export async function reviewProviderEvidence(input: {
   );
 }
 
-// ------------------------------------------------------------------ test USDC faucet
-
-export type FaucetStatus = { enabled: boolean; amount: string; symbol: string; nextClaimAt: string | null };
-
-export async function getFaucetStatus(address?: string) {
-  return request<FaucetStatus>("/api/faucet/status" + (address ? "?address=" + encodeURIComponent(address) : ""));
-}
-
-/** Needs a wallet session: the server sends test tokens only to the signed-in wallet. */
-export async function claimTestUsdc(address: string) {
-  return requestWithServerMessage<{ ok: true; transactionHash: string; amount: string }>("/api/faucet/claim/session", {
-    method: "POST",
-    body: JSON.stringify({ address }),
-  });
-}
-
 // ------------------------------------------------------------- Telegram alerts
 
 /** botListening: the bot read Start messages in the last 2 minutes (missing on older servers). */
