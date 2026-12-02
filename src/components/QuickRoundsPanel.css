@@ -70,3 +70,39 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px;
   border: 1px solid #2FD98A; border-radius: 14px; background: rgba(47, 217, 138, .1);
 }
+
+/* Tabs: Live / My stakes / Settled (swipe sideways or tap). */
+.quick-rounds { touch-action: pan-y; }
+.qr-tabs { display: flex; border-bottom: 1px solid #16485A; }
+.qr-tabs button {
+  flex: 1; height: 46px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #9DB8C2;
+  font: 700 15px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.qr-tabs button.is-active { color: #F2FCFF; border-bottom-color: #F7931A; }
+.qr-count { min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #F7931A; color: #1B0E00; font-size: 11px; font-weight: 700; }
+.qr-count.is-green { background: #2FD98A; color: #052015; }
+.qr-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
+.qr-dots span { width: 6px; height: 6px; border-radius: 999px; background: #1D6675; transition: width .2s; }
+.qr-dots span.is-active { width: 18px; background: #F7931A; }
+.qr-list { display: grid; gap: 12px; }
+.qr-stake-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #0D2A36; border: 1px solid #1D6675; }
+.qr-stake-main { flex: 1; min-width: 0; display: grid; gap: 3px; font-size: 13px; }
+.qr-stake-top { display: flex; align-items: center; gap: 8px; }
+.qr-stake-top strong { font-size: 14px; }
+.qr-small { font-size: 12px; }
+.qr-stake-right { font-family: "Space Grotesk", Inter, sans-serif; font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; }
+.qr-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.qr-badge.is-betting { background: #3A2A0A; color: #FFC266; }
+.qr-badge.is-live { background: #3A1E0A; color: #FFB35C; }
+.qr-badge.is-waiting { background: #123B49; color: #9DB8C2; }
+.qr-badge.is-up { background: #0E2E24; color: #2FD98A; }
+.qr-badge.is-down { background: #33141A; color: #FF8A96; }
+.qr-placed { margin: 0; padding: 10px 12px; border-radius: 12px; background: #0E2E24; border: 1px solid #2FD98A; color: #2FD98A; font-size: 13px; font-weight: 600; }
+.qr-empty { margin: 0; padding: 24px 12px; text-align: center; color: #9DB8C2; font-size: 14px; border: 1px dashed #1D6675; border-radius: 16px; }
+.qr-collect-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border-radius: 14px; background: #0E2E24; border: 1px solid #2FD98A; font-size: 14px;
+}
+.qr-collect-bar button { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #2FD98A; color: #052015; font: 700 14px Inter, sans-serif; cursor: pointer; }
+.qr-collect-bar button:disabled { opacity: .6; cursor: not-allowed; }
+.qr-more { height: 44px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #F2FCFF; font: 600 14px Inter, sans-serif; cursor: pointer; }
