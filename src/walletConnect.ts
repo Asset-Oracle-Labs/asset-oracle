@@ -85,16 +85,10 @@ if (typeof window !== "undefined") {
   window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
 
-/** Flags other wallets set on window.ethereum; when one is present, the page is not inside Owllet. */
-const OTHER_WALLET_FLAGS = [
-  "isMetaMask", "isTrust", "isTrustWallet", "isOkxWallet", "isOKExWallet", "isBitKeep", "isBitgetWallet", "isCoinbaseWallet",
-  "isBinance", "isRabby", "isTokenPocket", "isSafePal", "isPhantom", "isRainbow", "isZerion", "isOneKey", "isBybit",
-];
-
 /**
- * The provider of Owllet's in-app browser, or undefined outside it. Owllet is recognised by its EIP-6963
- * announcement, an Owllet flag, or its name in the browser's user agent; failing those, an injected provider on a
- * phone that is not one of the other known wallets is taken to be Owllet's.
+ * The provider of Owllet's in-app browser, or undefined outside it. Owllet is recognised only when it says so: its
+ * EIP-6963 announcement, an Owllet flag, or its name in the browser's user agent. An unknown wallet is never
+ * labelled Owllet (it still connects through "Installed wallet").
  */
 function owlletInjectedProvider(): InjectedProvider | undefined {
   if (typeof window === "undefined") return undefined;
@@ -102,8 +96,6 @@ function owlletInjectedProvider(): InjectedProvider | undefined {
   const ethereum = (window as Window & { ethereum?: InjectedProvider }).ethereum;
   if (!ethereum) return undefined;
   if (ethereum.isOwllet || ethereum.isOwlletWallet || looksLikeOwllet(navigator.userAgent)) return ethereum;
-  const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (phone && !OTHER_WALLET_FLAGS.some((flag) => Boolean(ethereum[flag]))) return ethereum;
   return undefined;
 }
 
@@ -149,7 +141,9 @@ const connectors = connectorsForWallets(
       groupName: "Popular",
       wallets: [owlletWallet, metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
     },
-    {
+    // Testnet: only wallets that sign Asset Chain testnet transactions; any other wallet still connects through
+    // WalletConnect. Mainnet keeps the full list.
+    ...(NETWORK.isTestnet ? [{ groupName: "Other wallets", wallets: [walletConnectWallet] }] : [{
       groupName: "More wallets",
       wallets: [
         safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet, oneKeyWallet,
@@ -160,7 +154,7 @@ const connectors = connectorsForWallets(
         desigWallet, frameWallet, subWallet, tokenaryWallet,
         walletConnectWallet,
       ],
-    },
+    }]),
   ],
   {
     appName: "Asset Oracle",

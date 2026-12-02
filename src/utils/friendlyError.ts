@@ -1,5 +1,7 @@
 const RULES: Array<[RegExp, string]> = [
   [/user rejected|user denied|user cancelled|request rejected/i, "Request cancelled."],
+  // The wallet's own servers refused (e.g. Zerion on Asset Chain testnet): say which wallets work.
+  [/request failed with status code \d{3}|status code 40[0-9]|unsupported (network|chain) by wallet/i, "Wallet unsupported. Try MetaMask."],
   [/insufficient funds|not enough funds/i, "Not enough funds."],
   [/wrong network|chain.?id|unsupported chain|network mismatch/i, "Switch network."],
   [/not found|does not exist|unknown market|unknown proposal/i, "Not found."],
