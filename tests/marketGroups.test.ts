@@ -43,3 +43,7 @@ test("Sports and Digital Assets have sub-tabs including NFL", () => {
 test("the Asset Chain RWA token (xend-finance) is a regional token", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will RWA's average price be above 0.01 USD?", resolutionRule: { sourceId: "coingecko", query: { coinId: "xend-finance" } } }), "regional");
 });
+
+test("AssetClaw markets (SHALOM, WNT) are regional tokens", () => {
+  assert.equal(digitalAssetGroupOf({ question: "Will SHALOM's median price over the next 24 hours be more than 5% higher?", resolutionRule: { sourceId: "assetclaw" } }), "regional");
+});

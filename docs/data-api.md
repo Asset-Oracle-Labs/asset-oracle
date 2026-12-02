@@ -1,6 +1,6 @@
 # Asset Oracle Data API (pilot)
 
-Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures, African exchange rates, real-world-asset figures, US economic releases and final football and NBA results. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
+Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures (Asset Chain tokens such as SHALOM and WNT come from our partner AssetClaw Markets), African exchange rates, real-world-asset figures, US economic releases and final football and NBA results. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
 
 {% hint style="warning" %}
 Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free provider plans, so do not use it for live trading or to secure funds. Faster refreshes and signed on-chain feeds come later.

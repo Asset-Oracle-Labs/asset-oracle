@@ -47,7 +47,7 @@ export function sportOf(market: Groupable): "football" | "basketball" | "tennis"
 /** The kind of digital asset: regional tokens come from Asset Chain or the regional CoinGecko list, stablecoins by id or wording. */
 export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
-  if (source === "dexscreener" || source === "assetchain") return "regional";
+  if (source === "dexscreener" || source === "assetchain" || source === "assetclaw") return "regional";
   const coinId = (market.resolutionRule?.query?.coinId ?? "").trim().toLowerCase();
   if (REGIONAL_COIN_IDS.has(coinId)) return "regional";
   if (STABLECOIN_IDS.has(coinId)) return "stablecoin";
