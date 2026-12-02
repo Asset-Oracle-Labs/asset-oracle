@@ -1260,7 +1260,7 @@ export default function App() {
     if (page === "Validators") {
       if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
       if (!wallet) {
-        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the three validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the five validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
       }
       if (validatorAccess.status === "checking") return <RoleCheckSkeleton />;
       if (validatorAccess.status === "unavailable") {
@@ -1269,7 +1269,7 @@ export default function App() {
       if (validatorAccess.status === "denied") {
         return <div className="empty-state"><h3>Access restricted</h3><p>{validatorAccess.backendListsWallet
           ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
-          : "Only the three validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
+          : "Only the five validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
       }
       return <ValidatorDashboard />;
     }
