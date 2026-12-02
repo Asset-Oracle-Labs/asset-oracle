@@ -157,8 +157,12 @@ const COIN_TICKERS: Record<string, string> = {
 };
 
 function getMarketTicker(market: DisplayMarket): string | null {
-  const coinId = market.resolutionRule?.query?.coinId?.trim().toLowerCase();
-  return coinId ? COIN_TICKERS[coinId] ?? null : null;
+  const query = market.resolutionRule?.query as { coinId?: string; tokenSymbol?: unknown } | undefined;
+  const coinId = query?.coinId?.trim().toLowerCase();
+  if (coinId && COIN_TICKERS[coinId]) return COIN_TICKERS[coinId];
+  // Asset Chain tokens (SHALOM, WNT, …) carry their symbol in the market's query.
+  const symbol = typeof query?.tokenSymbol === "string" ? query.tokenSymbol.trim().toUpperCase() : "";
+  return /^[A-Z0-9]{2,10}$/.test(symbol) ? symbol : null;
 }
 
 /** A small category mark for the card's top-left corner when the data panel carries the logo. */
