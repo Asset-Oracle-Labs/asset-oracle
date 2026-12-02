@@ -75,6 +75,8 @@ import "./style.css";
 import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
+/** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Terms of Service", "Developers", "Privacy", "Contact"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -479,6 +481,17 @@ export default function App() {
   });
   // The Verify page only has partner questions, so it is shown only while the Verify pilot is switched on.
   const showVerifyPage = verifyValidatorQuery.data?.enabled === true && verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
+  // Team wallets (validators and creators) work only in their own area; playing needs a personal wallet.
+  // The owner keeps the whole site (and cannot stake or bet: see the market and Quick Rounds panels).
+  // Roles come from the server and the chain; the server still checks every permission itself.
+  const workspace = useMemo<{ page: Page; kind: "validator" | "creator" } | null>(() => {
+    if (!address || isAdmin) return null;
+    if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator" };
+    if (showVerifyPage) return { page: "Verify", kind: "validator" };
+    if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator" };
+    if (walletRole?.role === "REGIONAL_CREATOR" && walletRole.permissions.createRegionalProposal) return { page: "Regional Creator", kind: "creator" };
+    return null;
+  }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
   const onchainValidatorStatus =
     validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
   const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
@@ -496,6 +509,10 @@ export default function App() {
   addressRef.current = address;
 
   const navItems = useMemo<NavItem[]>(() => {
+    if (workspace) {
+      const icon = workspace.page === "Regional Creator" ? Globe : ShieldCheck;
+      return [{ label: workspace.page, icon }];
+    }
     const items: NavItem[] = [
       { label: "Home", icon: House },
       { label: "Markets", icon: ChartNoAxesCombined },
@@ -520,7 +537,7 @@ export default function App() {
     }
 
     return items;
-  }, [isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
+  }, [workspace, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1047,6 +1064,17 @@ export default function App() {
   }, []);
 
   function renderContent() {
+    if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page)) {
+      return (
+        <div className="empty-state">
+          <h3>This is a {workspace.kind} wallet</h3>
+          <p>Use a personal wallet to play. This wallet only opens the {workspace.page} page.</p>
+          <button className="primary-button" type="button" onClick={() => navigateTo(workspace.page)}>
+            Go to {workspace.page}
+          </button>
+        </div>
+      );
+    }
     if (verificationMarketId && marketsLoading) {
       return <div className="empty-state" role="status"><h3>Loading verification record</h3><p>Retrieving the market and its on-chain result.</p></div>;
     }

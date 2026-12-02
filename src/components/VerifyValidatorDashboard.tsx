@@ -8,7 +8,7 @@ import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
 import { useValidatorAccess } from "../hooks/useValidatorAccess";
 import { useRouteTab } from "../hooks/useRouteTab";
-import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
+import { getMarketResolutionVerification, getMarketsAwaitingResult, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { CONFIGURED_CHAIN_ID, MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
 import {
   VERIFY_QUESTION_STATUS, VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi,
@@ -71,17 +71,23 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const partnerTab = verifyPilot.data?.enabled === true;
   const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
 
-  // Markets, then each closed market's question on Verify.
-  const countRead = useReadContracts({
-    contracts: [{ address: manager, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const }],
-    query: { enabled: allowed, refetchInterval: 30_000 },
+  // The server lists closed markets with no result yet; only those are read from the chain.
+  const awaiting = useQuery({
+    queryKey: ["markets-awaiting-result"],
+    queryFn: getMarketsAwaitingResult,
+    enabled: allowed,
+    refetchInterval: 30_000,
+    retry: 1,
   });
-  const count = Number(countRead.data?.[0]?.status === "success" ? countRead.data[0].result ?? 0n : 0n);
+  const wrongContract = Boolean(awaiting.data?.manager && awaiting.data.manager.toLowerCase() !== manager.toLowerCase());
+  const awaitingIds = useMemo(() => wrongContract ? [] : (awaiting.data?.markets ?? [])
+    .map((item) => item.marketId)
+    .filter((id) => /^[1-9][0-9]*$/.test(id)), [awaiting.data, wrongContract]);
   const marketReads = useReadContracts({
-    contracts: Array.from({ length: Math.min(count, 500) }, (_, index) => ({
-      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(index + 1)] as const,
+    contracts: awaitingIds.map((id) => ({
+      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(id)] as const,
     })),
-    query: { enabled: allowed && count > 0, refetchInterval: 30_000 },
+    query: { enabled: allowed && awaitingIds.length > 0, refetchInterval: 30_000 },
   });
   const closed = useMemo(() => (marketReads.data ?? [])
     .map((read) => (read.status === "success" ? (read.result as unknown as ChainMarket) : null))
@@ -219,8 +225,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   async function refresh() {
     setRefreshing(true);
     try {
-      await countRead.refetch();
-      await marketReads.refetch();
+      await awaiting.refetch();
+      if (awaitingIds.length > 0) await marketReads.refetch();
       await questionReads.refetch();
     } finally {
       setRefreshing(false);
@@ -270,7 +276,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">The vote was not submitted: the wallet rejected it or Verify refused it. Refresh and try again.</p>}
         {receipt.isSuccess && txHash && <p className="wallet-message" role="status">Vote confirmed. <a href={explorerTxUrl(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a></p>}
-        {countRead.isPending || marketReads.isPending ? <p>Loading markets…</p>
+        {awaiting.isError || wrongContract || (marketReads.isError && !marketReads.data) ? <div className="empty-state" role="alert">
+            <h3>Could not load the markets</h3>
+            <p>{wrongContract ? "The server is set to a different market contract than this site. Tell the owner." : "The server or the network did not answer. Check your connection, then retry."}</p>
+            <button className="secondary-button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry"}</button>
+          </div>
+          : awaiting.isLoading || marketReads.isLoading || idReads.isLoading || questionReads.isLoading ? <p role="status">Loading markets…</p>
           : shown.length === 0 ? <div className="empty-state"><h3>{section === "disputed" ? "No disputed markets" : "Nothing to vote on"}</h3><p>{section === "disputed" ? "A market appears here when a participant disputes its proposed result and validators must vote again." : "Closed markets waiting for your vote appear here, with the bot's prepared result."}</p></div>
           : <div className="validator-market-list">
             {shown.map(({ row, index }) => {

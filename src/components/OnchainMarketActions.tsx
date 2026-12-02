@@ -207,6 +207,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     functionName: "paused",
     query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000, retry: false },
   });
+  // The contract owner settles disputes and fees, so it does not play either.
+  const contractOwner = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "owner",
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000, retry: false },
+  });
   const walletIsValidator = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
@@ -327,8 +334,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   );
   const isPaused = contractPaused.data === true;
   const isValidatorWallet = walletIsValidator.data === true;
+  const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
   const disputeBondAmount = disputeBond.data ?? 0n;
-  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet &&
+  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
     balance.data !== undefined && totalRequired <= balance.data;
@@ -348,6 +356,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                 ? "Staking is blocked because this market's on-chain details do not match the listing."
                 : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError || balance.isError || allowance.isError
                   ? "A required on-chain read failed. Check your network connection and try again."
+                  : isOwnerWallet
+                    ? "This is the owner wallet. Use a personal wallet to play."
                   : isValidatorWallet
                     ? "Validator wallets cannot stake, because validators decide results. Use a different wallet to stake."
                   : isPaused
