@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
-import { useAccount, useChainId, usePublicClient, useReadContracts, useWriteContract } from "wagmi";
+import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import { CONFIGURED_CHAIN_ID, EXPLORER_URL, FEE_TOKEN_ADDRESS, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
@@ -72,6 +72,7 @@ export default function QuickRoundsPanel() {
   const onChain = isConnected && chainId === CONFIGURED_CHAIN_ID;
   const publicClient = usePublicClient({ chainId: CONFIGURED_CHAIN_ID });
   const { writeContractAsync } = useWriteContract();
+  const { switchChain, isPending: switching } = useSwitchChain();
   const fmt = (value: bigint) => formatUnits(value, decimals);
 
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -266,7 +267,13 @@ export default function QuickRoundsPanel() {
     );
   };
 
-  const connectNote = !isConnected ? "Connect your wallet to see your stakes." : !onChain ? `Switch your wallet to ${NETWORK.chainName} to play.` : "";
+  const connectNote = !isConnected ? "Connect your wallet to see your stakes." : "";
+  // Wrong network: one tap switches it, right where the action is.
+  const switchButton = isConnected && !onChain ? (
+    <button type="button" className="qr-bet" disabled={switching} onClick={() => switchChain({ chainId: CONFIGURED_CHAIN_ID })}>
+      {switching ? "Confirm in your wallet…" : `Switch to ${NETWORK.chainName}`}
+    </button>
+  ) : null;
 
   return (
     <section className="quick-rounds" aria-label="Quick Rounds" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -311,7 +318,7 @@ export default function QuickRoundsPanel() {
               <dt>UP pool</dt><dd>{fmt(upPool)} {symbol}</dd>
               <dt>DOWN pool</dt><dd>{fmt(downPool)} {symbol}</dd>
             </dl>
-            {connectNote ? <p className="quick-round-note">{connectNote}</p> : <>
+            {connectNote ? <p className="quick-round-note">{connectNote}</p> : switchButton ?? <>
               <label className="qr-stake" htmlFor="qr-stake-input">
                 <span>Stake (1–100 {symbol})</span>
                 <span className="qr-stake-row">
@@ -343,7 +350,8 @@ export default function QuickRoundsPanel() {
         {collectTotal > 0n && (
           <div className="qr-collect-bar">
             <span><strong className="qr-green">{Number(fmt(collectTotal)).toFixed(2)} {symbol}</strong> <span className="qr-muted">to collect from {toCollect.length} {toCollect.length === 1 ? "round" : "rounds"}</span></span>
-            <button type="button" disabled={busy !== "" || !onChain} onClick={() => void collectAll()}>{busy === "claim" ? "Check wallet…" : "Collect all"}</button>
+            {switchButton ? <button type="button" disabled={switching} onClick={() => switchChain({ chainId: CONFIGURED_CHAIN_ID })}>{switching ? "Confirm in wallet…" : "Switch network"}</button>
+              : <button type="button" disabled={busy !== ""} onClick={() => void collectAll()}>{busy === "claim" ? "Check wallet…" : "Collect all"}</button>}
           </div>
         )}
         {message && <p className="wallet-message" role="status">{message}</p>}
