@@ -7,7 +7,6 @@ import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-r
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import ReleaseDatesPanel from "./ReleaseDatesPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
-import ValidatorDashboard from "./ValidatorDashboard";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
@@ -17,7 +16,9 @@ import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 
 // Each section has its own address: /admin/automated, /market-creators/candidates…
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "validators", "referrals", "evidence", "release-dates", "health"] as const;
+// No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
+// shown only to validators on their own page.
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "release-dates", "health"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -410,7 +411,6 @@ export default function AdminDashboard({
             ...(role === "OWNER" || role === "MARKET_CREATOR" ? [{ value: "candidates", label: "Generated candidates" }] : []),
             ...(role === "OWNER" ? [
               { value: "publication", label: "Awaiting publication" },
-              { value: "validators", label: "Validator operations" },
               { value: "evidence", label: "Provider evidence" },
               { value: "referrals", label: "Referral review" },
               { value: "release-dates", label: "Release dates" },
@@ -623,10 +623,9 @@ export default function AdminDashboard({
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "candidates" && <>
         <div className="account-summary-grid admin-summary-grid">
           <article className="account-summary-card"><span>Pending generated candidates</span><strong>{generatedCandidates.length}</strong></article>
-          <article className="account-summary-card"><span>Review status</span><strong>Human review</strong></article>
-          <article className="account-summary-card"><span>Publication</span><strong>Manual approval</strong></article>
+          <article className="account-summary-card"><span>Who acts</span><strong>Only what the bot could not approve</strong></article>
         </div>
-        <p className="market-description">These are draft candidates created from configured templates. Review the source, metric and threshold before promoting. Promotion only creates a normal pending proposal; it does not approve or publish a market.</p>
+        <p className="market-description">The bot approves generated markets by itself. A candidate waits here only when one of its checks failed (you also get a Telegram alert). Check the source, metric and threshold, then promote it or dismiss it. Promoting creates a normal pending proposal; it does not publish a market.</p>
         <button className="primary-button" type="button" onClick={loadGeneratedCandidates} disabled={loading || !!busyId || !address}>
           <RefreshCw size={16} /> {loadingKey === "candidates" ? "Loading candidates..." : "Load generated candidates"}
         </button>
@@ -660,7 +659,6 @@ export default function AdminDashboard({
           </article>)}
         </div>
       </>}
-      {role === "OWNER" && activeSection === "validators" && <ValidatorDashboard routeDepth={2} />}
       {role === "OWNER" && activeSection === "evidence" && <>
         <ProviderEvidenceCollectionPanel address={address} signMessage={signMessage} proposals={evidenceShown} />
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceShown} />
