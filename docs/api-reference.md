@@ -2,6 +2,8 @@
 
 Asset Oracle's developer API exposes read-only data for published markets and their recorded resolution data. API-key authentication is required for the data endpoints.
 
+Machine-readable description: [`/openapi.json`](api-examples.md#openapi-postman-insomnia-client-generators) (OpenAPI 3.1). Examples in curl, JavaScript and Python: [API Examples](api-examples.md).
+
 ## Base URL
 
 | Network | Base URL |

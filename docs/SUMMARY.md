@@ -40,6 +40,7 @@
 * [API Keys and Plans](api-keys-and-plans.md)
 * [API Terms of Use](api-terms.md)
 * [JavaScript Quickstart](api-quickstart-javascript.md)
+* [API Examples and OpenAPI](api-examples.md)
 * [Protocol Architecture](protocol-architecture.md)
 
 ## Security & Resources
