@@ -29,7 +29,7 @@ const STABLECOIN_IDS = new Set([
 
 /** CoinGecko ids of the regional tokens we cover; they are priced by CoinGecko but belong under Regional Tokens. */
 const REGIONAL_COIN_IDS = new Set([
-  "phoenix-token-2", "wiki-cat", "ocicat-token", "water-rabbit", "giant-token", "crepe-2", "tartswap",
+  "phoenix-token-2", "wiki-cat", "ocicat-token", "water-rabbit", "giant-token", "crepe-2", "tartswap", "xend-finance",
 ]);
 
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
