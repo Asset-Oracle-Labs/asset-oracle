@@ -303,7 +303,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     const data = market.data;
     if (!data || (positionYes === 0n && positionNo === 0n)) return null;
     const side: "YES" | "NO" = positionYes >= positionNo ? "YES" : "NO";
-    const fmt = (value: bigint) => Number(formatUnits(value, decimalsForShare)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const toNumber = (value: bigint) => Number(formatUnits(value, decimalsForShare));
+    const fmt = (value: bigint) => toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
     const feeBps = settlementFeeBps.data ?? 1_000n;
     const status = Number(data.status);
     const outcome = Number(data.outcome);
@@ -314,17 +315,34 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       const paid = winnerPayout(won, winPool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit);
       return {
         kind: "win", marketId: marketId.toString(), question: data.question, side: outcome === MARKET_OUTCOME.YES ? "YES" : "NO",
-        staked: fmt(won), payout: fmt(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
+        staked: fmt(won), payout: fmt(paid), stakedValue: toNumber(won), payoutValue: toNumber(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
       };
     }
     if (status !== MARKET_STATUS.OPEN && status !== MARKET_STATUS.CLOSED && status !== MARKET_STATUS.DISPUTED) return null;
     const mine = side === "YES" ? positionYes : positionNo;
     const sidePool = side === "YES" ? data.totalYes : data.totalNo;
-    const payout = sidePool > 0n ? (mine * (data.totalStaked - (data.totalStaked * feeBps) / 10_000n)) / sidePool : mine;
+    // Same split as the contract; it is only a snapshot, since it moves until the market closes.
+    const payout = sidePool > 0n ? winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit) : mine;
     return {
       kind: "prediction", marketId: marketId.toString(), question: data.question, side,
-      staked: fmt(mine), payout: fmt(payout), oddsYes, pool: fmt(data.totalStaked), closesAt: Number(data.closeTime),
+      staked: fmt(mine), payout: fmt(payout), stakedValue: toNumber(mine), payoutValue: toNumber(payout),
+      firstIn: data.totalStaked - sidePool === 0n,
+      oddsYes, pool: fmt(data.totalStaked), closesAt: Number(data.closeTime),
     };
+  })();
+  // What this wallet's stakes would pay right now if each side won. Moves as others stake, fixed at close.
+  const livePayouts = (() => {
+    const data = market.data;
+    if (!data) return [] as Array<{ side: "YES" | "NO"; amount: bigint; firstIn: boolean }>;
+    const status = Number(data.status);
+    if (status !== MARKET_STATUS.OPEN && status !== MARKET_STATUS.CLOSED && status !== MARKET_STATUS.DISPUTED) return [];
+    const feeBps = settlementFeeBps.data ?? 1_000n;
+    const rows: Array<{ side: "YES" | "NO"; amount: bigint; firstIn: boolean }> = [];
+    for (const [side, mine, sidePool, otherPool] of [["YES", positionYes, data.totalYes, data.totalNo], ["NO", positionNo, data.totalNo, data.totalYes]] as const) {
+      if (mine <= 0n || sidePool <= 0n) continue;
+      rows.push({ side, amount: winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit), firstIn: otherPool === 0n });
+    }
+    return rows;
   })();
   const safe = Boolean(
     isCurrentManager && manager && chainId === CONFIGURED_CHAIN_ID && codeCheckDone && codeVerified &&
@@ -611,6 +629,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}`}</strong></article>
             <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
             <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
+            {livePayouts.map(({ side, amount, firstIn }) => (
+              <article className="detail-info-card" key={side}>
+                <span>If {side} wins you get about</span>
+                <strong>{Number(formatUnits(amount, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}</strong>
+                <small>{firstIn ? "Grows as others take the other side." : "Right now. Changes until the market closes."}</small>
+              </article>
+            ))}
             <article className="detail-info-card"><span>{FEE_TOKEN_SYMBOL} balance</span><strong>{balance.data === undefined ? "Unavailable" : formatUnits(balance.data, feeTokenDecimals())}</strong></article>
             <article className="detail-info-card"><span>Position status</span><strong>{claimed ? (hasPosition ? "Already claimed" : "No active position") : hasPosition ? "Unclaimed" : "No position"}</strong></article>
           </div>

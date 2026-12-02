@@ -20,6 +20,13 @@ export type ShareCardData = {
   staked: string;
   /** Prediction: estimated payout if right. Win: amount paid out. */
   payout: string;
+  /** Numeric amounts (the strings above are formatted for display). */
+  stakedValue?: number;
+  payoutValue?: number;
+  /** Prediction: nobody is on the other side yet, so there is no profit to show. */
+  firstIn?: boolean;
+  /** Prediction: the payout on the last card this wallet shared for this market, when the new one is higher. */
+  previousPayout?: number | null;
   oddsYes?: number | null;
   pool?: string | null;
   closesAt?: number | null;
@@ -163,8 +170,19 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
     const sx = 84 + 300 + 56;
     ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("STAKED", sx, top + 74);
     ctx.fillStyle = C.text; ctx.font = `800 52px ${SANS}`; ctx.fillText(`${data.staked} ${FEE_TOKEN_SYMBOL}`, sx, top + 132);
-    ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("PAYOUT IF RIGHT", sx, top + 198);
-    ctx.fillStyle = C.highlight; ctx.font = `800 52px ${SANS}`; ctx.fillText(`≈ ${data.payout} ${FEE_TOKEN_SYMBOL}`, sx, top + 256);
+    // The payout is a snapshot: it moves as others stake until the market closes, so the card says so.
+    if (data.firstIn) {
+      ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("FIRST IN", sx, top + 198);
+      ctx.fillStyle = C.highlight; ctx.font = `800 44px ${SANS}`; ctx.fillText("Payout grows", sx, top + 252);
+      ctx.fillStyle = C.muted; ctx.font = `400 20px ${SANS}`; ctx.fillText("as others take the other side", sx, top + 290);
+    } else {
+      ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("PAYOUT IF RIGHT · NOW", sx, top + 198);
+      ctx.fillStyle = C.highlight; ctx.font = `800 52px ${SANS}`; ctx.fillText(`≈ ${data.payout} ${FEE_TOKEN_SYMBOL}`, sx, top + 256);
+      const note = data.previousPayout
+        ? `Up from ${data.previousPayout.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL} · can change until close`
+        : "Can change until the market closes";
+      ctx.fillStyle = data.previousPayout ? C.accent : C.muted; ctx.font = `${data.previousPayout ? 600 : 400} 20px ${SANS}`; ctx.fillText(note, sx, top + 294);
+    }
 
     // Odds bar.
     const by = top + 360;
@@ -184,7 +202,7 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
     ctx.fillStyle = C.teal; ctx.font = `700 20px ${MONO}`; ctx.fillText("I  CALLED  IT", W / 2, 330);
     ctx.save(); ctx.shadowColor = "rgba(18,217,245,.45)"; ctx.shadowBlur = 60;
     ctx.fillStyle = C.accent; ctx.font = `800 190px ${SANS}`;
-    const profit = Math.max(0, Number(data.payout) - Number(data.staked));
+    const profit = Math.max(0, (data.payoutValue ?? Number(data.payout.replace(/,/g, ""))) - (data.stakedValue ?? Number(data.staked.replace(/,/g, ""))));
     ctx.fillText(`+${profit.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, W / 2, 510);
     ctx.restore();
     ctx.fillStyle = C.text; ctx.font = `600 44px ${SANS}`; ctx.fillText(`${FEE_TOKEN_SYMBOL} profit`, W / 2, 575);
@@ -219,13 +237,36 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
   drawQr(ctx, link, W - 84 - 34 - 132, fy + 32, 132);
 }
 
-export default function ShareCardButton({ data, address, label }: { data: ShareCardData; address?: string; label?: string }) {
+/** Where this browser remembers the payout on the last prediction card shared for a market (for "Up from"). */
+function sharedPayoutKey(address: string | undefined, data: ShareCardData) {
+  return `asset-oracle-shared-payout:${(address ?? "").toLowerCase()}:${data.marketId}:${data.side}`;
+}
+
+function readSharedPayout(address: string | undefined, data: ShareCardData): number | null {
+  try {
+    const value = Number(window.localStorage.getItem(sharedPayoutKey(address, data)));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+
+export default function ShareCardButton({ data: base, address, label }: { data: ShareCardData; address?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [image, setImage] = useState<{ url: string; blob: Blob } | null>(null);
   const [message, setMessage] = useState("");
+  // Read when the card opens, so a payout that grew since the last share says "Up from".
+  const [previousPayout, setPreviousPayout] = useState<number | null>(null);
+  const data: ShareCardData = base.kind === "prediction" && !base.firstIn && previousPayout !== null &&
+    base.payoutValue !== undefined && base.payoutValue > previousPayout + 0.005
+    ? { ...base, previousPayout }
+    : base;
   const link = referralLink(address, data.marketId);
   // Redraw only when the card's content changes, not on every refresh of the page around it.
   const dataKey = JSON.stringify(data);
+
+  function rememberShared() {
+    if (data.kind !== "prediction" || data.firstIn || data.payoutValue === undefined) return;
+    try { window.localStorage.setItem(sharedPayoutKey(address, data), String(data.payoutValue)); } catch { /* storage unavailable */ }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -246,6 +287,7 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
   async function share() {
     if (!image) return;
     const file = new File([image.blob], `asset-oracle-market-${data.marketId}.png`, { type: "image/png" });
+    rememberShared();
     const text = data.kind === "win" ? `I called it on Asset Oracle! ${link}` : `I predicted ${data.side} on Asset Oracle. Think I'm wrong? ${link}`;
     try {
       if (navigator.canShare?.({ files: [file] })) {
@@ -262,6 +304,7 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
 
   function download() {
     if (!image) return;
+    rememberShared();
     const anchor = document.createElement("a");
     anchor.href = image.url;
     anchor.download = `asset-oracle-market-${data.marketId}.png`;
@@ -270,7 +313,7 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
 
   return (
     <>
-      <button type="button" className="secondary-button share-card-button" onClick={() => { setMessage(""); setOpen(true); }}>
+      <button type="button" className="secondary-button share-card-button" onClick={() => { setMessage(""); setPreviousPayout(readSharedPayout(address, base)); setOpen(true); }}>
         <Share2 size={16} aria-hidden="true" /> {label ?? (data.kind === "win" ? "Share my win" : "Share my prediction")}
       </button>
       {open && createPortal(

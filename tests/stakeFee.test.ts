@@ -37,3 +37,14 @@ test("Markets V5: the settlement fee is charged on the winners' profit only", ()
   assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n, true), 95_000_000n);
   assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n), 90_000_000n);
 });
+
+test("a first staker's live payout grows when others take the other side and shrinks when they join", async () => {
+  const { winnerPayout } = await import("../src/utils/stakeFee.ts");
+  const usd = (n: number) => BigInt(Math.round(n * 1_000_000));
+  // $2 on YES, alone: $2 back.
+  assert.equal(winnerPayout(usd(2), usd(2), usd(2), 1_000n, true), usd(2));
+  // Someone stakes $10 on NO: $2 + 90% of $10 = $11.
+  assert.equal(winnerPayout(usd(2), usd(2), usd(12), 1_000n, true), usd(11));
+  // Someone else stakes $8 on YES: $2 + 90% x 20% x $10 = $3.80.
+  assert.equal(winnerPayout(usd(2), usd(10), usd(20), 1_000n, true), usd(3.8));
+});
