@@ -67,7 +67,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       )}
 
       <div className="site-section">
-        <h2>What it will do</h2>
+        <h2>What it does</h2>
         <div className="site-grid">
           {features.map(({ icon: Icon, title, text }) => (
             <article className="site-card" key={title}>

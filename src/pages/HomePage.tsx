@@ -6,9 +6,11 @@ import "./sitePages.css";
 import { NETWORK } from "../config/network";
 import { faqItems } from "../content/faq";
 import {
+  Activity,
   ArrowUpRight,
-  ChartNoAxesCombined,
-  ShieldCheck,
+  CircleCheckBig,
+  LayoutGrid,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -69,6 +71,8 @@ type HomePageProps = {
   starterGuide?: React.ReactNode;
   /** Testnet "Quick Rounds only": the live-markets spotlight becomes a Quick Rounds invitation. */
   quickRoundsOnly?: boolean;
+  /** Opens Quick Rounds; when set (and not in Quick-Rounds-only mode) a Quick Rounds card sits under the spotlight. */
+  onOpenQuickRounds?: () => void;
 };
 
 
@@ -279,10 +283,10 @@ function DashboardOverview() {
 
   const items = [
     { label: "Total Users", value: stats ? formatCount(stats.totalUsers) : "—", icon: Users },
-    { label: "24h Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: ChartNoAxesCombined },
-    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—", icon: ShieldCheck },
-    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: ShieldCheck },
-    { label: "Total Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: ChartNoAxesCombined },
+    { label: "24h Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: Activity },
+    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—", icon: LayoutGrid },
+    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: CircleCheckBig },
+    { label: "Total Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: TrendingUp },
   ];
 
   return (
@@ -362,6 +366,7 @@ export default function HomePage({
   onOpenMarket,
   onOpenReferrals,
   onOpenDevelopers,
+  onOpenQuickRounds,
   starterGuide,
 }: HomePageProps) {
   const heroRef = useRef<HTMLElement>(null);
@@ -383,8 +388,6 @@ export default function HomePage({
             </div>
             <div className="hero-actions">
               <button className="primary-button" type="button" onClick={onExploreMarkets}>Explore markets <ArrowUpRight size={16} /></button>
-              <button className="text-action" type="button" onClick={onOpenDevelopers}>Use the API <ArrowUpRight size={15} /></button>
-              <span className="network-label"><span className="network-dot" />{NETWORK.isTestnet ? "Testnet preview" : NETWORK.label}</span>
             </div>
           </div>
 
@@ -421,6 +424,15 @@ export default function HomePage({
           </div>
         ) : (
           <MarketSpotlight markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
+        )}
+        {!quickRoundsOnly && onOpenQuickRounds && (
+          <div className="starter-cta home-quick-rounds" role="note">
+            <div>
+              <span className="eyebrow">QUICK ROUNDS</span>
+              <strong>Will Bitcoin go up or down in the next 5 minutes? A new round every 5 minutes.</strong>
+            </div>
+            <button type="button" className="primary-button" onClick={onOpenQuickRounds}>Play Quick Rounds <ArrowUpRight size={15} /></button>
+          </div>
         )}
       </section>
 

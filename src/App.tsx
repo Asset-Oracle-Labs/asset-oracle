@@ -6,11 +6,9 @@ import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   FileText,
-  History,
   House,
   ShieldCheck,
   Trophy,
-  WalletCards,
   CircleHelp,
   Globe,
   X,
@@ -35,6 +33,7 @@ import {
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
 import NetworkStatusLine from "./components/NetworkStatusLine";
+import PortfolioTabs from "./components/PortfolioTabs";
 import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 import { getAccount, reconnect } from "wagmi/actions";
 import { wagmiConfig } from "./walletConnect";
@@ -501,8 +500,6 @@ export default function App() {
       { label: "Markets", icon: ChartNoAxesCombined },
       { label: "My Proposals", icon: FileText },
       { label: "Portfolio", icon: BriefcaseBusiness },
-      { label: "Claims", icon: WalletCards },
-      { label: "History", icon: History },
       { label: "Referrals", icon: Trophy },
     ];
 
@@ -1137,6 +1134,7 @@ export default function App() {
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
           starterGuide={NETWORK.isTestnet ? (
             <section className="starter-cta" aria-label="Get started">
               <div>
@@ -1209,6 +1207,7 @@ export default function App() {
     if (page === "Portfolio") {
       return (
         <>
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
           <Portfolio
             address={address}
             onConnect={openWalletHelp}
@@ -1321,6 +1320,8 @@ export default function App() {
     }
 
     return (
+      <>
+      <PortfolioTabs page={page} onNavigate={navigateTo} />
       <AccountPage
         page={page}
         walletConnected={Boolean(wallet)}
@@ -1332,6 +1333,7 @@ export default function App() {
         onRetry={loadWalletAccountData}
         onConnect={openWalletHelp}
       />
+      </>
     );
   }
 
@@ -1411,7 +1413,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p>Open <strong>Markets</strong> to browse published markets. Use search and category filters to find a topic. <strong>Live</strong> shows markets currently open, while <strong>Settled Markets</strong> shows markets whose on-chain status is settled.</p>
+                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute Bitcoin up/down rounds; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">
@@ -1432,7 +1434,7 @@ export default function App() {
                 <span className="help-topic-number">04</span>
                 <div>
                   <h3>Proposals and your account</h3>
-                  <p>Use <strong>My Proposals</strong> to submit or review proposals, and <strong>Portfolio</strong>, <strong>Claims</strong>, and <strong>History</strong> to inspect the information those sections make available to your wallet. Available actions depend on the market state and enabled features.</p>
+                  <p>Use <strong>My Proposals</strong> to follow your proposals. <strong>Portfolio</strong> has three tabs: <strong>Overview</strong> (balance and positions), <strong>Claims</strong> (winnings and refunds from markets) and <strong>History</strong> (your transactions).</p>
                 </div>
               </article>
               <article className="help-topic">
