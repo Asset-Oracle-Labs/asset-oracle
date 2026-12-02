@@ -1,12 +1,12 @@
 # Asset Oracle
 
-Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users browse markets, connect a wallet, stake test USDC on YES/NO outcomes, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review and publication.
+Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute Bitcoin **Quick Rounds**, browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
 
-> **Testnet only.** The app currently runs on the Asset Chain **Enugu testnet** (chain ID `42421`). Test tokens have no real-world value.
+> **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), where testing focuses on Quick Rounds. Test tokens have no real-world value.
 
 - Live app: https://testnet.assetoracleapp.xyz
 - Documentation: https://docs.assetoracleapp.xyz (source in [`docs/`](docs/), synced to GitBook)
-- Backend API: [assetoracle/asset-oracle-backend](https://github.com/assetoracle/asset-oracle-backend)
+- Backend API and contracts: [Asset-Oracle-Labs/asset-oracle-backend](https://github.com/Asset-Oracle-Labs/asset-oracle-backend)
 - Tester guide: [docs/TESTNET-TESTER-GUIDE.md](docs/TESTNET-TESTER-GUIDE.md)
 
 ## Tech stack
@@ -25,15 +25,21 @@ npm run dev            # http://localhost:5173
 
 ### Environment variables
 
+These are read at **build time**: after changing one in the hosting settings, redeploy the site.
+
 | Variable | Purpose |
 | --- | --- |
 | `VITE_NETWORK` | `testnet` (default) or `mainnet`. Picks chain, token, explorer, contract and copy. See [Networks](#networks). |
 | `VITE_REOWN_PROJECT_ID` | Public Reown Cloud project ID used for WalletConnect. |
 | `VITE_API_URL` | Backend API base URL. Testnet defaults to the hosted testnet backend; **required** on mainnet. |
-| `VITE_MARKET_MANAGER_ADDRESS` | Mainnet only, **required**: the mainnet `AssetOracleMarketManager`. |
 | `VITE_ADMIN_WALLET_ADDRESSES` | Comma-separated public admin wallet addresses (UI gating only; the backend enforces real permissions). |
+| `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | Testnet market contract. Set it to Markets V5 `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d`; without it the site falls back to the retired V3. |
+| `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds contract (v2: `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`). Unset hides Quick Rounds. |
+| `VITE_TESTNET_QUICK_ROUNDS_ONLY` | `true` opens Markets on Quick Rounds first (Browse stays available). |
+| `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
+| `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. |
 
-All network values live in `src/config/network.ts`. The testnet market-manager address is pinned there.
+All network values live in `src/config/network.ts`.
 
 ### Networks
 
@@ -44,7 +50,7 @@ The same code builds two separate sites:
 | Chain | Asset Chain Enugu testnet, 42421 | Asset Chain mainnet, 42420 |
 | Token | USDC `0xc337…11a2` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
 | Proposal fee | 10 USDC | 10 USDT |
-| Manager | pinned `0x1Cdc…9D3` (V3) | `VITE_MARKET_MANAGER_ADDRESS` |
+| Market contract | `VITE_TESTNET_MARKET_MANAGER_ADDRESS` (Markets V5) | `VITE_MARKET_MANAGER_ADDRESS` |
 | API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
 | Site | testnet.assetoracleapp.xyz | assetoracleapp.xyz |
 
@@ -78,7 +84,13 @@ The public docs at https://docs.assetoracleapp.xyz are built from [`docs/`](docs
 
 ## Deployment
 
-The site deploys to Render as a static site using `render.yaml` (build with `npm run build`, publish `dist/`, all routes rewritten to `index.html`).
+| Site | Host | How |
+| --- | --- | --- |
+| testnet.assetoracleapp.xyz | Render static site | `render.yaml`: build with `npm run build`, publish `dist/`, all routes rewritten to `index.html`, security headers. |
+| assetoracleapp.xyz | Cloudflare Workers (`wrangler.jsonc`) | Same build. `scripts/cloudflare-postbuild.mjs` writes `dist/_headers` from `render.yaml`, so both sites send the same security headers (CSP, X-Frame-Options, HSTS …). |
+
+Both score A+ on securityheaders.com. If a wallet stops working after a deploy, check the browser console for a
+"Content Security Policy" message.
 
 ## Security
 

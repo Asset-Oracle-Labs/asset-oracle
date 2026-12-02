@@ -12,6 +12,9 @@
 - **Dispute:** a challenge to a proposed market resolution.
 - **Finalization:** the on-chain completion of the applicable resolution process.
 - **Claim:** the transaction through which a participant receives eligible settlement funds.
+- **Quick Round:** a 5-minute Bitcoin up/down round settled from recorded BTC prices.
+- **Asset Oracle Verify:** the contract where five validators decide market results (3 of 5).
+- **Dispute window:** the time after a proposed result during which a participant may dispute it.
 - **Gas:** blockchain transaction fee paid to the network.
 - **Testnet:** a network used for testing, with tokens that have no real-world value.
 - **Mainnet:** the production blockchain network.
