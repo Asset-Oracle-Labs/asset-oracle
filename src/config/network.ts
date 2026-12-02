@@ -35,9 +35,8 @@ export type FrontendNetwork = {
   /** Quick Rounds (5-minute BTC up/down) contract. Null hides the Quick Rounds tab. */
   quickRoundsAddress: Address | null;
   /**
-   * Testnet only (VITE_TESTNET_QUICK_ROUNDS_ONLY=true, with a Quick Rounds address): every page stays as it is, but
-   * no normal market is shown anywhere; Quick Rounds are the only markets. Direct market links, My proposals and the
-   * admin dashboard keep working.
+   * Testnet only (VITE_TESTNET_QUICK_ROUNDS_ONLY=true, with a Quick Rounds address): Quick Rounds lead. /markets and
+   * the home page's spotlight open Quick Rounds; Browse markets and every other page stay exactly as on mainnet.
    */
   quickRoundsOnly: boolean;
   /**
