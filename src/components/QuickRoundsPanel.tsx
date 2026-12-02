@@ -56,7 +56,7 @@ function countdown(seconds: number): string {
 }
 
 function startBlockFor(contract: string): bigint {
-  const configured = String(import.meta.env.VITE_TESTNET_QUICK_ROUNDS_START_BLOCK ?? "").trim();
+  const configured = String((NETWORK.isTestnet ? import.meta.env.VITE_TESTNET_QUICK_ROUNDS_START_BLOCK : import.meta.env.VITE_QUICK_ROUNDS_START_BLOCK) ?? "").trim();
   if (/^\d+$/.test(configured)) return BigInt(configured);
   return KNOWN_START_BLOCKS[contract.toLowerCase()] ?? 0n;
 }
