@@ -19,7 +19,10 @@ const LOG_CHUNK = 20_000n;
 /** The Bitcoin mark (public domain), drawn in a 48×48 box. */
 const BTC_PATH = "M31.2 21.1c.4-2.8-1.7-4.3-4.6-5.3l.9-3.8-2.3-.6-.9 3.7-1.9-.4.9-3.7-2.3-.6-.9 3.8-1.5-.4-3.2-.8-.6 2.5s1.7.4 1.7.4c.9.2 1.1.8 1 1.3l-2.6 10.4c-.1.3-.4.8-1.1.6 0 0-1.7-.4-1.7-.4l-1.1 2.6 3 .8 1.7.4-.9 3.8 2.3.6.9-3.8 1.9.5-.9 3.7 2.3.6.9-3.8c3.9.7 6.9.4 8.1-3.1 1-2.9 0-4.5-2.1-5.6 1.5-.3 2.7-1.4 3-3.4zm-5.3 7.4c-.7 2.9-5.6 1.3-7.2.9l1.3-5.1c1.6.4 6.7 1.2 5.9 4.2zm.7-7.5c-.7 2.6-4.7 1.3-6 1l1.1-4.6c1.3.3 5.5.9 4.9 3.6z";
 /** Block the contract was deployed in (bet history is read from here). Overridable for a new deployment. */
-const KNOWN_START_BLOCKS: Record<string, bigint> = { "0x74faa2af3ea7b04ccf5f7b1737c7d4a36fbc3607": 4_594_868n };
+const KNOWN_START_BLOCKS: Record<string, bigint> = {
+  "0x74faa2af3ea7b04ccf5f7b1737c7d4a36fbc3607": 4_594_868n, // first testnet contract
+  "0x8476e5de5f083b3547a1f7f5d1a84c348b5984b2": 4_596_267n, // v2: 5% price limit, 48-hour operator delay
+};
 const betEvent = parseAbiItem("event Bet(uint64 indexed round, address indexed account, bool up, uint256 amount)");
 
 const quickAbi = [
