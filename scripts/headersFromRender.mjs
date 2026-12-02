@@ -25,6 +25,14 @@ export function cloudflareHeaders(rules) {
   return [...byPath].map(([path, lines]) => [path, ...lines].join("\n")).join("\n\n") + "\n";
 }
 
+/**
+ * Render (testnet) adds Strict-Transport-Security by itself; Cloudflare's Workers static assets do not, so the
+ * mainnet build adds it here: browsers then always use https for the site for a year, subdomains included.
+ */
+export const CLOUDFLARE_ONLY_RULES = [
+  { path: "/*", name: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+];
+
 export function headersFileFromRenderYaml(url = new URL("../render.yaml", import.meta.url)) {
-  return cloudflareHeaders(renderHeaderRules(readFileSync(url, "utf8")));
+  return cloudflareHeaders([...renderHeaderRules(readFileSync(url, "utf8")), ...CLOUDFLARE_ONLY_RULES]);
 }

@@ -10,6 +10,7 @@ test("the Cloudflare (mainnet) site gets the same security headers as Render (te
   assert.match(file, /frame-ancestors 'none'/);
   assert.match(file, /  X-Frame-Options: DENY/);
   assert.match(file, /  X-Content-Type-Options: nosniff/);
+  assert.match(file, /  Strict-Transport-Security: max-age=31536000; includeSubDomains/);
   assert.ok(!file.includes('"'), "values are written without YAML quotes");
 });
 
