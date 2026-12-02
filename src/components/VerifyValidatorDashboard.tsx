@@ -73,12 +73,13 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   // The server lists closed markets with no result yet; only those are read from the chain.
   const awaiting = useQuery({
-    queryKey: ["markets-awaiting-result"],
-    queryFn: getMarketsAwaitingResult,
+    queryKey: ["markets-awaiting-result", manager.toLowerCase()],
+    queryFn: () => getMarketsAwaitingResult(manager),
     enabled: allowed,
     refetchInterval: 30_000,
     retry: 1,
   });
+  // An older server ignores ?manager= and answers for its own contract; its numbers would not match this site's.
   const wrongContract = Boolean(awaiting.data?.manager && awaiting.data.manager.toLowerCase() !== manager.toLowerCase());
   const awaitingIds = useMemo(() => wrongContract ? [] : (awaiting.data?.markets ?? [])
     .map((item) => item.marketId)
@@ -278,7 +279,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         {receipt.isSuccess && txHash && <p className="wallet-message" role="status">Vote confirmed. <a href={explorerTxUrl(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a></p>}
         {awaiting.isError || wrongContract || (marketReads.isError && !marketReads.data) ? <div className="empty-state" role="alert">
             <h3>Could not load the markets</h3>
-            <p>{wrongContract ? "The server is set to a different market contract than this site. Tell the owner." : "The server or the network did not answer. Check your connection, then retry."}</p>
+            <p>{wrongContract ? "The server is still updating. Retry in a few minutes." : "The server or the network did not answer. Check your connection, then retry."}</p>
             <button className="secondary-button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry"}</button>
           </div>
           : awaiting.isLoading || marketReads.isLoading || idReads.isLoading || questionReads.isLoading ? <p role="status">Loading markets…</p>
