@@ -3,6 +3,7 @@ import EmailLink from "../components/EmailLink";
 import ApiKeysPanel from "../components/ApiKeysPanel";
 import DataFeedsPanel from "../components/DataFeedsPanel";
 import "./sitePages.css";
+import { SITE } from "../config/site";
 import { NETWORK } from "../config/network";
 
 const IS_MAINNET = NETWORK.name === "mainnet";
@@ -106,6 +107,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       <div className="site-actions">
         <EmailLink className="primary-button" subject="Developer API">Ask a question</EmailLink>
         <button className="text-action" type="button" onClick={onOpenContact}>Contact us</button>
+        <a className="text-action" href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a>
       </div>
 
       <div className="terms-bottom-actions">
