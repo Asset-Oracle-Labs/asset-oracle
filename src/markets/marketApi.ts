@@ -1047,6 +1047,11 @@ export type MarketResolutionVerification = {
  * The API result for one market. Market numbers restart at 1 on every new market contract, so the contract the app
  * reads is sent too; otherwise an old contract's market with the same number could be returned.
  */
+/** Closed markets on the current contract with no result recorded yet (what validators may need to vote on). */
+export async function getMarketsAwaitingResult() {
+  return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>("/api/markets/public/awaiting-result");
+}
+
 export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
   const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
   // expectedResultBy: when the bot is due to prepare the API result (only sent while there is none yet).

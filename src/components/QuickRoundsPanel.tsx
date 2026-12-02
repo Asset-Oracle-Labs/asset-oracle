@@ -37,6 +37,7 @@ const quickAbi = [
     outputs: [{ name: "payout", type: "uint256" }, { name: "fee", type: "uint256" }, { name: "refund", type: "bool" }] },
   { type: "function", name: "bet", stateMutability: "nonpayable", inputs: [{ name: "round", type: "uint64" }, { name: "up", type: "bool" }, { name: "amount", type: "uint256" }], outputs: [] },
   { type: "function", name: "claim", stateMutability: "nonpayable", inputs: [{ name: "rounds", type: "uint64[]" }], outputs: [] },
+  { type: "function", name: "owner", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
 ] as const;
 
 /** Contract round states: 1 betting, 2 live, 3 waiting for price, 4 UP won, 5 DOWN won, 6 refund. */
@@ -121,6 +122,13 @@ export default function QuickRoundsPanel() {
     contracts: watched.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
     query: { refetchInterval: 10_000 },
   });
+  // The owner wallet runs the contract, so it does not bet.
+  const ownerRead = useReadContracts({
+    contracts: [{ address: contract, abi: quickAbi, functionName: "owner" as const, chainId: CONFIGURED_CHAIN_ID }],
+    query: { staleTime: 300_000, retry: false },
+  });
+  const ownerAddress = ownerRead.data?.[0]?.status === "success" ? (ownerRead.data[0].result as string) : null;
+  const isOwnerWallet = Boolean(address && ownerAddress && ownerAddress.toLowerCase() === address.toLowerCase());
   const mineReads = useReadContracts({
     contracts: address ? watched.flatMap((round) => [
       { address: contract, abi: quickAbi, functionName: "positionOf" as const, args: [BigInt(round), address], chainId: CONFIGURED_CHAIN_ID },
@@ -187,7 +195,7 @@ export default function QuickRoundsPanel() {
   const remaining = parseUnits("100", decimals) - (myBet?.amount ?? 0n);
 
   async function placeBet() {
-    if (!address || !publicClient || !side) return;
+    if (!address || !publicClient || !side || isOwnerWallet) return;
     setMessage("");
     const up = side === "up";
     if (stakeUnits < parseUnits("1", decimals) || stakeUnits > remaining) {
@@ -321,7 +329,7 @@ export default function QuickRoundsPanel() {
               <dt>UP pool</dt><dd>{fmt(upPool)} {symbol}</dd>
               <dt>DOWN pool</dt><dd>{fmt(downPool)} {symbol}</dd>
             </dl>
-            {connectNote ? <p className="quick-round-note">{connectNote}</p> : switchButton ?? <>
+            {connectNote ? <p className="quick-round-note">{connectNote}</p> : switchButton ?? (isOwnerWallet ? <p className="quick-round-note" role="status">This is the owner wallet. Use a personal wallet to play.</p> : <>
               <label className="qr-stake" htmlFor="qr-stake-input">
                 <span>Stake (1–100 {symbol})</span>
                 <span className="qr-stake-row">
@@ -335,7 +343,7 @@ export default function QuickRoundsPanel() {
               <button type="button" className="qr-bet" disabled={!side || busy !== ""} onClick={() => void placeBet()}>
                 {busy === "bet" ? "Check wallet…" : side ? `Bet ${amount || 0} ${symbol} on ${side === "up" ? "UP" : "DOWN"}` : "Pick UP or DOWN"}
               </button>
-            </>}
+            </>)}
             {message && <p className="wallet-message" role="status">{message}</p>}
             <p className="quick-round-note">Higher after 5 minutes: UP wins. Lower: DOWN wins. Same price: everyone is refunded. Prices are the BTC/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down). <a href={`${EXPLORER_URL}/address/${contract}`} target="_blank" rel="noopener noreferrer">View the contract</a></p>
           </div>

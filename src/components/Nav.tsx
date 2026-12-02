@@ -85,13 +85,15 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
     "Portfolio",
   ];
 
-  const primaryItems = items.filter((item) =>
-    primaryLabels.includes(item.label),
-  );
+  // A role workspace (validator or creator wallet) has no public destinations: its own pages go up front.
+  const workspaceOnly = !items.some((item) => primaryLabels.includes(item.label));
+  const primaryItems = workspaceOnly
+    ? items
+    : items.filter((item) => primaryLabels.includes(item.label));
 
-  const moreItems = items.filter(
-    (item) => !primaryLabels.includes(item.label),
-  );
+  const moreItems = workspaceOnly
+    ? []
+    : items.filter((item) => !primaryLabels.includes(item.label));
 
   function selectPage(nextPage: Page) {
     setMoreOpen(false);
@@ -116,7 +118,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
           </button>
         ))}
 
-        <button
+        {moreItems.length > 0 && <button
           className={
             moreOpen || moreItems.some((item) => item.label === page)
               ? "bottom-nav-link active"
@@ -129,10 +131,10 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
         >
           <ChevronDown size={19} />
           <span>More</span>
-        </button>
+        </button>}
       </nav>
 
-      {moreOpen && (
+      {moreOpen && moreItems.length > 0 && (
         <>
           <button
             className="more-sheet-backdrop"
