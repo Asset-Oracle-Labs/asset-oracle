@@ -89,3 +89,24 @@ const ok = keccak256(toBytes(reading.payload)) === reading.fingerprint;
 | 401 | `NO_KEY` or `BAD_KEY` | The API key is missing, wrong or revoked. |
 | 404 | `NOT_FOUND` | No feed has that ID. |
 | 429 | `RATE_LIMITED` or `DAILY_LIMIT` | Your plan's limit was reached. |
+
+## Quality flags
+
+Every feed comes with a `quality` object, so your app can decide when not to rely on a value:
+
+| Field | Meaning |
+|---|---|
+| `level` | `ok` (fresh, normal market), `caution` (fresh, but see flags), `stale` (not refreshed on time) or `no_data` (no reading yet) |
+| `flags` | `stale`, `thin_market`, `single_source`, `no_data` |
+| `ageMinutes` | Minutes since the value was last read from its provider |
+| `refreshMinutes` | How often the feed is meant to be read |
+| `sources` | Independent providers behind the value (1 for every feed today) |
+| `notes` | Plain-language reasons |
+
+- **stale:** the feed has not been read for more than twice its refresh interval plus 30 minutes (for example a provider
+  outage). Treat the value as old.
+- **thin_market:** Regional tokens (Asset Chain tokens such as SHALOM and WNT) are priced from small pools; one trade can
+  move them a lot.
+- **single_source:** the value comes from one provider. Feeds with several sources will come later.
+
+A simple rule: use `level === "ok"` for anything that moves money, and show the `notes` next to any other value.
