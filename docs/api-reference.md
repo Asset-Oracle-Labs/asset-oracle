@@ -74,6 +74,18 @@ curl "$ASSET_ORACLE_API/v1/markets/123/result" \
 # curl "$ASSET_ORACLE_API/v1/markets/123/result?manager=0x..." -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
 
+### Your key, plan and usage
+
+`GET /v1/me`
+
+Returns the calling key (prefix, label, wallet, creation time, the API Terms version it was created under), its plan
+(per-minute and per-day limits) and today's usage, this request included. Useful for a status line in your app or to
+check a key before going live.
+
+```bash
+curl "$ASSET_ORACLE_API/v1/me" -H "X-API-Key: $ASSET_ORACLE_API_KEY"
+```
+
 ### Service information
 
 `GET /v1`
@@ -91,10 +103,15 @@ Returns current network, plan availability, token details and treasury (when ena
 Rate limits apply per API key according to your wallet's plan (see [API Keys and Plans](api-keys-and-plans.md)). Successful data responses include:
 
 - `X-API-Plan`
-- `X-RateLimit-Daily-Limit`
-- `X-RateLimit-Daily-Remaining`
+- `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`: this minute's limit, what is left, and seconds until it resets
+- `X-RateLimit-Daily-Limit`, `X-RateLimit-Daily-Remaining`: today's allowance (UTC day)
 
-Minute limits apply as well. Daily allowances reset at midnight UTC. When a limit is reached, HTTP 429 is returned with a `Retry-After` header for minute limits. The error code may be `RATE_LIMITED` for minute limits or `DAILY_LIMIT` for daily limits.
+When a limit is reached, HTTP 429 is returned: `RATE_LIMITED` with a `Retry-After` header for the minute limit, or
+`DAILY_LIMIT` for the daily allowance (it resets at midnight UTC). A request refused for the minute limit does not count
+towards the day. Back off on 429 and 5xx: wait `Retry-After` seconds, then double the wait on each further failure.
+
+**Cache where you can.** Feed values change at most every few minutes and market results rarely; caching responses for
+15 to 60 seconds keeps you well inside your limits.
 
 ## Errors
 
@@ -107,7 +124,11 @@ Minute limits apply as well. Daily allowances reset at midnight UTC. When a limi
 | 429 | Rate limit reached |
 | 503 | A service or feature is temporarily unavailable or configuration-gated |
 
-JSON error responses include an `error` message and may include a `code` field. Handle status codes rather than assuming every request succeeds.
+Errors look like `{ "error": "…", "code": "…", "docs": "https://docs.assetoracleapp.xyz/api-reference" }`. Handle
+status codes rather than assuming every request succeeds.
+
+**Keys belong on your server.** Browser requests from other websites are not allowed (CORS), so a key is never exposed
+in a web page. Call the API from your backend and pass the results to your front end.
 
 ## Scope
 
