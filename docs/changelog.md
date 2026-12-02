@@ -9,6 +9,7 @@ This page tracks significant changes to the documentation and published guides.
 - Added the Quick Rounds page (5-minute BTC rounds, prices, refunds, 5% price limit, 48-hour operator delay).
 - Verified Contracts and Mainnet Setup: mainnet contracts are not deployed yet; the unused V4 contract is noted.
 - Tester guide refocused on Quick Rounds; the old V3 rehearsal runbook is marked historical.
+- Testnet now runs all markets (about 40 new a day) alongside Quick Rounds. Asset Oracle Data is a pilot with live feeds through the API.
 
 ## November 22, 2026 (voting windows)
 - Documented the validators' voting window: 3 hours after close, 4 hours for football and NBA markets.

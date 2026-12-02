@@ -15,8 +15,12 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "Open a live market, read the question and its rules, then connect your wallet and stake on Yes or No before the market closes. After it closes you can follow its result, and a winning stake can be claimed from your Portfolio or Claims page.",
     },
     {
+      question: "What are Quick Rounds?",
+      answer: "Quick Rounds are 5-minute rounds on whether Bitcoin goes up or down. Pick UP or DOWN before the round locks; 5 minutes later the price decides. Winners share the losing side's stakes, less 10% of their profit, and a round where the price doesn't move, or only one side was picked, is refunded in full. Collect wins from the Quick Rounds card.",
+    },
+    {
       question: "How is a result decided?",
-      answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Independent validators review that evidence, and there is a short challenge period before the result is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
+      answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Five independent validators review that evidence on Asset Oracle Verify, three matching votes decide the result, and there is a short challenge period before it is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
     },
     {
       question: "What is Asset Chain?",

@@ -2,7 +2,7 @@
 
 Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute Bitcoin **Quick Rounds**, browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
 
-> **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), where testing focuses on Quick Rounds. Test tokens have no real-world value.
+> **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), with YES/NO markets and Quick Rounds. Test tokens have no real-world value.
 
 - Live app: https://testnet.assetoracleapp.xyz
 - Documentation: https://docs.assetoracleapp.xyz (source in [`docs/`](docs/), synced to GitBook)

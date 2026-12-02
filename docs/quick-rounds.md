@@ -1,7 +1,7 @@
 # Quick Rounds
 
-Quick Rounds are 5-minute "will Bitcoin go up or down?" rounds. They are the market type open to testers on the Enugu
-testnet now, and will also run on mainnet alongside normal markets. Find them under **Markets → Quick Rounds**.
+Quick Rounds are 5-minute "will Bitcoin go up or down?" rounds. They run alongside the YES/NO markets on the Enugu
+testnet and will run on mainnet too. Find them under **Markets → Quick Rounds**.
 
 ## How a round works
 

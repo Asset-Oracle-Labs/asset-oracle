@@ -31,16 +31,21 @@ type NavProps = {
   onNavigate: (page: Page) => void;
 };
 
+/** Claims and History are tabs of Portfolio, so the Portfolio item stays highlighted on them. */
+export function isNavActive(page: Page, label: Page): boolean {
+  return page === label || (label === "Portfolio" && (page === "Claims" || page === "History"));
+}
+
 export function DesktopNav({ items, page, onNavigate }: NavProps) {
   return (
     <nav className="desktop-navigation" aria-label="Main navigation">
       {items.map(({ label, icon: Icon }) => (
         <button
-          className={page === label ? "nav-link active" : "nav-link"}
+          className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
-          aria-current={page === label ? "page" : undefined}
+          aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={17} />
           {label}
@@ -55,14 +60,14 @@ export function MobileNav({ items, page, onNavigate }: NavProps) {
     <nav className="mobile-navigation" aria-label="Mobile navigation">
       {items.map(({ label, icon: Icon }) => (
         <button
-          className={page === label ? "nav-link active" : "nav-link"}
+          className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
-          aria-current={page === label ? "page" : undefined}
+          aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={19} />
-          {label === "Referrals" ? "Referral leaderboard" : label}
+          {label}
         </button>
       ))}
     </nav>
@@ -99,12 +104,12 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
         {primaryItems.map(({ label, icon: Icon }) => (
           <button
             className={
-              page === label ? "bottom-nav-link active" : "bottom-nav-link"
+              isNavActive(page, label) ? "bottom-nav-link active" : "bottom-nav-link"
             }
             key={label}
             type="button"
             onClick={() => selectPage(label)}
-            aria-current={page === label ? "page" : undefined}
+            aria-current={isNavActive(page, label) ? "page" : undefined}
           >
             <Icon size={19} />
             <span>{label}</span>
@@ -152,13 +157,13 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
 
             {moreItems.map(({ label, icon: Icon }) => (
               <button
-                className={page === label ? "nav-link active" : "nav-link"}
+                className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
                 key={label}
                 type="button"
                 onClick={() => selectPage(label)}
               >
                 <Icon size={19} />
-                {label === "Referrals" ? "Referral leaderboard" : label}
+                {label}
               </button>
             ))}
           </section>

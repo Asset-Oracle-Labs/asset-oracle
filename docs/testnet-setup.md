@@ -12,8 +12,8 @@ Asset Oracle's testnet contracts are deployed and source-verified on the Enugu T
 
 ## Contracts
 
-- **Quick Rounds:** `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` (open to testers; see [Quick Rounds](quick-rounds.md))
-- **Asset Oracle Markets V5:** `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d` (new markets paused for now)
+- **Quick Rounds:** `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` (see [Quick Rounds](quick-rounds.md))
+- **Asset Oracle Markets V5:** `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d` (YES/NO markets)
 - **Asset Oracle Verify:** `0x0AA49939B48639A34b78514f330B1CCFb2510290`
 
 All are source-verified (Solidity 0.8.28). Full list: [Verified Contracts](verified-contracts.md).

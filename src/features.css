@@ -239,3 +239,8 @@
   background: transparent; color: var(--accent, #12D9F5); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
 }
 .closing-soon-card-open:hover { background: rgba(18, 217, 245, .12); }
+
+/* Home: Quick Rounds invitation under the live-market spotlight. */
+.home-quick-rounds { margin-top: 18px; }
+/* Portfolio · Claims · History tabs sit just above their page. */
+.page-section.portfolio-tabs { padding-bottom: 0; }

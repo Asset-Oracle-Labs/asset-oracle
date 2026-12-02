@@ -253,7 +253,7 @@ function AccountPage({
           <h1>{page}</h1>
           <p>{isClaims
             ? "Review verified claimable payouts and submit claims or refunds through your wallet."
-            : "Review your on-chain predictions, settlement status, claims, refunds, and indexed transactions."}</p>
+            : "Every stake, claim and refund transaction recorded for your wallet."}</p>
         </div>
         <div className="account-page-icon">{isClaims ? <WalletCards size={25} /> : <History size={25} />}</div>
       </div>
@@ -286,10 +286,10 @@ function AccountPage({
           {actionMessage && <p className="wallet-message" role="status">{actionMessage}</p>}
           {actionError && <p className="wallet-message" role="alert">{actionError}</p>}
 
-          <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel={isClaims ? "Claims sections" : "History sections"}>
-            <button type="button" className={activeAccountSection === "primary" ? "active" : ""} aria-pressed={activeAccountSection === "primary"} onClick={() => setActiveAccountSection("primary")}>{isClaims ? "Available claims" : "On-chain positions"}</button>
-            <button type="button" className={activeAccountSection === "secondary" ? "active" : ""} aria-pressed={activeAccountSection === "secondary"} onClick={() => setActiveAccountSection("secondary")}>{isClaims ? "Completed claims" : "Transaction history"}</button>
-          </ResponsiveSectionTabs>
+          {isClaims && <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Claims sections">
+            <button type="button" className={activeAccountSection === "primary" ? "active" : ""} aria-pressed={activeAccountSection === "primary"} onClick={() => setActiveAccountSection("primary")}>Available claims</button>
+            <button type="button" className={activeAccountSection === "secondary" ? "active" : ""} aria-pressed={activeAccountSection === "secondary"} onClick={() => setActiveAccountSection("secondary")}>Completed claims</button>
+          </ResponsiveSectionTabs>}
           {isClaims ? (
             <section className="account-record-section">
               {activeAccountSection === "primary" && <>
@@ -329,25 +329,7 @@ function AccountPage({
             </section>
           ) : (
             <section className="account-record-section">
-              {activeAccountSection === "primary" && <>
-              <h2>Your on-chain positions</h2>
-              {positions.length === 0 && !loading ? <div className="empty-state"><h3>No predictions found</h3><p>No positions were found for this wallet on the configured market manager.</p></div> : (
-                <div className="market-grid">
-                  {positions.map((item) => (
-                    <article className="market-card" key={(item.managerAddress ?? assetOracleMarketManagerAddress ?? "unknown").toLowerCase() + ":" + item.marketId}>
-                      <span className="market-category">Market #{item.marketId} · {statusLabels[item.status] ?? "Status unavailable"}</span>
-                      <small>Original manager: {(item.managerAddress ?? assetOracleMarketManagerAddress) ? `${(item.managerAddress ?? assetOracleMarketManagerAddress)!.slice(0, 8)}…${(item.managerAddress ?? assetOracleMarketManagerAddress)!.slice(-6)}` : "Unavailable"}</small>
-                      <h3>{item.question}</h3>
-                      <div className="market-meta"><span>YES stake</span><span>{item.yesStake}</span></div>
-                      <div className="market-meta"><span>NO stake</span><span>{item.noStake}</span></div>
-                      <div className="market-meta"><span>Outcome</span><span>{outcomeLabels[item.outcome] ?? "Pending"}</span></div>
-                      <div className="market-meta"><span>Claim status</span><span>{item.claimed ? "Claimed" : item.claimableAmount !== "0" ? "Claim available" : "Not claimable"}</span></div>
-                    </article>
-                  ))}
-                </div>
-              )}
-              </>}
-              {activeAccountSection === "secondary" && <>
+              {<>
               <h2>Transaction history</h2>
               {accountData?.historyStatus !== "VERIFIED_ONCHAIN_EVENT_INDEX" ? (
                 <div className="empty-state"><h3>Transaction index unavailable</h3><p>Your current positions are read directly from the verified chain, but a complete transaction timeline requires the backend event indexer to be enabled and caught up.</p></div>

@@ -46,9 +46,6 @@ export default function Header({
           />
           <span>
             <span className="brand-name">ASSET ORACLE</span>
-            <span className="brand-tagline">
-              REAL-WORLD TRUTH, ON-CHAIN.
-            </span>
           </span>
         </button>
 

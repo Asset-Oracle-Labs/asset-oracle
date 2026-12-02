@@ -31,9 +31,11 @@ Partner access is not open yet.
 
 - Details: [Asset Oracle Verify](verify.md)
 
-## Asset Oracle Data — planned
+## Asset Oracle Data — pilot
 
 Verified data for DeFi platforms, with a focus on Asset Chain tokens and real-world assets that general-purpose oracles serve less well.
+
+About 100 checked feeds (crypto, stablecoins, regional tokens, exchange rates, real-world assets and economic figures) refresh automatically every 1 to 24 hours and are served through the [Data API](data-api.md) with a developer key. Signed on-chain feeds come later.
 
 - Details: [Asset Oracle Data](data.md)
 
