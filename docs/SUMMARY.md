@@ -38,6 +38,7 @@
 * [Developer API Overview](developer-api.md)
 * [API Reference](api-reference.md)
 * [API Keys and Plans](api-keys-and-plans.md)
+* [API Terms of Use](api-terms.md)
 * [JavaScript Quickstart](api-quickstart-javascript.md)
 * [Protocol Architecture](protocol-architecture.md)
 

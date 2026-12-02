@@ -59,3 +59,6 @@
   background: #061520; color: inherit; font: inherit; color-scheme: dark;
 }
 .data-feed-value { color: #F2FCFF; font-size: 18px; font-weight: 800; }
+
+.api-terms-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.api-terms-check input { margin-top: 3px; }

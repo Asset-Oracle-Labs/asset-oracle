@@ -1,5 +1,7 @@
 # API Keys and Plans
 
+Creating a key means accepting the [API Terms of Use](api-terms.md) (version 1).
+
 API data keys are created and managed by signing in with an EVM wallet. Key management uses a wallet session; requests to the published-market data API use an API key.
 
 ## Wallet sign-in and key management
