@@ -19,6 +19,7 @@ const BY_COIN_ID: Record<string, BrandLogo> = {
   "giant-token": logo("giant", "Giant Token"),
   "crepe-2": logo("crepe", "CREPE"),
   tartswap: logo("tartswap", "TartSwap"),
+  "pax-gold": logo("paxg", "PAX Gold"),
 };
 
 const BY_TOKEN_SYMBOL: Record<string, BrandLogo> = {
@@ -66,10 +67,18 @@ const BY_PROTOCOL: Record<string, BrandLogo> = {
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+/** Asset Chain network markets: activity of tokens on the chain itself (transfers, supply), shown with Asset Chain's logo. */
+const ASSET_CHAIN_NETWORK_TOKENS = new Set([
+  "0x26e490d30e73c36800788dc6d6315946c4bbea24", // USDT on Asset Chain
+]);
+
 export function brandLogoFor(rule: LogoRule): BrandLogo | null {
   const query = rule?.query;
   if (rule?.metric?.trim() === "rwa_total_tvl") return logo("defillama", "DeFiLlama RWA");
   if (!query) return null;
+  if (text(rule?.sourceId).toLowerCase() === "assetchain" && ASSET_CHAIN_NETWORK_TOKENS.has(text(query.tokenAddress).toLowerCase())) {
+    return logo("assetchain", "Asset Chain");
+  }
   return (
     BY_FUND_SYMBOL[text(query.fundSymbol).toUpperCase()] ??
     BY_CMC_SLUG[text(query.cmcSlug).toLowerCase()] ??
