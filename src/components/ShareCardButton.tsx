@@ -300,32 +300,19 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
   }
 
   /**
-   * Opens the card's page outside the app's own screen. On Android it opens in Chrome (wallet browsers often block
-   * downloads); elsewhere in a new tab when allowed, else in this tab.
+   * Opens the card's page in this browser tab. Wallet browsers block opening other apps (asking, then doing nothing)
+   * and often block new tabs, so the page opens here; it has Download, the share buttons and a way back.
    */
   async function openCardPage() {
     if (!image || busy) return;
     rememberShared();
-    const android = /Android/i.test(navigator.userAgent);
-    // Opened now, during the tap, so the browser allows it; pointed at the page once it is ready.
-    const popup = android ? null : window.open("", "_blank");
     setBusy(true);
     setMessage("Preparing your card…");
     try {
       const url = await cardPageUrl();
-      if (android) {
-        const target = url.replace(/^https?:\/\//, "");
-        window.location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
-      } else if (popup) {
-        popup.location.href = url;
-      } else {
-        window.location.href = url;
-      }
-      setMessage("Your card is open: download it or share it from there.");
+      window.location.assign(url);
     } catch (error) {
-      popup?.close();
       setMessage(error instanceof Error ? error.message : "The card could not be prepared. Try again.");
-    } finally {
       setBusy(false);
     }
   }
