@@ -15,4 +15,4 @@ Price and asset data can secure real funds. Before any feed goes live it will us
 
 ## Get in touch
 
-If your protocol needs Asset Chain or real-world-asset data, contact us at [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=Asset%20Oracle%20Data).
+If your protocol needs Asset Chain or real-world-asset data, contact us at [support@assetoracleapp.xyz](mailto:support@assetoracleapp.xyz?subject=Asset%20Oracle%20Data).

@@ -21,4 +21,4 @@ This is the same process that resolves Asset Oracle Markets today; see [Resoluti
 
 ## Become a pilot partner
 
-If you operate a prediction market or an application that needs verified outcomes, contact us at [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=Asset%20Oracle%20Verify%20pilot).
+If you operate a prediction market or an application that needs verified outcomes, contact us at [support@assetoracleapp.xyz](mailto:support@assetoracleapp.xyz?subject=Asset%20Oracle%20Verify%20pilot).
