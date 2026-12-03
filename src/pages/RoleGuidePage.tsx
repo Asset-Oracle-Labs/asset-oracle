@@ -158,6 +158,7 @@ function ValidatorGuide() {
           ]}
         />
         <p>A figure that's the same counts as NO. If the publisher hasn't released it by the end of your voting window, vote <strong>NO</strong> as the criteria say, not INVALID. Paste the exact official page you used as your source.</p>
+        <p><strong>Enter the official figure.</strong> These markets show a box, <strong>Official figure you read</strong>. Type the number exactly as the publisher shows it: reserves in billions of dollars (for example 45.21), rates and inflation in percent (for example 23 or 14.06), the index or the price as printed. Use a dot for decimals and no currency signs. When three validators enter the same number, it's published in Verified African Indicators, Asset Oracle's own dataset, so take care to copy it exactly. It's optional and never changes your vote.</p>
       </Section>
       <Section title="Disputes and partner questions">
         <p>Disputed markets appear in the <strong>Disputed</strong> tab. Check the source from scratch and vote again. When the Verify pilot is on, other apps' questions appear in <strong>Partner questions</strong>; vote on them the same way.</p>

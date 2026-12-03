@@ -137,10 +137,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
   const [sources, setSources] = useState<Record<string, string>>({});
+  // Official-figure markets: the number the validator read on the publisher's page (optional).
+  const [figures, setFigures] = useState<Record<string, string>>({});
   const [confirmAgainst, setConfirmAgainst] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [pendingSource, setPendingSource] = useState<{ marketId: bigint; outcome: number; sourceUrl: string } | null>(null);
+  const [pendingSource, setPendingSource] = useState<{ marketId: bigint; outcome: number; sourceUrl: string; figure?: number } | null>(null);
   const handledHash = useRef<string | null>(null);
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
@@ -166,7 +168,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     handledHash.current = txHash;
     void recordValidatorSourceLink({
       address, marketId: pendingSource.marketId.toString(), managerAddress: manager, outcome: pendingSource.outcome,
-      sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, signMessage: async (message) => await signMessageAsync({ message }),
+      sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, figure: pendingSource.figure, signMessage: async (message) => await signMessageAsync({ message }),
     }).then(() => setNotice("Vote confirmed on Verify and source link saved."))
       .catch(() => setNotice("Vote confirmed on Verify. The source link could not be saved; the vote itself stands."))
       .finally(() => setPendingSource(null));
@@ -216,7 +218,13 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     setNotice("");
     reset();
     const dispute = row.question.status === VERIFY_QUESTION_STATUS.DISPUTED;
-    setPendingSource(dispute ? null : { marketId: row.market.id, outcome, sourceUrl });
+    const figureText = (figures[id] ?? "").replace(/[,\s]/g, "");
+    const figure = figureText ? Number(figureText) : undefined;
+    if (figure !== undefined && !Number.isFinite(figure)) {
+      setNotice("The official figure must be a number, such as 45.21 or 105432.7.");
+      return;
+    }
+    setPendingSource(dispute ? null : { marketId: row.market.id, outcome, sourceUrl, ...(figure !== undefined ? { figure } : {}) });
     writeContract({
       address: verifyAddress, abi: assetOracleVerifyAbi, functionName: dispute ? "voteOnDispute" : "vote",
       args: [row.questionId, outcome, fingerprint(row, sourceUrl)],
@@ -333,6 +341,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 <label htmlFor={`v5-source-${id}`}>Source URL used to verify this outcome</label>
                 <input id={`v5-source-${id}`} type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/source"
                   value={sources[id] ?? ""} onChange={(event) => setSources((current) => ({ ...current, [id]: event.target.value }))} disabled={busy} required />
+                {row.market.evidenceSource.trim().toLowerCase() === "official-release" && !dispute && <>
+                  <label htmlFor={`v5-figure-${id}`}>Official figure you read (number only, optional)</label>
+                  <input id={`v5-figure-${id}`} inputMode="decimal" placeholder="e.g. 45.21"
+                    value={figures[id] ?? ""} onChange={(event) => setFigures((current) => ({ ...current, [id]: event.target.value }))} disabled={busy} />
+                  <p className="disabled-note">Type the number exactly as the publisher shows it (reserves in billions of dollars, rates and inflation in percent, the index or the price as printed). When three validators enter the same number, it joins Verified African Indicators.</p>
+                </>}
                 <p className="validator-vote-count">Matching votes for this choice: {matching}/3</p>
                 <button className="primary-button" type="button" disabled={busy || !(sources[id] ?? "").trim()} onClick={() => submit(row, index)}>
                   {isPending ? "Confirm vote in wallet…" : receipt.isLoading ? "Recording vote…" : `${dispute ? "Re-review vote" : "Vote"} ${OUTCOME_LABEL[selected]}`}

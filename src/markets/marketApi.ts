@@ -1044,6 +1044,8 @@ export async function recordValidatorSourceLink(input: {
   outcome: number;
   sourceUrl: string;
   transactionHash: string;
+  /** Official-figure markets: the number read on the publisher's page (Verified African Indicators). */
+  figure?: number;
   signMessage: (message: string) => Promise<string>;
 }) {
   await ensureWalletSession(input.address, input.signMessage);
@@ -1056,6 +1058,7 @@ export async function recordValidatorSourceLink(input: {
       outcome: input.outcome,
       sourceUrl: input.sourceUrl,
       transactionHash: input.transactionHash,
+      ...(input.figure !== undefined && Number.isFinite(input.figure) ? { figure: input.figure } : {}),
     }),
   });
 }
