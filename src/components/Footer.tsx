@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { CircleHelp } from "lucide-react";
 import { NETWORK } from "../config/network";
+import { SUPPORTED_CHAINS } from "../config/chains";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
@@ -73,10 +74,19 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
           <p>Real-world truth, on-chain.</p>
           <span className="site-footer-network">
             <span className="site-footer-dot" aria-hidden="true" />
-            {NETWORK.isTestnet ? "Testnet preview" : "Live"} · Building on Asset Chain
+            {NETWORK.isTestnet ? "Testnet preview" : "Live"}
           </span>
+          <div className="site-footer-partners" aria-label="Supported chains">
+            <span>Supported chains</span>
+            {SUPPORTED_CHAINS.map((chain) => (
+              <a key={chain.chainId} href={chain.explorerUrl} target="_blank" rel="noopener noreferrer" title={`${chain.name} explorer`}>
+                <img className="site-footer-chain-logo" src={chain.logo} alt="" width={22} height={22} loading="lazy" decoding="async" />
+                <strong>{chain.name}</strong>
+              </a>
+            ))}
+          </div>
           {/* Official partners: a quiet line for now; a logo row on the home page once there are a few. */}
-          <div className="site-footer-partners" aria-label="Official partners">
+          <div className="site-footer-partners is-compact" aria-label="Official partners">
             <span>Official partner</span>
             {partners.map((partner) => (
               <a key={partner.name} href={partner.href} target="_blank" rel="noopener noreferrer" title={partner.title}>

@@ -209,3 +209,5 @@
 .site-footer-partners a:focus-visible strong { color: var(--accent); }
 .site-footer-partners img { width: auto; height: 27px; display: block; }
 .site-footer-brand .site-footer-partners strong { font-weight: 600; font-size: 13px; letter-spacing: normal; text-transform: none; }
+.site-footer-partners.is-compact { margin-top: 8px; }
+.site-footer-partners img.site-footer-chain-logo { width: 22px; height: 22px; border-radius: 50%; }
