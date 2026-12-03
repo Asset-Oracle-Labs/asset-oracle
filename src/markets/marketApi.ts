@@ -1301,3 +1301,36 @@ export async function siteBlockedHere(): Promise<boolean> {
     return false;
   }
 }
+
+/** Holder bonus (SHALOM and AssetClaw Genesis 625 NFT holders): the trading fee back on the first predictions. */
+export type HolderBonusKind = "shalom" | "nft";
+export type HolderBonusStatus = {
+  enabled: boolean;
+  shalomMin: number;
+  predictions: number;
+  holdingsChecked: boolean;
+  bonuses: Array<{ kind: HolderBonusKind; eligible: boolean; claimed: boolean; used: number; refundedUsdt: string }>;
+  message?: string;
+};
+export type HolderBonusOverview = {
+  enabled: boolean; wallet: string | null; shalomMin: number; nftContract: string; shalomToken: string; predictions: number;
+  monthlyCapUsdt: number; balanceUsdt: string | null; paidThisMonthUsdt: string; dueUsdt: string;
+  claims: { shalom: number; nft: number };
+  recent: Array<{ wallet: string; kind: HolderBonusKind; feeUsdt: string; status: "due" | "paid" | "skipped"; payoutTx: string | null; at: string }>;
+};
+
+export async function getHolderBonus(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<HolderBonusStatus>("/api/holder-bonus/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function claimHolderBonus(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  const result = await request<{ message: string; status: HolderBonusStatus }>("/api/holder-bonus/claim/session", { method: "POST", body: JSON.stringify({ address }) });
+  return { ...result.status, message: result.message };
+}
+
+export async function getHolderBonusOverview(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<HolderBonusOverview>("/api/holder-bonus/admin/session", { method: "POST", body: JSON.stringify({ address }) });
+}

@@ -44,6 +44,13 @@ times are in Lagos time or your own, your quick stake amounts, a data saver and 
 USDT: other currencies are shown with "≈" as a guide, at rates from ExchangeRate-API. Market questions stay in
 English for now. Settings are saved in your browser.
 
+## Is there a bonus for SHALOM or AssetClaw NFT holders?
+
+Yes. If your wallet holds at least 50,000 SHALOM, or an AssetClaw Genesis 625 NFT, open **Portfolio → Holder bonus**
+and tap **Claim holder bonus**. You then get the 1% trading fee back on your first 10 predictions. Hold both and you get
+both: 10 for SHALOM and 10 more for the NFT. You stake as normal; the refunds are sent to your wallet in USDT once a
+week, as long as you still hold. Each bonus can be claimed once per wallet, and a monthly budget applies.
+
 ## Where can I check a transaction?
 
 Use the explorer for the network on which the transaction was made.
