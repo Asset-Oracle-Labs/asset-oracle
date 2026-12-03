@@ -449,7 +449,7 @@ export async function createRegionalProposal(
 
 // ------------------------------------------------------------------ Release dates (official calendar)
 
-export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean };
+export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean; canRepeat?: boolean };
 
 export type ReleaseSubmission = {
   id: string;
@@ -500,6 +500,54 @@ export async function getReleaseDatesForReview(address: string, signMessage: (me
 export async function decideReleaseDate(id: string, status: "APPROVED" | "REJECTED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
   await ensureWalletSession(address, signMessage);
   return request<{ message: string; submission: ReleaseSubmission }>(`/api/release-calendar/submissions/${encodeURIComponent(id)}/decision/session`, {
+    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
+  });
+}
+
+// ------------------------------------------------------------------ Repeating release schedules
+
+export type ReleaseSchedule = {
+  id: string;
+  event: string;
+  kind: "WEEKLY" | "MONTHLY";
+  weekday: number | null;
+  monthDay: number | null;
+  timeLagos: string;
+  source: string;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "STOPPED";
+  submittedBy: string;
+  submittedAt: string;
+  decidedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type ReleaseScheduleInput = { event: string; kind: "WEEKLY" | "MONTHLY"; weekday?: number; monthDay?: number; timeLagos: string; source: string; note?: string };
+
+export async function submitReleaseSchedule(schedule: ReleaseScheduleInput, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; schedule: ReleaseSchedule }>("/api/release-calendar/schedules/session", {
+    method: "POST", body: JSON.stringify({ address, schedule }),
+  });
+}
+
+export async function getMyReleaseSchedules(address: string) {
+  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/mine/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+/** Owner only: waiting schedules first, then approved, then the rest. */
+export async function getReleaseSchedulesForReview(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/review/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function decideReleaseSchedule(id: string, status: "APPROVED" | "REJECTED" | "STOPPED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; schedule: ReleaseSchedule }>(`/api/release-calendar/schedules/${encodeURIComponent(id)}/decision/session`, {
     method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
   });
 }

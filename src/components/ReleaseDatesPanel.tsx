@@ -131,14 +131,15 @@ export default function ReleaseDatesPanel({ address, signMessage, mode }: Props)
       <header className="section-heading">
         <div>
           <span className="eyebrow"><CalendarPlus size={14} /> RELEASE DATES</span>
-          <h2>{mode === "review" ? "Approve release dates" : "Submit release dates"}</h2>
+          <h2>{mode === "review" ? "Approve one-off release dates" : "Submit one-off release dates"}</h2>
         </div>
       </header>
 
       <div className="account-summary-card">
         <p>
-          Enter a release date only from the publisher's own announcement (CBN meeting notice or communique, NBS, GSS,
-          KNBS or Stats SA release calendar), and paste that page's link. The link must be on the publisher's site.
+          Enter a release date only from the publisher's own announcement (a central bank's meeting notice or communique, a
+          statistics office's release calendar), and paste that page's link. The link must be on the publisher's site. For
+          figures on a fixed rhythm, set a repeating schedule above instead.
         </p>
         <p>
           If only the day is announced, use <strong>08:00 Lagos time</strong> that day, so the market closes before any
