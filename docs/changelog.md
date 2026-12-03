@@ -2,6 +2,9 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 3, 2026 (launch-ready)
+- FAQ: responsible play (daily limit, breaks, self-exclusion) and the 18+ notice.
+
 ## December 3, 2026 (API plans)
 - API Keys and Plans: Free, Starter (15 USDT), Builder (49 USDT) and Pro (199 USDT) on mainnet, plus Enterprise by
   agreement; 12 months cost 10; what each plan sees (history window, delays); third-party price feeds stay off the

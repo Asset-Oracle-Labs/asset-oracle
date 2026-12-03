@@ -28,6 +28,10 @@ Position changes depend on the market state and contract rules. Review the marke
 
 Claims depend on the market's closure, resolution, finalization and contract rules. Check the market status and your position.
 
+## Can I set limits on my predictions?
+
+Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take a break (24 hours, 7 days or 30 days) or exclude yourself (6 months, 1 year or 5 years). Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. The site checks them before every stake and Quick Round bet. Open predictions still settle and pay out as normal. You must be 18 or older to use Asset Oracle.
+
 ## How long do settled markets stay on the site?
 
 30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays on Asset Chain for good. Developers still get the result from `/v1/outcomes`.

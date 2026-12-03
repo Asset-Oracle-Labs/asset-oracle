@@ -26,7 +26,7 @@ import {
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
-import { ensureWalletSession } from "../markets/marketApi";
+import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
 import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
@@ -41,6 +41,9 @@ const ONE_TAP_ALLOWANCE = () => wholeTokens(50n);
 
 export { getStakeTotalWithFee };
 
+
+/** Shown when a wallet's own limit or break stops a stake. */
+const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this stake can't be placed now. See Portfolio → Responsible play.";
 
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
   const chainId = useChainId();
@@ -492,6 +495,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         return;
       }
       setReferralPreparing(false);
+    }
+    // Responsible play: a wallet's own daily limit and breaks are respected before anything is sent.
+    if (address && !await stakeAllowedByPlaySettings(address, Number(formatUnits(parsedAmount, feeTokenDecimals())))) {
+      setMessage(PLAY_LIMIT_MESSAGE);
+      return;
     }
     reset();
     if ((allowance.data ?? 0n) < totalRequired) {
