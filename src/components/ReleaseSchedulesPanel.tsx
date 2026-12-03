@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import BrandedSelect from "./BrandedSelect";
 import { Check, Repeat, RefreshCw, Square, X } from "lucide-react";
 import {
   decideReleaseSchedule,
@@ -162,23 +163,16 @@ export default function ReleaseSchedulesPanel({ address, signMessage, mode }: Pr
         <form className="account-summary-card" onSubmit={(formEvent) => void submit(formEvent)} style={{ display: "grid", gap: 12 }}>
           <label style={label}>
             Event
-            <select style={field} value={event} onChange={(changeEvent) => setEvent(changeEvent.target.value)}>
-              {repeatable.map((item) => <option key={item.event} value={item.event}>{item.event}</option>)}
-            </select>
+            <BrandedSelect ariaLabel="Release" value={event} onChange={setEvent} options={repeatable.map((item) => ({ value: item.event, label: item.event }))} />
           </label>
           <label style={label}>
             How often
-            <select style={field} value={kind} onChange={(changeEvent) => setKind(changeEvent.target.value as "WEEKLY" | "MONTHLY")}>
-              <option value="WEEKLY">Every week</option>
-              <option value="MONTHLY">Every month</option>
-            </select>
+            <BrandedSelect ariaLabel="How often" value={kind} onChange={(value) => setKind(value as "WEEKLY" | "MONTHLY")} options={[{ value: "WEEKLY", label: "Every week" }, { value: "MONTHLY", label: "Every month" }]} />
           </label>
           {kind === "WEEKLY" ? (
             <label style={label}>
               Day of the week
-              <select style={field} value={weekday} onChange={(changeEvent) => setWeekday(Number(changeEvent.target.value))}>
-                {WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
-              </select>
+              <BrandedSelect ariaLabel="Day of the week" value={weekday} onChange={(value) => setWeekday(Number(value))} options={WEEKDAYS.map((day, index) => ({ value: String(index), label: day }))} />
             </label>
           ) : (
             <label style={label}>
