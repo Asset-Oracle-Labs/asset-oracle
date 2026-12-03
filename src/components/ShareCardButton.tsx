@@ -4,11 +4,13 @@ import { Share2, Download, X } from "lucide-react";
 import { encodeQr } from "../utils/qr";
 import { SITE_URL } from "../config/env";
 import { FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
+import { useSignMessage } from "wagmi";
+import { uploadShareCard } from "../markets/marketApi";
 
 /**
- * Share cards: a 1080×1350 image of a prediction or a win, drawn in the browser on a canvas
- * (no upload, nothing leaves the device until the person shares it). It carries the person's
- * referral link as text and as a QR code.
+ * Share cards: a 1080×1350 image of a prediction or a win, drawn in the browser on a canvas. It carries the
+ * person's referral link as text and as a QR code. Save image and Share store it on the server (for 10 days) and
+ * open its own page, which downloads it or shares it anywhere, and shows the card as the preview of a posted link.
  */
 
 export type ShareCardData = {
@@ -284,6 +286,50 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, dataKey, link]);
 
+  const { signMessageAsync } = useSignMessage();
+  const [cardPage, setCardPage] = useState<{ key: string; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  /** The card's own page: stored once per card, then reused by both buttons. */
+  async function cardPageUrl(): Promise<string> {
+    if (cardPage && cardPage.key === dataKey) return cardPage.url;
+    if (!image || !address) throw new Error("Connect your wallet to save or share this card.");
+    const stored = await uploadShareCard(image.blob, { marketId: data.marketId, kind: data.kind, address }, (message) => signMessageAsync({ message }));
+    setCardPage({ key: dataKey, url: stored.url });
+    return stored.url;
+  }
+
+  /**
+   * Opens the card's page outside the app's own screen. On Android it opens in Chrome (wallet browsers often block
+   * downloads); elsewhere in a new tab when allowed, else in this tab.
+   */
+  async function openCardPage() {
+    if (!image || busy) return;
+    rememberShared();
+    const android = /Android/i.test(navigator.userAgent);
+    // Opened now, during the tap, so the browser allows it; pointed at the page once it is ready.
+    const popup = android ? null : window.open("", "_blank");
+    setBusy(true);
+    setMessage("Preparing your card…");
+    try {
+      const url = await cardPageUrl();
+      if (android) {
+        const target = url.replace(/^https?:\/\//, "");
+        window.location.href = `intent://${target}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+      } else if (popup) {
+        popup.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+      setMessage("Your card is open: download it or share it from there.");
+    } catch (error) {
+      popup?.close();
+      setMessage(error instanceof Error ? error.message : "The card could not be prepared. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function share() {
     if (!image) return;
     const file = new File([image.blob], `asset-oracle-market-${data.marketId}.png`, { type: "image/png" });
@@ -299,7 +345,7 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
       if ((error as { name?: string })?.name === "AbortError") return;
     }
     download();
-    setMessage("Image saved. Attach it to your post.");
+    setMessage("Downloading. Check your gallery or Downloads, then attach it to your post.");
   }
 
   function download() {
@@ -322,8 +368,8 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
             <button type="button" className="share-card-close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
             {image ? <img className="share-card-preview" src={image.url} alt={`Share card for market ${data.marketId}`} /> : <div className="share-card-preview skeleton" aria-label="Drawing your card" />}
             <div className="share-card-actions">
-              <button type="button" className="primary-button" disabled={!image} onClick={() => void share()}><Share2 size={16} aria-hidden="true" /> Share</button>
-              <button type="button" className="secondary-button" disabled={!image} onClick={download}><Download size={16} aria-hidden="true" /> Save image</button>
+              <button type="button" className="primary-button" disabled={!image || busy} onClick={() => void (address ? openCardPage() : share())}><Share2 size={16} aria-hidden="true" /> Share</button>
+              <button type="button" className="secondary-button" disabled={!image || busy} onClick={() => (address ? void openCardPage() : download())}><Download size={16} aria-hidden="true" /> Save image</button>
             </div>
             {message && <p className="wallet-message" role="status">{message}</p>}
           </div>
