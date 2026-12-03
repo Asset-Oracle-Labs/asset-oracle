@@ -68,10 +68,9 @@ export default function ReleaseSchedulesPanel({ address, signMessage, mode }: Pr
     setError("");
     setBusy(true);
     try {
-      const [eventList, list] = await Promise.all([
-        getReleaseEvents(address, signMessage),
-        mode === "review" ? getReleaseSchedulesForReview(address, signMessage) : getMyReleaseSchedules(address),
-      ]);
+      // One sign-in, then both reads (in parallel they raced: the list was sent before the session existed).
+      const eventList = await getReleaseEvents(address, signMessage);
+      const list = await (mode === "review" ? getReleaseSchedulesForReview(address, signMessage) : getMyReleaseSchedules(address, signMessage));
       setEvents(eventList.events);
       const first = eventList.events.find((item) => item.canRepeat !== false && !item.needsObservationDate);
       setEvent((current) => current || first?.event || "");

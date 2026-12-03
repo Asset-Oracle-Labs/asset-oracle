@@ -491,7 +491,9 @@ export async function submitReleaseDate(entry: ReleaseSubmissionInput, address: 
   });
 }
 
-export async function getMyReleaseDates(address: string) {
+export async function getMyReleaseDates(address: string, signMessage: (message: string) => Promise<string>) {
+  // Signed in first: without a session this request is refused (it used to race the events request).
+  await ensureWalletSession(address, signMessage);
   return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/mine/session", {
     method: "POST", body: JSON.stringify({ address }),
   });
@@ -539,7 +541,9 @@ export async function submitReleaseSchedule(schedule: ReleaseScheduleInput, addr
   });
 }
 
-export async function getMyReleaseSchedules(address: string) {
+export async function getMyReleaseSchedules(address: string, signMessage: (message: string) => Promise<string>) {
+  // Signed in first: without a session this request is refused (it used to race the events request).
+  await ensureWalletSession(address, signMessage);
   return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/mine/session", {
     method: "POST", body: JSON.stringify({ address }),
   });
