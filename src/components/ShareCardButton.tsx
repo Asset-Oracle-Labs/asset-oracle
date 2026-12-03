@@ -9,7 +9,7 @@ import { uploadShareCard } from "../markets/marketApi";
 
 /**
  * Share cards: a 1080×1350 image of a prediction or a win, drawn in the browser on a canvas. It carries the
- * person's referral link as text and as a QR code. Save image and Share store it on the server (for 10 days) and
+ * person's referral link as text and as a QR code. Save image and Share store it on the server (until a day after the market settles, at most 10 days) and
  * open its own page, which downloads it or shares it anywhere, and shows the card as the preview of a posted link.
  */
 
@@ -300,17 +300,17 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
   }
 
   /**
-   * Opens the card's page in this browser tab. Wallet browsers block opening other apps (asking, then doing nothing)
-   * and often block new tabs, so the page opens here; it has Download, the share buttons and a way back.
+   * Opens the card's page in this browser tab (wallet browsers often block new tabs). Save opens it with only Download
+   * and Copy link; Share opens it with the X, WhatsApp, Telegram and Facebook logos. Both have a way back.
    */
-  async function openCardPage() {
+  async function openCardPage(mode: "save" | "share") {
     if (!image || busy) return;
     rememberShared();
     setBusy(true);
-    setMessage("Preparing your card…");
+    setMessage("Preparing your image…");
     try {
       const url = await cardPageUrl();
-      window.location.assign(url);
+      window.location.assign(`${url}?mode=${mode}`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The card could not be prepared. Try again.");
       setBusy(false);
@@ -336,8 +336,12 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
   }
 
   function download() {
-    if (!image) return;
+    if (!image || busy) return;
     rememberShared();
+    // Lock the buttons for a while so repeat taps don't start several downloads.
+    setBusy(true);
+    setMessage("Downloading… check your Downloads or Gallery.");
+    window.setTimeout(() => setBusy(false), 10_000);
     const anchor = document.createElement("a");
     anchor.href = image.url;
     anchor.download = `asset-oracle-market-${data.marketId}.png`;
@@ -355,8 +359,8 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
             <button type="button" className="share-card-close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
             {image ? <img className="share-card-preview" src={image.url} alt={`Share card for market ${data.marketId}`} /> : <div className="share-card-preview skeleton" aria-label="Drawing your card" />}
             <div className="share-card-actions">
-              <button type="button" className="primary-button" disabled={!image || busy} onClick={() => void (address ? openCardPage() : share())}><Share2 size={16} aria-hidden="true" /> Share</button>
-              <button type="button" className="secondary-button" disabled={!image || busy} onClick={() => (address ? void openCardPage() : download())}><Download size={16} aria-hidden="true" /> Save image</button>
+              <button type="button" className="primary-button" disabled={!image || busy} onClick={() => void (address ? openCardPage("share") : share())}><Share2 size={16} aria-hidden="true" /> Share</button>
+              <button type="button" className="secondary-button" disabled={!image || busy} onClick={() => (address ? void openCardPage("save") : download())}><Download size={16} aria-hidden="true" /> Save image</button>
             </div>
             {message && <p className="wallet-message" role="status">{message}</p>}
           </div>
