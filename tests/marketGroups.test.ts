@@ -33,11 +33,24 @@ test("everything else in Digital Assets is a major coin", () => {
   assert.equal(digitalAssetGroupOf({ question: "Will Bitcoin close above $100,000?", resolutionRule: { sourceId: "coingecko" } }), "major");
 });
 
-test("Sports and Digital Assets have sub-tabs including NFL", () => {
+test("Sports, Digital Assets, Regional and Economics have sub-tabs", () => {
   assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis"]);
   assert.deepEqual(subTabsFor("Digital Assets").map((tab) => tab.label), ["Major Coins", "Stablecoins", "Regional Tokens"]);
-  assert.deepEqual(subTabsFor("Economics"), []);
-  assert.equal(subTabKeyOf("Economics", { question: "Q?" }), "");
+  assert.deepEqual(subTabsFor("Regional").map((tab) => tab.key), ["central-banks", "inflation", "figures", "weather", "community"]);
+  assert.deepEqual(subTabsFor("Economics").map((tab) => tab.key), ["african-fx", "global-fx", "global-data"]);
+  assert.deepEqual(subTabsFor("RWA"), []);
+  assert.equal(subTabKeyOf("RWA", { question: "Q?" }), "");
+});
+
+test("Regional and Economics markets fall into the right sub-tab", () => {
+  assert.equal(subTabKeyOf("Regional", { question: "Will it rain in Lagos on Friday 4 December?", resolutionRule: { sourceId: "open-meteo" } }), "weather");
+  assert.equal(subTabKeyOf("Regional", { question: "Will the SARB cut the repo rate at its January 2027 MPC meeting?", resolutionRule: { sourceId: "official-release" } }), "central-banks");
+  assert.equal(subTabKeyOf("Regional", { question: "Will Ghana's inflation for November 2026 be higher than the month before? (GSS)", resolutionRule: { sourceId: "official-release" } }), "inflation");
+  assert.equal(subTabKeyOf("Regional", { question: "Will the NGX All-Share Index rise in the week ending 11 December 2026?", resolutionRule: { sourceId: "official-release" } }), "figures");
+  assert.equal(subTabKeyOf("Regional", { question: "Will Lagos open the new bridge by June?", resolutionRule: { sourceId: "official-release" } }), "community");
+  assert.equal(subTabKeyOf("Economics", { question: "Q?", resolutionRule: { sourceId: "exchangerate", query: { base: "USD", quote: "NGN" } } }), "african-fx");
+  assert.equal(subTabKeyOf("Economics", { question: "Q?", resolutionRule: { sourceId: "exchangerate", query: { base: "EUR", quote: "USD" } } }), "global-fx");
+  assert.equal(subTabKeyOf("Economics", { question: "Q?", resolutionRule: { sourceId: "bls" } }), "global-data");
 });
 
 test("the Asset Chain RWA token (xend-finance) is a regional token", () => {

@@ -57,6 +57,8 @@ export type DisplayMarket = {
   oddsYes?: number | null;
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
+  /** Pinned by the owner as a headline market (shown first on the Markets page). */
+  headlineAt?: string | null;
 };
 
 type HomePageProps = {

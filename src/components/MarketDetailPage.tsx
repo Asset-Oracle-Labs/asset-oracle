@@ -11,6 +11,7 @@ import { formatUnits } from "viem";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
+import HeadlinePinButton from "./HeadlinePinButton";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { useQueryTab } from "../hooks/useRouteTab";
 
@@ -43,6 +44,9 @@ type MarketDetailPageProps = {
   stakeSplit?: { hasSideStake: boolean; yesPercent: number; noPercent: number };
   backLabel?: string;
   onBack: () => void;
+  /** For the owner's "Pin as headline" control. */
+  proposalId?: string;
+  headlineAt?: string | null;
 };
 
 /** Shows an ISO timestamp as a readable UTC date and time; anything else is shown as it was written. */
@@ -71,6 +75,8 @@ function MarketDetailPage({
   stakeSplit,
   backLabel = "Back to markets",
   onBack,
+  proposalId,
+  headlineAt,
 }: MarketDetailPageProps) {
   // Reject malformed API identifiers before converting them to BigInt.
   const validOnchainMarketId = typeof onchainMarketId === "string" && /^\d+$/.test(onchainMarketId)
@@ -147,6 +153,7 @@ function MarketDetailPage({
           <span><strong>{participantCount === null || participantCount === undefined ? "—" : participantCount.toLocaleString()}</strong> participants</span>
           <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</strong></span>
         </div>
+        {proposalId && <HeadlinePinButton proposalId={proposalId} headlineAt={headlineAt} marketClosed={marketClosed} />}
       </section>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">

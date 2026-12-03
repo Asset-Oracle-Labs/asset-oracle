@@ -1140,6 +1140,8 @@ export default function App() {
           onchainManagerAddress={selectedMarket.onchainManagerAddress}
           onchainCloseTime={Math.floor(new Date(selectedMarket.closesAt).getTime() / 1000)}
           onchainTxHash={selectedMarket.onchainTxHash}
+          proposalId={selectedMarket.id}
+          headlineAt={selectedMarket.headlineAt ?? null}
           marketClosed={marketClosed}
           participantCount={lifecycle?.participantCount ?? null}
           totalStaked={lifecycle ? lifecycle.totalStaked.toString() : null}

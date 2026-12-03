@@ -191,7 +191,16 @@ function OwnerGuide() {
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
           <li>Validators' group: no markets close to their 48-hour deadline.</li>
           <li>Top up gas when an alert says a wallet is low.</li>
+          <li><strong>Headline markets</strong>: keep 3 to 5 of the day's best markets pinned (see below).</li>
         </ol>
+      </Section>
+      <Section title="Headline markets">
+        <p>Headline markets sit at the top of the Markets page, above everything else. Pick the ones people talk about: a central-bank decision, the naira, Bitcoin against gold, a big match.</p>
+        <ol>
+          <li>Open the market's page.</li>
+          <li>Tap <strong>Pin as headline</strong> under the stakes. Tap <strong>Remove from headlines</strong> to take it off.</li>
+        </ol>
+        <p>Up to 5 at a time: pinning a sixth removes the oldest. A market leaves the headlines by itself when it closes.</p>
       </Section>
       <Section title="The Admin page, tab by tab">
         <Table

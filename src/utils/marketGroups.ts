@@ -15,12 +15,48 @@ export const DIGITAL_ASSET_TABS: SubTab[] = [
   { key: "regional", label: "Regional Tokens" },
 ];
 
+export const REGIONAL_TABS: SubTab[] = [
+  { key: "central-banks", label: "Central Banks" },
+  { key: "inflation", label: "Inflation" },
+  { key: "figures", label: "Reserves, Stocks & Fuel" },
+  { key: "weather", label: "Weather" },
+  { key: "community", label: "Community" },
+];
+
+export const ECONOMICS_TABS: SubTab[] = [
+  { key: "african-fx", label: "African Currencies" },
+  { key: "global-fx", label: "Global Currencies" },
+  { key: "global-data", label: "US and Global Data" },
+];
+
 type Groupable = {
   question: string;
   description?: string | null;
   sport?: string | null;
-  resolutionRule?: { sourceId?: string | null; query?: { coinId?: string | null } | null } | null;
+  resolutionRule?: { sourceId?: string | null; query?: { coinId?: string | null; base?: string | null; quote?: string | null } | null } | null;
 };
+
+const AFRICAN_CURRENCIES = new Set(["NGN", "GHS", "KES", "ZAR", "EGP", "XOF", "XAF", "MAD", "UGX", "TZS", "ZMW", "ETB", "RWF"]);
+
+/** A Regional market's group: weather, central banks, inflation, other official figures, or a creator's own market. */
+export function regionalGroupOf(market: Groupable): "central-banks" | "inflation" | "figures" | "weather" | "community" {
+  const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  if (source === "open-meteo") return "weather";
+  const words = text(market);
+  if (/\b(mpc|monetary policy|repo rate|central bank rate|policy rate|cbn cut|cbn hold|sarb|bank of ghana)\b/.test(words)) return "central-banks";
+  if (/\binflation\b/.test(words)) return "inflation";
+  if (/\b(reserves|all-share|ngx|petrol|fuel|gdp)\b/.test(words)) return "figures";
+  return "community";
+}
+
+/** An Economics market's group: African exchange rates, other exchange rates, or US and global data. */
+export function economicsGroupOf(market: Groupable): "african-fx" | "global-fx" | "global-data" {
+  const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  if (source !== "exchangerate") return "global-data";
+  const base = (market.resolutionRule?.query?.base ?? "").toUpperCase();
+  const quote = (market.resolutionRule?.query?.quote ?? "").toUpperCase();
+  return AFRICAN_CURRENCIES.has(base) || AFRICAN_CURRENCIES.has(quote) ? "african-fx" : "global-fx";
+}
 
 /** CoinGecko ids of the stablecoins we cover, so a naira or rand coin is found by id and not only by its wording. */
 const STABLECOIN_IDS = new Set([
@@ -59,11 +95,15 @@ export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" |
 export function subTabsFor(category: string): SubTab[] {
   if (category === "Sports") return SPORT_TABS;
   if (category === "Digital Assets") return DIGITAL_ASSET_TABS;
+  if (category === "Regional") return REGIONAL_TABS;
+  if (category === "Economics") return ECONOMICS_TABS;
   return [];
 }
 
 export function subTabKeyOf(category: string, market: Groupable): string {
   if (category === "Sports") return sportOf(market);
   if (category === "Digital Assets") return digitalAssetGroupOf(market);
+  if (category === "Regional") return regionalGroupOf(market);
+  if (category === "Economics") return economicsGroupOf(market);
   return "";
 }
