@@ -22,6 +22,7 @@ import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
+import { currentSettings, displayTimeZone, oddsLabel } from "../settings/settingsStore";
 import { useQueryTab } from "../hooks/useRouteTab";
 
 const SORT_ORDERS = ["closing", "newest", "popular", "question"] as const;
@@ -57,7 +58,8 @@ function formatClosingDateTime(value: string | undefined): string {
   if (!value) return "Closing time unavailable";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Closing time unavailable";
-  return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}`;
+  const timeZone = displayTimeZone(currentSettings());
+  return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone })}${timeZone ? "" : " (your time)"}`;
 }
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
 
@@ -434,7 +436,7 @@ export default function MarketsPage({
         {!mini && removalLine(market.decidedAt) && <p className="market-card-decided market-card-removal">{removalLine(market.decidedAt)}</p>}
         {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
           <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
-            <div className="market-card-odds-labels"><span>YES {market.oddsYes}%</span><span>{formatPool(market)}</span><span>NO {100 - market.oddsYes}%</span></div>
+            <div className="market-card-odds-labels"><span>YES {oddsLabel(market.oddsYes, currentSettings().oddsFormat)}</span><span>{formatPool(market)}</span><span>NO {oddsLabel(100 - market.oddsYes, currentSettings().oddsFormat)}</span></div>
             <div className="market-card-odds-bar"><span style={{ width: `${Math.max(3, market.oddsYes)}%` }} /></div>
           </div>
         )}

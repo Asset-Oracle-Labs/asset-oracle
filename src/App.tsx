@@ -14,6 +14,7 @@ import {
   Globe,
   BookOpen,
   X,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
@@ -74,13 +75,16 @@ import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
 import RiskNotice from "./components/RiskNotice";
+import SettingsPage from "./pages/SettingsPage";
+import { useSettings } from "./settings/SettingsContext";
+import FirstPredictionGuide from "./components/FirstPredictionGuide";
 import { siteBlockedHere } from "./markets/marketApi";
 import "./style.css";
 import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Terms of Service", "Developers", "Privacy", "Contact"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -176,6 +180,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Validators: "/validators",
     Verify: "/verify-validators",
     Guide: "/guide",
+    Settings: "/settings",
     "Terms of Service": "/terms",
     Developers: "/developers",
     Privacy: "/privacy",
@@ -279,6 +284,7 @@ function parseRoutePath(pathname: string): {
     validators: "Validators",
     "verify-validators": "Verify",
     guide: "Guide",
+    settings: "Settings",
     terms: "Terms of Service",
     developers: "Developers",
     privacy: "Privacy",
@@ -351,6 +357,8 @@ function getInitialRoute() {
 }
 
 export default function App() {
+  // Re-renders the app when display settings change (language, currency, odds, times).
+  const { enabled: settingsEnabled } = useSettings();
   const initialRoute = getInitialRoute();
   const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
@@ -560,9 +568,10 @@ export default function App() {
       items.push({ label: "Verify", icon: ShieldCheck });
     }
     if (guideKind === "tester") items.push({ label: "Guide", icon: BookOpen });
+    if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
-  }, [workspace, guideKind, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
+  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1091,6 +1100,11 @@ export default function App() {
   }, []);
 
   function renderContent() {
+    if (page === "Settings") {
+      return settingsEnabled
+        ? <SettingsPage onOpenPortfolio={() => navigateTo("Portfolio")} />
+        : <div className="empty-state"><h3>Settings are coming soon</h3><p>This page opens on mainnet.</p></div>;
+    }
     if (page === "Guide") {
       return (
         <RoleGuidePage
@@ -1451,6 +1465,7 @@ export default function App() {
       )}
 
       <main key={page} className="page-content">
+        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />
         <Suspense fallback={<RoleCheckSkeleton />}>
           {renderContent()}
         </Suspense>

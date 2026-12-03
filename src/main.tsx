@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import App from "./App";
+import { SettingsProvider } from "./settings/SettingsContext";
 import { rainbowKitTheme, wagmiConfig } from "./walletConnect";
 import { SITE_URL } from "./config/env";
 import { NETWORK, ensureFeeTokenDecimals } from "./config/network";
@@ -84,7 +85,9 @@ function renderApp() {
               disclaimer: WalletTroubleLink,
             }}
           >
-            <App />
+            <SettingsProvider>
+              <App />
+            </SettingsProvider>
           </RainbowKitProvider>
         </QueryClientProvider>
       </WagmiProvider>

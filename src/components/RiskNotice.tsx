@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 import { ShieldAlert } from "lucide-react";
 import { RISK_NOTICE_KEY, riskNoticeAccepted } from "../utils/responsiblePlay";
+import { t } from "../i18n/t";
 
 function storage(): Storage | null {
   try { return window.localStorage; } catch { return null; }
@@ -21,21 +22,21 @@ export default function RiskNotice() {
     <div className="risk-notice-backdrop" role="dialog" aria-modal="true" aria-labelledby="risk-notice-title">
       <div className="risk-notice">
         <ShieldAlert size={28} aria-hidden="true" />
-        <h2 id="risk-notice-title">Before you predict</h2>
+        <h2 id="risk-notice-title">{t("risk.title")}</h2>
         <ul>
-          <li>You must be <strong>18 or older</strong>.</li>
-          <li>Predictions use real money on mainnet. <strong>You can lose what you stake.</strong></li>
-          <li>Only stake what you can afford to lose. You can set a daily limit or take a break any time in Portfolio → Responsible play.</li>
-          <li>Check that predictions are legal where you live.</li>
+          <li><strong>{t("risk.age")}</strong></li>
+          <li><strong>{t("risk.loss")}</strong></li>
+          <li>{t("risk.limits")}</li>
+          <li>{t("risk.legal")}</li>
         </ul>
         <label className="risk-notice-check">
           <input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-          I am 18 or older and I understand the risks.
+          {t("risk.confirm")}
         </label>
         <button className="primary-button" type="button" disabled={!checked} onClick={() => {
           try { storage()?.setItem(RISK_NOTICE_KEY, "yes"); } catch { /* private mode: ask again next time */ }
           setAccepted(true);
-        }}>Continue</button>
+        }}>{t("risk.continue")}</button>
       </div>
     </div>
   );

@@ -31,6 +31,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
 import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
+import LocalAmount from "./LocalAmount";
+import FreeGasButton from "./FreeGasButton";
+import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
+import { useSettings } from "../settings/SettingsContext";
+import { oddsLabel } from "../settings/settingsStore";
+import { t } from "../i18n/t";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
@@ -267,6 +273,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
   const poolYes = market.data?.totalYes ?? 0n;
   const poolNo = market.data?.totalNo ?? 0n;
+  const { settings: viewSettings } = useSettings();
+  const masked = (text: string) => (viewSettings.hideBalances ? "••••" : text);
   const oddsYes = poolYes + poolNo > 0n ? Number((poolYes * 100n) / (poolYes + poolNo)) : null;
   const payoutIfRight = market.data && parsedAmount > 0n
     ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.settlementFeeOnProfit)
@@ -445,6 +453,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if (receipt.isSuccess && receipt.data?.status === "success") {
       if (lastAction === "stake" && txHash && stakeSuccessHandled !== txHash) {
         setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
+        window.dispatchEvent(new Event(STAKE_SUCCESS_EVENT));
         setAmount("");
         setStakeSuccessHandled(txHash);
       } else if (lastAction === "dispute") {
@@ -639,12 +648,12 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
             {livePayouts.map(({ side, amount, firstIn }) => (
               <article className="detail-info-card" key={side}>
-                <span>If {side} wins you get about</span>
-                <strong>{Number(formatUnits(amount, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}</strong>
+                <span>{t("stake.ifWins", { side })}</span>
+                <strong>{masked(`${Number(formatUnits(amount, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL}`)}<LocalAmount usdt={Number(formatUnits(amount, feeTokenDecimals()))} /></strong>
                 <small>{firstIn ? "Grows as others take the other side." : "Right now. Changes until the market closes."}</small>
               </article>
             ))}
-            <article className="detail-info-card"><span>{FEE_TOKEN_SYMBOL} balance</span><strong>{balance.data === undefined ? "Unavailable" : formatUnits(balance.data, feeTokenDecimals())}</strong></article>
+            <article className="detail-info-card"><span>{t("stake.balance", { symbol: FEE_TOKEN_SYMBOL })}</span><strong>{balance.data === undefined ? "Unavailable" : masked(formatUnits(balance.data, feeTokenDecimals()))}{balance.data !== undefined && <LocalAmount usdt={Number(formatUnits(balance.data, feeTokenDecimals()))} />}</strong></article>
             <article className="detail-info-card"><span>Position status</span><strong>{claimed ? (hasPosition ? "Already claimed" : "No active position") : hasPosition ? "Unclaimed" : "No position"}</strong></article>
           </div>
           {hasPosition && marketData && shareCard && (
@@ -656,21 +665,22 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
-            <div className="stake-quick-amounts" role="group" aria-label="Quick amounts">
-              {["2", "5", "10"].map((value) => (
+            {address && <FreeGasButton address={address} />}
+            <div className="stake-quick-amounts" role="group" aria-label={t("stake.quick")}>
+              {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>
               ))}
               <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake()}
-                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), feeTokenDecimals()))}>Max</button>
+                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), feeTokenDecimals()))}>{t("stake.max")}</button>
             </div>
             <div className="outcome-preview">
-              <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsYes}%` : ""}</button>
-              <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${100 - oddsYes}%` : ""}</button>
+              <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsLabel(oddsYes, viewSettings.oddsFormat)}` : ""}</button>
+              <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${oddsLabel(100 - oddsYes, viewSettings.oddsFormat)}` : ""}</button>
             </div>
             {parsedAmount >= minimumStake() && payoutIfRight !== null && (
               <div className="stake-payout-preview" role="status">
-                <span>If {yesSide ? "YES" : "NO"} wins you get about</span>
-                <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}</strong>
+                <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
+                <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, feeTokenDecimals()))} /></strong>
                 <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
                   ? <>winners get their stake back plus their share of the other side, after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</>
                   : <>winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</>}</small>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown } from "lucide-react";
+import { navLabel } from "../i18n/t";
 
 export type Page =
   | "Home"
@@ -16,6 +17,7 @@ export type Page =
   | "Validators"
   | "Verify"
   | "Guide"
+  | "Settings"
   | "Terms of Service"
   | "Developers"
   | "Privacy"
@@ -49,7 +51,7 @@ export function DesktopNav({ items, page, onNavigate }: NavProps) {
           aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={17} />
-          {label}
+          {navLabel(label)}
         </button>
       ))}
     </nav>
@@ -68,7 +70,7 @@ export function MobileNav({ items, page, onNavigate }: NavProps) {
           aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={19} />
-          {label}
+          {navLabel(label)}
         </button>
       ))}
     </nav>
@@ -115,7 +117,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
             aria-current={isNavActive(page, label) ? "page" : undefined}
           >
             <Icon size={19} />
-            <span>{label}</span>
+            <span>{navLabel(label)}</span>
           </button>
         ))}
 
@@ -131,7 +133,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
           aria-label="More navigation options"
         >
           <ChevronDown size={19} />
-          <span>More</span>
+          <span>{navLabel("More")}</span>
         </button>}
       </nav>
 
@@ -166,7 +168,7 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
                 onClick={() => selectPage(label)}
               >
                 <Icon size={19} />
-                {label}
+                {navLabel(label)}
               </button>
             ))}
           </section>
