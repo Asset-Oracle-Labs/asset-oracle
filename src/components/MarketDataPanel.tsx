@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import "./MarketDataPanel.css";
+import { API_BASE_URL } from "../config/env";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -27,8 +28,8 @@ export type DataPanelModel = {
   headline: { label: string; value: string };
   changePercent?: number;
   trend?: number[];
-  /** Set for a coin price market, so the card can draw a chart even when none was saved with the market. */
-  coinId?: string;
+  /** Where to get the last day's chart when none was saved with the market (our server, cached). */
+  trendQuery?: string;
   gauge?: {
     nowPos: number;
     targetPos: number;
@@ -239,7 +240,11 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     title,
     subtitle,
     accent: ACCENTS[kind],
-    ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId && !/market_cap|total_volume/.test(metric) ? { coinId: query.coinId } : {}),
+    ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId
+      ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
+      : source === "assetclaw" && typeof query.tokenAddress === "string" && query.tokenAddress
+        ? { trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString() }
+        : {}),
     headline: snapshot
       ? { label: medianMove ? "Median at listing" : "At listing", value: format(snapshot.value) }
       : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
@@ -265,28 +270,27 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   return model;
 }
 
-const coinTrendRequests = new Map<string, Promise<number[] | null>>();
+const trendRequests = new Map<string, Promise<number[] | null>>();
 
-/** The last day of prices for a coin, thinned to about 48 points. Asked for once per coin per visit; null when CoinGecko does not answer. */
-function fetchCoinTrend(coinId: string): Promise<number[] | null> {
-  const known = coinTrendRequests.get(coinId);
+/**
+ * The last day of a market's data from our server (CoinGecko with our key, or AssetClaw), cached there and asked for
+ * once per series per visit. Null when there is none.
+ */
+function fetchTrend(trendQuery: string): Promise<number[] | null> {
+  const known = trendRequests.get(trendQuery);
   if (known) return known;
-  const request = fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/market_chart?vs_currency=usd&days=1`)
+  const request = fetch(`${API_BASE_URL}/api/markets/public/trend?${trendQuery}`)
     .then((response) => (response.ok ? response.json() : null))
-    .then((data: { prices?: unknown } | null) => {
-      const prices = Array.isArray(data?.prices)
-        ? (data.prices as unknown[]).map((row) => (Array.isArray(row) ? row[1] : null)).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+    .then((data: { trend?: unknown } | null) => {
+      const values = Array.isArray(data?.trend)
+        ? (data.trend as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
         : [];
-      if (prices.length < 2) return null;
-      const stride = Math.max(1, Math.floor(prices.length / 48));
-      const thinned = prices.filter((_value, index) => index % stride === 0);
-      thinned.push(prices[prices.length - 1]);
-      return thinned;
+      return values.length >= 2 ? values : null;
     })
     .catch(() => null);
-  coinTrendRequests.set(coinId, request);
+  trendRequests.set(trendQuery, request);
   // A failed request may be tried again by the next card.
-  void request.then((result) => { if (!result) coinTrendRequests.delete(coinId); });
+  void request.then((result) => { if (!result) trendRequests.delete(trendQuery); });
   return request;
 }
 
@@ -334,11 +338,11 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const [imageFailed, setImageFailed] = useState(false);
   const [fetchedTrend, setFetchedTrend] = useState<number[] | null>(null);
   useEffect(() => {
-    if (model.trend || !model.coinId) return;
+    if (model.trend || !model.trendQuery) return;
     let cancelled = false;
-    void fetchCoinTrend(model.coinId).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
+    void fetchTrend(model.trendQuery).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
     return () => { cancelled = true; };
-  }, [model.trend, model.coinId]);
+  }, [model.trend, model.trendQuery]);
   const trend = model.trend ?? fetchedTrend ?? undefined;
   // With a fetched chart the sign comes from the same day of prices.
   const change = model.changePercent ?? (fetchedTrend && fetchedTrend[0] ? ((fetchedTrend[fetchedTrend.length - 1] - fetchedTrend[0]) / fetchedTrend[0]) * 100 : undefined);
