@@ -28,6 +28,10 @@ Position changes depend on the market state and contract rules. Review the marke
 
 Claims depend on the market's closure, resolution, finalization and contract rules. Check the market status and your position.
 
+## How long do settled markets stay on the site?
+
+30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays on Asset Chain for good. Developers still get the result from `/v1/outcomes`.
+
 ## Where can I check a transaction?
 
 Use the explorer for the network on which the transaction was made.

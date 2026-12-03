@@ -59,6 +59,8 @@ export type DisplayMarket = {
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
   /** Pinned by the owner as a headline market (shown first on the Markets page). */
   headlineAt?: string | null;
+  /** When a final market was decided (ms); settled markets leave the site 30 days later. */
+  decidedAt?: number | null;
 };
 
 type HomePageProps = {
