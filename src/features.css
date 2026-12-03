@@ -244,3 +244,14 @@
 .home-quick-rounds { margin-top: 18px; }
 /* Portfolio · Claims · History tabs sit just above their page. */
 .page-section.portfolio-tabs { padding-bottom: 0; }
+
+/* Role guides (owner, validators, Regional creator) */
+.role-guide-page { display: grid; gap: 16px; }
+.role-guide-section h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.role-guide-section ol, .role-guide-section ul { margin: 0 0 8px; padding-left: 1.25rem; display: grid; gap: 6px; }
+.role-guide-section p { margin: 0 0 8px; }
+.role-guide-section code { overflow-wrap: anywhere; font-size: .85em; }
+.role-guide-table-wrap { overflow-x: auto; margin: 4px 0 8px; }
+.role-guide-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.role-guide-table th, .role-guide-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid rgba(141, 169, 179, .2); }
+.role-guide-table th { color: #8DA9B3; font-weight: 600; white-space: nowrap; }

@@ -27,6 +27,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   "Market Creators": { path: "/market-creators", title: "Market Creators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   "Regional Creator": { path: "/regional-creator", title: "Regional Creator | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   Validators: { path: "/validators", title: "Validators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Guide: { path: "/guide", title: "Guide | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
 };
 
 export const FOUNDER = {
