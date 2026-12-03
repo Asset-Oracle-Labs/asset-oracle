@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import ReleaseDatesPanel from "./ReleaseDatesPanel";
+import ReleaseSchedulesPanel from "./ReleaseSchedulesPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
@@ -664,6 +665,7 @@ export default function AdminDashboard({
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceShown} />
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseSchedulesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseDatesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
 

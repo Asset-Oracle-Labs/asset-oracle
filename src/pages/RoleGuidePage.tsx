@@ -44,7 +44,8 @@ function RegionalCreatorGuide() {
         <ol>
           <li><strong>Propose Regional markets</strong> for free.</li>
           <li><strong>Track your proposals</strong>: the bot's check, the owner's decision, and when a market goes live.</li>
-          <li><strong>Submit official release dates</strong>, so the bot opens the right market before each data release.</li>
+          <li><strong>Set repeating schedules</strong> for figures published on a fixed rhythm (once per event).</li>
+          <li><strong>Submit official release dates</strong> for one-off announcements, so the bot opens the right market before each release.</li>
         </ol>
       </Section>
       <Section title="1. Propose a Regional market">
@@ -71,7 +72,26 @@ function RegionalCreatorGuide() {
         />
         <p>The bot rejects a proposal that breaks the market rules, closes less than 2 hours ahead, repeats a question already waiting or live, or comes from a wallet that's no longer a Regional creator.</p>
       </Section>
-      <Section title="3. Submit official release dates">
+      <Section title="3. Set repeating schedules">
+        <p>Some official figures come out on a fixed rhythm. Set each one up <strong>once</strong>; after the owner approves it, the bot opens a market before every release until the owner stops it.</p>
+        <Table
+          head={["Event", "Rhythm to set", "Official page to use"]}
+          rows={[
+            ["CBN external reserves (weekly)", "Every Friday, about 17:00", "cbn.gov.ng (external reserves page)"],
+            ["NGX All-Share Index weekly close", "Every Friday, about 17:00", "ngxgroup.com (market data)"],
+            ["EPRA fuel price review (Kenya)", "Every month on the 14th, about 23:00", "epra.go.ke (pump prices)"],
+            ["South Africa fuel price adjustment", "Monthly, on the announcement day the department publishes", "energy.gov.za"],
+          ]}
+        />
+        <ol>
+          <li>On <strong>Regional Creator</strong>, find <strong>Set a repeating schedule</strong> and tap <strong>Load schedules</strong>.</li>
+          <li>Pick the <strong>event</strong>, then <strong>every week</strong> (choose the day) or <strong>every month</strong> (choose the day, 1 to 28).</li>
+          <li>Enter the <strong>time in Lagos time</strong>, just after the figure is usually published.</li>
+          <li>Paste the publisher's page that shows the figure or its schedule, and tap <strong>Submit schedule for approval</strong>.</li>
+        </ol>
+        <p>Each event can have one schedule. If a date moves (a public holiday, a changed calendar), tell the owner, who can stop the schedule; then set a new one or submit that single date below.</p>
+      </Section>
+      <Section title="4. Submit official release dates">
         <ol>
           <li>Scroll to <strong>Submit release dates</strong> and tap <strong>Load release dates</strong>.</li>
           <li>Pick the <strong>event</strong>, then enter the <strong>release date and time in Lagos time</strong>. If only the day is announced, use <strong>08:00</strong> that day.</li>
@@ -79,6 +99,7 @@ function RegionalCreatorGuide() {
           <li>Paste the <strong>official link</strong> from the publisher's own website. News sites aren't accepted.</li>
           <li>Tap <strong>Submit date for approval</strong>. Once the owner approves it, the bot opens the market up to 10 days before the release.</li>
         </ol>
+        <p>Dates to watch for: central-bank decisions (CBN, SARB, Central Bank of Kenya, Bank of Ghana), inflation releases (NBS, GSS, KNBS, Stats SA) and Nigeria's quarterly GDP (NBS). Submit each as soon as the publisher announces it.</p>
       </Section>
       <Section title="Safety">
         <ul>
@@ -123,6 +144,21 @@ function ValidatorGuide() {
         </ol>
         <p>If your choice differs from the prepared evidence, the page warns you. Vote again only if you're sure.</p>
       </Section>
+      <Section title="Official-figure markets">
+        <p>Some markets have no API: you read the figure on the publisher's own page. The question and criteria say which figure and which comparison.</p>
+        <Table
+          head={["Market", "Where to check", "YES when"]}
+          rows={[
+            ["Central-bank decisions (CBN, SARB, CBK, BoG)", "The bank's statement or communique", "The rate moved the way the question asks (cut, hike or hold)."],
+            ["Inflation releases (NBS, GSS, KNBS, Stats SA)", "The statistics office's CPI release", "This month's rate is higher than last month's, as the release states."],
+            ["Nigeria's external reserves (weekly)", "cbn.gov.ng, external reserves", "The latest figure that week is higher than the figure 7 days earlier."],
+            ["NGX All-Share Index (weekly)", "ngxgroup.com, market data", "The week's closing index is higher than the previous week's close."],
+            ["Kenya and South Africa fuel prices (monthly)", "epra.go.ke; energy.gov.za", "The new price is higher than the previous one."],
+            ["Nigeria GDP (quarterly)", "nigerianstat.gov.ng, GDP report", "Year-on-year growth is higher than the previous quarter's."],
+          ]}
+        />
+        <p>A figure that's the same counts as NO. If the publisher hasn't released it by the end of your voting window, vote <strong>NO</strong> as the criteria say, not INVALID. Paste the exact official page you used as your source.</p>
+      </Section>
       <Section title="Disputes and partner questions">
         <p>Disputed markets appear in the <strong>Disputed</strong> tab. Check the source from scratch and vote again. When the Verify pilot is on, other apps' questions appear in <strong>Partner questions</strong>; vote on them the same way.</p>
       </Section>
@@ -151,7 +187,7 @@ function OwnerGuide() {
           <li>Read the admin Telegram group. It only alerts when someone needs to act.</li>
           <li><strong>Admin → Health</strong>: bot jobs green, bot gas not low, data providers working.</li>
           <li><strong>Normal proposals</strong>: approve or reject paid and Regional proposals.</li>
-          <li><strong>Release dates</strong>: approve or reject the Regional creator's dates.</li>
+          <li><strong>Release dates</strong>: approve or reject the Regional creator's dates and repeating schedules.</li>
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
           <li>Validators' group: no markets close to their 48-hour deadline.</li>
           <li>Top up gas when an alert says a wallet is low.</li>
@@ -167,7 +203,7 @@ function OwnerGuide() {
             ["Awaiting publication", "Normally empty within a minute. Tap Publish only if one is stuck."],
             ["Provider evidence", "The data each result is checked against. Use it when a validator questions a source."],
             ["Referral review", "Approve or reject referral rewards."],
-            ["Release dates", "Approve if the link is on the publisher's own site."],
+            ["Release dates", "Repeating schedules at the top: approve if the rhythm matches the publisher's page; Stop schedule if it changes. One-off dates below: approve if the link is on the publisher's own site."],
             ["Health", "Bot jobs, gas, data providers, what's waiting, Developer API. Check daily."],
           ]}
         />
