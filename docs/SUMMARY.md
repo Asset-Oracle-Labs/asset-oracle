@@ -2,6 +2,7 @@
 
 * [Welcome to Asset Oracle Labs](README.md)
 * [Our Products](products.md)
+* [Roadmap](roadmap.md)
 
 ## Getting Started
 
