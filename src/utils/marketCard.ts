@@ -36,3 +36,21 @@ export function categoryLine(label: string, sport: string | null): string {
   const base = label.trim().toUpperCase();
   return sport ? `${base} · ${sport.toUpperCase()}` : base;
 }
+
+const SOURCE_NAMES: Record<string, string> = {
+  coingecko: "CoinGecko", exchangerate: "ExchangeRate-API", fred: "FRED", bls: "US Bureau of Labor Statistics",
+  assetclaw: "AssetClaw", assetchain: "Asset Chain (on-chain)", "open-meteo": "Open-Meteo", defillama: "DeFiLlama",
+  "coinmarketcap-rwa": "CoinMarketCap", rwapipe: "RWA Pipe", "football-data": "football-data.org", "api-nba": "API-Sports",
+  "api-american-football": "API-Sports", livetennisapi: "Live Tennis API", "world-bank": "World Bank", dexscreener: "DEX Screener",
+};
+
+/**
+ * One line on a market card saying how its result is decided: "Official release · decided by validators" for markets
+ * read from a publisher's own statement, "Source: CoinGecko · confirmed by validators" otherwise.
+ */
+export function decidedByLine(sourceId: string | null | undefined): string {
+  const source = (sourceId ?? "").trim().toLowerCase();
+  if (source === "official-release") return "Official release · decided by validators";
+  const name = SOURCE_NAMES[source];
+  return name ? `Source: ${name} · confirmed by validators` : "Decided by validators";
+}

@@ -87,6 +87,7 @@ export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket
       onchainManagerAddress: market.onchainManagerAddress ?? null,
       onchainChainId: market.onchainChainId ?? null,
       onchainLifecycleStatus: market.onchainLifecycleStatus ?? null,
+      headlineAt: (market as { headlineAt?: string | null }).headlineAt ?? null,
     })) as DisplayMarket[];
 }
 

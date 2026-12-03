@@ -447,6 +447,14 @@ export async function createRegionalProposal(
   });
 }
 
+/** Owner only: pin or unpin a live market as a headline (at most five; pinning a sixth unpins the oldest). */
+export async function setHeadlineMarket(proposalId: string, pinned: boolean, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string }>(`/api/markets/admin/proposals/${encodeURIComponent(proposalId)}/headline/session`, {
+    method: "POST", body: JSON.stringify({ address, pinned }),
+  });
+}
+
 // ------------------------------------------------------------------ Release dates (official calendar)
 
 export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean };

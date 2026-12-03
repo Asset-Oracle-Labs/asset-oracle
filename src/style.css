@@ -11719,3 +11719,10 @@ select.brand-select option,
   margin: -8px 0 20px;
   text-decoration: none;
 }
+
+/* Headline markets (pinned by the owner) and the "how it's decided" line on market cards. */
+.headline-markets { margin: 8px 0 20px; }
+.headline-markets .eyebrow { display: inline-block; margin-bottom: 10px; }
+.headline-markets-grid .market-card { border-color: rgba(18, 217, 245, 0.55); box-shadow: inset 0 0 0 1px rgba(18, 217, 245, 0.12); }
+.market-card-source { margin: -4px 0 8px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.headline-pin { display: grid; gap: 6px; justify-items: start; margin-top: 12px; }

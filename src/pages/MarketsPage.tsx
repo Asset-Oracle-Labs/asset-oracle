@@ -17,7 +17,7 @@ import QuickRoundsPanel from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
-import { categoryLine } from "../utils/marketCard";
+import { categoryLine, decidedByLine } from "../utils/marketCard";
 import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
@@ -32,7 +32,7 @@ const LEGACY_STATUS_CATEGORIES: Partial<Record<MarketFilter, StatusView>> = { Li
 const STATUS_FILTER_BUTTONS: ReadonlyArray<readonly [StatusView, string]> = [
   ["all", "All"], ["live", "Live"], ["disputed", "Disputed"], ["refundable", "Refundable"], ["settled", "Settled"],
 ];
-const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set([...subTabsFor("Sports"), ...subTabsFor("Digital Assets")].map((tab) => tab.key))];
+const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set(["Sports", "Digital Assets", "Regional", "Economics"].flatMap((category) => subTabsFor(category)).map((tab) => tab.key))];
 
 const STATUS_EMPTY_HINTS: Record<StatusView, string> = {
   all: "Markets appear here after publication and are filtered by the selected category.",
@@ -334,6 +334,14 @@ export default function MarketsPage({
       .sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt))
       .slice(0, 30);
 
+  // Headline markets: up to five live markets the owner pinned, shown first while browsing (not while searching).
+  const headlines = search.trim() || (statusView !== "all" && statusView !== "live")
+    ? []
+    : (closingSoonMarkets ?? markets)
+      .filter((market) => market.headlineAt && (market.onchainLifecycleStatus ?? "OPEN") === "OPEN" && Date.parse(market.closesAt ?? "") > nowMs)
+      .sort((a, b) => Date.parse(b.headlineAt ?? "") - Date.parse(a.headlineAt ?? ""))
+      .slice(0, 5);
+
   // "No live Football markets right now", "No disputed Real World Assets markets", …
   const sectionName = subTabLabel || (selectedSubjectCategory === "All Markets" ? "" : selectedSubjectCategory === "RWA" ? "Real World Assets" : selectedSubjectCategory);
   const statusWord = statusView === "all" ? "" : statusView;
@@ -422,6 +430,7 @@ export default function MarketsPage({
           />
         )}
         <h3>{market.question}</h3>
+        {!mini && <p className="market-card-source">{decidedByLine(market.resolutionRule?.sourceId)}</p>}
         {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
           <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
             <div className="market-card-odds-labels"><span>YES {market.oddsYes}%</span><span>{formatPool(market)}</span><span>NO {100 - market.oddsYes}%</span></div>
@@ -547,6 +556,15 @@ export default function MarketsPage({
             />
           </div>
         </div>
+      )}
+
+      {!marketsLoading && headlines.length > 0 && (
+        <section className="headline-markets" aria-label="Headline markets">
+          <span className="eyebrow">HEADLINE MARKETS</span>
+          <div className="market-grid headline-markets-grid">
+            {headlines.map((market, index) => renderMarketCard(market, index))}
+          </div>
+        </section>
       )}
 
       {!marketsLoading && closingSoon.length > 0 && (
