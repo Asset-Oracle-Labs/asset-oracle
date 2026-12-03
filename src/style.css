@@ -3656,11 +3656,11 @@ button:disabled {
 }
 
 .hero h1 {
-  animation: oracle-rise-in 650ms cubic-bezier(.2,.75,.25,1) both;
+  animation: oracle-rise-in 420ms ease-out both;
 }
 
 .hero-description {
-  animation: oracle-rise-in 750ms cubic-bezier(.2,.75,.25,1) 90ms both;
+  animation: oracle-rise-in 420ms ease-out 90ms both;
 }
 
 .hero-motion-line {
@@ -3689,7 +3689,7 @@ button:disabled {
 }
 
 .hero-actions {
-  animation: oracle-rise-in 780ms cubic-bezier(.2,.75,.25,1) 160ms both;
+  animation: oracle-rise-in 420ms ease-out 160ms both;
 }
 
 .dashboard-stat-card,
@@ -3737,8 +3737,8 @@ button:disabled {
 }
 
 @keyframes oracle-rise-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes oracle-phrase-in {
@@ -6392,12 +6392,12 @@ body::before {
 .page-content {
   min-width: 0;
   min-height: 48vh;
-  animation: ao-page-enter 360ms var(--ao-ease) both;
+  animation: ao-page-enter 220ms var(--ao-ease) both;
 }
 
 @keyframes ao-page-enter {
-  from { opacity: 0.7; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .page-section {
@@ -8943,9 +8943,10 @@ select.brand-select option,
 }
 
 /* Animated hero experience — cinematic, restrained, and accessible. */
+/* The hero fades in, softly staggered; text that rises and un-blurs on every visit read as rolling. */
 @keyframes ao-hero-enter {
-  from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(5px); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes ao-hero-glow {
   0%, 100% { text-shadow: 0 0 0 rgba(18,217,245,0); }
@@ -8993,19 +8994,19 @@ select.brand-select option,
   border-radius: 999px;
   background: linear-gradient(105deg, rgba(18,217,245,.03) 20%, rgba(99,243,255,.18) 45%, rgba(18,217,245,.03) 70%);
   background-size: 240% 100%;
-  animation: ao-eyebrow-shimmer 7s ease-in-out infinite, ao-hero-enter 700ms cubic-bezier(.2,.7,.2,1) both;
+  animation: ao-eyebrow-shimmer 7s ease-in-out infinite, ao-hero-enter 420ms ease-out both;
 }
 .hero .hero-copy > .eyebrow span { flex: 0 0 auto; }
-.hero h1 { animation: ao-hero-enter 850ms 100ms cubic-bezier(.2,.7,.2,1) both; }
+.hero h1 { animation: ao-hero-enter 420ms 40ms ease-out both; }
 .hero h1 span {
   display: inline-block;
   animation: ao-hero-glow 5s ease-in-out 1.2s infinite;
 }
-.hero-description { animation: ao-hero-enter 800ms 240ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-motion-line { animation: ao-hero-enter 800ms 360ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-actions { animation: ao-hero-enter 800ms 470ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-footnote { animation: ao-hero-enter 800ms 560ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-globe { animation: ao-hero-enter 1000ms 220ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-description { animation: ao-hero-enter 420ms 90ms ease-out both; }
+.hero-motion-line { animation: ao-hero-enter 420ms 130ms ease-out both; }
+.hero-actions { animation: ao-hero-enter 420ms 170ms ease-out both; }
+.hero-footnote { animation: ao-hero-enter 420ms 200ms ease-out both; }
+.hero-globe { animation: ao-hero-enter 600ms 80ms ease-out both; }
 .globe-stage { animation: ao-globe-drift 7s 1.2s ease-in-out infinite; }
 .globe-halo { animation: oracle-breathe 5s ease-in-out infinite; }
 .oracle-globe-svg { transform-origin: 50% 50%; animation: ao-orbit-turn 100s linear infinite; }
