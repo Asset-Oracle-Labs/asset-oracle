@@ -70,8 +70,11 @@ const WORLD_BANK_INDICATORS: Record<string, { title: string; subtitle: string; k
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
 };
+
+/** Display names for Asset Chain tokens read from AssetClaw. */
+const ASSET_CHAIN_TOKEN_NAMES: Record<string, string> = { SHALOM: "Shalom", WNT: "Wicrypt" };
 
 const COMPARISON_TEXT: Record<string, string> = {
   ABOVE: "above", AT_LEAST: "at least", BELOW: "below", EQUALS: "equal to",
@@ -166,6 +169,18 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       tag = "TRANSFERS";
       subtitle = "Token transfers in 24 hours · Asset Chain";
     }
+  } else if (source === "assetclaw") {
+    const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
+    title ||= ASSET_CHAIN_TOKEN_NAMES[symbol.toUpperCase()] ?? (symbol || "Asset Chain token");
+    if (metric === "median_price_change_24h_pct") {
+      tag = "MEDIAN PRICE";
+      subtitle = "24-hour median price · Asset Chain Swap";
+      format = (value) => usd(value, false);
+    } else {
+      tag = metric === "holders" ? "HOLDERS" : metric === "liquidity_usd" ? "LIQUIDITY" : metric === "volume_24h_usd" ? "24H VOLUME" : metric === "market_cap_usd" ? "MARKET CAP" : "PRICE";
+      subtitle = "Live figure · Asset Chain Swap";
+      if (metric !== "holders") format = (value) => usd(value, metric !== "price_usd");
+    }
   } else if (source === "defillama") {
     const protocol = typeof query.protocol === "string" ? query.protocol : "";
     if (metric === "price") {
@@ -211,9 +226,13 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     title ||= "Market data";
   }
 
-  const target = rule.targetValue;
+  // A median-price market's target is a percentage move from the listing median; on the card it becomes a price.
+  const medianMove = source === "assetclaw" && metric === "median_price_change_24h_pct";
+  const target = medianMove && snapshot ? snapshot.value * (1 + rule.targetValue / 100) : rule.targetValue;
   const comparison = COMPARISON_TEXT[rule.comparison ?? ""] ?? "";
-  const targetText = format(target);
+  const targetText = medianMove && !snapshot
+    ? `${rule.targetValue > 0 ? "+" : ""}${rule.targetValue}% vs last 24h median`
+    : format(target);
   const model: DataPanelModel = {
     tag,
     source: SOURCE_LABELS[source] ?? source.toUpperCase(),
@@ -221,7 +240,9 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     subtitle,
     accent: ACCENTS[kind],
     ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId && !/market_cap|total_volume/.test(metric) ? { coinId: query.coinId } : {}),
-    headline: snapshot ? { label: "At listing", value: format(snapshot.value) } : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
+    headline: snapshot
+      ? { label: medianMove ? "Median at listing" : "At listing", value: format(snapshot.value) }
+      : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
     targetText,
   };
 
