@@ -497,9 +497,12 @@ export default function App() {
     return null;
   }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
   // The guide for this wallet's role (owner, validator or Regional creator); other wallets have none.
+  // Everyone else gets the test-token guide, on testnet only. Team wallets never see it.
   const guideKind: GuideKind | null = isAdmin ? "owner"
     : workspace?.kind === "validator" ? "validator"
     : workspace?.page === "Regional Creator" ? "regional-creator"
+    : workspace ? null
+    : NETWORK.isTestnet ? "tester"
     : null;
 
   const onchainValidatorStatus =
@@ -547,6 +550,7 @@ export default function App() {
     if (showVerifyPage) {
       items.push({ label: "Verify", icon: ShieldCheck });
     }
+    if (guideKind === "tester") items.push({ label: "Guide", icon: BookOpen });
 
     return items;
   }, [workspace, guideKind, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
@@ -1076,7 +1080,15 @@ export default function App() {
   }, []);
 
   function renderContent() {
-    if (page === "Guide") return <RoleGuidePage kind={guideKind} />;
+    if (page === "Guide") {
+      return (
+        <RoleGuidePage
+          kind={guideKind}
+          onOpenMarkets={() => navigateTo("Markets")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+        />
+      );
+    }
     if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page)) {
       return (
         <div className="empty-state">
@@ -1183,7 +1195,7 @@ export default function App() {
                 <span className="eyebrow">NEW HERE?</span>
                 <strong>Get free test tokens and make your first prediction in a minute.</strong>
               </div>
-              <button type="button" className="primary-button" onClick={() => navigateTo("Portfolio")}>Get started</button>
+              <button type="button" className="primary-button" onClick={() => navigateTo("Guide")}>Get started</button>
             </section>
           ) : null}
         />
