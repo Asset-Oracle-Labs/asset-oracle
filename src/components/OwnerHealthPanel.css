@@ -20,3 +20,5 @@
 .owner-health-pill.is-warn { background: rgba(234, 179, 8, 0.15); color: #facc15; }
 .owner-health-pill.is-bad { background: rgba(239, 68, 68, 0.15); color: #f87171; }
 .owner-health code { font-size: 0.8rem; word-break: break-all; }
+.owner-health-row.is-gas { grid-template-columns: minmax(140px, 1.2fr) 1.4fr auto; }
+@media (max-width: 640px) { .owner-health-row.is-gas { grid-template-columns: 1fr auto; } }

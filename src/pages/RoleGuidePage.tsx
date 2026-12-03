@@ -185,8 +185,8 @@ function OwnerGuide() {
       </Section>
       <Section title="Daily routine (about 10 minutes)">
         <ol>
-          <li>Read the admin Telegram group. It only alerts when someone needs to act.</li>
-          <li><strong>Admin → Health</strong>: bot jobs green, bot gas not low, data providers working.</li>
+          <li>Read the admin Telegram group. It only alerts when someone needs to act, plus a short daily summary at 21:00 (predictions, volume, new wallets, markets, gas).</li>
+          <li><strong>Admin → Health</strong>: bot jobs green, every wallet with more than 7 days of gas, data providers working.</li>
           <li><strong>Normal proposals</strong>: approve or reject paid and Regional proposals.</li>
           <li><strong>Release dates</strong>: approve or reject the Regional creator's dates and repeating schedules. Dates and schedules you add yourself are approved at once.</li>
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
@@ -194,6 +194,21 @@ function OwnerGuide() {
           <li>Top up gas when an alert says a wallet is low.</li>
           <li><strong>Headline markets</strong>: keep 3 to 5 of the day's best markets pinned (see below).</li>
         </ol>
+      </Section>
+      <Section title="Alerts and gas">
+        <ul>
+          <li><strong>🛑 a job has not run</strong>: restart the service on Render if it doesn't recover in a few minutes.</li>
+          <li><strong>🔄 bot started</strong> (mainnet): normal after a deploy; if you didn't deploy, check Render's logs.</li>
+          <li><strong>⏰ markets not settled</strong>: check the validators' votes in Verify and the bot's logs.</li>
+          <li><strong>⛽ low gas</strong>: send RWA to the wallet named. Admin → Health shows every wallet and roughly how many days it lasts.</li>
+          <li><strong>Automatic top-ups</strong> (optional): create a separate wallet, fill it from the Treasury, and put its key in Render as GAS_TOPUP_PRIVATE_KEY. Never use the Treasury's key. It tops up low wallets within a daily cap (5 RWA by default) and tells you each time.</li>
+        </ul>
+      </Section>
+      <Section title="Countries and backups">
+        <ul>
+          <li><strong>Blocking a country</strong>: when your lawyer names countries, add their two-letter codes to BLOCKED_COUNTRIES in Render (for example US,FR); visitors there see "Not available in your country". For a hard block, also add a Cloudflare rule: Security → WAF → Custom rules → Country is in the list → Block.</li>
+          <li><strong>Backups</strong>: GitHub → Actions → Database backup runs every Sunday. Check it's green. To restore, follow the recovery plan in the backend repository (docs/RECOVERY_PLAN.md).</li>
+        </ul>
       </Section>
       <Section title="Headline markets">
         <p>Headline markets sit at the top of the Markets page, above everything else. Pick the ones people talk about: a central-bank decision, the naira, Bitcoin against gold, a big match.</p>
@@ -214,7 +229,7 @@ function OwnerGuide() {
             ["Provider evidence", "The data each result is checked against. Use it when a validator questions a source."],
             ["Referral review", "Approve or reject referral rewards."],
             ["Release dates", "Repeating schedules at the top: approve if the rhythm matches the publisher's page; Stop schedule if it changes. One-off dates below: approve if the link is on the publisher's own site. Anything you add here yourself is approved at once."],
-            ["Health", "Bot jobs, gas, data providers, what's waiting, Developer API. Check daily."],
+            ["Health", "Bot jobs, every wallet's gas and days left, automatic top-ups, data providers, what's waiting, Developer API. Check daily."],
           ]}
         />
       </Section>

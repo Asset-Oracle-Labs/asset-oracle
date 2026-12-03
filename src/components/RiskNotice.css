@@ -1,0 +1,7 @@
+.risk-notice-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.risk-notice { max-width: 440px; width: 100%; display: grid; gap: 12px; padding: 22px; border-radius: 16px; background: var(--surface, #11151c); border: 1px solid var(--border, rgba(255, 255, 255, 0.12)); }
+.risk-notice h2 { margin: 0; }
+.risk-notice ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.risk-notice-check { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
+.site-blocked { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
+.site-blocked > div { max-width: 460px; display: grid; gap: 12px; }

@@ -1,3 +1,4 @@
+import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
@@ -200,6 +201,10 @@ export default function QuickRoundsPanel() {
     const up = side === "up";
     if (stakeUnits < parseUnits("1", decimals) || stakeUnits > remaining) {
       setMessage(`Stake from 1 to 100 ${symbol} per round${myBet ? " (including what you already staked)" : ""}.`);
+      return;
+    }
+    if (!await stakeAllowedByPlaySettings(address, Number(amount))) {
+      setMessage("This wallet has a daily limit or a break in place, so this bet can't be placed now. See Portfolio → Responsible play.");
       return;
     }
     const round = betting;

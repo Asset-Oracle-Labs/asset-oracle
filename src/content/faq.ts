@@ -23,6 +23,10 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Five independent validators review that evidence on Asset Oracle Verify, three matching votes decide the result, and there is a short challenge period before it is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
     },
     {
+      question: "Can I set limits on my predictions?",
+      answer: "Yes. In Portfolio, under Responsible play, you can set a daily stake limit, take a break for 24 hours, 7 days or 30 days, or exclude yourself for 6 months, 1 year or 5 years. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. Open predictions still settle and pay out as normal.",
+    },
+    {
       question: "How long do settled markets stay on the site?",
       answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are paid out automatically, and your positions stay in your Portfolio, read from the chain. The on-chain record stays on Asset Chain for good.",
     },

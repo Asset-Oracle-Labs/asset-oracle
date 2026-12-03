@@ -73,6 +73,8 @@ import { bigintReplacer, bigintReviver } from "./data/persist";
 import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
+import RiskNotice from "./components/RiskNotice";
+import { siteBlockedHere } from "./markets/marketApi";
 import "./style.css";
 import "./components/Footer.css";
 
@@ -401,6 +403,13 @@ export default function App() {
   const returnHashRef = useRef<string | null>(null);
 
   const queryClient = useQueryClient();
+  // Countries the site is not offered in (set by the owner on the backend). Unknown or unreachable means offered.
+  const [siteBlocked, setSiteBlocked] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void siteBlockedHere().then((blocked) => { if (!cancelled) setSiteBlocked(blocked); });
+    return () => { cancelled = true; };
+  }, []);
   // Markets come from the shared cache: shown at once when known, refreshed quietly in the background.
   const marketsQuery = usePublishedMarkets();
   const publishedMarkets = marketsQuery.data ?? EMPTY_MARKETS;
@@ -1396,6 +1405,17 @@ export default function App() {
     );
   }
 
+  if (siteBlocked) {
+    return (
+      <div className="site-blocked" role="main">
+        <div>
+          <h1>Not available in your country</h1>
+          <p>Asset Oracle isn't offered where you are. Your funds stay in your own wallet, and anything on-chain is unaffected.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <div
@@ -1409,6 +1429,7 @@ export default function App() {
         <span />
       </div>
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
+      <RiskNotice />
       <Header
         page={page}
         navItems={navItems}

@@ -1240,3 +1240,64 @@ export async function uploadShareCard(
   if (!response.ok || !body.url || !body.id) throw new Error(body.error || "The card could not be prepared. Try again.");
   return { id: body.id, url: body.url, expiresAt: body.expiresAt ?? "" };
 }
+
+// ------------------------------------------------------------------ Responsible play and country check
+
+export type PlaySettings = {
+  dailyLimit: number | null;
+  pendingLimit: { value: number | null; from: string } | null;
+  coolOffUntil: string | null;
+  excludedUntil: string | null;
+};
+export type PlayStatus = {
+  settings: PlaySettings;
+  stakedToday: number | null;
+  check: { ok: boolean; remaining?: number | null; reason?: string; until?: string };
+  coolOffDays: number[];
+  exclusionDays: number[];
+  message?: string;
+};
+
+export async function getPlayStatus(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function setPlayLimit(address: string, limit: number | null, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/limit/session", { method: "POST", body: JSON.stringify({ address, limit }) });
+}
+
+export async function startPlayBreak(address: string, kind: "cool-off" | "exclusion", days: number, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/break/session", { method: "POST", body: JSON.stringify({ address, kind, days }) });
+}
+
+/**
+ * Before a stake: may this wallet stake this amount (whole tokens)? Answers yes when the check cannot be made, so a
+ * backend hiccup never blocks staking.
+ */
+export async function stakeAllowedByPlaySettings(address: string, amount: number): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/responsible-play/check`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address, amount }),
+    });
+    if (!response.ok) return true;
+    const data = await response.json().catch(() => null) as { allowed?: boolean } | null;
+    return data?.allowed !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** Whether the site is offered in the visitor's country. Unknown means yes. */
+export async function siteBlockedHere(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/geo`, { headers: { Accept: "application/json" } });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => null) as { blocked?: boolean } | null;
+    return data?.blocked === true;
+  } catch {
+    return false;
+  }
+}
