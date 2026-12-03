@@ -87,4 +87,4 @@ before a change keep working; continuing to use a key after a change means you a
 
 ## Contact
 
-Questions about these terms: [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=API%20terms).
+Questions about these terms: [support@assetoracleapp.xyz](mailto:support@assetoracleapp.xyz?subject=API%20terms).
