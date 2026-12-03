@@ -37,7 +37,7 @@ export function categoryLine(label: string, sport: string | null): string {
   return sport ? `${base} · ${sport.toUpperCase()}` : base;
 }
 
-const SOURCE_NAMES: Record<string, string> = {
+const DECIDED_BY_NAMES: Record<string, string> = {
   coingecko: "CoinGecko", exchangerate: "ExchangeRate-API", fred: "FRED", bls: "US Bureau of Labor Statistics",
   assetclaw: "AssetClaw", assetchain: "Asset Chain (on-chain)", "open-meteo": "Open-Meteo", defillama: "DeFiLlama",
   "coinmarketcap-rwa": "CoinMarketCap", rwapipe: "RWA Pipe", "football-data": "football-data.org", "api-nba": "API-Sports",
@@ -51,6 +51,6 @@ const SOURCE_NAMES: Record<string, string> = {
 export function decidedByLine(sourceId: string | null | undefined): string {
   const source = (sourceId ?? "").trim().toLowerCase();
   if (source === "official-release") return "Official release · decided by validators";
-  const name = SOURCE_NAMES[source];
+  const name = DECIDED_BY_NAMES[source];
   return name ? `Source: ${name} · confirmed by validators` : "Decided by validators";
 }
