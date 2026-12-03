@@ -430,7 +430,7 @@ export default function MarketsPage({
           />
         )}
         <h3>{market.question}</h3>
-        {!mini && <p className="market-card-source">{decidedByLine(market.resolutionRule?.sourceId)}</p>}
+        {!mini && <p className="market-card-decided">{decidedByLine(market.resolutionRule?.sourceId)}</p>}
         {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
           <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
             <div className="market-card-odds-labels"><span>YES {market.oddsYes}%</span><span>{formatPool(market)}</span><span>NO {100 - market.oddsYes}%</span></div>

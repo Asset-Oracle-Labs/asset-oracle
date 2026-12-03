@@ -187,10 +187,9 @@ export function useWalletStatus() {
       return;
     }
 
-    if (networkState === "detecting") {
-      setWalletMessage("Detecting network...");
-    } else if (networkState === "correct") {
-      setWalletMessage(`Wallet connected to ${assetChain.name}.`);
+    // A wallet on the right network needs no banner; only a wrong network is worth a line above the page.
+    if (networkState === "detecting" || networkState === "correct") {
+      setWalletMessage("");
     } else if (wallet.chainId !== null) {
       setWalletMessage(
         `Wallet connected on chain ID ${displayChainId(
