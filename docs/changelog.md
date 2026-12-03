@@ -2,6 +2,11 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 3, 2026 (Africa-first markets and data)
+- Market Categories rewritten around Africa: central banks, inflation, reserves, stocks and fuel, weather, African
+  currencies, head-to-heads and headline markets.
+- Data API: Verified African Indicators (`/indicators`) and the extra African currencies on mainnet.
+
 ## December 3, 2026 (roadmap)
 - Added the Roadmap page: the eight milestones ahead, from a safe mainnet launch to an audit and more chains.
 

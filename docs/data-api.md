@@ -20,6 +20,28 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 | GET | `/feeds/{id}/history` | Past values, newest first. Optional `from` and `to` (ISO 8601; the last 7 days by default) and `limit` (up to 1000). |
 | GET | `/sports/{sport}/results` | Final results of games that kicked off on one UTC date. `sport` is `football` or `nba`. Optional `date` (YYYY-MM-DD, today by default) and `competition` (for example `Serie A`). |
 | GET | `/sports/{sport}/results/{matchId}` | One game's final result. |
+| GET | `/indicators` | **Verified African Indicators**: official figures (reserves, NGX All-Share, inflation, policy rates, fuel prices, GDP) that at least three validators read on the publisher's own page when settling a market. Optional `since`, `limit` (up to 200) and `format=csv`. |
+
+History endpoints also return a spreadsheet file with `format=csv`.
+
+### Verified African Indicators
+
+Each indicator is a number that at least three independent validators read on the publisher's own website (the CBN,
+the Nigerian Exchange, a statistics office, an energy regulator) and entered when they voted on the market about it.
+It carries the market's question, its close time, the agreed value, how many validators agreed and the source links.
+It is Asset Oracle's own dataset, tied to on-chain votes.
+
+```json
+{
+  "marketId": "214",
+  "question": "Will Nigeria's gross external reserves rise in the week ending 11 December 2026? (CBN)",
+  "closedAt": "2026-12-11T15:50:00.000Z",
+  "value": 45.21,
+  "validatorsAgreeing": 4,
+  "sources": ["https://www.cbn.gov.ng/rates/ExtReserves.html"],
+  "recordedAt": "2026-12-11T18:02:41.000Z"
+}
+```
 
 ## Feeds
 
@@ -28,7 +50,7 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 | Crypto prices | `btc-usd`, `eth-usd`, `bnb-usd`, `sol-usd`, `xrp-usd`, `rwa-usd`, `tart-usd` | CoinGecko | 6 hours |
 | Stablecoins | `usdt-market-cap`, `cngn-market-cap`, `kesm-volume-24h`, `ghsm-market-cap` | CoinGecko | 6 hours |
 | Regional tokens | `pht-market-cap`, `wkc-volume-24h`, `ocicat-market-cap` | CoinGecko | 6 hours |
-| Exchange rates | `usd-ngn`, `usd-ghs`, `usd-kes`, `usd-zar`, `usd-egp`, `eur-usd`, `gbp-usd`, `gbp-ngn` | ExchangeRate-API | 12 hours |
+| Exchange rates | `usd-ngn`, `usd-ghs`, `usd-kes`, `usd-zar`, `usd-egp`, `eur-usd`, `gbp-usd`, `gbp-ngn`; on mainnet also `usd-xof`, `usd-xaf`, `usd-mad`, `usd-ugx`, `usd-tzs`, `usd-zmw`, `usd-etb`, `usd-rwf`, `eur-ngn` | ExchangeRate-API | 12 hours |
 | Tokenized stocks | `tesla-tokenized-market-cap`, `nvidia-tokenized-volume-24h` | CoinMarketCap | 6 hours |
 | Tokenized treasuries | `buidl-fund-value`, `usdy-yield`, `ousg-market-cap` | RWA Pipe, CoinMarketCap | 6 hours |
 | RWA | `ondo-finance-tvl`, `rwa-total-tvl`, `paxg-usd` | DeFiLlama | 1 hour |
