@@ -1103,7 +1103,7 @@ export default function App() {
     if (page === "Settings") {
       return settingsEnabled
         ? <SettingsPage onOpenPortfolio={() => navigateTo("Portfolio")} />
-        : <div className="empty-state"><h3>Settings are coming soon</h3><p>This page opens on mainnet.</p></div>;
+        : <div className="empty-state"><h3>Settings are switched off</h3><p>This page is turned off on this site for now.</p></div>;
     }
     if (page === "Guide") {
       return (

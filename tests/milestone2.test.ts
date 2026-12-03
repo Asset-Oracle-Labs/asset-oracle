@@ -6,11 +6,11 @@ import { defaultCurrencyFor, localAmountText, POPULAR_CURRENCIES } from "../src/
 import { EN, MESSAGES } from "../src/i18n/messages";
 import { translate } from "../src/i18n/t";
 
-test("switches: on for mainnet, off for testnet unless listed", () => {
-  assert.equal(featureOnFor("settings", false, "", ""), true);
-  assert.equal(featureOnFor("settings", true, "", ""), false);
-  assert.equal(featureOnFor("settings", true, "settings,walkthrough", ""), true);
-  assert.equal(featureOnFor("freeGas", false, "", "freeGas"), false);
+test("switches: on for both networks unless listed as off", () => {
+  assert.equal(featureOnFor("settings", ""), true);
+  assert.equal(featureOnFor("settings", undefined), true);
+  assert.equal(featureOnFor("freeGas", "walkthrough, freeGas"), false);
+  assert.equal(featureOnFor("settings", "freeGas"), true);
 });
 
 test("settings: bad saved values fall back to defaults", () => {
