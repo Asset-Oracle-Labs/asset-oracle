@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 4, 2026 (holder bonus)
+- FAQ: the holder bonus for SHALOM (50,000 or more) and AssetClaw Genesis 625 NFT holders: the 1% trading fee back on
+  the first 10 predictions of each bonus, refunded weekly.
+
 ## December 3, 2026 (easy onboarding)
 - FAQ: Settings (display currency, language, odds format, times, quick stakes, data saver, hidden balances), on
   testnet and mainnet.
