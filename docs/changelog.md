@@ -2,6 +2,9 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 3, 2026 (roadmap)
+- Added the Roadmap page: the eight milestones ahead, from a safe mainnet launch to an audit and more chains.
+
 ## December 3, 2026 (mainnet contracts)
 - Verified Contracts, Mainnet Setup, Quick Rounds and Verify list the mainnet addresses of Asset Oracle Verify,
   Markets V5, the proposal fee escrow and Quick Rounds, with explorer links. They open to the public at launch.
