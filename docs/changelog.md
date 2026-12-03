@@ -2,6 +2,11 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 3, 2026 (mainnet contracts)
+- Verified Contracts, Mainnet Setup, Quick Rounds and Verify list the mainnet addresses of Asset Oracle Verify,
+  Markets V5, the proposal fee escrow and Quick Rounds, with explorer links. They open to the public at launch.
+- Contact email is now support@assetoracleapp.xyz.
+
 ## December 2, 2026 (Markets V5, Verify and Quick Rounds)
 - Testnet now runs Asset Oracle Verify, Markets V5 and Quick Rounds v2; Market Manager V3 is retired. Rules pages
   (fees, resolution, disputes, lifecycle, participating) describe V5: 3 of 5 validators through Verify, 48-hour voting,
