@@ -16,6 +16,12 @@ Testnet and mainnet deployments are separate: keys, plans and market IDs do not 
 - `GET /v1/markets?category=&limit=` — list published markets.
 - `GET /v1/markets/:id` — retrieve a published market by on-chain ID.
 - `GET /v1/markets/:id/result` — retrieve resolution evidence, validator records and finalization details where available.
+- `GET /v1/markets/:id/odds/history?from=&to=&limit=` — the crowd's odds over time, recorded hourly while a market is open (mainnet).
+- `GET /v1/outcomes?since=&limit=` — final results of settled markets, newest first, with the crowd's last odds and the evidence.
+- `GET /v1/calendar?days=` — upcoming official releases Asset Oracle makes markets on.
+- Asset Oracle Data endpoints (feeds, sports results, Verified African Indicators): see the [Data API](data-api.md).
+
+History endpoints also return CSV with `?format=csv`.
 
 ## Authentication
 

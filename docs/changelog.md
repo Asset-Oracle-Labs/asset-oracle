@@ -3,6 +3,9 @@
 This page tracks significant changes to the documentation and published guides.
 
 ## December 3, 2026 (settled markets leave after 30 days)
+- Developer API and API Reference: crowd odds and results on markets, odds history, `/v1/outcomes`, the release
+  calendar and CSV downloads.
+- Market Lifecycle and the Testnet Tester Guide: settled markets leave the site 30 days after they are decided.
 - FAQ: settled, refunded and cancelled markets leave the Markets page 30 days after they are decided; each settled
   card shows the date. Positions stay in the Portfolio and results stay in `/v1/outcomes`.
 
