@@ -783,22 +783,20 @@ export default function App() {
     // Open details for published markets regardless of lifecycle status.
     // On-chain status and deadline checks still disable staking on closed markets.
     rememberReturnLocation();
-    navigatePath(pathForPage("Markets", marketRouteKey(market)));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // The new page starts at its top inside the fade: no visible scrolling.
+    navigatePath(pathForPage("Markets", marketRouteKey(market)), { scrollTop: true });
   }
 
   function goBackToMarkets() {
     // Return to the actual originating route. A directly opened detail/verification link has no in-app origin.
     const returnHash = returnHashRef.current || "/markets";
     returnHashRef.current = null;
-    navigatePath(returnHash);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigatePath(returnHash, { scrollTop: true });
   }
 
   function openVerification(market: DisplayMarket) {
     rememberReturnLocation();
-    navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`, { scrollTop: true });
   }
 
   const query = search.trim().toLowerCase();
