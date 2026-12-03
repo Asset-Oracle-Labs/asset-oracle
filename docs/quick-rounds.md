@@ -56,6 +56,6 @@ Claims and refunds always work, even if new bets are paused.
 | Network | Address |
 | --- | --- |
 | Enugu testnet | `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` ([explorer](https://scan-testnet.assetchain.org/address/0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2)) |
-| Mainnet | Not deployed yet |
+| Mainnet | `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B` ([explorer](https://scan.assetchain.org/address/0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B)). Opens at launch. |
 
 The contract is verified on the explorer. It has not been independently audited. See [Verified Contracts](verified-contracts.md).

@@ -27,8 +27,14 @@ Website: https://assetoracleapp.xyz
 
 ## Contracts
 
-Not deployed yet. An earlier Market Manager V4 contract (`0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`) was deployed
-but never opened and will not be used. Only use the addresses listed in [Verified Contracts](verified-contracts.md).
+- **Asset Oracle Markets V5:** `0x334c3c70d2890b3A04e2841018697BA68177185b` (YES/NO markets)
+- **Asset Oracle Verify:** `0x825Ee6844C4Ee1180f184a706cBE6fdfd950B75E`
+- **Quick Rounds:** `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B`
+- **Proposal fee escrow:** `0x2bbccEF5F5Ef886bD7b8024381dd3030933AA111`
+
+Markets open to the public at launch. An earlier Market Manager V4 contract (`0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`)
+was deployed but never opened and will not be used. Only use the addresses listed in
+[Verified Contracts](verified-contracts.md).
 
 ## Safety checks
 
