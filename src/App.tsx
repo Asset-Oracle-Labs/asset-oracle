@@ -1243,7 +1243,8 @@ export default function App() {
             networkState={networkState}
             onSwitchNetwork={handleSwitchNetwork}
           />
-          <TelegramAlertsCard address={address} />
+          {/* Testnet and mainnet share one Telegram bot; personal alerts are mainnet's only. */}
+          {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
         </>
       );
     }
