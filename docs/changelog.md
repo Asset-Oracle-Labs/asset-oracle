@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 3, 2026 (settled markets leave after 30 days)
+- FAQ: settled, refunded and cancelled markets leave the Markets page 30 days after they are decided; each settled
+  card shows the date. Positions stay in the Portfolio and results stay in `/v1/outcomes`.
+
 ## December 3, 2026 (Africa-first markets and data)
 - Market Categories rewritten around Africa: central banks, inflation, reserves, stocks and fuel, weather, African
   currencies, head-to-heads and headline markets.

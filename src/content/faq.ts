@@ -23,6 +23,10 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Five independent validators review that evidence on Asset Oracle Verify, three matching votes decide the result, and there is a short challenge period before it is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
     },
     {
+      question: "How long do settled markets stay on the site?",
+      answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are paid out automatically, and your positions stay in your Portfolio, read from the chain. The on-chain record stays on Asset Chain for good.",
+    },
+    {
       question: "What is Asset Chain?",
       answer: "Asset Chain is a blockchain built for real-world assets. Asset Oracle runs on it, so every stake, result and payout is recorded on-chain where anyone can verify it.",
     },

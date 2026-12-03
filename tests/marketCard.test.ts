@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoryLine, formatClosesIn, sourceName } from "../src/utils/marketCard.ts";
+import { categoryLine, formatClosesIn, removalLine, sourceName } from "../src/utils/marketCard.ts";
 
 const NOW = Date.parse("2026-11-16T12:00:00.000Z");
 
@@ -42,4 +42,12 @@ test("categoryLine adds the sport for sports markets", () => {
   assert.equal(categoryLine("Sports", "basketball"), "SPORTS · BASKETBALL");
   assert.equal(categoryLine("Economics", null), "ECONOMICS");
   assert.equal(categoryLine("RWA", null), "RWA");
+});
+
+test("removalLine counts down 30 days from the decision and is empty for running markets", () => {
+  const DAY = 86_400_000;
+  assert.equal(removalLine(null, NOW), null);
+  assert.equal(removalLine(NOW - 7 * DAY, NOW), "Leaves the site in 23 days (9 Dec)");
+  assert.equal(removalLine(NOW - 29 * DAY, NOW), "Leaves the site tomorrow (17 Nov)");
+  assert.equal(removalLine(NOW - 31 * DAY, NOW), "Leaving the site today");
 });

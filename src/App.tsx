@@ -899,6 +899,10 @@ export default function App() {
         participantCount: stats?.participantCount ?? null,
         totalStaked: stats ? stats.totalStaked.toString() : null,
         oddsYes: stats && stats.totalYes + stats.totalNo > 0n ? Number((stats.totalYes * 100n) / (stats.totalYes + stats.totalNo)) : null,
+        // Final markets (settled, refunded, cancelled): decided at resolvedAt, or at close time for refunds.
+        decidedAt: stats && stats.status >= 3 && stats.status <= 5
+          ? (stats.resolvedAt > 0 ? stats.resolvedAt * 1000 : new Date(market.closesAt).getTime())
+          : null,
       };
     });
 
