@@ -1156,3 +1156,24 @@ export async function createTelegramConnectLink(address: string) {
 export async function disconnectTelegram(address: string) {
   return request<{ linked: false }>("/api/telegram/unlink/session", { method: "POST", body: JSON.stringify({ address }) });
 }
+
+/**
+ * Stores a share card on the server (signed-in wallets only) and returns its own page: a link that downloads or
+ * shares the picture, and that shows the card as its preview when posted. Cards are deleted after 10 days.
+ */
+export async function uploadShareCard(
+  image: Blob,
+  input: { marketId: string; kind: "prediction" | "win"; address: string },
+  signMessage: (message: string) => Promise<string>,
+): Promise<{ id: string; url: string; expiresAt: string }> {
+  const session = await ensureWalletSession(input.address, signMessage);
+  const query = new URLSearchParams({ marketId: input.marketId, kind: input.kind });
+  const response = await fetch(`${API_BASE_URL}/api/share-cards?${query}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png", Authorization: `Bearer ${session.token}`, "X-Wallet-Address": input.address },
+    body: image,
+  });
+  const body = await response.json().catch(() => ({})) as { id?: string; url?: string; expiresAt?: string; error?: string };
+  if (!response.ok || !body.url || !body.id) throw new Error(body.error || "The card could not be prepared. Try again.");
+  return { id: body.id, url: body.url, expiresAt: body.expiresAt ?? "" };
+}
