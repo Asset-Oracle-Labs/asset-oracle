@@ -70,10 +70,6 @@ export const EN = {
   "guide.later": "Not now",
   "guide.done": "Done! Your first prediction is in. Follow it in Portfolio.",
   "guide.stepOf": "Step {step} of 3",
-
-  "gas.need": "Your wallet has no RWA for gas yet.",
-  "gas.get": "Get free gas to start",
-  "gas.working": "Sending…",
 } as const;
 
 export type MessageKey = keyof typeof EN;
@@ -100,7 +96,6 @@ const ES: Messages = {
   "guide.title": "Haz tu primera predicción", "guide.step1": "Elige un mercado. Los destacados son un buen comienzo.",
   "guide.step2": "Elige SÍ o NO y un importe, y pulsa Apostar.", "guide.step3": "Confirma en tu billetera. Listo: tu predicción está en la cadena.",
   "guide.open": "Muéstrame un mercado", "guide.later": "Ahora no", "guide.done": "¡Hecho! Tu primera predicción está registrada. Síguela en Cartera.", "guide.stepOf": "Paso {step} de 3",
-  "gas.need": "Tu billetera aún no tiene RWA para el gas.", "gas.get": "Obtener gas gratis para empezar", "gas.working": "Enviando…",
 };
 
 const FR: Messages = {
@@ -124,7 +119,6 @@ const FR: Messages = {
   "guide.title": "Faites votre première prédiction", "guide.step1": "Choisissez un marché. Les marchés à la une sont un bon début.",
   "guide.step2": "Choisissez OUI ou NON et un montant, puis touchez Miser.", "guide.step3": "Confirmez dans votre portefeuille. C'est tout : votre prédiction est on-chain.",
   "guide.open": "Montrez-moi un marché", "guide.later": "Plus tard", "guide.done": "Bravo ! Votre première prédiction est enregistrée. Suivez-la dans Portefeuille.", "guide.stepOf": "Étape {step} sur 3",
-  "gas.need": "Votre portefeuille n'a pas encore de RWA pour le gas.", "gas.get": "Recevoir du gas gratuit pour commencer", "gas.working": "Envoi…",
 };
 
 const PT: Messages = {
@@ -148,7 +142,6 @@ const PT: Messages = {
   "guide.title": "Faça sua primeira previsão", "guide.step1": "Escolha um mercado. Os destaques são um bom começo.",
   "guide.step2": "Escolha SIM ou NÃO e um valor, depois toque em Apostar.", "guide.step3": "Confirme na sua carteira. Pronto: sua previsão está on-chain.",
   "guide.open": "Mostre um mercado", "guide.later": "Agora não", "guide.done": "Pronto! Sua primeira previsão foi registrada. Acompanhe em Carteira.", "guide.stepOf": "Passo {step} de 3",
-  "gas.need": "Sua carteira ainda não tem RWA para o gas.", "gas.get": "Receber gas grátis para começar", "gas.working": "Enviando…",
 };
 
 const SW: Messages = {
@@ -172,7 +165,6 @@ const SW: Messages = {
   "guide.title": "Fanya utabiri wako wa kwanza", "guide.step1": "Chagua soko. Masoko makuu ni mwanzo mzuri.",
   "guide.step2": "Chagua NDIYO au HAPANA na kiasi, kisha bonyeza Weka dau.", "guide.step3": "Thibitisha kwenye pochi yako. Ndiyo hivyo: utabiri wako uko kwenye mnyororo.",
   "guide.open": "Nionyeshe soko", "guide.later": "Si sasa", "guide.done": "Hongera! Utabiri wako wa kwanza umeingia. Ufuatilie kwenye Kwingineko.", "guide.stepOf": "Hatua {step} kati ya 3",
-  "gas.need": "Pochi yako bado haina RWA ya gesi.", "gas.get": "Pata gesi bure kuanza", "gas.working": "Inatuma…",
 };
 
 const PCM: Messages = {
@@ -196,7 +188,6 @@ const PCM: Messages = {
   "guide.title": "Make your first prediction", "guide.step1": "Pick one market. Headline markets na better place to start.",
   "guide.step2": "Choose YES or NO and how much, then press Stake.", "guide.step3": "Confirm am for your wallet. Na so: your prediction don enter chain.",
   "guide.open": "Show me one market", "guide.later": "No be now", "guide.done": "Correct! Your first prediction don enter. Follow am for Portfolio.", "guide.stepOf": "Step {step} of 3",
-  "gas.need": "Your wallet never get RWA for gas.", "gas.get": "Collect free gas to start", "gas.working": "E dey send…",
 };
 
 export const MESSAGES: Record<Language, Messages> = { en: EN, es: ES, fr: FR, pt: PT, sw: SW, pcm: PCM };
