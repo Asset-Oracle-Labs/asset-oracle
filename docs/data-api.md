@@ -10,6 +10,7 @@ Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free
 
 - **Base URL:** `https://api-testnet.assetoracleapp.xyz/v1/data` (testnet) or `https://api.assetoracleapp.xyz/v1/data` (mainnet).
 - **Authentication:** send your developer API key in the `X-API-Key` header. See [API keys and plans](api-keys-and-plans.md). Every request counts towards your plan's limits.
+- **Plans (mainnet):** the free plan sees Verified African Indicators 24 hours after they are verified and 7 days of history; paid plans see them at once. CoinGecko, CoinMarketCap and ExchangeRate-API feeds are not served through the mainnet API (their licences do not allow resale); testnet serves every feed.
 
 ## Endpoints
 
@@ -111,6 +112,7 @@ const ok = keccak256(toBytes(reading.payload)) === reading.fingerprint;
 | 401 | `NO_KEY` or `BAD_KEY` | The API key is missing, wrong or revoked. |
 | 404 | `NOT_FOUND` | No feed has that ID. |
 | 429 | `RATE_LIMITED` or `DAILY_LIMIT` | Your plan's limit was reached. |
+| 403 | `PLAN_HISTORY_LIMIT` | Sports results older than your plan's history window. |
 
 ## Quality flags
 

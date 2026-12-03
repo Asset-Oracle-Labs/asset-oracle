@@ -67,3 +67,5 @@
 .data-quality-caution { background: rgba(245, 166, 35, 0.16); color: #f5a623; }
 .data-quality-stale { background: rgba(240, 82, 82, 0.16); color: #f05252; }
 .data-quality-no_data { background: rgba(141, 169, 179, 0.16); color: #8da9b3; }
+.api-plan-access { font-size: 0.85rem; opacity: 0.8; }
+.api-plans-offer { margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: rgba(46, 160, 67, 0.12); font-weight: 600; }

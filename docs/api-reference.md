@@ -50,6 +50,9 @@ The response is `{ "count": number, "markets": [...] }`. Each market includes `i
 - `crowd`: the crowd's view, read from the market's pools on Asset Chain: `probabilityYes` (0 to 1, or `null` before anyone stakes), `yesPool`, `noPool`, `totalStaked` (in the stablecoin's smallest unit, as strings).
 - `result`: `YES`, `NO`, `INVALID`, `REFUNDED` or `CANCELLED` once final; `null` while the market runs.
 
+On the free plan (mainnet), `crowd` for a running market is the odds as they were an hour earlier, and the response
+includes `"crowdDelayMinutes": 60`. A market opened in the last hour shows `crowd: null` until then.
+
 ### Get a market
 
 `GET /v1/markets/:id`
@@ -90,7 +93,8 @@ curl "$ASSET_ORACLE_API/v1/markets/123/result" \
 | `format` | string | Optional; `csv` returns a CSV file. |
 
 Returns `{ "id", "question", "from", "to", "count", "points": [{ "at", "probabilityYes", "yesPool", "noPool" }] }`.
-Points are recorded hourly while the market is open, on mainnet.
+Points are recorded hourly while the market is open, on mainnet. On the free plan the newest hour is left out and
+history starts 7 days back (Starter: 90 days).
 
 ### Settled market outcomes
 
