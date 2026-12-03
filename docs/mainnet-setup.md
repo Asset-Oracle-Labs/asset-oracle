@@ -36,6 +36,13 @@ Markets open to the public at launch. An earlier Market Manager V4 contract (`0x
 was deployed but never opened and will not be used. Only use the addresses listed in
 [Verified Contracts](verified-contracts.md).
 
+## Feature switches
+
+Onboarding features (`settings`, `walkthrough`, `freeGas`) are on for mainnet and off for testnet. To try one on
+testnet, list it in the site's `VITE_FEATURES` build variable (for example `settings,walkthrough`); to turn one off on
+mainnet, list it in `VITE_FEATURES_OFF`. Free gas also needs the backend's `GAS_SPONSOR_PRIVATE_KEY` (a separate,
+small hot wallet holding RWA); without it the button stays hidden.
+
 ## Safety checks
 
 - Confirm the URL and network before every transaction.

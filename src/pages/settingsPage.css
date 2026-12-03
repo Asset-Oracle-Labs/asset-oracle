@@ -1,0 +1,17 @@
+.settings-page { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; }
+.settings-head h1 { margin: 0 0 4px; }
+.settings-head p { margin: 0; color: var(--muted, #8a93a6); }
+.settings-saved { display: inline-block; margin-top: 6px; font-size: 0.85rem; color: var(--success, #2fb67c); }
+.settings-card { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border, rgba(127, 127, 127, 0.25)); background: var(--surface, transparent); margin: 0; }
+.settings-card > label, .settings-card legend { font-weight: 600; }
+.settings-card h2 { font-size: 1rem; margin: 0; }
+.settings-card select, .settings-card input[inputmode] { min-height: 42px; padding: 0 10px; border-radius: 10px; font: inherit; }
+.settings-card small { color: var(--muted, #8a93a6); line-height: 1.4; }
+.settings-choice { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+.settings-toggle { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.settings-toggle span { display: grid; gap: 2px; }
+.settings-link { text-align: left; background: none; border: 0; padding: 8px 0; font: inherit; color: var(--accent, #4f8cff); cursor: pointer; }
+.local-amount { color: var(--muted, #8a93a6); font-size: 0.9em; white-space: nowrap; }
+/* Data saver: no decorative images or charts. */
+html.data-saver .market-identity-image, html.data-saver .hero-globe, html.data-saver .data-panel-spark { display: none !important; }
+html.data-saver * { animation-duration: 0s !important; transition-duration: 0s !important; }

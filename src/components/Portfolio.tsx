@@ -15,6 +15,8 @@ import { queryKeys, useTokenBalances, useWalletAccount } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
 import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
 import { useRouteTab } from "../hooks/useRouteTab";
+import LocalAmount from "./LocalAmount";
+import { useMaskedAmount } from "../settings/SettingsContext";
 
 const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 
@@ -36,6 +38,7 @@ type PortfolioData = {
   error: string;
 };
 
+
 function formatBalance(value: string): string {
   const number = Number(value);
 
@@ -56,6 +59,7 @@ export default function Portfolio({
   networkState,
   onSwitchNetwork,
 }: PortfolioProps) {
+  const hide = useMaskedAmount();
   const queryClient = useQueryClient();
   const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
   // Each section has its own address: /portfolio/balance and /portfolio/positions.
@@ -234,9 +238,9 @@ export default function Portfolio({
                     ? <ValueSkeleton />
                     : data.error
                       ? "Unavailable"
-                      : formatBalance(data.balance)}
+                      : hide(formatBalance(data.balance))}
                 </strong>
-                {!data.loading && !data.error && <small>{FEE_TOKEN_SYMBOL}</small>}
+                {!data.loading && !data.error && <small>{FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(data.balance)} /></small>}
               </div>
 
               {data.error && (
@@ -268,7 +272,7 @@ export default function Portfolio({
               <div className="portfolio-token-balance">
                 <span>Wallet balance</span>
                 <strong>
-                  {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : formatBalance(rwaData.balance)}
+                  {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : hide(formatBalance(rwaData.balance))}
                 </strong>
                 {!rwaData.loading && !rwaData.error && <small>RWA</small>}
               </div>

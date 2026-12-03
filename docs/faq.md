@@ -36,6 +36,20 @@ Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take
 
 30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays on Asset Chain for good. Developers still get the result from `/v1/outcomes`.
 
+## Can I see amounts in my own currency or language?
+
+Yes, on mainnet. Open **Settings** to choose a display currency (any of about 160, set from your country at first),
+a language (English, Español, Français, Português, Kiswahili or Naijá), how odds are shown (62% or 1.6×), whether
+times are in Lagos time or your own, your quick stake amounts, a data saver and hiding balances. You still pay in
+USDT: other currencies are shown with "≈" as a guide, at rates from ExchangeRate-API. Market questions stay in
+English for now. Settings are saved in your browser.
+
+## I have USDT but no RWA for gas. What do I do?
+
+On mainnet, the stake box offers **Get free gas to start** when your wallet has no RWA. Sign once and a small amount
+of RWA (enough for several predictions) is sent to your wallet. It is once per wallet, the wallet must hold at least
+1 USDT, and there is a daily limit.
+
 ## Where can I check a transaction?
 
 Use the explorer for the network on which the transaction was made.
