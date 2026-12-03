@@ -32,6 +32,10 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
   },
 ];
 
+const partners = [
+  { name: "AssetClaw", title: "AssetClaw, official partner of Asset Oracle", href: "https://app.assetclaw.xyz", logo: "/partners/assetclaw.webp", logo2x: "/partners/assetclaw@2x.webp" },
+];
+
 const socials = [
   {
     label: "X",
@@ -71,6 +75,16 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
             <span className="site-footer-dot" aria-hidden="true" />
             {NETWORK.isTestnet ? "Testnet preview" : "Live"} · Building on Asset Chain
           </span>
+          {/* Official partners: a quiet line for now; a logo row on the home page once there are a few. */}
+          <div className="site-footer-partners" aria-label="Official partners">
+            <span>Official partner</span>
+            {partners.map((partner) => (
+              <a key={partner.name} href={partner.href} target="_blank" rel="noopener noreferrer" title={partner.title}>
+                <img src={partner.logo} srcSet={`${partner.logo} 1x, ${partner.logo2x} 2x`} alt="" width={22} height={27} loading="lazy" decoding="async" />
+                <strong>{partner.name}</strong>
+              </a>
+            ))}
+          </div>
         </div>
 
         <nav className="site-footer-links" aria-label="Footer">
