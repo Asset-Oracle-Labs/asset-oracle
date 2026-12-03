@@ -3,6 +3,7 @@ import { useSettings } from "../settings/SettingsContext";
 import { LANGUAGES, type Language, type Settings } from "../settings/settingsStore";
 import { POPULAR_CURRENCIES, currencyName, defaultCurrencyFor } from "../settings/currencies";
 import { t } from "../i18n/t";
+import BrandedSelect from "../components/BrandedSelect";
 import "./settingsPage.css";
 
 type SettingsPageProps = { onOpenPortfolio: () => void };
@@ -37,27 +38,30 @@ export default function SettingsPage({ onOpenPortfolio }: SettingsPageProps) {
 
       <div className="settings-card">
         <label htmlFor="set-currency">{t("settings.currency")}</label>
-        <select id="set-currency" value={settings.currency} onChange={(event) => save({ currency: event.target.value })}>
-          <option value="auto">{t("settings.currencyAuto", { currency: autoCurrency })}</option>
-          <option value="USDT">USDT</option>
-          <optgroup label={t("settings.popular")}>
-            {POPULAR_CURRENCIES.map((code) => <option key={code} value={code}>{code} · {currencyName(code)}</option>)}
-          </optgroup>
-          {allCurrencies.length > 0 && (
-            <optgroup label={t("settings.all")}>
-              {allCurrencies.map((code) => <option key={code} value={code}>{code} · {currencyName(code)}</option>)}
-            </optgroup>
-          )}
-        </select>
+        <BrandedSelect
+          id="set-currency"
+          ariaLabel={t("settings.currency")}
+          value={settings.currency}
+          onChange={(value) => save({ currency: value })}
+          options={[
+            { value: "auto", label: t("settings.currencyAuto", { currency: autoCurrency }) },
+            { value: "USDT", label: "USDT" },
+            ...[...POPULAR_CURRENCIES, ...allCurrencies].map((code) => ({ value: code, label: `${code} · ${currencyName(code)}` })),
+          ]}
+        />
         <small>{t("settings.currencyHelp")}</small>
         <small><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{t("settings.ratesCredit")}</a></small>
       </div>
 
       <div className="settings-card">
         <label htmlFor="set-language">{t("settings.language")}</label>
-        <select id="set-language" value={settings.language} onChange={(event) => save({ language: event.target.value as Language })}>
-          {LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-        </select>
+        <BrandedSelect
+          id="set-language"
+          ariaLabel={t("settings.language")}
+          value={settings.language}
+          onChange={(value) => save({ language: value as Language })}
+          options={LANGUAGES.map((item) => ({ value: item.code, label: item.name }))}
+        />
         <small>{t("settings.languageHelp")}</small>
       </div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import BrandedSelect from "./BrandedSelect";
 import { CalendarPlus, Check, RefreshCw, X } from "lucide-react";
 import {
   decideReleaseDate,
@@ -159,9 +160,7 @@ export default function ReleaseDatesPanel({ address, signMessage, mode }: Props)
         <form className="account-summary-card" onSubmit={(formEvent) => void submit(formEvent)} style={{ display: "grid", gap: 12 }}>
           <label style={label}>
             Event
-            <select style={field} value={event} onChange={(changeEvent) => setEvent(changeEvent.target.value)}>
-              {events.map((item) => <option key={item.event} value={item.event}>{item.event}</option>)}
-            </select>
+            <BrandedSelect ariaLabel="Release" value={event} onChange={setEvent} options={events.map((item) => ({ value: item.event, label: item.event }))} />
           </label>
           <label style={label}>
             Release date and time (Lagos time)
