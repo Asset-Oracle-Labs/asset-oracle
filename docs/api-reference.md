@@ -45,7 +45,10 @@ curl -G "$ASSET_ORACLE_API/v1/markets" \
   --data-urlencode "limit=20"
 ```
 
-The response is `{ "count": number, "markets": [...] }`. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, and a `contract` object containing `chainId`, `manager`, and `transaction`.
+The response is `{ "count": number, "markets": [...] }`. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, a `contract` object containing `chainId`, `manager`, and `transaction`, and:
+
+- `crowd`: the crowd's view, read from the market's pools on Asset Chain: `probabilityYes` (0 to 1, or `null` before anyone stakes), `yesPool`, `noPool`, `totalStaked` (in the stablecoin's smallest unit, as strings).
+- `result`: `YES`, `NO`, `INVALID`, `REFUNDED` or `CANCELLED` once final; `null` while the market runs.
 
 ### Get a market
 
@@ -75,6 +78,40 @@ curl "$ASSET_ORACLE_API/v1/markets/123/result" \
 # Optional manager scope:
 # curl "$ASSET_ORACLE_API/v1/markets/123/result?manager=0x..." -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
+
+### Crowd odds history
+
+`GET /v1/markets/:id/odds/history`
+
+| Parameter | Type | Details |
+|---|---|---|
+| `from`, `to` | ISO 8601 date | Optional; defaults to the last 7 days. |
+| `limit` | integer | Optional; defaults to 500, at most 1,000. |
+| `format` | string | Optional; `csv` returns a CSV file. |
+
+Returns `{ "id", "question", "from", "to", "count", "points": [{ "at", "probabilityYes", "yesPool", "noPool" }] }`.
+Points are recorded hourly while the market is open, on mainnet.
+
+### Settled market outcomes
+
+`GET /v1/outcomes`
+
+| Parameter | Type | Details |
+|---|---|---|
+| `since` | ISO 8601 date | Optional; markets closed since then; defaults to the last 30 days. |
+| `limit` | integer | Optional; defaults to 50, at most 100. |
+
+Returns `{ "contract", "since", "count", "outcomes": [...] }`, newest first. Each outcome has `id`, `question`,
+`category`, `closedAt`, `settledAt`, `result`, `crowd` (the final pools) and `evidence` (provider, source URL,
+observed value, evidence hash) when recorded. Markets leave the website 30 days after they are decided, but their
+results stay available here.
+
+### Release calendar
+
+`GET /v1/calendar?days=90`
+
+Upcoming official releases (central-bank decisions, inflation, reserves and others), from 1 to 366 days ahead
+(default 90): `{ "days", "count", "releases": [{ "event", "at", "period", "source", "note"? }] }`.
 
 ### Your key, plan and usage
 

@@ -12,6 +12,7 @@ A market's stages in the application and its on-chain status are not always iden
 8. **Dispute window:** a proposed result may be disputed once by a participant during the market's dispute window, with a deposit. See [Disputes](disputes.md).
 9. **Settled:** The market is finalized on-chain after the applicable challenge process.
 10. **Claim/refund:** Participants claim their payout, or receive refunds if the market is refundable or invalid, according to the contract.
+11. **Removed from the site:** 30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Positions stay in your Portfolio, the on-chain record stays on Asset Chain, and the result stays in the API's `/v1/outcomes`. Markets in a dispute or arbitration wait until they are final.
 
 Both YES and NO must meet the minimum on each side by close (testnet: 5 USDC); otherwise the market becomes refundable in full, trading fee included, and no result is needed.
 

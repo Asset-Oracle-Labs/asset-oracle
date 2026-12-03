@@ -53,3 +53,4 @@ How payouts, refunds and prices work: [Quick Rounds](quick-rounds.md).
 - YES/NO markets are decided by five validators (3 matching votes) after they close, then a short dispute window runs
   before you can claim from **Portfolio → Claims**. See [Resolution and Evidence](resolution.md).
 - If a transaction confirms but the app does not refresh, check the explorer before retrying.
+- Settled markets leave the Markets page 30 days after they are decided; your positions stay in Portfolio.
