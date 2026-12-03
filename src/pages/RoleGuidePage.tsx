@@ -204,6 +204,15 @@ function OwnerGuide() {
           <li><strong>Automatic top-ups</strong> (optional): create a separate wallet, fill it from the Treasury, and put its key in Render as GAS_TOPUP_PRIVATE_KEY. Never use the Treasury's key. It tops up low wallets within a daily cap (5 RWA by default) and tells you each time.</li>
         </ul>
       </Section>
+      <Section title="To set up on Render (do all at once)">
+        <p>Open dashboard.render.com → the backend service → Environment → Add Environment Variable, add each one below, then Save Changes once. Never paste a key anywhere else.</p>
+        <ol>
+          <li><strong>GAS_TOPUP_PRIVATE_KEY</strong>: the private key of the top-up wallet 0xb94185491c78e7331c5d53e9b0df74970b3c9b8a. Send that wallet some RWA. It tops up low operating wallets (to 2 RWA, at most 5 RWA a day).</li>
+          <li><strong>HOLDER_BONUS_PRIVATE_KEY</strong>: the private key of a new, separate bonus wallet. Send it USDT and a little RWA. This turns on the holder bonus (fee refunds for SHALOM and AssetClaw NFT holders, 50 USDT a month cap).</li>
+          <li>Optional, holder bonus numbers: HOLDER_BONUS_PREDICTIONS (default 10), HOLDER_BONUS_MONTHLY_CAP_USDT (default 50), HOLDER_BONUS_SHALOM_MIN (default 50000).</li>
+          <li>Do this on the testnet backend now; repeat on the mainnet service at launch.</li>
+        </ol>
+      </Section>
       <Section title="Countries and backups">
         <ul>
           <li><strong>Blocking a country</strong>: when your lawyer names countries, add their two-letter codes to BLOCKED_COUNTRIES in Render (for example US,FR); visitors there see "Not available in your country". For a hard block, also add a Cloudflare rule: Security → WAF → Custom rules → Country is in the list → Block.</li>
