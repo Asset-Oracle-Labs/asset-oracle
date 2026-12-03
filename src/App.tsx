@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 import { runWithTransition } from "./ui/transition";
 import { isServerWaking } from "./markets/marketApi";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
+import RoleGuidePage, { type GuideKind } from "./pages/RoleGuidePage";
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
@@ -11,6 +12,7 @@ import {
   Trophy,
   CircleHelp,
   Globe,
+  BookOpen,
   X,
 } from "lucide-react";
 import { useReadContracts, useSignMessage } from "wagmi";
@@ -171,6 +173,7 @@ function pathForPage(page: Page, marketId?: string): string {
     "Regional Creator": "/regional-creator",
     Validators: "/validators",
     Verify: "/verify-validators",
+    Guide: "/guide",
     "Terms of Service": "/terms",
     Developers: "/developers",
     Privacy: "/privacy",
@@ -273,6 +276,7 @@ function parseRoutePath(pathname: string): {
     "regional-creator": "Regional Creator",
     validators: "Validators",
     "verify-validators": "Verify",
+    guide: "Guide",
     terms: "Terms of Service",
     developers: "Developers",
     privacy: "Privacy",
@@ -492,6 +496,12 @@ export default function App() {
     if (walletRole?.role === "REGIONAL_CREATOR" && walletRole.permissions.createRegionalProposal) return { page: "Regional Creator", kind: "creator" };
     return null;
   }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
+  // The guide for this wallet's role (owner, validator or Regional creator); other wallets have none.
+  const guideKind: GuideKind | null = isAdmin ? "owner"
+    : workspace?.kind === "validator" ? "validator"
+    : workspace?.page === "Regional Creator" ? "regional-creator"
+    : null;
+
   const onchainValidatorStatus =
     validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
   const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
@@ -511,7 +521,9 @@ export default function App() {
   const navItems = useMemo<NavItem[]>(() => {
     if (workspace) {
       const icon = workspace.page === "Regional Creator" ? Globe : ShieldCheck;
-      return [{ label: workspace.page, icon }];
+      const items: NavItem[] = [{ label: workspace.page, icon }];
+      if (guideKind) items.push({ label: "Guide", icon: BookOpen });
+      return items;
     }
     const items: NavItem[] = [
       { label: "Home", icon: House },
@@ -522,7 +534,7 @@ export default function App() {
     ];
 
     if (isAdmin) {
-      items.push({ label: "Admin", icon: ShieldCheck });
+      items.push({ label: "Admin", icon: ShieldCheck }, { label: "Guide", icon: BookOpen });
     } else if (walletRole?.role === "MARKET_CREATOR") {
       items.push({ label: "Market Creators", icon: ShieldCheck });
     } else if (walletRole?.permissions.createRegionalProposal) {
@@ -537,7 +549,7 @@ export default function App() {
     }
 
     return items;
-  }, [workspace, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
+  }, [workspace, guideKind, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1064,6 +1076,7 @@ export default function App() {
   }, []);
 
   function renderContent() {
+    if (page === "Guide") return <RoleGuidePage kind={guideKind} />;
     if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page)) {
       return (
         <div className="empty-state">

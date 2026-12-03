@@ -15,6 +15,7 @@ export type Page =
   | "Regional Creator"
   | "Validators"
   | "Verify"
+  | "Guide"
   | "Terms of Service"
   | "Developers"
   | "Privacy"
