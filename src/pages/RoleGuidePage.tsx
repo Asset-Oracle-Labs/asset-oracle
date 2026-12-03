@@ -188,7 +188,7 @@ function OwnerGuide() {
           <li>Read the admin Telegram group. It only alerts when someone needs to act.</li>
           <li><strong>Admin → Health</strong>: bot jobs green, bot gas not low, data providers working.</li>
           <li><strong>Normal proposals</strong>: approve or reject paid and Regional proposals.</li>
-          <li><strong>Release dates</strong>: approve or reject the Regional creator's dates and repeating schedules.</li>
+          <li><strong>Release dates</strong>: approve or reject the Regional creator's dates and repeating schedules. Dates and schedules you add yourself are approved at once.</li>
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
           <li>Validators' group: no markets close to their 48-hour deadline.</li>
           <li>Top up gas when an alert says a wallet is low.</li>
@@ -213,7 +213,7 @@ function OwnerGuide() {
             ["Awaiting publication", "Normally empty within a minute. Tap Publish only if one is stuck."],
             ["Provider evidence", "The data each result is checked against. Use it when a validator questions a source."],
             ["Referral review", "Approve or reject referral rewards."],
-            ["Release dates", "Repeating schedules at the top: approve if the rhythm matches the publisher's page; Stop schedule if it changes. One-off dates below: approve if the link is on the publisher's own site."],
+            ["Release dates", "Repeating schedules at the top: approve if the rhythm matches the publisher's page; Stop schedule if it changes. One-off dates below: approve if the link is on the publisher's own site. Anything you add here yourself is approved at once."],
             ["Health", "Bot jobs, gas, data providers, what's waiting, Developer API. Check daily."],
           ]}
         />
