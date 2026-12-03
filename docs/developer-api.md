@@ -31,6 +31,6 @@ Do not expose keys in browser bundles or public repositories.
 
 ## Plans and limits
 
-Free, Builder and Pro plans are available. Prices, limits and purchase availability can vary by deployment; paid plans are sold on mainnet, and the testnet API is free. Query `GET /plans` for current network, token, Treasury, plan, limits and duration details before purchasing.
+Free, Starter, Builder and Pro plans are available, plus Enterprise by agreement. The free plan sees crowd odds 1 hour behind, Verified African Indicators 24 hours behind and 7 days of history; paid plans see everything live. Paid plans are sold on mainnet, and the testnet API is free. Query `GET /plans` for current network, token, Treasury, plan, limits and duration details before purchasing.
 
 See the [API Reference](api-reference.md), [API Keys and Plans](api-keys-and-plans.md), and [JavaScript Quickstart](api-quickstart-javascript.md) for detailed instructions.

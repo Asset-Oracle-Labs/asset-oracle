@@ -230,7 +230,7 @@ export default function ApiKeysPanel() {
   return (
     <div className="site-section api-keys-panel">
       <h2>Your API keys</h2>
-      <p>{plansInfo?.enabled ? "Start free, upgrade when you need more." : "Free while Asset Oracle is on testnet."} {plan ? `Your plan: ${plan.perMinute} requests a minute and ${plan.dailyLimit.toLocaleString()} a day.` : "Free plan: 60 requests a minute and 5,000 a day."}</p>
+      <p>{plansInfo?.enabled ? "Start free, upgrade when you need more." : "Free while Asset Oracle is on testnet."} {(() => { const shown = plan ?? plansInfo?.plans.find((item) => item.name === "free"); return shown ? `${plan ? "Your plan" : "Free plan"}: ${shown.perMinute} requests a minute and ${shown.dailyLimit.toLocaleString()} a day.` : ""; })()}</p>
 
       {!isConnected ? (
         <div className="api-keys-card">

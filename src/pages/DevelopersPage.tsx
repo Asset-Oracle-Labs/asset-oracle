@@ -26,7 +26,7 @@ const steps = [
     ? "Connect your wallet and create a key below. The Free plan needs no payment."
     : "Connect your wallet and create a key below. It is free on testnet.",
   "Send your key in the X-API-Key header with every request.",
-  "Read markets and results. The free plan covers testing; on mainnet you can upgrade to Builder or Pro, paid in USDT from your wallet.",
+  "Read markets and results. The free plan covers testing; on mainnet you can upgrade to Starter, Builder or Pro, paid in USDT from your wallet.",
 ];
 
 const tryIt = `curl -H "X-API-Key: YOUR_KEY" \\
@@ -56,7 +56,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
         <h1>Verify real-world outcomes with one API.</h1>
         <p>Check market results and the evidence behind them from your own prediction market or DeFi app.</p>
         <div className="terms-meta">{IS_MAINNET
-          ? <><span>Status: Mainnet</span><span>Free, Builder and Pro plans</span></>
+          ? <><span>Status: Mainnet</span><span>Free, Starter, Builder and Pro plans</span></>
           : <><span>Status: Testnet</span><span>Free for now</span></>}</div>
       </div>
 
