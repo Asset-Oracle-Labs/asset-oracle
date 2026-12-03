@@ -37,6 +37,32 @@ const partners = [
   { name: "AssetClaw", title: "AssetClaw, official partner of Asset Oracle", href: "https://app.assetclaw.xyz", logo: "/partners/assetclaw.webp", logo2x: "/partners/assetclaw@2x.webp" },
 ];
 
+/** Chains first, then partners: one moving strip in the footer's bottom bar. */
+type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string };
+const credits: Credit[] = [
+  ...SUPPORTED_CHAINS.map((chain) => ({
+    key: `chain-${chain.chainId}`, label: "Built on", name: chain.name, href: chain.explorerUrl, title: `${chain.name} explorer`, logo: chain.mark,
+  })),
+  ...partners.map((partner) => ({
+    key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
+  })),
+];
+/** Enough copies that one half of the strip is always wider than the screen, however few credits there are. */
+const CREDIT_COPIES = Math.max(1, Math.ceil(8 / Math.max(1, credits.length)));
+/** About 4 seconds per logo on screen, so the speed feels the same as more join. */
+const CREDIT_SECONDS = Math.max(20, credits.length * CREDIT_COPIES * 4);
+
+function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
+  return (
+    <a className="site-footer-credit" href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
+      tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}>
+      <span className="site-footer-credit-label">{credit.label}</span>
+      <img src={credit.logo} srcSet={credit.logo2x ? `${credit.logo} 1x, ${credit.logo2x} 2x` : undefined} alt="" height={18} loading="lazy" decoding="async" />
+      <strong>{credit.name}</strong>
+    </a>
+  );
+}
+
 const socials = [
   {
     label: "X",
@@ -76,25 +102,6 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
             <span className="site-footer-dot" aria-hidden="true" />
             {NETWORK.isTestnet ? "Testnet preview" : "Live"}
           </span>
-          <div className="site-footer-partners" aria-label="Supported chains">
-            <span>Supported chains</span>
-            {SUPPORTED_CHAINS.map((chain) => (
-              <a key={chain.chainId} href={chain.explorerUrl} target="_blank" rel="noopener noreferrer" title={`${chain.name} explorer`}>
-                <img className="site-footer-chain-logo" src={chain.logo} alt="" width={22} height={22} loading="lazy" decoding="async" />
-                <strong>{chain.name}</strong>
-              </a>
-            ))}
-          </div>
-          {/* Official partners: a quiet line for now; a logo row on the home page once there are a few. */}
-          <div className="site-footer-partners is-compact" aria-label="Official partners">
-            <span>Official partner</span>
-            {partners.map((partner) => (
-              <a key={partner.name} href={partner.href} target="_blank" rel="noopener noreferrer" title={partner.title}>
-                <img src={partner.logo} srcSet={`${partner.logo} 1x, ${partner.logo2x} 2x`} alt="" width={22} height={27} loading="lazy" decoding="async" />
-                <strong>{partner.name}</strong>
-              </a>
-            ))}
-          </div>
         </div>
 
         <nav className="site-footer-links" aria-label="Footer">
@@ -143,7 +150,15 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
       </div>
 
       <div className="site-footer-bottom">
-        <div>
+        <div className="site-footer-bottom-text">
+          {credits.length > 0 && (
+            <div className="site-footer-credits" aria-label="Chains and partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
+              <div className="site-footer-credits-track">
+                {Array.from({ length: CREDIT_COPIES * 2 }, (_, copy) =>
+                  credits.map((credit) => <CreditChip key={`${copy}-${credit.key}`} credit={credit} hidden={copy > 0} />))}
+              </div>
+            </div>
+          )}
           <p>© {new Date().getFullYear()} {SITE.legalName}. Prediction markets carry risk. Nothing here is financial advice.</p>
         </div>
         <div className="site-footer-socials" aria-label="Official social channels">

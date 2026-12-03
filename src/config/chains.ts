@@ -7,12 +7,14 @@ import { NETWORK } from "./network";
  */
 export type SupportedChain = {
   name: string;
-  /** Round logo in public/logos. */
+  /** Round logo in public/logos (market cards). */
   logo: string;
+  /** The bare mark, transparent, for the footer strip. */
+  mark: string;
   chainId: number;
   explorerUrl: string;
 };
 
 export const SUPPORTED_CHAINS: readonly SupportedChain[] = [
-  { name: "Asset Chain", logo: "/logos/assetchain.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl },
+  { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl },
 ];

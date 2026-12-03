@@ -188,26 +188,46 @@
 .site-footer-credit { margin-top: 4px; font-size: 0.8rem; opacity: 0.75; }
 .site-footer-credit a { color: inherit; text-decoration: underline; }
 
-/* Official partners: one quiet line under the network badge. */
-.site-footer-partners {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  margin-top: 14px;
-  font-size: 12px;
-  color: var(--muted);
+/*
+ * Chains and partners: a strip in the bottom bar that keeps sliding right to left in an endless loop, fading in and out
+ * at the edges. The track holds the list twice (the second copy hidden from screen readers), so moving it by half
+ * brings it back exactly where it started. Hover or a held finger pauses it; "reduce motion" keeps it still.
+ */
+.site-footer-bottom-text { min-width: 0; flex: 1 1 auto; }
+.site-footer-credits {
+  overflow: hidden;
+  margin: 0 0 14px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
-.site-footer-partners a {
+.site-footer-credits-track {
+  display: flex;
+  width: max-content;
+  animation: site-footer-credits var(--credit-seconds, 28s) linear infinite;
+}
+.site-footer-credits:hover .site-footer-credits-track,
+.site-footer-credits:active .site-footer-credits-track,
+.site-footer-credits:focus-within .site-footer-credits-track { animation-play-state: paused; }
+@keyframes site-footer-credits { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.site-footer-credit {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding-right: 34px;
   color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
   text-decoration: none;
+  opacity: 0.85;
+  transition: opacity 0.2s, color 0.2s;
 }
-.site-footer-partners a:hover strong,
-.site-footer-partners a:focus-visible strong { color: var(--accent); }
-.site-footer-partners img { width: auto; height: 27px; display: block; }
-.site-footer-brand .site-footer-partners strong { font-weight: 600; font-size: 13px; letter-spacing: normal; text-transform: none; }
-.site-footer-partners.is-compact { margin-top: 8px; }
-.site-footer-partners img.site-footer-chain-logo { width: 22px; height: 22px; border-radius: 50%; }
+.site-footer-credit:hover,
+.site-footer-credit:focus-visible { opacity: 1; color: var(--highlight); }
+.site-footer-credit img { width: auto; height: 18px; display: block; }
+.site-footer-credit strong { font-weight: 600; }
+.site-footer-credit-label { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; }
+@media (prefers-reduced-motion: reduce) {
+  .site-footer-credits { -webkit-mask-image: none; mask-image: none; }
+  .site-footer-credits-track { animation: none; width: auto; flex-wrap: wrap; row-gap: 8px; }
+  .site-footer-credit[aria-hidden="true"] { display: none; }
+}
