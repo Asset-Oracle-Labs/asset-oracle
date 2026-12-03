@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 
-/** Which guide a wallet sees: only its own role's. */
-export type GuideKind = "owner" | "validator" | "regional-creator";
+/** Which guide a wallet sees: team wallets their own role's; everyone else, on testnet only, how to get test tokens. */
+export type GuideKind = "owner" | "validator" | "regional-creator" | "tester";
 
 const SUPPORT = SITE.contactEmail;
 
@@ -215,16 +215,84 @@ function OwnerGuide() {
   );
 }
 
+function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+  return (
+    <Section title={`Step ${number}: ${title}`}>
+      {children}
+    </Section>
+  );
+}
+
+const Ext = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
+);
+
+function TesterGuide({ onOpenMarkets, onOpenQuickRounds }: { onOpenMarkets?: () => void; onOpenQuickRounds?: () => void }) {
+  return (
+    <>
+      <div className="account-summary-card role-guide-section">
+        <p>Follow these steps in order to get the free test tokens you need on Asset Oracle testnet.</p>
+        <p><strong>Important:</strong> use the same wallet address for every step.</p>
+      </div>
+      <Step number={1} title="Copy your wallet address">
+        <ul>
+          <li>Open the wallet you'll use for testnet.</li>
+          <li>Copy your wallet address and keep it handy.</li>
+        </ul>
+      </Step>
+      <Step number={2} title="Claim Asset Chain testnet RWA (at least 0.2 RWA)">
+        <ul>
+          <li>Visit <Ext href="https://faucet.assetchain.org">faucet.assetchain.org</Ext>.</li>
+          <li>Paste your wallet address and tap <strong>Mine RWA</strong>.</li>
+          <li>Wait until your balance reaches at least 0.2 RWA, then tap <strong>Claim</strong>.</li>
+        </ul>
+      </Step>
+      <Step number={3} title="Claim Base Sepolia ETH">
+        <ul>
+          <li>Open <Ext href="https://t.me/faucet_trade_bot">t.me/faucet_trade_bot</Ext> in Telegram and tap <strong>Start</strong>.</li>
+          <li>Select <strong>Base Sepolia ETH</strong> and complete the CAPTCHA.</li>
+          <li>Go to <strong>Faucet</strong>, tap <strong>Confirm Solution</strong>, paste the same wallet address and send it.</li>
+          <li>Complete the claim.</li>
+        </ul>
+      </Step>
+      <Step number={4} title="Claim 20 USDC">
+        <ul>
+          <li>Visit <Ext href="https://faucet.circle.com">faucet.circle.com</Ext> and select <strong>USDC</strong>.</li>
+          <li>Change the network from Arc Testnet to <strong>Base Sepolia</strong>.</li>
+          <li>Paste the same wallet address and tap <strong>Claim 20 USDC</strong>.</li>
+        </ul>
+      </Step>
+      <Step number={5} title="Bridge your USDC to Asset Chain">
+        <ul>
+          <li>Visit <Ext href="https://assetclaw.xyz/testnet">assetclaw.xyz/testnet</Ext> and find the bridge.</li>
+          <li>FROM (top): <strong>Base Sepolia</strong>. TO (bottom): <strong>Asset Chain</strong>. Switch them if they're the other way round.</li>
+          <li>If asked, switch your wallet to the network shown.</li>
+          <li>Enter <strong>20 USDC</strong>, tap <strong>Get Quote</strong>, check it, then tap <strong>Bridge</strong> and follow the steps.</li>
+        </ul>
+      </Step>
+      <Section title="You're ready">
+        <p>Your wallet now has what it needs to play on Asset Oracle testnet. Make your first prediction:</p>
+        <div className="proposal-actions">
+          {onOpenMarkets && <button type="button" className="primary-button" onClick={onOpenMarkets}>Browse markets</button>}
+          {onOpenQuickRounds && <button type="button" className="secondary-button" onClick={onOpenQuickRounds}>Play Quick Rounds</button>}
+        </div>
+        <Help />
+      </Section>
+    </>
+  );
+}
+
 const TITLES: Record<GuideKind, string> = {
   owner: "Owner guide",
   validator: "Validator guide",
   "regional-creator": "Regional creator guide",
+  tester: "Testnet guide: get your test tokens",
 };
 
 /** A guide for the connected wallet's own role. Other wallets get a short note instead. */
-export default function RoleGuidePage({ kind }: { kind: GuideKind | null }) {
+export default function RoleGuidePage({ kind, onOpenMarkets, onOpenQuickRounds }: { kind: GuideKind | null; onOpenMarkets?: () => void; onOpenQuickRounds?: () => void }) {
   if (!kind) {
-    return <div className="empty-state"><h3>No guide for this wallet</h3><p>Guides are for the owner, validators and Regional creators. Connect one of those wallets to see its guide.</p></div>;
+    return <div className="empty-state"><h3>No guide here</h3><p>There's nothing to read on this page for this wallet.</p></div>;
   }
   return (
     <section className="page-section role-guide-page">
@@ -234,7 +302,10 @@ export default function RoleGuidePage({ kind }: { kind: GuideKind | null }) {
           <h1>{TITLES[kind]}</h1>
         </div>
       </header>
-      {kind === "owner" ? <OwnerGuide /> : kind === "validator" ? <ValidatorGuide /> : <RegionalCreatorGuide />}
+      {kind === "owner" ? <OwnerGuide />
+        : kind === "validator" ? <ValidatorGuide />
+        : kind === "regional-creator" ? <RegionalCreatorGuide />
+        : <TesterGuide onOpenMarkets={onOpenMarkets} onOpenQuickRounds={onOpenQuickRounds} />}
     </section>
   );
 }

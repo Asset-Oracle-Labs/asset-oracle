@@ -12,6 +12,8 @@ const cases: Array<[Parameters<typeof brandLogoFor>[0], string]> = [
   [{ query: { coinId: "crepe-2" } }, "crepe"],
   [{ query: { coinId: "tartswap" } }, "tartswap"],
   [{ query: { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989CAf263C513f9183B4Fed88F14Fc04c8dB" } }, "shalom"],
+  [{ query: { tokenSymbol: "WNT", tokenAddress: "0xEc6943BB984AED25eC96986898721a7f8aB6212E" } }, "wnt"],
+  [{ query: { tokenAddress: "0xEc6943BB984AED25eC96986898721a7f8aB6212E" } }, "wnt"],
   [{ query: { rwaSlug: "tesla" } }, "tesla"],
   [{ query: { rwaSlug: "nvidia" } }, "nvidia"],
   [{ query: { rwaSlug: "apple" } }, "apple"],
