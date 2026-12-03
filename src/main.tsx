@@ -18,6 +18,7 @@ import "./polish.css";
 import "./features.css";
 import "./motion.css";
 import "./compactCards.css";
+import "./spacing.css";
 import { installDepthEffects } from "./ui/depth";
 import { isServerWaking } from "./markets/marketApi";
 import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
