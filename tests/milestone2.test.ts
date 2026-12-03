@@ -9,8 +9,8 @@ import { translate } from "../src/i18n/t";
 test("switches: on for both networks unless listed as off", () => {
   assert.equal(featureOnFor("settings", ""), true);
   assert.equal(featureOnFor("settings", undefined), true);
-  assert.equal(featureOnFor("freeGas", "walkthrough, freeGas"), false);
-  assert.equal(featureOnFor("settings", "freeGas"), true);
+  assert.equal(featureOnFor("walkthrough", "settings, walkthrough"), false);
+  assert.equal(featureOnFor("settings", "walkthrough"), true);
 });
 
 test("settings: bad saved values fall back to defaults", () => {

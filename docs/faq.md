@@ -44,12 +44,6 @@ times are in Lagos time or your own, your quick stake amounts, a data saver and 
 USDT: other currencies are shown with "≈" as a guide, at rates from ExchangeRate-API. Market questions stay in
 English for now. Settings are saved in your browser.
 
-## I have USDT but no RWA for gas. What do I do?
-
-The stake box offers **Get free gas to start** when your wallet has no RWA. Sign once and a small amount
-of RWA (enough for several predictions) is sent to your wallet. It is once per wallet, the wallet must hold at least
-1 USDT, and there is a daily limit.
-
 ## Where can I check a transaction?
 
 Use the explorer for the network on which the transaction was made.

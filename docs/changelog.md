@@ -3,8 +3,8 @@
 This page tracks significant changes to the documentation and published guides.
 
 ## December 3, 2026 (easy onboarding)
-- FAQ: Settings (display currency, language, odds format, times, quick stakes, data saver, hidden balances) and free
-  gas for new wallets, on testnet and mainnet.
+- FAQ: Settings (display currency, language, odds format, times, quick stakes, data saver, hidden balances), on
+  testnet and mainnet.
 - Mainnet Setup: the `VITE_FEATURES_OFF` switch.
 
 ## December 3, 2026 (launch-ready)

@@ -32,7 +32,6 @@ import { usePublicWalletRole } from "../data/queries";
 import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import LocalAmount from "./LocalAmount";
-import FreeGasButton from "./FreeGasButton";
 import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
 import { useSettings } from "../settings/SettingsContext";
 import { oddsLabel } from "../settings/settingsStore";
@@ -665,7 +664,6 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
-            {address && <FreeGasButton address={address} />}
             <div className="stake-quick-amounts" role="group" aria-label={t("stake.quick")}>
               {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>

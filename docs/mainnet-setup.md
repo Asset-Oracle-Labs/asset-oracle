@@ -38,9 +38,8 @@ was deployed but never opened and will not be used. Only use the addresses liste
 
 ## Feature switches
 
-Onboarding features (`settings`, `walkthrough`, `freeGas`) are on for testnet and mainnet. To turn one off, list it in
-the site's `VITE_FEATURES_OFF` build variable (for example `walkthrough,freeGas`). Free gas also needs the backend's `GAS_SPONSOR_PRIVATE_KEY` (a separate,
-small hot wallet holding RWA); without it the button stays hidden.
+Onboarding features (`settings`, `walkthrough`) are on for testnet and mainnet. To turn one off, list it in the
+site's `VITE_FEATURES_OFF` build variable (for example `walkthrough`).
 
 ## Safety checks
 

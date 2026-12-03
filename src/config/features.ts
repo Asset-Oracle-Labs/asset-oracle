@@ -1,9 +1,9 @@
 /**
  * Milestone 2 switches. Each feature is on for testnet and mainnet. To switch one off on a network, list it in that
- * site's build variable VITE_FEATURES_OFF (comma-separated, e.g. "walkthrough,freeGas").
+ * site's build variable VITE_FEATURES_OFF (comma-separated, e.g. "settings,walkthrough").
  */
-export type Feature = "settings" | "walkthrough" | "freeGas";
-export const FEATURES: readonly Feature[] = ["settings", "walkthrough", "freeGas"];
+export type Feature = "settings" | "walkthrough";
+export const FEATURES: readonly Feature[] = ["settings", "walkthrough"];
 
 function list(value: unknown): Set<string> {
   return new Set(String(value ?? "").split(",").map((item) => item.trim()).filter(Boolean));
