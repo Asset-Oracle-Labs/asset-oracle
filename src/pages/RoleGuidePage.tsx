@@ -166,7 +166,7 @@ function ValidatorGuide() {
       <Section title="Alerts, gas and safety">
         <ul>
           <li>Join the validators' Telegram group. Alerts start with <strong>TESTNET</strong> or <strong>MAINNET</strong>, and only mainnet settles real money.</li>
-          <li>Each vote is a transaction, so it needs a little RWA for gas. <strong>On testnet</strong> you receive <strong>0.2 RWA every day</strong> automatically from Asset Oracle's gas reserve, so you don't need to claim from the faucet again. <strong>On mainnet</strong>, keep about <strong>0.3 RWA</strong> in your validator wallet.</li>
+          <li>Each vote is a transaction, so it needs a little RWA for gas. You receive gas automatically every day from Asset Oracle's gas reserve: <strong>0.2 RWA a day on testnet</strong> (so you don't need the faucet again) and <strong>0.02 RWA a day on mainnet</strong>. On mainnet, also keep about <strong>0.3 RWA</strong> in your validator wallet as a buffer.</li>
           <li>Part of each settled market's fee goes to the validators. The bot sends it to your wallet automatically.</li>
           <li>Never share your private key or seed phrase. Nobody from Asset Oracle will ever ask for it.</li>
           <li>Vote only on what the source shows, never on what you expect or what others voted.</li>
@@ -202,13 +202,13 @@ function OwnerGuide() {
           <li><strong>⏰ markets not settled</strong>: check the validators' votes in Verify and the bot's logs.</li>
           <li><strong>⛽ low gas</strong>: send RWA to the wallet named. Admin → Health shows every wallet and roughly how many days it lasts.</li>
           <li><strong>Automatic top-ups</strong> (optional): create a separate wallet, fill it from the Treasury, and put its key in Render as GAS_TOPUP_PRIVATE_KEY. Never use the Treasury's key. It tops up low wallets within a daily cap (5 RWA by default) and tells you each time.</li>
-          <li><strong>Validators' daily gas</strong> (testnet): from the same gas reserve, each validator receives <strong>0.2 RWA every day</strong> (once per Lagos day), with a "⛽ Daily validator gas" message listing who got it. This is on top of the 5 RWA cap. Keep at least 1 RWA a day (5 validators × 0.2) in the reserve for it. GAS_VALIDATOR_DAILY_RWA changes the amount; 0 turns it off. It is off on mainnet unless you set it there.</li>
+          <li><strong>Validators' daily gas</strong>: from the same gas reserve, each validator receives a daily share once per Lagos day, with a "⛽ Daily validator gas" message listing who got it. Testnet and mainnet are separate: <strong>0.2 RWA a day on testnet</strong> (keep at least 1 RWA a day for 5 validators) and <strong>0.02 RWA a day on mainnet</strong> (0.1 RWA a day for 5). This is on top of the 5 RWA cap. GAS_VALIDATOR_DAILY_RWA on each network's service changes it; 0 turns it off.</li>
         </ul>
       </Section>
       <Section title="To set up on Render (do all at once)">
         <p>Open dashboard.render.com → the backend service → Environment → Add Environment Variable, add each one below, then Save Changes once. Never paste a key anywhere else.</p>
         <ol>
-          <li><strong>GAS_TOPUP_PRIVATE_KEY</strong>: the private key of the top-up wallet 0xb94185491c78e7331c5d53e9b0df74970b3c9b8a. Send that wallet some RWA. It tops up low operating wallets (to 2 RWA, at most 5 RWA a day) and, on testnet, sends each validator 0.2 RWA every day.</li>
+          <li><strong>GAS_TOPUP_PRIVATE_KEY</strong>: the private key of the top-up wallet 0xb94185491c78e7331c5d53e9b0df74970b3c9b8a. Send that wallet some RWA. It tops up low operating wallets (to 2 RWA, at most 5 RWA a day) and sends each validator its daily gas (0.2 RWA on testnet, 0.02 RWA on mainnet).</li>
           <li><strong>HOLDER_BONUS_PRIVATE_KEY</strong>: the private key of a new, separate bonus wallet. Send it USDT and a little RWA. This turns on the holder bonus (fee refunds for SHALOM and AssetClaw NFT holders, 50 USDT a month cap).</li>
           <li>Optional, holder bonus numbers: HOLDER_BONUS_PREDICTIONS (default 10), HOLDER_BONUS_MONTHLY_CAP_USDT (default 50), HOLDER_BONUS_SHALOM_MIN (default 50000).</li>
           <li>Do this on the testnet backend now; repeat on the mainnet service at launch.</li>
@@ -264,7 +264,7 @@ function OwnerGuide() {
             [<code>DB_RETENTION_DAYS</code>, "Deletes old working records after this many days."],
             [<code>DATA_FEEDS_ENABLED</code>, "Turns Asset Oracle Data feeds on."],
             [<code>REGIONAL_CREATOR_WALLET_ADDRESSES</code>, "Which wallets are Regional creators. Remove one to revoke access."],
-            [<code>GAS_VALIDATOR_DAILY_RWA</code>, "RWA each validator receives every day from the gas reserve. Testnet: 0.2 by default; mainnet: off unless set; 0 turns it off."],
+            [<code>GAS_VALIDATOR_DAILY_RWA</code>, "RWA each validator receives every day from the gas reserve. Testnet: 0.2; mainnet: 0.02 (set separately on each service); 0 turns it off."],
           ]}
         />
         <p>Private keys go only into Render's Environment, never into chat or GitHub.</p>
