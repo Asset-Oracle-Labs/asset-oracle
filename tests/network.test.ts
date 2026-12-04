@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   NETWORK,
+  applyCustomChain,
   buildNetwork,
   ensureFeeTokenDecimals,
   explorerTxUrl,
@@ -100,4 +101,49 @@ test("mainnet decimals are read from the chain and checked against the chain ID"
 
   const wrongChain = (async () => ({ ok: true, json: async () => ({ result: "0xa5b5" }) })) as unknown as typeof fetch;
   await assert.rejects(ensureFeeTokenDecimals(wrongChain, mainnet), /expected Asset Chain Mainnet/);
+});
+
+const CUSTOM = {
+  VITE_CUSTOM_CHAIN_ID: "8453",
+  VITE_CUSTOM_CHAIN_NAME: "Example Chain",
+  VITE_CUSTOM_CHAIN_RPC_URL: "https://rpc.example.org/",
+  VITE_CUSTOM_CHAIN_EXPLORER_URL: "https://scan.example.org",
+  VITE_CUSTOM_CHAIN_FEE_TOKEN_ADDRESS: "0x2222222222222222222222222222222222222222",
+  VITE_CUSTOM_CHAIN_FEE_TOKEN_SYMBOL: "usdt",
+  VITE_CUSTOM_CHAIN_SITE_URL: "https://example.assetoracleapp.xyz",
+};
+
+test("no VITE_CUSTOM_CHAIN_* variables keeps the Asset Chain builds unchanged", () => {
+  const testnet = buildNetwork({});
+  assert.equal(testnet.chainId, 42421);
+  assert.equal(testnet.nativeSymbol, "RWA");
+  assert.equal(testnet.brandName, "Asset Chain");
+  assert.equal(testnet.customChain, false);
+  assert.equal(buildNetwork({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER }).chainId, 42420);
+  assert.equal(applyCustomChain(testnet, { VITE_API_URL: "https://x.example" }), testnet);
+});
+
+test("a complete custom chain swaps the chain and never carries Asset Chain contracts over", () => {
+  const n = buildNetwork({ ...CUSTOM, VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER });
+  assert.equal(n.name, "testnet");
+  assert.equal(n.chainId, 8453);
+  assert.equal(n.rpcUrl, "https://rpc.example.org");
+  assert.equal(n.nativeSymbol, "ETH");
+  assert.equal(n.brandName, "Example Chain");
+  assert.equal(n.customChain, true);
+  assert.deepEqual(n.feeToken, { symbol: "USDT", address: CUSTOM.VITE_CUSTOM_CHAIN_FEE_TOKEN_ADDRESS, decimals: null, stablecoinIndex: 1 });
+  assert.equal(n.marketManagerAddress, MANAGER);
+  assert.equal(n.proposalEscrowAddress, null);
+  assert.equal(n.automationWalletAddress, null);
+  assert.equal(n.siteUrl, "https://example.assetoracleapp.xyz");
+  assert.deepEqual(networkBuildErrors({ ...CUSTOM, VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER }), []);
+});
+
+test("a partial or unsafe custom chain fails the build", () => {
+  const { VITE_CUSTOM_CHAIN_SITE_URL: _omit, ...partial } = CUSTOM;
+  assert.match(networkBuildErrors(partial)[0], /incomplete; set VITE_CUSTOM_CHAIN_SITE_URL/);
+  assert.match(networkBuildErrors({ ...CUSTOM, VITE_CUSTOM_CHAIN_ID: "42421" })[0], /Asset Chain ID/);
+  assert.match(networkBuildErrors({ ...CUSTOM, VITE_CUSTOM_CHAIN_FEE_TOKEN_SYMBOL: "DAI" })[0], /USDC or USDT/);
+  const errors = networkBuildErrors({ ...CUSTOM });
+  assert.ok(errors.some((e) => /VITE_API_URL/.test(e)) && errors.some((e) => /VITE_MARKET_MANAGER_ADDRESS/.test(e)));
 });

@@ -220,7 +220,7 @@ const erc20Abi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
 ] as const;
 
-const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet ? ["usdc", "ausdc.e"] : [NETWORK.feeToken.symbol.toLowerCase()];
+const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet && !NETWORK.customChain ? ["usdc", "ausdc.e"] : [NETWORK.feeToken.symbol.toLowerCase()];
 
 /** The wallet's fee-token and RWA (gas) balances, read from the chain and refreshed every 15 seconds. */
 export function useTokenBalances(address: Address | undefined) {
@@ -245,7 +245,7 @@ export function useTokenBalances(address: Address | undefined) {
           : { balance: null, error: "Balance unavailable." },
         rwa: rwa.status === "fulfilled"
           ? { balance: formatUnits(rwa.value, 18), error: "" }
-          : { balance: null, error: "RWA balance unavailable." },
+          : { balance: null, error: `${NETWORK.nativeSymbol} balance unavailable.` },
       };
     },
     enabled: Boolean(address && isAddress(address)),

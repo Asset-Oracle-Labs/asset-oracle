@@ -130,7 +130,7 @@ export default function Portfolio({
           </div>
           <h2>Sign in to continue</h2>
           <p>
-            Sign in to view your {FEE_TOKEN_SYMBOL} and RWA balances.
+            Sign in to view your {FEE_TOKEN_SYMBOL} and {NETWORK.nativeSymbol} balances.
           </p>
           <button
             className="primary-button"
@@ -262,10 +262,10 @@ export default function Portfolio({
             <article className="portfolio-token-card portfolio-token-card-rwa" aria-busy={rwaData.loading}>
               <div className="portfolio-token-identity">
                 <div className="portfolio-token-icon portfolio-token-rwa">
-                  <img src="/rwa-logo.png" alt="RWA token logo" width="42" height="42" />
+                  <img src={NETWORK.customChain ? NETWORK.brandLogo : "/rwa-logo.png"} alt={`${NETWORK.nativeSymbol} token logo`} width="42" height="42" />
                 </div>
                 <div>
-                  <strong>RWA</strong>
+                  <strong>{NETWORK.nativeSymbol}</strong>
                   <p>Available Gas Fee</p>
                 </div>
               </div>
@@ -274,7 +274,7 @@ export default function Portfolio({
                 <strong>
                   {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : hide(formatBalance(rwaData.balance))}
                 </strong>
-                {!rwaData.loading && !rwaData.error && <small>RWA</small>}
+                {!rwaData.loading && !rwaData.error && <small>{NETWORK.nativeSymbol}</small>}
               </div>
               {rwaData.error && (
                 <p className="portfolio-token-error" role="status">{rwaData.error}</p>
