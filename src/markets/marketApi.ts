@@ -978,11 +978,12 @@ export async function getReferralLeaderboard() {
   }>("/api/referrals/referral-leaderboard");
 }
 
-export async function getPointsLeaderboard() {
+export async function getPointsLeaderboard(season?: "current") {
   return request<{
-    period: "ALL_TIME";
+    period: "ALL_TIME" | "SEASON";
+    season?: string | null;
     leaderboard: PointsLeaderboardEntry[];
-  }>("/api/referrals/points-leaderboard");
+  }>(`/api/referrals/points-leaderboard${season ? `?season=${season}` : ""}`);
 }
 
 export async function getTotalLeaderboard() {
@@ -1302,35 +1303,22 @@ export async function siteBlockedHere(): Promise<boolean> {
   }
 }
 
-/** Holder bonus (SHALOM and AssetClaw Genesis 625 NFT holders): the trading fee back on the first predictions. */
-export type HolderBonusKind = "shalom" | "nft";
-export type HolderBonusStatus = {
-  enabled: boolean;
-  shalomMin: number;
-  predictions: number;
-  holdingsChecked: boolean;
-  bonuses: Array<{ kind: HolderBonusKind; eligible: boolean; claimed: boolean; used: number; refundedUsdt: string }>;
-  message?: string;
-};
-export type HolderBonusOverview = {
-  enabled: boolean; wallet: string | null; shalomMin: number; nftContract: string; shalomToken: string; predictions: number;
-  monthlyCapUsdt: number; balanceUsdt: string | null; paidThisMonthUsdt: string; dueUsdt: string;
-  claims: { shalom: number; nft: number };
-  recent: Array<{ wallet: string; kind: HolderBonusKind; feeUsdt: string; status: "due" | "paid" | "skipped"; payoutTx: string | null; at: string }>;
+/** Points v2: one wallet's points (all-time, this season, tier, booster, by activity). */
+export type PointsSummary = {
+  wallet: string; allTime: number; season: string; seasonPoints: number;
+  tier: string | null; nextTier: string | null; pointsToNext: number | null;
+  byType: Record<string, number>; boosted: boolean | null; dailyCap: number;
+  tiers: Array<{ name: string; min: number }>;
 };
 
-export async function getHolderBonus(address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<HolderBonusStatus>("/api/holder-bonus/session", { method: "POST", body: JSON.stringify({ address }) });
+export async function getPointsSummary(address: string) {
+  return request<PointsSummary>(`/api/referrals/points/${address}`);
 }
 
-export async function claimHolderBonus(address: string, signMessage: (message: string) => Promise<string>) {
+/** Owner only: add or remove points for a wallet, with a reason. */
+export async function adjustWalletPoints(address: string, signMessage: (message: string) => Promise<string>, input: { wallet: string; points: number; reason: string }) {
   await ensureWalletSession(address, signMessage);
-  const result = await request<{ message: string; status: HolderBonusStatus }>("/api/holder-bonus/claim/session", { method: "POST", body: JSON.stringify({ address }) });
-  return { ...result.status, message: result.message };
-}
-
-export async function getHolderBonusOverview(address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<HolderBonusOverview>("/api/holder-bonus/admin/session", { method: "POST", body: JSON.stringify({ address }) });
+  return request<{ ok: true; summary: Omit<PointsSummary, "dailyCap" | "tiers"> }>("/api/referrals/points/adjust/session", {
+    method: "POST", body: JSON.stringify({ address, ...input }),
+  });
 }

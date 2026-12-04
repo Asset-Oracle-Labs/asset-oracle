@@ -11,7 +11,7 @@ import PublishApprovedMarket from "./PublishApprovedMarket";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
-import HolderBonusAdminPanel from "./HolderBonusAdminPanel";
+import PointsAdjustPanel from "./PointsAdjustPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
@@ -20,7 +20,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "release-dates", "health", "holder-bonus"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "release-dates", "health", "points"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -417,7 +417,7 @@ export default function AdminDashboard({
               { value: "referrals", label: "Referral review" },
               { value: "release-dates", label: "Release dates" },
               { value: "health", label: "Health" },
-              { value: "holder-bonus", label: "Holder bonus" },
+              { value: "points", label: "Points" },
             ] : []),
           ]}
           onChange={(value) => {
@@ -670,7 +670,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseSchedulesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseDatesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
-      {role === "OWNER" && activeSection === "holder-bonus" && address && <HolderBonusAdminPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
 
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);

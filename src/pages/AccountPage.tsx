@@ -17,7 +17,7 @@ import {
 import type { WalletAccountData, WalletHistoryRecord, WalletPositionRecord } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
 import ResponsiblePlayPanel from "../components/ResponsiblePlayPanel";
-import HolderBonusPanel from "../components/HolderBonusPanel";
+import PointsCard from "../components/PointsCard";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -341,7 +341,7 @@ function AccountPage({
           )}
         </>
       )}
-      {walletConnected && address && <HolderBonusPanel address={address} />}
+      {walletConnected && address && <PointsCard address={address} />}
       {walletConnected && address && <ResponsiblePlayPanel address={address} />}
     </section>
   );

@@ -592,6 +592,7 @@ export default function App() {
   const leaderboardsQuery = useLeaderboards(page === "Referrals");
   const referralLeaderboard = leaderboardsQuery.data?.referral ?? [];
   const pointsLeaderboard = leaderboardsQuery.data?.points ?? [];
+  const seasonLeaderboard = leaderboardsQuery.data?.season ?? [];
   const totalLeaderboard = leaderboardsQuery.data?.total ?? [];
   const referralLeaderboardLoading = leaderboardsQuery.data === undefined && !leaderboardsQuery.isError;
   const referralLeaderboardError = leaderboardsQuery.data === undefined && leaderboardsQuery.isError
@@ -1312,6 +1313,7 @@ export default function App() {
           referralCode={new URLSearchParams(window.location.search).get("ref") || pendingReferralCode}
           leaderboard={referralLeaderboard}
           pointsLeaderboard={pointsLeaderboard}
+          seasonLeaderboard={seasonLeaderboard}
           totalLeaderboard={totalLeaderboard}
           leaderboardLoading={referralLeaderboardLoading}
           leaderboardError={referralLeaderboardError}
