@@ -16,5 +16,7 @@ export type SupportedChain = {
 };
 
 export const SUPPORTED_CHAINS: readonly SupportedChain[] = [
-  { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl },
+  NETWORK.customChain
+    ? { name: NETWORK.brandName, logo: NETWORK.brandLogo, mark: NETWORK.brandLogo, chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl }
+    : { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl },
 ];

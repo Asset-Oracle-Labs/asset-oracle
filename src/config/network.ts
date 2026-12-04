@@ -23,6 +23,14 @@ export type FrontendNetwork = {
   rpcUrl: string;
   explorerUrl: string;
   explorerName: string;
+  /** Gas token symbol: RWA on Asset Chain. */
+  nativeSymbol: string;
+  /** Chain name for the footer ("Supported chains"). */
+  brandName: string;
+  /** Chain logo for the footer. */
+  brandLogo: string;
+  /** True when VITE_CUSTOM_CHAIN_* points this build at a chain other than Asset Chain. */
+  customChain: boolean;
   feeToken: {
     symbol: FeeTokenSymbol;
     address: Address;
@@ -70,7 +78,66 @@ export function resolveNetworkName(env: Env): NetworkName {
   throw new Error(`Unsupported VITE_NETWORK "${env.VITE_NETWORK}". Use "testnet" or "mainnet".`);
 }
 
+const REQUIRED_CUSTOM_KEYS = [
+  "VITE_CUSTOM_CHAIN_ID", "VITE_CUSTOM_CHAIN_NAME", "VITE_CUSTOM_CHAIN_RPC_URL", "VITE_CUSTOM_CHAIN_EXPLORER_URL",
+  "VITE_CUSTOM_CHAIN_FEE_TOKEN_ADDRESS", "VITE_CUSTOM_CHAIN_FEE_TOKEN_SYMBOL", "VITE_CUSTOM_CHAIN_SITE_URL",
+] as const;
+
+/**
+ * Second-chain readiness. With no VITE_CUSTOM_CHAIN_* variables the Asset Chain network is returned unchanged.
+ * Setting them points the build at another EVM chain; every required one must be set, or the build fails.
+ * VITE_NETWORK still decides testnet or mainnet behaviour.
+ */
+export function applyCustomChain(network: FrontendNetwork, env: Env): FrontendNetwork {
+  const read = (key: string) => (typeof env[key] === "string" ? (env[key] as string).trim() : "");
+  const anySet = Object.keys(env).some((key) => key.startsWith("VITE_CUSTOM_CHAIN_") && read(key));
+  if (!anySet) return network;
+  const missing = REQUIRED_CUSTOM_KEYS.filter((key) => !read(key));
+  if (missing.length) throw new Error(`Custom chain is incomplete; set ${missing.join(", ")}.`);
+  const chainId = Number(read("VITE_CUSTOM_CHAIN_ID"));
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) throw new Error("VITE_CUSTOM_CHAIN_ID must be a positive whole number.");
+  if (chainId === 42420 || chainId === 42421) throw new Error("VITE_CUSTOM_CHAIN_ID is an Asset Chain ID; remove the VITE_CUSTOM_CHAIN_* variables instead.");
+  const https = (key: string) => {
+    const value = read(key).replace(/\/$/, "");
+    if (!/^https:\/\/\S+$/.test(value)) throw new Error(`${key} must be an https:// address.`);
+    return value;
+  };
+  const address = read("VITE_CUSTOM_CHAIN_FEE_TOKEN_ADDRESS");
+  if (!isAddressLike(address)) throw new Error("VITE_CUSTOM_CHAIN_FEE_TOKEN_ADDRESS must be a 0x address.");
+  const symbol = read("VITE_CUSTOM_CHAIN_FEE_TOKEN_SYMBOL").toUpperCase();
+  if (symbol !== "USDC" && symbol !== "USDT") throw new Error("VITE_CUSTOM_CHAIN_FEE_TOKEN_SYMBOL must be USDC or USDT.");
+  const chainName = read("VITE_CUSTOM_CHAIN_NAME");
+  return {
+    ...network,
+    chainId,
+    chainName,
+    label: `${chainName} ${network.shortLabel}`,
+    rpcUrl: https("VITE_CUSTOM_CHAIN_RPC_URL"),
+    explorerUrl: https("VITE_CUSTOM_CHAIN_EXPLORER_URL"),
+    explorerName: `${chainName} Explorer`,
+    nativeSymbol: read("VITE_CUSTOM_CHAIN_NATIVE_SYMBOL") || "ETH",
+    brandName: chainName,
+    brandLogo: read("VITE_CUSTOM_CHAIN_LOGO") || "/icon-512.png",
+    customChain: true,
+    // Always read on-chain at start-up on a new chain; never assumed.
+    feeToken: { symbol, address: address as Address, decimals: null, stablecoinIndex: symbol === "USDC" ? 0 : 1 },
+    // The Asset Chain testnet contracts and bot wallet never carry over to another chain.
+    marketManagerAddress: isAddressLike(read("VITE_MARKET_MANAGER_ADDRESS")) ? read("VITE_MARKET_MANAGER_ADDRESS") as Address : null,
+    quickRoundsAddress: isAddressLike(read("VITE_QUICK_ROUNDS_ADDRESS")) ? read("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
+    quickRoundsOnly: false,
+    proposalEscrowAddress: isAddressLike(read("VITE_PROPOSAL_ESCROW_ADDRESS")) ? read("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
+    automationWalletAddress: isAddressLike(read("VITE_AUTOMATION_WALLET_ADDRESS")) ? read("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
+    settlementFeeOnProfit: true,
+    apiBaseUrl: read("VITE_API_URL") || null,
+    siteUrl: https("VITE_CUSTOM_CHAIN_SITE_URL"),
+  };
+}
+
 export function buildNetwork(env: Env): FrontendNetwork {
+  return applyCustomChain(buildAssetChainNetwork(env), env);
+}
+
+function buildAssetChainNetwork(env: Env): FrontendNetwork {
   const name = resolveNetworkName(env);
   const str = (key: string) => (typeof env[key] === "string" ? (env[key] as string).trim() : "") || undefined;
 
@@ -86,6 +153,10 @@ export function buildNetwork(env: Env): FrontendNetwork {
       rpcUrl: "https://enugu-rpc.assetchain.org",
       explorerUrl: "https://scan-testnet.assetchain.org",
       explorerName: "Asset Chain Testnet Explorer",
+      nativeSymbol: "RWA",
+      brandName: "Asset Chain",
+      brandLogo: "/partners/assetchain-mark.webp",
+      customChain: false,
       feeToken: {
         symbol: "USDC",
         address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2",
@@ -119,6 +190,10 @@ export function buildNetwork(env: Env): FrontendNetwork {
     rpcUrl: "https://mainnet-rpc.assetchain.org",
     explorerUrl: "https://scan.assetchain.org",
     explorerName: "Asset Chain Explorer",
+    nativeSymbol: "RWA",
+    brandName: "Asset Chain",
+    brandLogo: "/partners/assetchain-mark.webp",
+    customChain: false,
     feeToken: {
       symbol: "USDT",
       address: "0x26E490d30e73c36800788DC6d6315946C4BbEa24",
@@ -139,7 +214,18 @@ export function buildNetwork(env: Env): FrontendNetwork {
 
 /** Problems that make a build unusable; vite.config.ts fails a mainnet build on any of these. */
 export function networkBuildErrors(env: Env): string[] {
-  const network = buildNetwork(env);
+  let network: FrontendNetwork;
+  try {
+    network = buildNetwork(env);
+  } catch (error) {
+    return [(error as Error).message];
+  }
+  if (network.customChain) {
+    const errors: string[] = [];
+    if (!network.apiBaseUrl) errors.push("VITE_API_URL is required on a custom chain.");
+    if (!network.marketManagerAddress) errors.push("VITE_MARKET_MANAGER_ADDRESS (the manager on the custom chain) is required on a custom chain.");
+    return errors;
+  }
   if (network.isTestnet) return [];
   const errors: string[] = [];
   if (!network.apiBaseUrl) errors.push("VITE_API_URL is required when VITE_NETWORK=mainnet.");
