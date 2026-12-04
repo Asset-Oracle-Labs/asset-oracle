@@ -7,6 +7,12 @@
 export const marketManagerV5Abi = [
   { type: "function", name: "verify", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "verifyQuestionId", stateMutability: "view", inputs: [{ name: "marketId", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  // Milestone 3: several picks in one transaction (all or nothing, at most 10), used by the match card.
+  {
+    type: "function", name: "stakeMany", stateMutability: "nonpayable",
+    inputs: [{ name: "marketIds", type: "uint256[]" }, { name: "yesSides", type: "bool[]" }, { name: "stakeAmounts", type: "uint256[]" }],
+    outputs: [],
+  },
 ] as const;
 
 export const assetOracleVerifyAbi = [
