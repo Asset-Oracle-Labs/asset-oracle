@@ -208,10 +208,10 @@ function OwnerGuide() {
       <Section title="To set up on Render (do all at once)">
         <p>Open dashboard.render.com → the backend service → Environment → Add Environment Variable, add each one below, then Save Changes once. Never paste a key anywhere else.</p>
         <ol>
-          <li><strong>GAS_TOPUP_PRIVATE_KEY</strong>: the private key of the top-up wallet 0xb94185491c78e7331c5d53e9b0df74970b3c9b8a. Send that wallet some RWA. It tops up low operating wallets (to 2 RWA, at most 5 RWA a day) and sends each validator its daily gas (0.2 RWA on testnet, 0.02 RWA on mainnet).</li>
+          <li><strong>GAS_TOPUP_PRIVATE_KEY</strong>: the private key of the top-up wallet 0xb94185491c78e7331c5d53e9b0df74970b3c9b8a. Use the <strong>same key on both the testnet and mainnet services</strong>, so both pull from this one wallet. Its testnet RWA and mainnet RWA are separate balances, so send RWA to it on each network. It tops up low operating wallets (to 2 RWA, at most 5 RWA a day) and sends each validator its daily gas (0.2 RWA on testnet, 0.02 RWA on mainnet).</li>
           <li><strong>HOLDER_BONUS_PRIVATE_KEY</strong>: the private key of a new, separate bonus wallet. Send it USDT and a little RWA. This turns on the holder bonus (fee refunds for SHALOM and AssetClaw NFT holders, 50 USDT a month cap).</li>
           <li>Optional, holder bonus numbers: HOLDER_BONUS_PREDICTIONS (default 10), HOLDER_BONUS_MONTHLY_CAP_USDT (default 50), HOLDER_BONUS_SHALOM_MIN (default 50000).</li>
-          <li>Do this on the testnet backend now; repeat on the mainnet service at launch.</li>
+          <li>Do this on the testnet backend now; repeat on the mainnet service at launch (same top-up key).</li>
         </ol>
       </Section>
       <Section title="Countries and backups">
