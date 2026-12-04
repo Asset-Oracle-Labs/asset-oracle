@@ -830,6 +830,18 @@ export async function listPublishedMarkets() {
   }>("/api/markets/public");
 }
 
+/** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */
+export async function getMarketOfTheDay() {
+  return request<{ market: { id: string; question: string; reason: string; seed: number } | null }>("/api/markets/market-of-the-day");
+}
+
+/** Milestone 3 market page: the crowd's YES share over the last 14 days. */
+export async function getOddsHistory(onchainMarketId: string) {
+  return request<{ points: Array<{ at: string; probabilityYes: number | null }> }>(
+    `/api/markets/onchain/${encodeURIComponent(onchainMarketId)}/odds-history`,
+  );
+}
+
 export async function getMyProposals(address: string) {
   const result = await request<{
     proposals: StoredMarketProposal[];

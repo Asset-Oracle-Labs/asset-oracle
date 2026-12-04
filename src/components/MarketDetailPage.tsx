@@ -12,6 +12,7 @@ import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
 import HeadlinePinButton from "./HeadlinePinButton";
+import MarketInsights from "./MarketInsights";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { useQueryTab } from "../hooks/useRouteTab";
 
@@ -162,6 +163,12 @@ function MarketDetailPage({
         <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Resolution rules</button>
       </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
+      <MarketInsights
+        onchainMarketId={validOnchainMarketId}
+        closeTimeMs={validCloseTime !== undefined ? validCloseTime * 1000 : NaN}
+        rule={resolutionRule}
+        marketClosed={marketClosed}
+      />
       <div className="market-detail-onchain">
         {validOnchainMarketId && validCloseTime !== undefined && (
           <OnchainMarketActions
