@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 4, 2026 (validators' daily gas)
+- Validator and owner guides: on testnet each validator receives 0.2 RWA of gas every day from the gas reserve
+  (`GAS_VALIDATOR_DAILY_RWA`; off on mainnet unless set).
+
 ## December 4, 2026 (holder bonus)
 - FAQ: the holder bonus for SHALOM (50,000 or more) and AssetClaw Genesis 625 NFT holders: the 1% trading fee back on
   the first 10 predictions of each bonus, refunded weekly.
