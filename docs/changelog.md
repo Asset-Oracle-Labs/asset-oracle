@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 4, 2026 (points v2)
+- FAQ: how points work (settled predictions, stake size, being right, streaks, referrals, proposals, validator votes,
+  x2 holder booster, daily cap, seasons, tiers). Replaces the fee-refund holder bonus.
+
 ## December 4, 2026 (Asset Chain markets)
 - FAQ: Asset Chain token markets (median price, volume, trades, Genesis 625 sales, automatic token discovery) and the
   thin-pool guard ($1,000 minimum liquidity).

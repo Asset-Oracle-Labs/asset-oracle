@@ -155,6 +155,7 @@ export function useDashboardStats() {
 type Leaderboards = {
   referral: Awaited<ReturnType<typeof getReferralLeaderboard>>["leaderboard"];
   points: Awaited<ReturnType<typeof getPointsLeaderboard>>["leaderboard"];
+  season: Awaited<ReturnType<typeof getPointsLeaderboard>>["leaderboard"];
   total: Awaited<ReturnType<typeof getTotalLeaderboard>>["leaderboard"];
 };
 
@@ -164,8 +165,10 @@ function leaderboardsOptions() {
   return queryOptions({
     queryKey: queryKeys.leaderboards,
     queryFn: async (): Promise<Leaderboards> => {
-      const [referral, points, total] = await Promise.all([getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard()]);
-      const boards = { referral: referral.leaderboard, points: points.leaderboard, total: total.leaderboard };
+      const [referral, points, total, season] = await Promise.all([
+        getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard(), getPointsLeaderboard("current").catch(() => ({ leaderboard: [] })),
+      ]);
+      const boards = { referral: referral.leaderboard, points: points.leaderboard, total: total.leaderboard, season: season.leaderboard };
       writePersisted(LEADERBOARDS_STORAGE, boards);
       return boards;
     },

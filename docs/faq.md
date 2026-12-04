@@ -52,12 +52,16 @@ The bot also opens markets on the deepest verified Asset Chain tokens automatica
 whose pools hold less than $1,000, or that AssetClaw flags as thin, hidden, revoked or low safety: a thin pool can be
 pushed for a moment, and markets settle on medians or full-day totals rather than one price.
 
-## Is there a bonus for SHALOM or AssetClaw NFT holders?
+## How do points work?
 
-Yes. If your wallet holds at least 50,000 SHALOM, or an AssetClaw Genesis 625 NFT, open **Portfolio → Holder bonus**
-and tap **Claim holder bonus**. You then get the 1% trading fee back on your first 10 predictions. Hold both and you get
-both: 10 for SHALOM and 10 more for the NFT. You stake as normal; the refunds are sent to your wallet in USDT once a
-week, as long as you still hold. Each bonus can be claimed once per wallet, and a monthly budget applies.
+Points come when your predictions settle: 10 for each settled prediction, plus 1 per whole unit staked (up to 50),
+plus 10 when your side wins. Refunded markets earn nothing, and you need to stake at least 1 unit. You also earn 5 a
+day for each day in a row you predict (up to 35), 20 when someone you referred has their first prediction settle, 50
+when your paid market proposal is published, and 15 for each validator vote that matches the final result.
+
+Holders of 100,000+ SHALOM or an AssetClaw Genesis 625 NFT earn double. A wallet earns at most 500 points a day. Each
+month is a season with its own leaderboard; all-time points set your tier (Bronze 100, Silver 1,000, Gold 5,000,
+Diamond 20,000). See yours in **Portfolio → Points**. Points are not a token or cash payout.
 
 ## Where can I check a transaction?
 
