@@ -196,19 +196,23 @@
 }
 .market-sub-tab-count { font-size: 11px; font-weight: 800; opacity: .8; }
 
-/* Subcategory controls stay inline and wrap; they never become a nested dropdown. */
+/* Subcategory controls stay inline; they never become a nested dropdown. Desktop wraps. */
 .market-sub-tabs { display: flex; flex-wrap: wrap; width: 100%; }
 .market-sub-tabs .market-sub-tab { flex: 0 1 auto; min-width: 0; }
+
+/* Phones: one row that swipes left and right, like the market cards, when the tabs are wider than the screen. */
 @media (max-width: 600px) {
-  .market-sub-tabs { gap: 6px; }
-  .market-sub-tab { padding: 0 9px; min-height: 32px; font-size: 12px; gap: 5px; }
+  .market-sub-tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .market-sub-tabs::-webkit-scrollbar { display: none; }
+  .market-sub-tabs .market-sub-tab { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; padding: 0 11px; min-height: 34px; font-size: 12px; gap: 5px; }
   .market-sub-tab-count { font-size: 10px; }
-}
-
-
-/* Digital Assets subcategories fit a single row on phones without changing desktop or Sports tabs. */
-@media (max-width: 600px) {
-  .market-sub-tabs-digital-assets { flex-wrap: nowrap; gap: 3px; }
-  .market-sub-tabs-digital-assets .market-sub-tab { flex: 1 1 0; justify-content: center; white-space: nowrap; padding: 0 4px; font-size: 10px; gap: 3px; min-height: 30px; }
-  .market-sub-tabs-digital-assets .market-sub-tab-count { font-size: 9px; }
 }
