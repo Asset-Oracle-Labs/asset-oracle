@@ -169,7 +169,9 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
         : TESTNET_MARKET_MANAGER_ADDRESS,
       settlementFeeOnProfit: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS")),
       quickRoundsAddress: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) ? str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS") as Address : null,
-      quickRoundsOnly: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) && str("VITE_TESTNET_QUICK_ROUNDS_ONLY") === "true",
+      // Milestone 3 (owner's decision): testnet shows normal markets again, limited to 7 new daily markets per category,
+      // instead of Quick Rounds only. VITE_TESTNET_QUICK_ROUNDS_ONLY is no longer read.
+      quickRoundsOnly: false,
       proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,

@@ -216,3 +216,12 @@
   .market-sub-tabs .market-sub-tab { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; padding: 0 11px; min-height: 34px; font-size: 12px; gap: 5px; }
   .market-sub-tab-count { font-size: 10px; }
 }
+
+/* Milestone 3: "Soon" on tabs waiting for a paid data source, and the When row (Today, This week...). */
+.market-sub-tab-soon { padding: 1px 6px; border-radius: 999px; background: rgba(0, 184, 169, .14); color: #00B8A9; opacity: 1; }
+.market-duration-filters { margin-top: 10px; }
+@media (max-width: 600px) {
+  .market-duration-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .market-duration-filters::-webkit-scrollbar { display: none; }
+  .market-duration-filters .status-filter-button { flex: 0 0 auto; white-space: nowrap; }
+}

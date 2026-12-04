@@ -1,12 +1,13 @@
 /** Sub-tabs under a category: Sports splits by game, Digital Assets by kind of token. Pure helpers, easy to test. */
 
-export type SubTab = { key: string; label: string };
+/** `unavailable`: a tab built ahead of a paid data source (Milestone 3); it shows "Not available yet" until switched on. */
+export type SubTab = { key: string; label: string; unavailable?: string };
 
 export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
   { key: "american-football", label: "NFL" },
-  { key: "tennis", label: "Tennis" },
+  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive after mainnet, when the tennis data plan is added." },
 ];
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
@@ -16,10 +17,11 @@ export const DIGITAL_ASSET_TABS: SubTab[] = [
 ];
 
 export const REGIONAL_TABS: SubTab[] = [
-  { key: "central-banks", label: "Central Banks" },
-  { key: "inflation", label: "Inflation" },
-  { key: "figures", label: "Reserves, Stocks & Fuel" },
   { key: "weather", label: "Weather" },
+  { key: "environment", label: "Air, Sea & Rivers" },
+  { key: "earth", label: "Earthquakes & Fires" },
+  { key: "culture", label: "Wikipedia" },
+  { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive after mainnet, when the fuel price data plan is added." },
   { key: "community", label: "Community" },
 ];
 
@@ -27,6 +29,7 @@ export const ECONOMICS_TABS: SubTab[] = [
   { key: "african-fx", label: "African Currencies" },
   { key: "global-fx", label: "Global Currencies" },
   { key: "global-data", label: "US and Global Data" },
+  { key: "ngx", label: "Nigerian Stocks", unavailable: "Nigerian Exchange (NGX) share markets arrive after mainnet, when the NGX data plan is added." },
 ];
 
 type Groupable = {
@@ -38,20 +41,21 @@ type Groupable = {
 
 const AFRICAN_CURRENCIES = new Set(["NGN", "GHS", "KES", "ZAR", "EGP", "XOF", "XAF", "MAD", "UGX", "TZS", "ZMW", "ETB", "RWF"]);
 
-/** A Regional market's group: weather, central banks, inflation, other official figures, or a creator's own market. */
-export function regionalGroupOf(market: Groupable): "central-banks" | "inflation" | "figures" | "weather" | "community" {
+/** A Regional market's group (Milestone 3): weather, air/sea/rivers, earthquakes and fires, Wikipedia, or a creator's own market. */
+export function regionalGroupOf(market: Groupable): "weather" | "environment" | "earth" | "culture" | "fuel" | "community" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
-  if (source === "open-meteo") return "weather";
-  const words = text(market);
-  if (/\b(mpc|monetary policy|repo rate|central bank rate|policy rate|cbn cut|cbn hold|sarb|bank of ghana)\b/.test(words)) return "central-banks";
-  if (/\binflation\b/.test(words)) return "inflation";
-  if (/\b(reserves|all-share|ngx|petrol|fuel|gdp)\b/.test(words)) return "figures";
+  const kind = String((market.resolutionRule?.query as { kind?: unknown } | null | undefined)?.kind ?? "");
+  if (source === "open-meteo") return ["pm2_5", "wave_height", "river_discharge"].includes(kind) ? "environment" : "weather";
+  if (source === "usgs" || source === "nasa-firms") return "earth";
+  if (source === "wikipedia") return "culture";
+  if (/\b(petrol|diesel|fuel|kerosene)\b/.test(text(market))) return "fuel";
   return "community";
 }
 
 /** An Economics market's group: African exchange rates, other exchange rates, or US and global data. */
-export function economicsGroupOf(market: Groupable): "african-fx" | "global-fx" | "global-data" {
+export function economicsGroupOf(market: Groupable): "african-fx" | "global-fx" | "global-data" | "ngx" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  if (source === "ngx") return "ngx";
   if (source !== "exchangerate") return "global-data";
   const base = (market.resolutionRule?.query?.base ?? "").toUpperCase();
   const quote = (market.resolutionRule?.query?.quote ?? "").toUpperCase();
@@ -106,4 +110,21 @@ export function subTabKeyOf(category: string, market: Groupable): string {
   if (category === "Regional") return regionalGroupOf(market);
   if (category === "Economics") return economicsGroupOf(market);
   return "";
+}
+
+/** How long a market runs, for the Today / This week / This month / This year filter (Milestone 3). */
+export type DurationTab = "any" | "today" | "week" | "month" | "year";
+export const DURATION_TABS: ReadonlyArray<readonly [DurationTab, string]> = [
+  ["any", "Any time"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"],
+];
+
+/** Pure: which duration tab a market belongs to, from when it closes. Closed or unknown markets match only "any". */
+export function durationOf(closesAt: string | null | undefined, now: number = Date.now()): Exclude<DurationTab, "any"> | null {
+  const close = Date.parse(closesAt ?? "");
+  if (!Number.isFinite(close) || close <= now) return null;
+  const hours = (close - now) / 3_600_000;
+  if (hours <= 24) return "today";
+  if (hours <= 24 * 7) return "week";
+  if (hours <= 24 * 31) return "month";
+  return "year";
 }

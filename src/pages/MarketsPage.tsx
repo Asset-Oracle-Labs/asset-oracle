@@ -18,7 +18,7 @@ import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
 import { categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
-import { sportOf, subTabKeyOf, subTabsFor } from "../utils/marketGroups";
+import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type DurationTab } from "../utils/marketGroups";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
@@ -247,6 +247,8 @@ export default function MarketsPage({
   // filters that work together: Live + Digital Assets + Major Coins shows only live major-coin markets. Choosing a
   // category or sub-tab never resets the status, and choosing a status never resets the category.
   const [statusParam, setStatusParam] = useQueryTab<StatusView>("markets-status-view", "status", STATUS_VIEWS, "all");
+  // Milestone 3: Today / This week / This month / This year, by when a market closes.
+  const [durationTab, setDurationTab] = useQueryTab<DurationTab>("markets-duration", "when", DURATION_TABS.map(([key]) => key), "any");
   const legacyStatus = LEGACY_STATUS_CATEGORIES[activeCategory];
   const statusView: StatusView = legacyStatus ?? statusParam;
   // An old ?category=live link becomes the Live status across all categories.
@@ -297,9 +299,12 @@ export default function MarketsPage({
   }
   const subTabLabel = subTabs.find((tab) => tab.key === activeSubTab)?.label ?? "";
 
-  const listedMarkets = activeSubTab === "all"
+  const activeSubTabInfo = subTabs.find((tab) => tab.key === activeSubTab);
+  const durationNow = Date.now();
+  const listedMarkets = (activeSubTab === "all"
     ? statusMarkets
-    : statusMarkets.filter((market) => subTabKeyOf(activeCategory, market) === activeSubTab);
+    : statusMarkets.filter((market) => subTabKeyOf(activeCategory, market) === activeSubTab))
+    .filter((market) => durationTab === "any" || durationOf(market.closesAt, durationNow) === durationTab);
 
   // Keep all filtered published markets visible; sort locally without changing API or contract state.
   const visibleMarkets = [...listedMarkets].sort((a, b) => {
@@ -518,6 +523,20 @@ export default function MarketsPage({
           ))}
         </div>
 
+        <div className="market-status-filters market-duration-filters" role="group" aria-label="Filter markets by when they close">
+          {DURATION_TABS.map(([key, label]) => (
+            <button
+              className={["category-button", "status-filter-button", durationTab === key ? "active" : ""].filter(Boolean).join(" ")}
+              key={key}
+              type="button"
+              onClick={() => setDurationTab(key)}
+              aria-pressed={durationTab === key}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="market-category-filter">
           <label htmlFor="market-category-select">Category</label>
           <BrandedSelect
@@ -547,7 +566,9 @@ export default function MarketsPage({
                 aria-pressed={activeSubTab === tab.key}
               >
                 {tab.label}
-                <span className="market-sub-tab-count">{tab.key === "all" ? statusMarkets.length : subTabCounts.get(tab.key) ?? 0}</span>
+                {"unavailable" in tab && tab.unavailable
+                  ? <span className="market-sub-tab-count market-sub-tab-soon">Soon</span>
+                  : <span className="market-sub-tab-count">{tab.key === "all" ? statusMarkets.length : subTabCounts.get(tab.key) ?? 0}</span>}
               </button>
             ))}
           </div>
@@ -618,18 +639,25 @@ export default function MarketsPage({
           <p>We&apos;re refreshing the market list. Once markets are active, you&apos;ll find them here. Please check back in a moment.</p>
           <button className="primary-button" type="button" onClick={onRetryMarkets}>Refresh</button>
         </div>
+      ) : activeSubTabInfo?.unavailable ? (
+        // A tab built ahead of its paid data source (Milestone 3): visible, but no markets until it is switched on.
+        <div className="empty-state market-empty-state" role="status">
+          <h3>{activeSubTabInfo.label}: not available yet</h3>
+          <p>{activeSubTabInfo.unavailable}</p>
+        </div>
       ) : visibleMarkets.length === 0 ? (
         <div className="empty-state market-empty-state">
           <span className="market-empty-icon" aria-hidden="true"><Search size={22} /></span>
           <h3>{search.trim() ? "No matching markets" : emptyTitle}</h3>
           <p>{search.trim() ? "Try a different keyword or clear your search to see more published markets." : STATUS_EMPTY_HINTS[statusView]}</p>
-          {(search.trim() || activeCategory !== "All Markets" || statusView !== "all") && (
+          {(search.trim() || activeCategory !== "All Markets" || statusView !== "all" || durationTab !== "any") && (
             <button
               className="text-action"
               type="button"
               onClick={() => {
                 onSearchChange("");
                 setStatusParam("all");
+                setDurationTab("any");
                 changeCategory("All Markets");
               }}
             >
