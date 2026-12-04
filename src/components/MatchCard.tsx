@@ -10,7 +10,7 @@ export function useCountdown(targetMs: number): string | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const left = targetMs - now;
-    if (left <= 0) return;
+    if (!Number.isFinite(left) || left <= 0) return;
     const timer = setTimeout(() => setNow(Date.now()), left <= 3_600_000 ? 1000 : 60_000 - (now % 60_000));
     return () => clearTimeout(timer);
   }, [targetMs, now]);

@@ -18,6 +18,11 @@ const PROVIDER_NAMES: Record<string, string> = {
   "assetchain": "Asset Chain",
   "gdelt": "GDELT News",
   "open-meteo": "Open-Meteo",
+  "usgs": "USGS earthquake catalogue",
+  "nasa-firms": "NASA FIRMS",
+  "wikipedia": "Wikipedia page views",
+  "api-american-football": "API-Sports American Football",
+  "livetennisapi": "Live Tennis API",
 };
 
 export function providerName(sourceId: string): string {

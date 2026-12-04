@@ -22,6 +22,7 @@ import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type Durat
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
+import { getMarketOfTheDay } from "../markets/marketApi";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
@@ -455,12 +456,26 @@ export default function MarketsPage({
     );
   }
 
+  // Milestone 3: market of the day (owner's pin today, otherwise the most important open market), shown first.
+  const [motd, setMotd] = useState<{ id: string; reason: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getMarketOfTheDay().then((result) => { if (!cancelled) setMotd(result.market); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+  const motdMarket = motd && !search.trim() && (statusView === "all" || statusView === "live")
+    ? markets.find((market) => market.id === motd.id && Date.parse(market.closesAt ?? "") > Date.now()) ?? null
+    : null;
+
   // Milestone 3: every market on one match is one card; tapping it opens all of them (open markets only).
   const groupMatches = statusView === "all" || statusView === "live";
   const { groups: matchGroups } = groupMatches ? groupByMatch(visibleMarkets) : { groups: [] as MatchGroup<DisplayMarket>[] };
   const groupByKey = new Map(matchGroups.map((group) => [group.key, group]));
   const [openMatchKey, setOpenMatchKey] = useState<string | null>(null);
-  const openMatch = openMatchKey ? groupByKey.get(openMatchKey) ?? null : null;
+  // Looked up among every market, so the market-of-the-day card opens even when the list below is filtered.
+  const openMatch = openMatchKey
+    ? groupByKey.get(openMatchKey) ?? groupByMatch(markets.filter((market) => matchKeyOf(market) === openMatchKey)).groups[0] ?? null
+    : null;
   function renderGrid() {
     const shown = new Set<string>();
     return visibleMarkets.flatMap((market, index) => {
@@ -601,6 +616,21 @@ export default function MarketsPage({
             />
           </div>
         </div>
+      )}
+
+      {!marketsLoading && motdMarket && (
+        <section className="headline-markets market-of-the-day" aria-label="Market of the day">
+          <span className="eyebrow">MARKET OF THE DAY · {motd!.reason.toUpperCase()}</span>
+          <div className="market-grid headline-markets-grid">
+            {(() => {
+              const key = matchKeyOf(motdMarket);
+              const group = key ? groupByMatch(markets.filter((market) => matchKeyOf(market) === key)).groups[0] : undefined;
+              return group
+                ? <MatchCard key={`motd-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(motdMarket))} onOpen={() => setOpenMatchKey(group.key)} />
+                : renderMarketCard(motdMarket, 0);
+            })()}
+          </div>
+        </section>
       )}
 
       {!marketsLoading && headlines.length > 0 && (

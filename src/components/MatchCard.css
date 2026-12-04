@@ -35,3 +35,15 @@
 .match-picks-fee { margin: 6px 0 0; color: var(--muted, #8DA9B3); font-size: 12px; text-align: center; }
 .match-picks-place { width: 100%; margin-top: 12px; }
 .match-picks-message { margin: 10px 0 0; color: var(--highlight, #63F3FF); font-size: 13px; text-align: center; }
+
+/* Market page overview (Milestone 3). */
+.market-insights { display: grid; gap: 12px; margin: 14px 0; }
+.market-insights-settles { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); color: var(--accent, #12D9F5); }
+.market-insights-settles strong { color: var(--text, #F2FCFF); }
+.market-insights-settles p { margin: 4px 0 0; color: var(--muted, #8DA9B3); font-size: 13px; line-height: 1.6; }
+.market-insights-chart { margin: 0; padding: 12px 14px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); }
+.market-insights-chart figcaption { margin-bottom: 8px; color: var(--muted, #8DA9B3); font-size: 12px; }
+.market-insights-chart svg { display: block; width: 100%; height: 80px; }
+.market-insights-line { fill: none; stroke: var(--accent, #12D9F5); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.market-insights-mid { stroke: rgba(141, 169, 179, .35); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.market-of-the-day { margin-top: 18px; }
