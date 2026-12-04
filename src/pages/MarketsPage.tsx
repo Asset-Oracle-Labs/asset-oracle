@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
@@ -19,6 +19,9 @@ import { formatUnits } from "viem";
 import { feeTokenDecimals } from "../contracts/assetOracle";
 import { categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
 import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type DurationTab } from "../utils/marketGroups";
+import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
+import MatchCard from "../components/MatchCard";
+import MatchPicks from "../components/MatchPicks";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
@@ -452,6 +455,24 @@ export default function MarketsPage({
     );
   }
 
+  // Milestone 3: every market on one match is one card; tapping it opens all of them (open markets only).
+  const groupMatches = statusView === "all" || statusView === "live";
+  const { groups: matchGroups } = groupMatches ? groupByMatch(visibleMarkets) : { groups: [] as MatchGroup<DisplayMarket>[] };
+  const groupByKey = new Map(matchGroups.map((group) => [group.key, group]));
+  const [openMatchKey, setOpenMatchKey] = useState<string | null>(null);
+  const openMatch = openMatchKey ? groupByKey.get(openMatchKey) ?? null : null;
+  function renderGrid() {
+    const shown = new Set<string>();
+    return visibleMarkets.flatMap((market, index) => {
+      const key = matchKeyOf(market);
+      const group = key ? groupByKey.get(key) : undefined;
+      if (!group) return [renderMarketCard(market, index)];
+      if (shown.has(group.key)) return [];
+      shown.add(group.key);
+      return [<MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />];
+    });
+  }
+
   return (
     <section className="markets-section page-section">
       <div className="section-heading">
@@ -648,7 +669,7 @@ export default function MarketsPage({
           )}
         </div>
       ) : (
-        <div className="market-grid">{visibleMarkets.map((market, index) => renderMarketCard(market, index))}</div>
+        <div className="market-grid">{renderGrid()}</div>
       )}
 
       <p className="market-disclaimer">
@@ -656,6 +677,7 @@ export default function MarketsPage({
       </p>
       </>}
       {activeMarketSection === "propose" && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}
+      {openMatch && <MatchPicks group={openMatch} onClose={() => setOpenMatchKey(null)} />}
     </section>
   );
 }
