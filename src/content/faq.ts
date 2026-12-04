@@ -49,6 +49,18 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
         : `Yes. Asset Oracle runs on Asset Chain mainnet, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
     },
     {
+      question: "How many markets open each day?",
+      answer: "Up to 7 new daily markets in each of Crypto, Real World Assets, Economics and Regional, taking turns so every market type comes back within a few days. SHALOM and WNT are always included. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
+    },
+    {
+      question: "Where does the data come from?",
+      answer: "Every market reads its result automatically from a named source with history: CoinGecko and AssetClaw for crypto and tokenised stocks, RWA Pipe and DeFiLlama for tokenised funds, ExchangeRate-API (with the European Central Bank's rates as a second check for euro, pound and rand) for exchange rates, FRED and the US Bureau of Labor Statistics for US data, Open-Meteo for weather, air quality, waves and rivers, USGS for earthquakes, NASA FIRMS for wildfires, Wikipedia for page views, and football-data.org and API-Sports for sports. Lines such as 'above 31°C' or 'over 2.5 goals' are set from recent data, not fixed numbers.",
+    },
+    {
+      question: "Why do some tabs say Not available yet?",
+      answer: "Tennis, Nigerian Exchange shares and fuel prices are built and waiting for their paid data plans, which come after mainnet. Their tabs stay visible so you know they are coming.",
+    },
+    {
       question: "Can I use the data in my own app?",
       answer: `Yes. The Asset Oracle API gives apps the published markets, their results and the evidence behind each result. Connect your wallet on the Developers page to create a key${network.isTestnet ? "; it is free while we are on testnet" : ""}.`,
     },

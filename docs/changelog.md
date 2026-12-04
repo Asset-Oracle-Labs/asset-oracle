@@ -2,6 +2,12 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 5, 2026 (Milestone 3: better markets)
+- FAQ: how many markets open each day (7 daily per category, sports and longer markets outside the limit), where the
+  data comes from, and why Tennis, Nigerian Stocks and Fuel Prices say "Not available yet".
+- Markets: Today / This week / This month / This year filters; new Regional tabs (Weather; Air, Sea & Rivers;
+  Earthquakes & Fires; Wikipedia); testnet shows normal markets again alongside Quick Rounds.
+
 ## December 4, 2026 (points v2)
 - FAQ: how points work (settled predictions, stake size, being right, streaks, referrals, proposals, validator votes,
   x2 holder booster, daily cap, seasons, tiers). Replaces the fee-refund holder bonus.
