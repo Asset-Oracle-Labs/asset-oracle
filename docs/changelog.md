@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 4, 2026 (Asset Chain markets)
+- FAQ: Asset Chain token markets (median price, volume, trades, Genesis 625 sales, automatic token discovery) and the
+  thin-pool guard ($1,000 minimum liquidity).
+
 ## December 4, 2026 (validators' daily gas)
 - Validator and owner guides: each validator receives gas every day from the gas reserve: 0.2 RWA on testnet,
   0.02 RWA on mainnet (`GAS_VALIDATOR_DAILY_RWA`, set separately per network).

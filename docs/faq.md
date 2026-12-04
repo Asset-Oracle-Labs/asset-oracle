@@ -44,6 +44,14 @@ times are in Lagos time or your own, your quick stake amounts, a data saver and 
 USDT: other currencies are shown with "≈" as a guide, at rates from ExchangeRate-API. Market questions stay in
 English for now. Settings are saved in your browser.
 
+## Which Asset Chain token markets are there, and how are thin pools handled?
+
+Asset Chain token markets are settled from AssetClaw Markets data: median price over 24 hours, trading volume and
+number of trades over 24 hours (from each pool's hourly candles), and AssetClaw Genesis 625 NFT sales over 7 days.
+The bot also opens markets on the deepest verified Asset Chain tokens automatically. No new market is opened on a token
+whose pools hold less than $1,000, or that AssetClaw flags as thin, hidden, revoked or low safety: a thin pool can be
+pushed for a moment, and markets settle on medians or full-day totals rather than one price.
+
 ## Is there a bonus for SHALOM or AssetClaw NFT holders?
 
 Yes. If your wallet holds at least 50,000 SHALOM, or an AssetClaw Genesis 625 NFT, open **Portfolio → Holder bonus**
