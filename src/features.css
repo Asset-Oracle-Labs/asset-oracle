@@ -120,8 +120,8 @@
 /* ---------- Market cards: odds and pool ---------- */
 .market-card-odds { display: grid; gap: 6px; margin: 10px 0 4px; }
 .market-card-odds-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
-.market-card-odds-labels span:first-child { color: var(--accent); }
-.market-card-odds-labels span:nth-child(2) { font-weight: 500; }
+.market-card-odds-labels .market-card-pick-yes { color: var(--accent); }
+.market-card-odds-labels > span:nth-child(2) { font-weight: 500; }
 .market-card-odds-bar { height: 8px; border-radius: 999px; background: rgba(141, 169, 179, .2); overflow: hidden; }
 .market-card-odds-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--teal), var(--accent)); }
 
@@ -255,3 +255,9 @@
 .role-guide-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .role-guide-table th, .role-guide-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid rgba(141, 169, 179, .2); }
 .role-guide-table th { color: #8DA9B3; font-weight: 600; white-space: nowrap; }
+
+/* YES / NO on open market cards are tappable (same place and text as before). */
+.market-card-pick { font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 2px 10px; cursor: pointer; line-height: 1.4; }
+.market-card-pick.market-card-pick-yes { color: var(--accent); }
+.market-card-pick:active { transform: scale(0.96); }
+.market-card-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
