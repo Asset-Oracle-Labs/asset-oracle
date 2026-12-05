@@ -21,7 +21,8 @@ export type Page =
   | "Terms of Service"
   | "Developers"
   | "Privacy"
-  | "Contact";
+  | "Contact"
+  | "FAQ";
 
 export type NavItem = {
   label: Page;

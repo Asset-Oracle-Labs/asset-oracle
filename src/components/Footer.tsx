@@ -139,6 +139,9 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
                 <button type="button" onClick={onOpenHelp}><CircleHelp size={14} aria-hidden="true" /> Help</button>
               </li>
               <li>
+                <a href={pathFor("FAQ")} onClick={(event) => go(event, "FAQ")}>FAQ</a>
+              </li>
+              <li>
                 <a href={pathFor("Contact")} onClick={(event) => go(event, "Contact")}>Contact</a>
               </li>
               <li>

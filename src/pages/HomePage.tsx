@@ -4,7 +4,7 @@ import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import HomeProducts from "../components/HomeProducts";
 import "./sitePages.css";
 import { NETWORK } from "../config/network";
-import { faqItems } from "../content/faq";
+import { faqItems, HOME_FAQ } from "../content/faq";
 import {
   Activity,
   ArrowUpRight,
@@ -79,6 +79,8 @@ type HomePageProps = {
   onOpenQuickRounds?: () => void;
   /** Milestone 4: open the public track record. */
   onOpenTrackRecord?: () => void;
+  /** Opens the full FAQ page. */
+  onOpenFaq?: () => void;
 };
 
 
@@ -374,6 +376,7 @@ export default function HomePage({
   onOpenDevelopers,
   onOpenQuickRounds,
   onOpenTrackRecord,
+  onOpenFaq,
   starterGuide,
 }: HomePageProps) {
   const heroRef = useRef<HTMLElement>(null);
@@ -468,12 +471,15 @@ export default function HomePage({
           <h2 id="home-faq-title">Frequently asked questions.</h2>
         </div>
         <div className="home-faq-list">
-          {faqItems({ isTestnet: NETWORK.isTestnet, feeTokenSymbol: NETWORK.feeToken.symbol }).map((item) => (
-            <details key={item.question}>
-              <summary>{item.question}</summary>
-              <p>{item.answer}</p>
-            </details>
-          ))}
+          {faqItems({ isTestnet: NETWORK.isTestnet, feeTokenSymbol: NETWORK.feeToken.symbol })
+            .filter((item) => (HOME_FAQ as readonly string[]).includes(item.question))
+            .map((item) => (
+              <details key={item.question}>
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          {onOpenFaq && <button type="button" className="text-action home-faq-more" onClick={onOpenFaq}>See all questions <ArrowUpRight size={15} /></button>}
         </div>
       </section>
 

@@ -278,19 +278,30 @@ export function useWalletStatus() {
       userInitiatedDisconnectRef.current = true;
       let revocationFailed = false;
       if (address) {
-        try { await revokeWalletSession(address); } catch { revocationFailed = true; }
+        // Never let a slow server stop the disconnect: give the revocation 4 seconds.
+        try {
+          await Promise.race([revokeWalletSession(address), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4000))]);
+        } catch { revocationFailed = true; }
       }
-      await disconnectAsync();
+      await Promise.race([disconnectAsync(), new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet did not respond to disconnect.")), 5000))]);
       setWalletMessage(
         revocationFailed
           ? "Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry."
           : "Wallet disconnected from Asset Oracle.",
       );
     } catch (error) {
-      userInitiatedDisconnectRef.current = false;
-      setWalletMessage(
-        friendlyError(error, "Unable to disconnect wallet."),
-      );
+      // Some wallets (often stuck on another network) never answer a disconnect. Forget the connection on this
+      // site anyway, so the person is never trapped, and reload to start clean.
+      try {
+        for (const key of Object.keys(window.localStorage)) {
+          if (key.startsWith("wagmi") || key.startsWith("rk-") || key.startsWith("wc@2")) window.localStorage.removeItem(key);
+        }
+        window.location.reload();
+        return;
+      } catch {
+        userInitiatedDisconnectRef.current = false;
+        setWalletMessage(friendlyError(error, "Unable to disconnect wallet. Disconnect this site from inside your wallet, then reload."));
+      }
     } finally {
       setWalletBusy(false);
     }

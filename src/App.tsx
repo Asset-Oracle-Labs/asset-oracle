@@ -48,6 +48,9 @@ import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
 import ContactPage from "./pages/ContactPage";
+import FaqPage from "./pages/FaqPage";
+import WrongNetworkBanner from "./components/WrongNetworkBanner";
+import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,7 +87,7 @@ import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact", "FAQ"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -185,6 +188,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Developers: "/developers",
     Privacy: "/privacy",
     Contact: "/contact",
+    FAQ: "/faq",
   };
 
   return paths[page];
@@ -292,6 +296,7 @@ function parseRoutePath(pathname: string): {
     developers: "Developers",
     privacy: "Privacy",
     contact: "Contact",
+    faq: "FAQ",
   };
 
   return {
@@ -708,7 +713,7 @@ export default function App() {
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
-    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact") {
+    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact" || page === "FAQ") {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [page]);
@@ -1221,6 +1226,7 @@ export default function App() {
           onOpenDevelopers={() => navigateTo("Developers")}
           onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
           onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
+          onOpenFaq={() => navigateTo("FAQ")}
           starterGuide={NETWORK.isTestnet ? (
             <section className="starter-cta" aria-label="Get started">
               <div>
@@ -1344,6 +1350,10 @@ export default function App() {
 
     if (page === "Contact") {
       return <ContactPage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "FAQ") {
+      return <FaqPage />;
     }
 
     if (page === "Validators") {
@@ -1471,6 +1481,9 @@ export default function App() {
         </p>
       )}
 
+      <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
+      <ExtensionBrowserTip connected={Boolean(address)} />
+
       <main key={page} className="page-content">
         <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />
         <Suspense fallback={<RoleCheckSkeleton />}>
@@ -1550,6 +1563,7 @@ export default function App() {
                 </div>
               </article>
             </div>
+            <button type="button" className="primary-button help-faq-button" onClick={() => { setHelpOpen(false); navigateTo("FAQ"); }}>Read all questions (FAQ)</button>
 
             <div className="help-dialog-footer">
               <span>Still need assistance?</span>
