@@ -123,13 +123,22 @@ function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalRe
   }
 }
 
-export default function RegionalCard({ scene, market, reading, status, closes }: { scene: RegionalScene; market: CardMarket; reading?: RegionalReading; status?: string; closes?: string }) {
+export default function RegionalCard({ scene, market, reading, status, closes, onPick }: { scene: RegionalScene; market: CardMarket; reading?: RegionalReading; status?: string; closes?: string; onPick?: (side: "yes" | "no") => void }) {
   const yes = market.oddsYes;
   return (<>
     <div className="rc-type">{ICONS[scene]}<span className="rc-type-name">{regionalSceneLabel(market, scene)}</span>{status && <span className={`market-status market-status-${status.toLowerCase()}`}>{status}</span>}</div>
     <div className="rc-q">{market.question}</div>
     <Visual scene={scene} reading={reading} />
-    <div className="rc-yn"><span className="rc-yes">Yes{yes != null ? ` ${yes}%` : ""}</span><span className="rc-no">No{yes != null ? ` ${100 - yes}%` : ""}</span></div>
+    <div className="rc-yn">
+      {(["yes", "no"] as const).map((side) => {
+        const label = `${side === "yes" ? "Yes" : "No"}${yes != null ? ` ${side === "yes" ? yes : 100 - yes}%` : ""}`;
+        // Open markets: YES / NO open the market with that side picked. Closed ones just show the split.
+        return onPick
+          ? <button key={side} type="button" className={`rc-${side}`} aria-label={`Pick ${side.toUpperCase()}: ${market.question}`}
+              onClick={(event) => { event.stopPropagation(); onPick(side); }} onKeyDown={(event) => event.stopPropagation()}>{label}</button>
+          : <span key={side} className={`rc-${side}`}>{label}</span>;
+      })}
+    </div>
     {closes && <div className="rc-sub rc-closes">{closes}</div>}
   </>);
 }

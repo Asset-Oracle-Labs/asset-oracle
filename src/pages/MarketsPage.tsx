@@ -218,7 +218,7 @@ type MarketsPageProps = {
   onPropose: () => void;
   onTrackProposal: () => void;
   onRetryMarkets: () => void;
-  onOpenMarket: (market: DisplayMarket) => void;
+  onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
   /** "propose" when the address is /markets/propose. */
   section: "quick" | "browse" | "propose" | "track";
   onSectionChange: (section: "quick" | "browse" | "propose" | "track") => void;
@@ -399,7 +399,8 @@ export default function MarketsPage({
       return (
         <article className="regional-card" key={market.id} role="button" tabIndex={0} onClick={open}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
-          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} status={cardStatus(market, liveMarketIds, settledMarketIds)} closes={formatClosingDateTime(market.closesAt)} />
+          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} status={cardStatus(market, liveMarketIds, settledMarketIds)} closes={formatClosingDateTime(market.closesAt)}
+            onPick={cardStatus(market, liveMarketIds, settledMarketIds) !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
         </article>
       );
     }

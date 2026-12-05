@@ -62,7 +62,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [stakeSuccessHandled, setStakeSuccessHandled] = useState<string | null>(null);
   const [pendingStakeAmount, setPendingStakeAmount] = useState<bigint | null>(null);
   const [pendingStakeSide, setPendingStakeSide] = useState<"YES" | "NO">("YES");
-  const [yesSide, setYesSide] = useState(true);
+  // A YES / NO tap on a market card arrives as ?side=yes|no: that side is picked.
+  const [yesSide, setYesSide] = useState(() => new URLSearchParams(window.location.search).get("side") !== "no");
   const [codeVerified, setCodeVerified] = useState(false);
   const [managerCompatible, setManagerCompatible] = useState(false);
   // Markets V5: the Asset Oracle Verify contract that decides this market (null on V3/V4).
@@ -298,6 +299,17 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     tokenDecimals.data === feeTokenDecimals()
   );
   const marketData = market.data;
+  // After a YES / NO tap on a card, bring the amount box into view once the market is open for staking.
+  const [sideFocused, setSideFocused] = useState(false);
+  const stakingOpen = Number(marketData?.status) === MARKET_STATUS.OPEN;
+  useEffect(() => {
+    if (sideFocused || !stakingOpen || !new URLSearchParams(window.location.search).get("side")) return;
+    const input = document.getElementById(`onchain-amount-${marketId}`) as HTMLInputElement | null;
+    if (!input) return;
+    setSideFocused(true);
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.focus({ preventScroll: true });
+  });
   const marketVerified = Boolean(
     marketData &&
     marketData.id === marketId &&
