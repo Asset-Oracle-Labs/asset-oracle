@@ -25,6 +25,7 @@ import {
   feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
+import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
@@ -710,9 +711,19 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.VOTING && question && <p className="disabled-note">This market is closed. Asset Oracle Verify's validators are deciding the result (3 of 5 must agree) until {new Date((Number(question.askedAt) + 48 * 3600) * 1000).toLocaleString()}. Without a majority by then, the result is INVALID and stakes are refunded.</p>}
           {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.FINAL && <p className="disabled-note">The result is final on Asset Oracle Verify. The market is settled automatically within a few minutes, then payouts follow.</p>}
           {Number(marketData?.status) === MARKET_STATUS.SETTLED && <button className="primary-button" type="button" disabled={!canClaim || isWalletPending || receipt.isLoading} onClick={() => submitAction("claim")}>Claim settlement</button>}
+          {/* Milestone 4: every market shows its dispute window, whatever stage it is in. */}
+          {!inChallengeStage && marketData && <div className="dispute-window-note">
+            <strong>Dispute window</strong>
+            <p>{disputeWindowText({
+              stage: v5Stage, status: marketStatus, disputed: Boolean(question?.disputed) || disputeConsensus.data === true,
+              windowSeconds: Number(question?.challengePeriod ?? marketData.challengePeriod ?? 0n),
+              deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}` : null,
+            })}</p>
+            <a href="/markets/track-record?disputes=1">See every past dispute and how it ended</a>
+          </div>}
           {inChallengeStage && <div className="dispute-panel">
             <p>The validators decided <strong>{resultLabel}</strong>. {challengeOpen
-              ? `The challenge window ends ${new Date(challengeEndsAt * 1000).toLocaleString()}.`
+              ? `The dispute window is open: it ends ${new Date(challengeEndsAt * 1000).toLocaleString()} (${durationLeft(challengeEndsAt * 1000 - Date.now())} left).`
               : "The challenge window has ended. The result is finalized automatically within about 10 minutes, then payouts follow."}</p>
             {disputeAlreadyDecided && <p className="disabled-note">The validators have already re-reviewed this result, so it cannot be disputed again.</p>}
             {challengeOpen && !disputeAlreadyDecided && !hasPosition && <p className="disabled-note">Only people who staked in this market can dispute its result.</p>}

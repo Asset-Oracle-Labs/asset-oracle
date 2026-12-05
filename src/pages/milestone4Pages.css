@@ -1,0 +1,20 @@
+/* Status and Treasury pages (Milestone 4). */
+.m4-page { display: grid; gap: 22px; }
+.m4-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.m4-card { display: grid; gap: 8px; align-content: start; padding: 18px 16px; border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); border-radius: var(--ao-radius-md, 14px); background: var(--ao-surface-2, rgba(11, 42, 53, .6)); min-width: 0; }
+.m4-card > strong { font-size: 1.45rem; }
+.m4-card p { margin: 0; font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
+.m4-card a, .m4-list a { display: inline-flex; align-items: center; gap: 4px; color: var(--ao-accent, #12D9F5); font-size: .85rem; overflow-wrap: anywhere; }
+.m4-label { font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
+.m4-split { list-style: none; margin: 4px 0 0; padding: 0; }
+.m4-split li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--ao-border, rgba(29, 102, 117, .45)); font-size: .86rem; }
+.m4-list h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.m4-list ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); border-radius: var(--ao-radius-md, 14px); }
+.m4-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 14px; border-top: 1px solid var(--ao-border, rgba(29, 102, 117, .45)); font-size: .9rem; }
+.m4-list li:first-child { border-top: 0; }
+.m4-note { margin: 0; font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
+.status-light { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.status-light.ok { color: #3ee08f; }
+.status-light.bad { color: #ff6b6b; }
+.status-light.unknown { color: var(--ao-muted, #8DA9B3); }
+.m4-list .m4-note { margin-top: 10px; }

@@ -225,3 +225,8 @@
   .market-duration-filters::-webkit-scrollbar { display: none; }
   .market-duration-filters .status-filter-button { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* Milestone 4: the dispute window note on every market. */
+.dispute-window-note { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border: 1px dashed var(--ao-border, #1D6675); border-radius: 12px; }
+.dispute-window-note p { margin: 0; color: var(--ao-muted, #8DA9B3); line-height: 1.5; font-size: .9rem; }
+.dispute-window-note a { font-size: .85rem; color: var(--ao-accent, #12D9F5); }
