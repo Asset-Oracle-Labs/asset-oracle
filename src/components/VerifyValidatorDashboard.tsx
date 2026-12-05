@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
-import { useAccount, useChainId, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useChainId, useReadContract, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
@@ -231,6 +231,37 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     });
   }
 
+  // Option C, "Vote on all": every market still voting, not yet voted by this validator, with the bot's complete
+  // evidence (a YES or NO answer and its fingerprint). One transaction, at most the contract's batch size. Markets
+  // without evidence, or where the sources disagreed (no evidence is recorded then), never appear here.
+  const batchSupport = useReadContract({
+    address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "MAX_BATCH_VOTES",
+    query: { enabled: allowed, retry: false, staleTime: 300_000 },
+  });
+  const batchSize = batchSupport.data ? Math.min(25, Number(batchSupport.data)) : 0;
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const voteAllRows = batchSize > 0 ? rows.map((row, index) => ({ row, index })).filter(({ row, index }) => {
+    const rec = recommendationFor(row);
+    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !hasVoted(index) && rec
+      && (rec.proposedOutcome === "YES" || rec.proposedOutcome === "NO") && /^0x[0-9a-f]{64}$/i.test(rec.evidenceHash);
+  }).slice(0, batchSize) : [];
+  const voteAllChosen = voteAllRows.filter(({ row }) => !excluded.has(row.market.id.toString()));
+
+  function voteOnAll() {
+    if (!allowed || voteAllChosen.length === 0) return;
+    setNotice("");
+    reset();
+    setPendingSource(null); // the batch uses the bot's sources; no per-market link to save
+    writeContract({
+      address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "voteMany",
+      args: [
+        voteAllChosen.map(({ row }) => row.questionId),
+        voteAllChosen.map(({ row }) => (recommendationFor(row)!.proposedOutcome === "YES" ? 1 : 2)),
+        voteAllChosen.map(({ row }) => recommendationFor(row)!.evidenceHash as `0x${string}`),
+      ],
+    });
+  }
+
   async function refresh() {
     setRefreshing(true);
     try {
@@ -293,6 +324,30 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
           : awaiting.isLoading || marketReads.isLoading || idReads.isLoading || questionReads.isLoading ? <p role="status">Loading markets…</p>
           : shown.length === 0 ? <div className="empty-state"><h3>{section === "disputed" ? "No disputed markets" : "Nothing to vote on"}</h3><p>{section === "disputed" ? "A market appears here when a participant disputes its proposed result and validators must vote again." : "Closed markets waiting for your vote appear here, with the bot's prepared result."}</p></div>
           : <div className="validator-market-list">
+            {section === "voting" && voteAllRows.length > 0 && <article className="validator-market-card validator-vote-all">
+              <div className="validator-market-card-header"><span className="eyebrow">VOTE ON ALL</span><strong>{voteAllChosen.length} of {voteAllRows.length}</strong><span className="validator-status-pill">One confirmation</span></div>
+              <h2>Agree with the evidence on these markets</h2>
+              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; they stay in the list below.</p>
+              <ul className="validator-vote-all-list">
+                {voteAllRows.map(({ row }) => {
+                  const id = row.market.id.toString();
+                  const rec = recommendationFor(row)!;
+                  return <li key={id}>
+                    <label>
+                      <input type="checkbox" checked={!excluded.has(id)} onChange={() => setExcluded((current) => {
+                        const next = new Set(current);
+                        if (next.has(id)) next.delete(id); else next.add(id);
+                        return next;
+                      })} />
+                      <span><strong>{rec.proposedOutcome}</strong> · #{id} {row.market.question} <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{rec.provider} <ArrowUpRight size={12} /></a></span>
+                    </label>
+                  </li>;
+                })}
+              </ul>
+              <button className="primary-button" type="button" disabled={isPending || receipt.isLoading || voteAllChosen.length === 0} onClick={voteOnAll}>
+                {isPending ? "Confirm in your wallet…" : receipt.isLoading ? "Voting…" : `Vote on ${voteAllChosen.length} ${voteAllChosen.length === 1 ? "market" : "markets"}`}
+              </button>
+            </article>}
             {shown.map(({ row, index }) => {
               const id = row.market.id.toString();
               const dispute = row.question.status === VERIFY_QUESTION_STATUS.DISPUTED;

@@ -16,6 +16,13 @@ export const marketManagerV5Abi = [
 ] as const;
 
 export const assetOracleVerifyAbi = [
+  // Option C: "Vote on all" (newer Verify only; MAX_BATCH_VOTES answers only on a Verify that has voteMany).
+  { type: "function", name: "MAX_BATCH_VOTES", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function", name: "voteMany", stateMutability: "nonpayable",
+    inputs: [{ name: "questionIds", type: "uint256[]" }, { name: "outcomes", type: "uint8[]" }, { name: "evidenceHashes", type: "bytes32[]" }],
+    outputs: [],
+  },
   {
     type: "function", name: "getQuestion", stateMutability: "view", inputs: [{ name: "questionId", type: "uint256" }],
     outputs: [{
