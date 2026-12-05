@@ -335,10 +335,13 @@ export default function MarketsPage({
     return dateA - dateB;
   });
 
-  // Live markets that close within a day, soonest first, from every category (the category and sub-tab do not
-  // filter this strip): shown above the list while browsing.
+  // Owner's rule (5 Dec 2026): Market of the day, Headline markets and Closing soon show only on the main Browse markets
+  // view: All Markets, no search, no status, no When filter. Once someone picks a category or filter, the list starts
+  // straight away.
+  const onMainBrowse = !search.trim() && statusView === "all" && durationTab === "any" && activeCategory === "All Markets";
+  // Live markets that close within a day, soonest first, from every category.
   const nowMs = Date.now();
-  const closingSoon = search.trim() || (statusView !== "all" && statusView !== "live")
+  const closingSoon = !onMainBrowse
     ? []
     : (closingSoonMarkets ?? markets)
       .filter((market) => {
@@ -350,7 +353,7 @@ export default function MarketsPage({
       .slice(0, 30);
 
   // Headline markets: up to five live markets the owner pinned, shown first while browsing (not while searching).
-  const headlines = search.trim() || (statusView !== "all" && statusView !== "live")
+  const headlines = !onMainBrowse
     ? []
     : (closingSoonMarkets ?? markets)
       .filter((market) => market.headlineAt && (market.onchainLifecycleStatus ?? "OPEN") === "OPEN" && Date.parse(market.closesAt ?? "") > nowMs)
@@ -624,7 +627,7 @@ export default function MarketsPage({
         </div>
       )}
 
-      {!marketsLoading && motdMarket && (
+      {!marketsLoading && motdMarket && onMainBrowse && (
         <section className="headline-markets market-of-the-day" aria-label="Market of the day">
           <span className="eyebrow">MARKET OF THE DAY · {motd!.reason.toUpperCase()}</span>
           <div className="market-grid headline-markets-grid">
