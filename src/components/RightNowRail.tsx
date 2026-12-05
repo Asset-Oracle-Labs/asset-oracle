@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { fitCard } from "../hooks/useFitCards";
 import { Clock3, Flame, Zap } from "lucide-react";
 import { leftLabel, timeGonePercent, urgencyOf } from "../utils/rightNow";
 import "./RightNowRail.css";
@@ -16,6 +17,8 @@ export type RightNowItem = {
   open: () => void;
   /** YES / NO open the market with that side picked; absent when the market can't take bets from here. */
   pick?: (side: "yes" | "no") => void;
+  /** Market of the day: the market's own full card, shrunk to the row's size with everything still on it. */
+  card?: () => ReactNode;
 };
 
 export type RightNowTab = { key: "closing" | "day" | "mine"; label: string; items: RightNowItem[] };
@@ -33,6 +36,11 @@ export default function RightNowRail({ tabs }: { tabs: RightNowTab[] }) {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+  // The shrunk Market of the day card fits its content the same way every card does (nothing hidden).
+  const rail = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    rail.current?.querySelectorAll<HTMLElement>(".right-now-fullcard-grid > *").forEach(fitCard);
+  });
   if (shown.length === 0) return null;
   const active = shown.find((tab) => tab.key === picked) ?? shown[0];
 
@@ -47,8 +55,9 @@ export default function RightNowRail({ tabs }: { tabs: RightNowTab[] }) {
           </button>
         ))}
       </div>
-      <div className="right-now-rail">
+      <div className="right-now-rail" ref={rail}>
         {active.items.map((item) => {
+          if (item.card) return <div key={`${active.key}-${item.id}`} className="right-now-fullcard"><div className="market-grid right-now-fullcard-grid">{item.card()}</div></div>;
           const urgency = urgencyOf(item.closesAt, now);
           return (
             <article key={`${active.key}-${item.id}`} className={`right-now-card is-${urgency}`} role="button" tabIndex={0} onClick={item.open}
