@@ -1,7 +1,7 @@
 import { useLayoutEffect } from "react";
 
 /** Every market card in the market rows, on phone and PC (owner's rule, 5 Dec 2026): the Regional card's size. */
-export const FIT_CARD_SELECTOR = ".markets-section .market-grid > .market-card-compact:not(.market-card-mini), .markets-section .market-grid > .regional-card";
+export const FIT_CARD_SELECTOR = ".markets-section .market-grid > .market-card-compact:not(.market-card-mini), .markets-section .market-grid > .regional-card, .account-page .market-grid > .market-card";
 
 /** Shrinks what is inside a card (never removes or moves it) until it fits the card's fixed size. */
 function naturalHeight(card: HTMLElement): number {

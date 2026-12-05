@@ -18,6 +18,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
 import { useRouteTab } from "../hooks/useRouteTab";
 import LocalAmount from "./LocalAmount";
+import { useFitCards } from "../hooks/useFitCards";
 import { useMaskedAmount } from "../settings/SettingsContext";
 
 const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
@@ -62,6 +63,7 @@ export default function Portfolio({
   onSwitchNetwork,
 }: PortfolioProps) {
   const hide = useMaskedAmount();
+  useFitCards();
   const queryClient = useQueryClient();
   const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
   // Each section has its own address: /portfolio/balance and /portfolio/positions.
