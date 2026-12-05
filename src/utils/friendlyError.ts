@@ -33,3 +33,14 @@ export function friendlyError(error: unknown, fallback = DEFAULT_ERROR): string 
   }
   return DEFAULT_ERROR;
 }
+
+/**
+ * For our own server's plain-language answers (Milestone 5: "Links aren't allowed in comments", "You already made a
+ * practice pick…"): show a short 4xx message from the server as written; anything else goes through friendlyError.
+ */
+export function serverMessageOrFriendly(error: unknown, fallback = DEFAULT_ERROR): string {
+  const status = typeof error === "object" && error !== null ? (error as { status?: unknown }).status : undefined;
+  const message = error instanceof Error ? error.message.trim() : "";
+  if (typeof status === "number" && status >= 400 && status < 500 && status !== 401 && message && message.length <= 160 && !/request failed/i.test(message)) return message;
+  return friendlyError(error, fallback);
+}

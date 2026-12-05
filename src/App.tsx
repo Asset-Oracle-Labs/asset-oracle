@@ -51,6 +51,7 @@ import ContactPage from "./pages/ContactPage";
 import FaqPage from "./pages/FaqPage";
 import StatusPage from "./pages/StatusPage";
 import TreasuryPage from "./pages/TreasuryPage";
+import StatsPage from "./pages/StatsPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import { useWalletStatus } from "./hooks/useWalletStatus";
@@ -89,7 +90,7 @@ import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact", "FAQ", "Status", "Treasury"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Stats"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -193,6 +194,7 @@ function pathForPage(page: Page, marketId?: string): string {
     FAQ: "/faq",
     Status: "/status",
     Treasury: "/treasury",
+    Stats: "/stats",
   };
 
   return paths[page];
@@ -303,6 +305,7 @@ function parseRoutePath(pathname: string): {
     faq: "FAQ",
     status: "Status",
     treasury: "Treasury",
+    stats: "Stats",
   };
 
   return {
@@ -1368,6 +1371,15 @@ export default function App() {
 
     if (page === "Treasury") {
       return <TreasuryPage />;
+    }
+
+    if (page === "Stats") {
+      return (
+        <>
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
+          <StatsPage onOpenMarket={(marketId) => navigatePath(pathForPage("Markets", marketId), { scrollTop: true })} />
+        </>
+      );
     }
 
     if (page === "Validators") {

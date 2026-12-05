@@ -15,8 +15,11 @@ import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { useQueryTab } from "../hooks/useRouteTab";
+import WatchButton from "./engagement/WatchButton";
+import MarketComments from "./engagement/MarketComments";
+import PracticePanel from "./engagement/PracticePanel";
 
-const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules"] as const;
+const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules", "discussion"] as const;
 
 type ResolutionRule = {
   sourceId: string;
@@ -155,12 +158,14 @@ function MarketDetailPage({
           <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</strong></span>
         </div>
         {proposalId && <HeadlinePinButton proposalId={proposalId} headlineAt={headlineAt} marketClosed={marketClosed} />}
+        {validOnchainMarketId && <WatchButton marketId={validOnchainMarketId} />}
       </section>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">
         <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>
         <button type="button" className={activeMarketDetailSection === "timeline" ? "active" : ""} aria-pressed={activeMarketDetailSection === "timeline"} onClick={() => setActiveMarketDetailSection("timeline")}>Timeline</button>
         <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Resolution rules</button>
+        {validOnchainMarketId && <button type="button" className={activeMarketDetailSection === "discussion" ? "active" : ""} aria-pressed={activeMarketDetailSection === "discussion"} onClick={() => setActiveMarketDetailSection("discussion")}>Discussion</button>}
       </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
       <MarketInsights
@@ -179,6 +184,7 @@ function MarketDetailPage({
         )}
         <OnchainMarketStatus />
       </div>
+      {validOnchainMarketId && <PracticePanel marketId={validOnchainMarketId} closed={marketClosed} />}
 
       {!validOnchainMarketId && (
         <div className="market-detail-status market-detail-status-setup">
@@ -226,6 +232,7 @@ function MarketDetailPage({
           </article>
         </div>
       </section>}
+      {activeMarketDetailSection === "discussion" && validOnchainMarketId && <MarketComments marketId={validOnchainMarketId} />}
       {activeMarketDetailSection === "rules" && <section className="resolution-preview">
         <div className="market-detail-section-heading">
           <span className="eyebrow">RESOLUTION CRITERIA</span>
