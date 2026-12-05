@@ -22,6 +22,8 @@ import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type Durat
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
+import RegionalBanner from "../components/RegionalBanner";
+import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
 import { getMarketOfTheDay } from "../markets/marketApi";
 import { isUploadedImage } from "../utils/proposalImage";
@@ -389,6 +391,8 @@ export default function MarketsPage({
     const headerEconomicKind = dataPanel ? null : economicKind;
     const headerVisual = dataPanel ? null : identityVisual;
     const accent = cardAccent(market.label);
+    // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
+    const regionalScene = !mini && !dataPanel && !matchIdentity && market.label.trim() === "Regional" ? regionalSceneOf(market) : null;
     return (
       <article
         className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
@@ -437,6 +441,7 @@ export default function MarketsPage({
           </div>
         </div>
         {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
+        {regionalScene && <RegionalBanner scene={regionalScene} market={market as Parameters<typeof RegionalBanner>[0]["market"]} />}
         {dataPanel && (
           <MarketDataPanel
             model={dataPanel}
