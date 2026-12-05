@@ -25,12 +25,14 @@ const BY_COIN_ID: Record<string, BrandLogo> = {
 const BY_TOKEN_SYMBOL: Record<string, BrandLogo> = {
   SHALOM: logo("shalom", "Shalom"),
   WNT: logo("wnt", "Wicrypt"),
+  CLAW: logo("assetclaw", "AssetClaw"),
 };
 
 /** Lower-case token contract addresses. */
 const BY_TOKEN_ADDRESS: Record<string, BrandLogo> = {
   "0xf20f989caf263c513f9183b4fed88f14fc04c8db": logo("shalom", "Shalom"),
   "0xec6943bb984aed25ec96986898721a7f8ab6212e": logo("wnt", "Wicrypt"),
+  "0x518673e084a25c0d2a186794f4da0f87543ac0e2": logo("assetclaw", "AssetClaw Genesis 625"),
   "0x45804880de22913dafe09f4980848ece6ecbaf78": logo("paxg", "PAX Gold"),
 };
 

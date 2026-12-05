@@ -172,8 +172,13 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     }
   } else if (source === "assetclaw") {
     const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
-    title ||= ASSET_CHAIN_TOKEN_NAMES[symbol.toUpperCase()] ?? (symbol || "Asset Chain token");
-    if (metric === "median_price_change_24h_pct") {
+    title ||= metric === "nft_sales_7d" ? "AssetClaw Genesis 625" : ASSET_CHAIN_TOKEN_NAMES[symbol.toUpperCase()] ?? (symbol || "Asset Chain token");
+    if (metric === "nft_sales_7d") {
+      // NFT sales are a count of sales, not a price.
+      tag = "NFT SALES";
+      subtitle = "NFTs sold in 7 days · AssetClaw";
+      format = (value) => Math.round(value).toLocaleString();
+    } else if (metric === "median_price_change_24h_pct") {
       tag = "MEDIAN PRICE";
       subtitle = "24-hour median price · Asset Chain Swap";
       format = (value) => usd(value, false);
