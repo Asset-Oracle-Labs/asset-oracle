@@ -18,5 +18,5 @@ test("each Regional source gets its own banner and label", () => {
   assert.equal(regionalSceneLabel(market("open-meteo", { kind: "wave_height", city: "the Lagos coast" }), "waves"), "Waves · Lagos coast");
   assert.equal(regionalSceneLabel(market("usgs", {}), "quake"), "Earthquakes · World");
   assert.equal(regionalSceneLabel(market("nasa-firms", { country: "NGA" }), "fire"), "Wildfires · Nigeria");
-  assert.equal(regionalSceneLabel(market("wikipedia", {}), "wiki"), "Wikipedia views");
+  assert.equal(regionalSceneLabel(market("wikipedia", {}), "wiki"), "Wikipedia · Most read");
 });
