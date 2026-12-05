@@ -394,6 +394,12 @@ export default function MarketsPage({
     const accent = cardAccent(market.label);
     // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
     const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
+    // YES / NO on an open market's card open it with that side picked; otherwise they only show the split.
+    const canPick = !mini && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
+    const pickSide = (side: "yes" | "no", label: string) => canPick
+      ? <button type="button" className={`market-card-pick market-card-pick-${side}`} aria-label={`Pick ${side.toUpperCase()}: ${market.question}`}
+          onClick={(event) => { event.stopPropagation(); onOpenMarket(market, side); }} onKeyDown={(event) => event.stopPropagation()}>{label}</button>
+      : <span className={`market-card-pick-${side}`}>{label}</span>;
     if (regionalScene) {
       const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
       return (
@@ -467,7 +473,11 @@ export default function MarketsPage({
         {!mini && removalLine(market.decidedAt) && <p className="market-card-decided market-card-removal">{removalLine(market.decidedAt)}</p>}
         {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
           <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
-            <div className="market-card-odds-labels"><span>YES {oddsLabel(market.oddsYes, currentSettings().oddsFormat)}</span><span>{formatPool(market)}</span><span>NO {oddsLabel(100 - market.oddsYes, currentSettings().oddsFormat)}</span></div>
+            <div className="market-card-odds-labels">
+              {pickSide("yes", `YES ${oddsLabel(market.oddsYes, currentSettings().oddsFormat)}`)}
+              <span>{formatPool(market)}</span>
+              {pickSide("no", `NO ${oddsLabel(100 - market.oddsYes, currentSettings().oddsFormat)}`)}
+            </div>
             <div className="market-card-odds-bar"><span style={{ width: `${Math.max(3, market.oddsYes)}%` }} /></div>
           </div>
         )}
