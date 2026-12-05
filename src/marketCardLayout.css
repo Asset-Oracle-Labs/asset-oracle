@@ -230,3 +230,9 @@
 .dispute-window-note { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border: 1px dashed var(--ao-border, #1D6675); border-radius: 12px; }
 .dispute-window-note p { margin: 0; color: var(--ao-muted, #8DA9B3); line-height: 1.5; font-size: .9rem; }
 .dispute-window-note a { font-size: .85rem; color: var(--ao-accent, #12D9F5); }
+
+/* Regional market cards: a drawn banner of what the market is about (owner-approved, 5 Dec 2026). */
+.regional-banner { position: relative; margin: 10px 0 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ao-border, #1D6675); }
+.regional-banner svg { display: block; width: 100%; height: 92px; }
+.regional-banner-label { position: absolute; left: 10px; bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(7, 26, 36, .82); color: var(--ao-text, #F2FCFF); font-size: .78rem; font-weight: 700; letter-spacing: .2px; }
+.market-card-mini .regional-banner { display: none; }
