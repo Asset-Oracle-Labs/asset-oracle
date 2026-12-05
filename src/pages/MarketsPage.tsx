@@ -392,7 +392,7 @@ export default function MarketsPage({
     const headerVisual = dataPanel ? null : identityVisual;
     const accent = cardAccent(market.label);
     // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
-    const regionalScene = !mini && !dataPanel && !matchIdentity && market.label.trim() === "Regional" ? regionalSceneOf(market) : null;
+    const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
     return (
       <article
         className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
