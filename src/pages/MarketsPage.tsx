@@ -623,9 +623,24 @@ export default function MarketsPage({
           <input type="search" placeholder="Search markets..." value={search}
             onChange={(event) => onSearchChange(event.target.value)} aria-label="Search markets" />
         </label>
-        <button type="button" className={`browse-filters-button${activeFilterCount > 0 ? " is-on" : ""}`} onClick={() => setFiltersOpen(true)} aria-haspopup="dialog">
+        <button type="button" className={`browse-filters-button${activeFilterCount > 0 ? " is-on" : ""}`} onClick={() => setFiltersOpen((open) => !open)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
           <SlidersHorizontal size={18} aria-hidden="true" />Filters{activeFilterCount > 0 && <span className="browse-filters-count">{activeFilterCount}</span>}
         </button>
+        <FilterSheet
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          status={statusView}
+          statusOptions={STATUS_FILTER_BUTTONS}
+          onStatus={(value) => setStatusParam(value as typeof statusView)}
+          duration={durationTab}
+          durationOptions={DURATION_TABS}
+          onDuration={(value) => setDurationTab(value as DurationTab)}
+          sort={sortOrder}
+          sortOptions={SORT_OPTIONS}
+          onSort={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
+          onClear={() => { setStatusParam("all"); setDurationTab("any"); setSortOrder("newest"); }}
+          resultCount={visibleMarkets.length}
+        />
       </div>
 
       <div className="browse-category-chips" role="group" aria-label="Filter markets by category">
@@ -670,21 +685,6 @@ export default function MarketsPage({
 
       {!marketsLoading && onMainBrowse && <RightNowRail tabs={rightNowTabs} />}
 
-      <FilterSheet
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        status={statusView}
-        statusOptions={STATUS_FILTER_BUTTONS}
-        onStatus={(value) => setStatusParam(value as typeof statusView)}
-        duration={durationTab}
-        durationOptions={DURATION_TABS}
-        onDuration={(value) => setDurationTab(value as DurationTab)}
-        sort={sortOrder}
-        sortOptions={SORT_OPTIONS}
-        onSort={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
-        onClear={() => { setStatusParam("all"); setDurationTab("any"); setSortOrder("newest"); }}
-        resultCount={visibleMarkets.length}
-      />
 
       {marketsLoading ? (
         <MarketGridSkeleton />

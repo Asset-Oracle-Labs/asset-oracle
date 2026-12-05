@@ -1,7 +1,7 @@
 /* Owner-approved Browse markets top (5 Dec 2026): search and Filters, category chips, results line. */
-.browse-search-row { display: flex; gap: 8px; align-items: stretch; margin: 4px 0 12px; }
+.browse-search-row { display: flex; gap: 8px; align-items: stretch; margin: 4px 0 12px; position: relative; }
 .browse-search-row .search-box { flex: 1; margin: 0 !important; min-width: 0; }
-.browse-filters-button { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; min-height: 48px; border-radius: 14px; border: 1px solid #16485A; background: #0B2A35; color: #E8F6F8; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.browse-filters-button { position: relative; z-index: 42; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; min-height: 48px; border-radius: 14px; border: 1px solid #16485A; background: #0B2A35; color: #E8F6F8; font: 600 14px Inter, sans-serif; cursor: pointer; }
 .browse-filters-button.is-on { border-color: #2EE6C8; color: #2EE6C8; }
 .browse-filters-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #2EE6C8; color: #04181D; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .browse-category-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 10px; padding-bottom: 2px; }

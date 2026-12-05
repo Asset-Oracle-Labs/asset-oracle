@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { createPortal } from "react-dom";
 import "./FilterSheet.css";
 
 type Option = readonly [string, string];
@@ -20,7 +19,10 @@ type Props = {
   resultCount: number;
 };
 
-/** Browse markets filters (owner-approved, 5 Dec 2026): status, when it closes and sort, in a sheet from the bottom. */
+/**
+ * Browse markets filters (owner's choice A, 6 Dec 2026): status, when it closes and sort, in a panel that drops down
+ * straight under the Filters button, with a small pointer to it. Tapping outside or Escape closes it.
+ */
 export default function FilterSheet(props: Props) {
   const { open, onClose } = props;
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function FilterSheet(props: Props) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [open, onClose]);
-  if (!open || typeof document === "undefined") return null;
+  if (!open) return null;
 
   const group = (title: string, options: readonly Option[], value: string, onPick: (value: string) => void) => (
     <div className="filter-sheet-group" role="group" aria-label={title}>
@@ -44,10 +46,9 @@ export default function FilterSheet(props: Props) {
     </div>
   );
 
-  return createPortal(
-    <div className="filter-sheet-backdrop" onClick={onClose}>
-      <section className="filter-sheet" role="dialog" aria-modal="true" aria-label="Filters" onClick={(event) => event.stopPropagation()}>
-        <span className="filter-sheet-grip" aria-hidden="true" />
+  return (<>
+    <div className="filter-sheet-backdrop" onClick={onClose} aria-hidden="true" />
+    <section className="filter-sheet" role="dialog" aria-label="Filters">
         <div className="filter-sheet-head">
           <h2>Filters</h2>
           <button type="button" className="filter-sheet-clear" onClick={props.onClear}>Clear all</button>
@@ -58,8 +59,6 @@ export default function FilterSheet(props: Props) {
         <button type="button" className="filter-sheet-apply" onClick={onClose}>
           Show {props.resultCount} {props.resultCount === 1 ? "market" : "markets"}
         </button>
-      </section>
-    </div>,
-    document.body,
-  );
+    </section>
+  </>);
 }
