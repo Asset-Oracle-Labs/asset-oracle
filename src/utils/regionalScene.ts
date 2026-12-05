@@ -9,7 +9,7 @@ const OPEN_METEO: Record<string, RegionalScene> = {
 };
 
 const LABELS: Record<RegionalScene, string> = {
-  rain: "Rain", heat: "Heat", air: "Air quality", waves: "Waves", river: "River", quake: "Earthquakes", fire: "Wildfires", wiki: "Wikipedia views",
+  rain: "Rain", heat: "Heat", air: "Air quality", waves: "Waves", river: "River", quake: "Earthquakes", fire: "Wildfires", wiki: "Wikipedia",
 };
 
 export function regionalSceneOf(market: SceneMarket): RegionalScene | null {
@@ -22,10 +22,10 @@ export function regionalSceneOf(market: SceneMarket): RegionalScene | null {
   return null;
 }
 
-/** "Rain · Lagos", "Earthquakes · Africa", "Wildfires · Nigeria", "Wikipedia views". */
+/** "Rain · Lagos", "Earthquakes · Africa", "Wildfires · Nigeria", "Wikipedia · Most read". */
 export function regionalSceneLabel(market: SceneMarket, scene: RegionalScene): string {
   const query = market.resolutionRule?.query ?? {};
-  const place = scene === "wiki" ? ""
+  const place = scene === "wiki" ? "Most read"
     : scene === "quake" ? String(query.region ?? "World")
     : scene === "fire" ? (({ NGA: "Nigeria", GHA: "Ghana", KEN: "Kenya", ZAF: "South Africa" } as Record<string, string>)[String(query.country ?? "")] ?? String(query.country ?? ""))
     : String(query.city ?? "").replace(/^the\s+/i, "");

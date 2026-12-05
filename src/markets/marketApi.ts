@@ -1473,3 +1473,12 @@ export async function topUpPractice(address: string, signMessage: Sign) {
   await ensureWalletSession(address, signMessage);
   return requestWithServerMessage<{ balance: number }>("/api/engagement/practice/top-up/session", { method: "POST", body: JSON.stringify({ address }) });
 }
+
+/** Regional cards: the latest reading for each Regional market (display only). */
+export type RegionalReading = {
+  value: number | null; line: number; comparison: string; chance?: number | null; endDate?: string;
+  article?: string; versusArticle?: string; versusValue?: number | null; readAt: string;
+};
+export async function getRegionalReadings(ids: string[]) {
+  return request<{ readings: Record<string, RegionalReading> }>(`/api/markets/public/regional-readings?ids=${ids.map(encodeURIComponent).join(",")}`);
+}

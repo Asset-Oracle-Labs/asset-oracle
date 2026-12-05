@@ -22,10 +22,10 @@ import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type Durat
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
-import RegionalBanner from "../components/RegionalBanner";
+import RegionalCard from "../components/RegionalCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
-import { getMarketOfTheDay } from "../markets/marketApi";
+import { getMarketOfTheDay, getRegionalReadings, type RegionalReading } from "../markets/marketApi";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
@@ -393,6 +393,15 @@ export default function MarketsPage({
     const accent = cardAccent(market.label);
     // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
     const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
+    if (regionalScene) {
+      const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
+      return (
+        <article className="regional-card" key={market.id} role="button" tabIndex={0} onClick={open}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
+          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} />
+        </article>
+      );
+    }
     return (
       <article
         className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
@@ -441,7 +450,6 @@ export default function MarketsPage({
           </div>
         </div>
         {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
-        {regionalScene && <RegionalBanner scene={regionalScene} market={market as Parameters<typeof RegionalBanner>[0]["market"]} />}
         {dataPanel && (
           <MarketDataPanel
             model={dataPanel}
@@ -467,6 +475,16 @@ export default function MarketsPage({
       </article>
     );
   }
+
+  // Regional cards: the latest reading for each Regional market on screen (display only).
+  const [regionalReadings, setRegionalReadings] = useState<Record<string, RegionalReading>>({});
+  const regionalIds = visibleMarkets.filter((market) => (market as { category?: string }).category === "Regional" && regionalSceneOf(market)).map((market) => market.id).slice(0, 40).sort().join(",");
+  useEffect(() => {
+    if (!regionalIds) return;
+    let cancelled = false;
+    getRegionalReadings(regionalIds.split(",")).then((result) => { if (!cancelled) setRegionalReadings((current) => ({ ...current, ...result.readings })); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [regionalIds]);
 
   // Milestone 3: market of the day (owner's pin today, otherwise the most important open market), shown first.
   const [motd, setMotd] = useState<{ id: string; reason: string } | null>(null);

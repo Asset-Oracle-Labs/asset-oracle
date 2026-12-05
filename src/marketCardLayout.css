@@ -236,3 +236,30 @@
 .regional-banner svg { display: block; width: 100%; height: 92px; }
 .regional-banner-label { position: absolute; left: 10px; bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(7, 26, 36, .82); color: var(--ao-text, #F2FCFF); font-size: .78rem; font-weight: 700; letter-spacing: .2px; }
 .market-card-mini .regional-banner { display: none; }
+
+/* Regional cards (owner-approved samples, 5 Dec 2026). */
+.regional-card { background: #0F2A33; border: 1px solid rgba(46, 230, 200, 0.3); border-radius: 14px; padding: 14px; color: #E8F6F8; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.regional-card:focus-visible { outline: 2px solid #2EE6C8; outline-offset: 2px; }
+.rc-type { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #2EE6C8; letter-spacing: 0.04em; }
+.rc-q { font-size: 15px; font-weight: 600; margin: 8px 0 12px; line-height: 1.4; }
+.rc-sub { font-size: 12px; color: #8DA9B3; }
+.rc-ends { display: flex; justify-content: space-between; }
+.rc-track { position: relative; height: 12px; border-radius: 6px; background: #173B46; margin: 8px 0 4px; }
+.rc-fill { height: 100%; border-radius: 6px; }
+.rc-line { position: absolute; top: -5px; width: 2px; height: 22px; background: #fff; }
+.rc-air { background: linear-gradient(90deg, #2EE6C8, #F5C542, #FF5C5C); }
+.rc-dot { position: absolute; top: -3px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; border: 3px solid #0F2A33; }
+.rc-heat { display: flex; align-items: flex-end; gap: 14px; }
+.rc-thermo { position: relative; width: 16px; height: 90px; border-radius: 8px; background: #173B46; }
+.rc-thermo div { position: absolute; bottom: 0; width: 100%; border-radius: 8px; background: #FF8A3D; }
+.rc-thermo span { position: absolute; left: -6px; width: 28px; height: 2px; background: #fff; }
+.rc-big { font-size: 26px; font-weight: 600; }
+.rc-count { display: flex; align-items: baseline; gap: 8px; }
+.rc-dots { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.rc-dots span { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #3A5C66; box-sizing: border-box; }
+.rc-dots span.is-hit { background: #FF5C5C; border: 0; }
+.rc-dots span.is-goal { border-color: #fff; }
+.rc-yn { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.rc-yn span { flex: 1; text-align: center; padding: 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.rc-yes { background: #2EE6C8; color: #04181D; }
+.rc-no { border: 1px solid #3A5C66; color: #E8F6F8; }
