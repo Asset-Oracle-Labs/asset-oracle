@@ -105,6 +105,7 @@ function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalRe
     case "wiki": {
       if (reading?.versusArticle) {
         const a = value ?? 0, b = reading.versusValue ?? 0, max = Math.max(a, b, 1) * 1.3;
+        if (value === null && reading.versusValue == null) return <div className="rc-sub">Views start counting soon · {page(reading.article)} vs {page(reading.versusArticle)}</div>;
         return (<>
           <div className="rc-sub">{page(reading.article)} {value === null ? "–" : num(a)}</div>
           <Track fill={value === null ? null : a} max={max} color="#2EE6C8" />
