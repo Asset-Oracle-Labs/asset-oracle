@@ -16,6 +16,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   Developers: { path: "/developers", title: "Developer API | Asset Oracle: verified real-world outcomes", description: "Read published markets, verified results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },
   "Terms of Service": { path: "/terms", title: "Terms of Service | Asset Oracle", description: "The terms for using Asset Oracle.", index: true },
   Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },
+  FAQ: { path: "/faq", title: "FAQ | Asset Oracle", description: "Answers about predicting, results, data, wallets and Asset Chain.", index: true },
   Contact: { path: "/contact", title: "Contact | Asset Oracle", description: "Get in touch with the Asset Oracle team.", index: true },
   // Personal or restricted pages: shown with a title, never listed in search results.
   Portfolio: { path: "/portfolio", title: "Portfolio | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },

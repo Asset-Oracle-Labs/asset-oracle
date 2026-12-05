@@ -4,7 +4,6 @@ import { toIsoDate, toLocalDateTime } from "../utils/marketTime";
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import BrandedSelect from "./BrandedSelect";
-import SportIcon from "./SportIcon";
 import {
   validateMarketProposal,
   createMarketProposal,
@@ -438,29 +437,25 @@ export function MarketProposalForm({
                     }}
                     style={{
                       display: "grid",
-                      justifyItems: "center",
-                      alignContent: "center",
-                      gap: 8,
-                      minHeight: 88,
-                      padding: 10,
+                      placeItems: "center",
+                      minHeight: 48,
+                      padding: "10px 8px",
                       border: selected ? "2px solid #12D9F5" : "1px solid #1D6675",
                       borderRadius: 10,
                       background: selected ? "#123E49" : "#071A24",
-                      color: "#F2FCFF",
+                      color: selected ? "#12D9F5" : "#F2FCFF",
                       font: "inherit",
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
                   >
-                    <SportIcon sport={item.sport} size={38} />
                     {item.label}
-                    {selected && <span style={{ color: "#12D9F5", fontSize: 10 }}>SELECTED</span>}
                   </button>
                 );
               })}
               <p style={{ gridColumn: "1 / -1", margin: "2px 0 0", color: "#8DA9B3", fontSize: 11, lineHeight: 1.6 }}>
-                The selected sport is saved with your proposal and determines the ball shown on the published market.
+                The selected sport is saved with your proposal.
               </p>
             </fieldset>
           )}

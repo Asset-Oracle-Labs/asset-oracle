@@ -1,0 +1,7 @@
+/* FAQ page: short sections, roomy spacing, search on top. */
+.faq-page { display: grid; gap: 22px; }
+.faq-search { max-width: 560px; }
+.faq-section { display: grid; gap: 10px; }
+.faq-section h2 { margin: 6px 0 0; font-size: 1.05rem; color: var(--ao-muted, #8DA9B3); letter-spacing: .3px; }
+.home-faq-more { margin-top: 14px; }
+.help-faq-button { margin-top: 16px; width: 100%; }
