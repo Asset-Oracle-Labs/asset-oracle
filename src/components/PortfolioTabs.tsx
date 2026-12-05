@@ -1,11 +1,12 @@
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import type { Page } from "./Nav";
 
-/** Portfolio, Claims and History live under one Portfolio menu item, as three tabs. */
+/** Portfolio, Claims, History and My stats live under one Portfolio menu item, as tabs. */
 const TABS: Array<{ page: Page; label: string }> = [
   { page: "Portfolio", label: "Overview" },
   { page: "Claims", label: "Claims" },
   { page: "History", label: "History" },
+  { page: "Stats", label: "My stats" },
 ];
 
 export default function PortfolioTabs({ page, onNavigate }: { page: Page; onNavigate: (page: Page) => void }) {

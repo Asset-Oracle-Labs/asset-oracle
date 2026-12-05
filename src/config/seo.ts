@@ -18,6 +18,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },
   Status: { path: "/status", title: "Status | Asset Oracle", description: "Live health of the Asset Oracle server, bot and on-chain settlement.", index: true },
   Treasury: { path: "/treasury", title: "How fees work | Asset Oracle", description: "Asset Oracle's fixed fees and where they go, set in the Markets contract.", index: true },
+  Stats: { path: "/stats", title: "Prediction stats | Asset Oracle", description: "Win rate, streaks, best calls and badges, read from the chain.", index: false },
   FAQ: { path: "/faq", title: "FAQ | Asset Oracle", description: "Answers about predicting, results, data, wallets and Asset Chain.", index: true },
   Contact: { path: "/contact", title: "Contact | Asset Oracle", description: "Get in touch with the Asset Oracle team.", index: true },
   // Personal or restricted pages: shown with a title, never listed in search results.

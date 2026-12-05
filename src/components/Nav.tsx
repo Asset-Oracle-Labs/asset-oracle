@@ -24,7 +24,8 @@ export type Page =
   | "Contact"
   | "FAQ"
   | "Status"
-  | "Treasury";
+  | "Treasury"
+  | "Stats";
 
 export type NavItem = {
   label: Page;

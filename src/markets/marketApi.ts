@@ -1398,3 +1398,78 @@ export type FeeRules = Pick<TreasuryReport, "manager" | "treasury" | "validatorR
 export async function getFeeRules() {
   return request<FeeRules>("/api/markets/treasury");
 }
+
+// ---------------------------------------------------------------- Milestone 5 (engagement)
+
+export type WatchItem = { marketId: string; question: string; closesAt: string; yesPercent: number; followedAtYesPercent: number | null; people: number; outcome: number | null };
+export type MarketComment = { id: string; wallet: string; body: string; createdAt: string; team: boolean };
+export type ModerationComment = { id: string; marketId: string; question: string; wallet: string; body: string; createdAt: string; hidden: boolean; hiddenBy: string | null; reports: number };
+export type WalletStats = {
+  wallet: string; predictions: number; settled: number; wins: number; winRate: number | null; currentStreak: number; bestStreak: number;
+  bestCalls: Array<{ marketId: string; question: string; side: "YES" | "NO"; crowdWithYou: number }>;
+  categories: Array<{ category: string; settled: number; wins: number }>;
+  badges: Array<{ id: string; label: string; detail: string }>;
+  practice: { balance: number; picks: number; settled: number; wins: number };
+};
+export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number };
+export type PredictorBoard = { period: "week" | "all"; week: string; weekEndsAt: string; category: string | null; minimumSettled: number; leaderboard: PredictorRow[] };
+export type Competition = { week: string; endsAt: string; prizes: string | null; sponsor: string | null; top: PredictorRow[] };
+export type PracticeSummary = {
+  balance: number; picks: number; settled: number; wins: number; canTopUp: boolean;
+  recent: Array<{ marketId: string; question: string; side: "YES" | "NO"; amount: number; oddsPercent: number; outcome: number | null; payout: number | null; createdAt: string }>;
+};
+type Sign = (message: string) => Promise<string>;
+
+export async function getWatchlist(address: string, signMessage: Sign, options: { allowWithoutTap?: boolean } = {}) {
+  await ensureWalletSession(address, signMessage, () => true, options);
+  return request<{ watchlist: WatchItem[] }>("/api/engagement/watchlist/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function setWatching(address: string, marketId: string, watch: boolean, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>("/api/engagement/watchlist/toggle/session", { method: "POST", body: JSON.stringify({ address, marketId, watch }) });
+}
+export async function getComments(marketId: string) {
+  return request<{ comments: MarketComment[] }>(`/api/engagement/comments/${encodeURIComponent(marketId)}`);
+}
+export async function postComment(address: string, marketId: string, body: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ id: string }>("/api/engagement/comments/session", { method: "POST", body: JSON.stringify({ address, marketId, body }) });
+}
+export async function reportMarketComment(address: string, commentId: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>(`/api/engagement/comments/${commentId}/report/session`, { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function hideMarketComment(address: string, commentId: string, hidden: boolean, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>(`/api/engagement/comments/${commentId}/hide/session`, { method: "POST", body: JSON.stringify({ address, hidden }) });
+}
+export async function getModerationQueue(address: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ comments: ModerationComment[] }>("/api/engagement/moderation/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function getWalletStats(address: string) {
+  return request<WalletStats>(`/api/engagement/stats/${address}`);
+}
+export async function getPredictorBoard(period: "week" | "all", category?: string) {
+  const params = new URLSearchParams({ period });
+  if (category) params.set("category", category);
+  return request<PredictorBoard>(`/api/engagement/leaderboard?${params.toString()}`);
+}
+export async function getCompetition() {
+  return request<Competition>("/api/engagement/competition");
+}
+export async function setCompetitionPrizes(address: string, input: { prizes: string; sponsor: string; nextWeek: boolean }, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/engagement/competition/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+export async function getPractice(address: string) {
+  return request<PracticeSummary>(`/api/engagement/practice/${address}`);
+}
+export async function placePractice(address: string, marketId: string, yes: boolean, amount: number, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ odds: number; potentialPayout: number }>("/api/engagement/practice/pick/session", { method: "POST", body: JSON.stringify({ address, marketId, yes, amount }) });
+}
+export async function topUpPractice(address: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ balance: number }>("/api/engagement/practice/top-up/session", { method: "POST", body: JSON.stringify({ address }) });
+}

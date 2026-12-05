@@ -10,6 +10,8 @@ import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
+import CompetitionAdmin from "./engagement/CompetitionAdmin";
+import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
 import AcceptOwnershipPanel from "./AcceptOwnershipPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
@@ -20,7 +22,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "fees", "points"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "fees", "competition", "comments", "points"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -417,6 +419,8 @@ export default function AdminDashboard({
               { value: "referrals", label: "Referral review" },
               { value: "health", label: "Health" },
               { value: "fees", label: "Fees earned" },
+              { value: "competition", label: "Weekly competition" },
+              { value: "comments", label: "Comments" },
               { value: "points", label: "Points" },
             ] : []),
           ]}
@@ -670,6 +674,8 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "health" && <AcceptOwnershipPanel />}
       {role === "OWNER" && activeSection === "fees" && <OwnerFeesPanel address={address} authenticate={authenticate} />}
+      {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
+      {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
 
       {confirmation && createPortal((() => {

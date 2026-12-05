@@ -1,9 +1,10 @@
 import { LifeBuoy } from "lucide-react";
+import CommentModeration from "../components/engagement/CommentModeration";
 
 /**
- * Support admin: a team wallet (listed in REGIONAL_CREATOR_WALLET_ADDRESSES) that will help the owner.
- * No duties yet: the owner decides what to add here. Anything added must stay limited to safe tasks
- * (no contracts, funds, settings or validator controls), and the backend must check every permission itself.
+ * Support admin: a team wallet (listed in REGIONAL_CREATOR_WALLET_ADDRESSES) that helps the owner.
+ * Duties (Milestone 5): moderating market comments. Anything added must stay limited to safe tasks
+ * (no contracts, funds, settings or validator controls), and the backend checks every permission itself.
  */
 export default function SupportAdminPage() {
   return (
@@ -14,10 +15,7 @@ export default function SupportAdminPage() {
           <h1>Support admin</h1>
         </div>
       </header>
-      <div className="empty-state">
-        <h3>No tasks yet</h3>
-        <p>The owner hasn't given this wallet any tasks. They'll appear here when added.</p>
-      </div>
+      <CommentModeration />
     </section>
   );
 }

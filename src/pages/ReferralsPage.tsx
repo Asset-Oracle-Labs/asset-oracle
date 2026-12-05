@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
+import PredictorBoards from "../components/engagement/PredictorBoards";
 import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
@@ -14,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 
-const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards"] as const;
+const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards", "predictors"] as const;
 const LEADERBOARDS = ["season", "referral", "points", "total"] as const;
 
 type ReferralLeaderboardEntry = {
@@ -84,8 +85,8 @@ export default function ReferralsPage({
   const [copyMessage, setCopyMessage] = useState("");
   // Each tab has its own address: /referrals/my-link and /referrals/leaderboards.
   const [referralSlug, setReferralSlug] = useRouteTab("referrals-section", REFERRAL_SECTION_SLUGS, "my-link");
-  const activeReferralSection: "my-referrals" | "leaderboards" = referralSlug === "leaderboards" ? "leaderboards" : "my-referrals";
-  const setActiveReferralSection = (section: "my-referrals" | "leaderboards") => setReferralSlug(section === "leaderboards" ? "leaderboards" : "my-link");
+  const activeReferralSection: "my-referrals" | "leaderboards" | "predictors" = referralSlug === "leaderboards" ? "leaderboards" : referralSlug === "predictors" ? "predictors" : "my-referrals";
+  const setActiveReferralSection = (section: "my-referrals" | "leaderboards" | "predictors") => setReferralSlug(section === "my-referrals" ? "my-link" : section);
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -120,7 +121,9 @@ export default function ReferralsPage({
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Referral sections">
         <button type="button" className={activeReferralSection === "my-referrals" ? "active" : ""} aria-pressed={activeReferralSection === "my-referrals"} onClick={() => setActiveReferralSection("my-referrals")}>My referral link</button>
         <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
+        <button type="button" className={activeReferralSection === "predictors" ? "active" : ""} aria-pressed={activeReferralSection === "predictors"} onClick={() => setActiveReferralSection("predictors")}>Top predictors</button>
       </ResponsiveSectionTabs>
+      {activeReferralSection === "predictors" && <PredictorBoards address={address} />}
       {activeReferralSection === "my-referrals" && <>
       {teamRole && (
         <p className="wallet-message" role="status">
