@@ -1393,6 +1393,8 @@ export type TreasuryReport = {
   recent: Array<{ marketId: string; kind: "TRADING" | "SETTLEMENT"; toTreasury: string; toValidators: string; at: string; txHash: string }>;
   scannedToBlock: string | null; upToDate: boolean;
 };
-export async function getTreasuryReport() {
-  return request<TreasuryReport>("/api/markets/treasury");
+/** Public: the fee rules and the contract, treasury and pool addresses (no amounts). */
+export type FeeRules = Pick<TreasuryReport, "manager" | "treasury" | "validatorRewardPool" | "tradingFeePercent" | "settlementFeePercent">;
+export async function getFeeRules() {
+  return request<FeeRules>("/api/markets/treasury");
 }
