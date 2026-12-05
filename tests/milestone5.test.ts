@@ -9,12 +9,12 @@ function fakeWindow(hash: string, proxy?: { postEvent: (type: string, data: stri
   return { win, classes };
 }
 
-test("Telegram Mini App: ready and expand are sent only inside Telegram", () => {
+test("Telegram Mini App: ready, expand, site colours and no swipe-to-close, only inside Telegram", () => {
   const events: string[] = [];
   const inside = fakeWindow("", { postEvent: (type) => events.push(type) });
   assert.equal(insideTelegram(inside.win), true);
   assert.equal(startTelegramMiniApp(inside.win), true);
-  assert.deepEqual(events, ["web_app_ready", "web_app_expand"]);
+  assert.deepEqual(events, ["web_app_ready", "web_app_expand", "web_app_set_header_color", "web_app_set_background_color", "web_app_set_bottom_bar_color", "web_app_setup_swipe_behavior"]);
   assert.ok(inside.classes.has("in-telegram"));
   const outside = fakeWindow("#section=rules");
   assert.equal(insideTelegram(outside.win), false);
