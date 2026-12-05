@@ -5,8 +5,6 @@ import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
-import ReleaseDatesPanel from "./ReleaseDatesPanel";
-import ReleaseSchedulesPanel from "./ReleaseSchedulesPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
@@ -21,7 +19,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "release-dates", "health", "points"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "points"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -416,7 +414,6 @@ export default function AdminDashboard({
               { value: "publication", label: "Awaiting publication" },
               { value: "evidence", label: "Provider evidence" },
               { value: "referrals", label: "Referral review" },
-              { value: "release-dates", label: "Release dates" },
               { value: "health", label: "Health" },
               { value: "points", label: "Points" },
             ] : []),
@@ -668,8 +665,6 @@ export default function AdminDashboard({
         <ProviderEvidenceReviewPanel canReview={false} address={address} signMessage={signMessage} proposals={evidenceShown} />
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
-      {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseSchedulesPanel address={address} signMessage={signMessage} mode="review" />}
-      {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseDatesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "health" && <AcceptOwnershipPanel />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}

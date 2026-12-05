@@ -4,7 +4,7 @@ import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 
 /** Which guide a wallet sees: team wallets their own role's; everyone else, on testnet only, how to get test tokens. */
-export type GuideKind = "owner" | "validator" | "regional-creator" | "tester";
+export type GuideKind = "owner" | "validator" | "tester";
 
 const SUPPORT = SITE.contactEmail;
 
@@ -34,84 +34,6 @@ function Address({ value }: { value: string | null | undefined }) {
 }
 
 const Help = () => <p>Need help? Email <a href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.</p>;
-
-function RegionalCreatorGuide() {
-  return (
-    <>
-      <Section title="Your role in one minute">
-        <p>You bring African markets to Asset Oracle: you propose them for free, and the owner decides which go live.</p>
-        <p>This wallet opens only the <strong>Regional Creator</strong> page and this guide. To stake or bet, use a personal wallet.</p>
-        <ol>
-          <li><strong>Propose Regional markets</strong> for free.</li>
-          <li><strong>Track your proposals</strong>: the bot's check, the owner's decision, and when a market goes live.</li>
-          <li><strong>Set repeating schedules</strong> for figures published on a fixed rhythm (once per event).</li>
-          <li><strong>Submit official release dates</strong> for one-off announcements, so the bot opens the right market before each release.</li>
-        </ol>
-      </Section>
-      <Section title="1. Propose a Regional market">
-        <ol>
-          <li>Open <strong>Regional Creator</strong> and tap <strong>New Regional proposal</strong>. The category is already Regional.</li>
-          <li>Write the <strong>question</strong> as a clear yes/no.</li>
-          <li>Set the <strong>closing time</strong> at least <strong>2 hours</strong> after you submit.</li>
-          <li>Set the <strong>resolution date</strong>: when the answer becomes known.</li>
-          <li>Write <strong>resolution criteria</strong> a validator can check without guessing: the official source by name and link (CBN, NBS, GSS, KNBS or Stats SA), the exact figure that decides YES, and the publication date.</li>
-          <li>Tap <strong>Submit</strong> and sign the message. It's free and costs no gas.</li>
-        </ol>
-        <p>Vague criteria such as "if rates go up" get rejected.</p>
-      </Section>
-      <Section title="2. Track your proposals">
-        <Table
-          head={["Status", "What it means", "What you do"]}
-          rows={[
-            ["BOT CHECKING", "The bot is checking it against the market rules (a few minutes).", "Wait."],
-            ["WAITING FOR OWNER", "It passed the bot's check. Only the owner can approve it.", "Wait."],
-            ["APPROVED · PUBLISHING", "The bot is putting it on the chain.", "Wait a few minutes."],
-            ["LIVE", "People can stake until it closes; then validators vote on the result.", "Share it."],
-            ["REJECTED", "The bot or the owner turned it down. The card shows why.", "Fix it and submit a new proposal."],
-          ]}
-        />
-        <p>The bot rejects a proposal that breaks the market rules, closes less than 2 hours ahead, repeats a question already waiting or live, or comes from a wallet that's no longer a Regional creator.</p>
-      </Section>
-      <Section title="3. Set repeating schedules">
-        <p>Some official figures come out on a fixed rhythm. Set each one up <strong>once</strong>; after the owner approves it, the bot opens a market before every release until the owner stops it.</p>
-        <Table
-          head={["Event", "Rhythm to set", "Official page to use"]}
-          rows={[
-            ["CBN external reserves (weekly)", "Every Friday, about 17:00", "cbn.gov.ng (external reserves page)"],
-            ["NGX All-Share Index weekly close", "Every Friday, about 17:00", "ngxgroup.com (market data)"],
-            ["EPRA fuel price review (Kenya)", "Every month on the 14th, about 23:00", "epra.go.ke (pump prices)"],
-            ["South Africa fuel price adjustment", "Monthly, on the announcement day the department publishes", "energy.gov.za"],
-          ]}
-        />
-        <ol>
-          <li>On <strong>Regional Creator</strong>, find <strong>Set a repeating schedule</strong> and tap <strong>Load schedules</strong>.</li>
-          <li>Pick the <strong>event</strong>, then <strong>every week</strong> (choose the day) or <strong>every month</strong> (choose the day, 1 to 28).</li>
-          <li>Enter the <strong>time in Lagos time</strong>, just after the figure is usually published.</li>
-          <li>Paste the publisher's page that shows the figure or its schedule, and tap <strong>Submit schedule for approval</strong>.</li>
-        </ol>
-        <p>Each event can have one schedule. If a date moves (a public holiday, a changed calendar), tell the owner, who can stop the schedule; then set a new one or submit that single date below.</p>
-      </Section>
-      <Section title="4. Submit official release dates">
-        <ol>
-          <li>Scroll to <strong>Submit release dates</strong> and tap <strong>Load release dates</strong>.</li>
-          <li>Pick the <strong>event</strong>, then enter the <strong>release date and time in Lagos time</strong>. If only the day is announced, use <strong>08:00</strong> that day.</li>
-          <li>Enter <strong>what it covers</strong>, for example "November 2026".</li>
-          <li>Paste the <strong>official link</strong> from the publisher's own website. News sites aren't accepted.</li>
-          <li>Tap <strong>Submit date for approval</strong>. Once the owner approves it, the bot opens the market up to 10 days before the release.</li>
-        </ol>
-        <p>Dates to watch for: central-bank decisions (CBN, SARB, Central Bank of Kenya, Bank of Ghana), inflation releases (NBS, GSS, KNBS, Stats SA) and Nigeria's quarterly GDP (NBS). Submit each as soon as the publisher announces it.</p>
-      </Section>
-      <Section title="Safety">
-        <ul>
-          <li>Never share your private key or seed phrase with anyone, including the team.</li>
-          <li>Don't stake from this wallet.</li>
-          <li>Use only official sources.</li>
-        </ul>
-        <Help />
-      </Section>
-    </>
-  );
-}
 
 function ValidatorGuide() {
   return (
@@ -188,7 +110,6 @@ function OwnerGuide() {
           <li>Read the admin Telegram group. It only alerts when someone needs to act, plus a short daily summary at 21:00 (predictions, volume, new wallets, markets, gas).</li>
           <li><strong>Admin → Health</strong>: bot jobs green, every wallet with more than 7 days of gas, data providers working.</li>
           <li><strong>Normal proposals</strong>: approve or reject paid and Regional proposals.</li>
-          <li><strong>Release dates</strong>: approve or reject the Regional creator's dates and repeating schedules. Dates and schedules you add yourself are approved at once.</li>
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
           <li>Validators' group: no markets close to their 48-hour deadline.</li>
           <li>Top up gas when an alert says a wallet is low.</li>
@@ -262,7 +183,7 @@ function OwnerGuide() {
             [<code>ASSET_ORACLE_PAID_SUBMISSIONS_MAINNET_ENABLED</code>, "true lets users pay 10 USDT to propose markets."],
             [<code>DB_RETENTION_DAYS</code>, "Deletes old working records after this many days."],
             [<code>DATA_FEEDS_ENABLED</code>, "Turns Asset Oracle Data feeds on."],
-            [<code>REGIONAL_CREATOR_WALLET_ADDRESSES</code>, "Which wallets are Regional creators. Remove one to revoke access."],
+            [<code>REGIONAL_CREATOR_WALLET_ADDRESSES</code>, "Which wallets open the Support admin page. Remove one to revoke access."],
             [<code>GAS_VALIDATOR_DAILY_RWA</code>, "RWA each validator receives every day from the gas reserve. Testnet: 0.2; mainnet: 0.02 (set separately on each service); 0 turns it off."],
           ]}
         />
@@ -356,7 +277,6 @@ function TesterGuide({ onOpenMarkets, onOpenQuickRounds }: { onOpenMarkets?: () 
 const TITLES: Record<GuideKind, string> = {
   owner: "Owner guide",
   validator: "Validator guide",
-  "regional-creator": "Regional creator guide",
   tester: "Testnet guide: get your test tokens",
 };
 
@@ -375,7 +295,6 @@ export default function RoleGuidePage({ kind, onOpenMarkets, onOpenQuickRounds }
       </header>
       {kind === "owner" ? <OwnerGuide />
         : kind === "validator" ? <ValidatorGuide />
-        : kind === "regional-creator" ? <RegionalCreatorGuide />
         : <TesterGuide onOpenMarkets={onOpenMarkets} onOpenQuickRounds={onOpenQuickRounds} />}
     </section>
   );

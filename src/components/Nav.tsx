@@ -13,7 +13,7 @@ export type Page =
   | "Referrals"
   | "Admin"
   | "Market Creators"
-  | "Regional Creator"
+  | "Support Admin"
   | "Validators"
   | "Verify"
   | "Guide"

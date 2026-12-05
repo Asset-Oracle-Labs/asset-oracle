@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Trophy,
   CircleHelp,
-  Globe,
+  LifeBuoy,
   BookOpen,
   X,
   Settings as SettingsIcon,
@@ -115,7 +115,7 @@ const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashbo
 const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
 const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
 const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
-const RegionalCreatorPage = lazyScreen(() => import("./pages/RegionalCreatorPage"));
+const SupportAdminPage = lazyScreen(() => import("./pages/SupportAdminPage"));
 const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
 
 if (typeof window !== "undefined") {
@@ -176,7 +176,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Referrals: "/referrals",
     Admin: "/admin",
     "Market Creators": "/market-creators",
-    "Regional Creator": "/regional-creator",
+    "Support Admin": "/support-admin",
     Validators: "/validators",
     Verify: "/verify-validators",
     Guide: "/guide",
@@ -280,7 +280,9 @@ function parseRoutePath(pathname: string): {
     referrals: "Referrals",
     admin: "Admin",
     "market-creators": "Market Creators",
-    "regional-creator": "Regional Creator",
+    "support-admin": "Support Admin",
+    // Old address of this page, kept so saved links still work.
+    "regional-creator": "Support Admin",
     validators: "Validators",
     "verify-validators": "Verify",
     guide: "Guide",
@@ -510,14 +512,14 @@ export default function App() {
     if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator" };
     if (showVerifyPage) return { page: "Verify", kind: "validator" };
     if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator" };
-    if (walletRole?.role === "REGIONAL_CREATOR" && walletRole.permissions.createRegionalProposal) return { page: "Regional Creator", kind: "creator" };
+    // Support admin uses the wallets listed in REGIONAL_CREATOR_WALLET_ADDRESSES (the former Regional creator role).
+    if (walletRole?.role === "REGIONAL_CREATOR") return { page: "Support Admin", kind: "creator" };
     return null;
-  }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
-  // The guide for this wallet's role (owner, validator or Regional creator); other wallets have none.
+  }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  // The guide for this wallet's role (owner or validator); other team wallets have none.
   // Everyone else gets the test-token guide, on testnet only. Team wallets never see it.
   const guideKind: GuideKind | null = isAdmin ? "owner"
     : workspace?.kind === "validator" ? "validator"
-    : workspace?.page === "Regional Creator" ? "regional-creator"
     : workspace ? null
     : NETWORK.isTestnet ? "tester"
     : null;
@@ -540,7 +542,7 @@ export default function App() {
 
   const navItems = useMemo<NavItem[]>(() => {
     if (workspace) {
-      const icon = workspace.page === "Regional Creator" ? Globe : ShieldCheck;
+      const icon = workspace.page === "Support Admin" ? LifeBuoy : ShieldCheck;
       const items: NavItem[] = [{ label: workspace.page, icon }];
       if (guideKind) items.push({ label: "Guide", icon: BookOpen });
       return items;
@@ -557,8 +559,8 @@ export default function App() {
       items.push({ label: "Admin", icon: ShieldCheck }, { label: "Guide", icon: BookOpen });
     } else if (walletRole?.role === "MARKET_CREATOR") {
       items.push({ label: "Market Creators", icon: ShieldCheck });
-    } else if (walletRole?.permissions.createRegionalProposal) {
-      items.push({ label: "Regional Creator", icon: Globe });
+    } else if (walletRole?.role === "REGIONAL_CREATOR") {
+      items.push({ label: "Support Admin", icon: LifeBuoy });
     }
     // Owners manage validator operations from the Admin dashboard, so do not show a duplicate Validators page.
     if (canAccessValidatorDashboard && !isAdmin) {
@@ -571,7 +573,7 @@ export default function App() {
     if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
-  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, walletRole?.permissions.createRegionalProposal, canAccessValidatorDashboard, showVerifyPage]);
+  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1367,12 +1369,12 @@ export default function App() {
       return <section className="validator-dashboard page-section"><header className="section-heading"><div><span className="eyebrow"><ShieldCheck size={14} /> ASSET ORACLE VERIFY</span><h1>Partner questions</h1></div></header><PartnerQuestionsPanel address={address} signMessage={signWalletMessage} /></section>;
     }
 
-    if (page === "Regional Creator") {
+    if (page === "Support Admin") {
       if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
-      if (!address || walletRole?.permissions.createRegionalProposal !== true) {
-        return <div className="empty-state"><h3>Regional creator access unavailable</h3><p>{roleError || "This page is for Regional creator wallets. Connect the wallet the owner added."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
+      if (!address || walletRole?.role !== "REGIONAL_CREATOR") {
+        return <div className="empty-state"><h3>Support admin access unavailable</h3><p>{roleError || "This page is for the Support admin wallet. Connect the wallet the owner added."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
       }
-      return <RegionalCreatorPage address={address} signMessage={signWalletMessage} />;
+      return <SupportAdminPage />;
     }
 
     if (page === "Market Creators") {
