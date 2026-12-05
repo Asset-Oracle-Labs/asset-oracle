@@ -263,3 +263,5 @@
 .rc-yn span { flex: 1; text-align: center; padding: 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
 .rc-yes { background: #2EE6C8; color: #04181D; }
 .rc-no { border: 1px solid #3A5C66; color: #E8F6F8; }
+.rc-type-name { flex: 1; min-width: 0; }
+.rc-closes { margin-top: 8px; text-align: center; }

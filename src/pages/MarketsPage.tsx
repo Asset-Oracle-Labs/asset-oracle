@@ -398,7 +398,7 @@ export default function MarketsPage({
       return (
         <article className="regional-card" key={market.id} role="button" tabIndex={0} onClick={open}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
-          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} />
+          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} status={cardStatus(market, liveMarketIds, settledMarketIds)} closes={formatClosingDateTime(market.closesAt)} />
         </article>
       );
     }

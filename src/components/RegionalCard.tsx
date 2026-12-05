@@ -122,12 +122,13 @@ function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalRe
   }
 }
 
-export default function RegionalCard({ scene, market, reading }: { scene: RegionalScene; market: CardMarket; reading?: RegionalReading }) {
+export default function RegionalCard({ scene, market, reading, status, closes }: { scene: RegionalScene; market: CardMarket; reading?: RegionalReading; status?: string; closes?: string }) {
   const yes = market.oddsYes;
   return (<>
-    <div className="rc-type">{ICONS[scene]}{regionalSceneLabel(market, scene)}</div>
+    <div className="rc-type">{ICONS[scene]}<span className="rc-type-name">{regionalSceneLabel(market, scene)}</span>{status && <span className={`market-status market-status-${status.toLowerCase()}`}>{status}</span>}</div>
     <div className="rc-q">{market.question}</div>
     <Visual scene={scene} reading={reading} />
     <div className="rc-yn"><span className="rc-yes">Yes{yes != null ? ` ${yes}%` : ""}</span><span className="rc-no">No{yes != null ? ` ${100 - yes}%` : ""}</span></div>
+    {closes && <div className="rc-sub rc-closes">{closes}</div>}
   </>);
 }
