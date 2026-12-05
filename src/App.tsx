@@ -816,12 +816,13 @@ export default function App() {
     returnHashRef.current = `${window.location.pathname}${window.location.search}` || "/";
   }
 
-  function openMarket(market: DisplayMarket) {
+  function openMarket(market: DisplayMarket, side?: "yes" | "no") {
     // Open details for published markets regardless of lifecycle status.
     // On-chain status and deadline checks still disable staking on closed markets.
     rememberReturnLocation();
     // The new page starts at its top inside the fade: no visible scrolling.
-    navigatePath(pathForPage("Markets", marketRouteKey(market)), { scrollTop: true });
+    // A YES / NO tap on a card opens the market with that side picked (?side=yes|no).
+    navigatePath(`${pathForPage("Markets", marketRouteKey(market))}${side ? `?side=${side}` : ""}`, { scrollTop: true });
   }
 
   function goBackToMarkets() {
