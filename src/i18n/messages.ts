@@ -17,7 +17,7 @@ export const EN = {
   "nav.Validators": "Validators",
   "nav.Verify": "Verify",
   "nav.Market Creators": "Market Creators",
-  "nav.Regional Creator": "Regional Creator",
+  "nav.Support Admin": "Support Admin",
   "nav.More": "More",
 
   "settings.title": "Settings",
