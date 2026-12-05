@@ -22,6 +22,7 @@ import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type Durat
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
+import TrackRecordPanel from "../components/TrackRecordPanel";
 import { getMarketOfTheDay } from "../markets/marketApi";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
@@ -216,8 +217,10 @@ type MarketsPageProps = {
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket) => void;
   /** "propose" when the address is /markets/propose. */
-  section: "quick" | "browse" | "propose";
-  onSectionChange: (section: "quick" | "browse" | "propose") => void;
+  section: "quick" | "browse" | "propose" | "track";
+  onSectionChange: (section: "quick" | "browse" | "propose" | "track") => void;
+  /** Track record: open a settled market's verification page by its on-chain number. */
+  onOpenVerificationById: (marketId: string) => void;
 };
 
 export default function MarketsPage({
@@ -241,6 +244,7 @@ export default function MarketsPage({
   onOpenMarket,
   section: activeMarketSection,
   onSectionChange: setActiveMarketSection,
+  onOpenVerificationById,
 }: MarketsPageProps) {
   // Newest first is the default everywhere, so the most recent market is always at the top.
   // These choices are kept for the visit, so coming back to Markets shows the same view.
@@ -502,9 +506,11 @@ export default function MarketsPage({
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
         {NETWORK.quickRoundsAddress && <button type="button" className={activeMarketSection === "quick" ? "active" : ""} aria-pressed={activeMarketSection === "quick"} onClick={() => setActiveMarketSection("quick")}>Quick Rounds</button>}
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
+        <button type="button" className={activeMarketSection === "track" ? "active" : ""} aria-pressed={activeMarketSection === "track"} onClick={() => setActiveMarketSection("track")}>Track record</button>
         <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
       </ResponsiveSectionTabs>
       {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
+      {activeMarketSection === "track" && <TrackRecordPanel onOpenVerification={onOpenVerificationById} />}
       {activeMarketSection === "browse" && <>
       {proposalMessage && (
         <div className="empty-state" role="status">
