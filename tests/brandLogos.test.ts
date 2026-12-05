@@ -44,3 +44,8 @@ test("other markets keep their provider logo", () => {
   assert.equal(brandLogoFor({ query: { coinId: "bitcoin" } }), null);
   assert.equal(brandLogoFor(undefined), null);
 });
+
+test("AssetClaw markets use the AssetClaw logo", () => {
+  const rule = { sourceId: "assetclaw", metric: "nft_sales_7d", query: { chain: "assetchain", tokenSymbol: "CLAW", tokenAddress: "0x518673e084a25c0d2a186794f4da0f87543ac0e2" } };
+  assert.equal(brandLogoFor(rule)?.url, "/logos/assetclaw.webp");
+});
