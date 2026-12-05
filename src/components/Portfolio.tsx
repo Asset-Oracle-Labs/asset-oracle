@@ -3,6 +3,8 @@ import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
 
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
+import PointsCard from "./PointsCard";
+import ResponsiblePlayPanel from "./ResponsiblePlayPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
 import {
@@ -319,6 +321,9 @@ export default function Portfolio({
           <p className="portfolio-disclaimer">
             Balance is read from {NETWORK.chainName}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}
           </p>
+          {/* Points and Responsible play live on the Overview tab only (not Claims or History). */}
+          {address && isAddress(address) && <PointsCard address={address} />}
+          {address && isAddress(address) && <ResponsiblePlayPanel address={address} />}
         </>
       )}
     </section>

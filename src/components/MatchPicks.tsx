@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { X } from "lucide-react";
 import { parseUnits, type Address } from "viem";
 import { useAccount, useChainId, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
@@ -100,9 +102,18 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
     }
   }
 
+  // The page behind the opened card stays still; only the card scrolls. Escape closes it.
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const busy = isPending || (Boolean(txHash) && receipt.isLoading);
   const sport = group.sport === "basketball" || group.sport === "american-football" || group.sport === "tennis" ? group.sport : "football";
-  return (
+  // Rendered on <body> so no parent (animations, transforms, stacking) can push page content over the card.
+  return createPortal(
     <div className="match-picks-backdrop" role="dialog" aria-modal="true" aria-label={`${group.home} vs ${group.away} markets`} onClick={onClose}>
       <div className="match-picks" onClick={(event) => event.stopPropagation()}>
         <button className="match-picks-close" type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
@@ -149,6 +160,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
         {oneTransaction && <p className="match-picks-fee">One confirmation in your wallet{(allowance.data ?? 0n) < totalDue && chosen.length > 0 ? ", after a one-time approval" : ""}.</p>}
         {message && <p className="match-picks-message" role="status">{message}</p>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
