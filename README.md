@@ -1,6 +1,6 @@
 # Asset Oracle
 
-Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute Bitcoin **Quick Rounds**, browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
+Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute **Quick Rounds** (Bitcoin, Ethereum, Gold, Solana), browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
 
 > **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), with YES/NO markets and Quick Rounds. Test tokens have no real-world value.
 
@@ -37,7 +37,10 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds contract (v2: `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`). Unset hides Quick Rounds. |
 | `VITE_TESTNET_QUICK_ROUNDS_ONLY` | `true` opens Markets on Quick Rounds first (Browse stays available). |
 | `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
+| `VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS` | Testnet Quick Rounds for Ethereum (`0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`), Gold (`0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`) and Solana (`0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b`). Each set adds that asset to the Quick Rounds picker. |
+| `VITE_TESTNET_QUICK_ROUNDS_ETH_START_BLOCK`, `_GOLD_START_BLOCK`, `_SOL_START_BLOCK` | Their deploy blocks: `4604563`, `4604567`, `4604570`. |
 | `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. |
+| `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets, once deployed. |
 
 All network values live in `src/config/network.ts`.
 
@@ -95,3 +98,19 @@ Both score A+ on securityheaders.com. If a wallet stops working after a deploy, 
 ## Security
 
 See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recovery phrases.
+
+## Interface rules (owner's decisions, 5 Dec 2026)
+
+- **One card size.** Every market card (all markets, each category, market of the day, headlines, Portfolio
+  positions) is the Regional card's size: `min(92vw, 360px)` × `265px`, on phone and PC. Content is shrunk to fit by
+  `useFitCards` (CSS `zoom` per card); nothing is removed or moved. Only the **Closing soon** strip keeps its own
+  small cards.
+- **Regional cards** (`RegionalCard.tsx`): type and place, question, the latest reading against the line, YES / NO,
+  status and closing time. Readings come from the backend's `/api/markets/public/regional-readings` (display only).
+- **YES / NO on open cards** open the market with that side picked (`?side=yes|no`) and bring the amount box into view.
+- **Install bar** (`InstallPopup.tsx`): slides down from the top 5 seconds after opening, once per visit, in every
+  browser; swipe up or × to dismiss; never shown once the app is installed. No install link in the footer.
+- **Tap effect** (`utils/tapRipple.ts`): a ripple from the finger, clipped to the button, link, card or tab tapped;
+  the browser's grey tap flash is off. Off for reduced motion.
+- **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL picker, each asset
+  in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green).

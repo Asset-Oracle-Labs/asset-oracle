@@ -9,7 +9,10 @@ Chain explorer for its network.
 | --- | --- | --- |
 | Asset Oracle Verify | [`0x0AA49939B48639A34b78514f330B1CCFb2510290`](https://scan-testnet.assetchain.org/address/0x0AA49939B48639A34b78514f330B1CCFb2510290) | Live. Five validators, 3 of 5 decide. |
 | Asset Oracle Markets V5 | [`0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d`](https://scan-testnet.assetchain.org/address/0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d) | Live. About 40 new markets a day on testnet. |
-| Quick Rounds | [`0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`](https://scan-testnet.assetchain.org/address/0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2) | Live. See [Quick Rounds](quick-rounds.md). |
+| Quick Rounds (Bitcoin) | [`0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`](https://scan-testnet.assetchain.org/address/0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2) | Live. See [Quick Rounds](quick-rounds.md). |
+| Quick Rounds (Ethereum) | [`0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`](https://scan-testnet.assetchain.org/address/0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674) | Live. Same code as Bitcoin. |
+| Quick Rounds (Gold) | [`0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`](https://scan-testnet.assetchain.org/address/0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0) | Live. Same code as Bitcoin. |
+| Quick Rounds (Solana) | [`0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b`](https://scan-testnet.assetchain.org/address/0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b) | Live. Same code as Bitcoin. |
 | Test USDC | `0xc33741fddEBeA854d265db6F9707900Efb0211a2` | 6 decimals. The only token accepted on testnet. |
 
 Compiler: Solidity 0.8.28, optimizer enabled (200 runs), viaIR enabled.

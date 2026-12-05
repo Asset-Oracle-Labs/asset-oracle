@@ -38,5 +38,5 @@ gets their stake back.
 
 For automated evidence checks, a recommendation is not a validator vote, and the bot never chooses an outcome.
 
-Quick Rounds are different: their result comes from recorded BTC prices, not from validators. See
+Quick Rounds are different: their result comes from recorded prices (Bitcoin, Ethereum, Gold or Solana), not from validators. See
 [Quick Rounds](quick-rounds.md).

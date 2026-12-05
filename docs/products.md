@@ -16,7 +16,7 @@ flowchart TD
 
 Our own prediction-market application. Participants take YES or NO positions on clearly defined questions; outcomes are resolved from evidence by validators and settled on-chain.
 
-It also offers [Quick Rounds](quick-rounds.md): 5-minute Bitcoin up/down rounds settled from recorded prices, which is
+It also offers [Quick Rounds](quick-rounds.md): 5-minute up/down rounds on Bitcoin, Ethereum, Gold and Solana settled from recorded prices, which is
 what testers can play on testnet now.
 
 - App: [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz)
