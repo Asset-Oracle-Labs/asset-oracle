@@ -4,6 +4,7 @@ import { useReadContracts } from "wagmi";
 import { CheckCircle2, ExternalLink, Gauge, ShieldAlert, Timer, UserCheck, XCircle } from "lucide-react";
 import type { Address } from "viem";
 import { NETWORK } from "../config/network";
+import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import { CONFIGURED_CHAIN_ID } from "../contracts/assetOracle";
 import { getTrackRecord, getValidatorProfiles, type TrackRecordMarket } from "../markets/marketApi";
 import { durationText, monthLabel, percentText, quickRoundsScore, recentMonths, seatRow } from "../utils/trackRecord";
@@ -30,9 +31,9 @@ const DECIDED: Record<string, string> = {
   DISPUTE_TIMEOUT: "Decided after a dispute timeout",
 };
 
-/** Quick Rounds, kept apart from normal markets: the last 6 hours, read straight from the contract. */
-function QuickRoundsCard() {
-  const address = NETWORK.quickRoundsAddress as Address | null;
+/** Quick Rounds, kept apart from normal markets: the last 6 hours of one asset, read straight from its contract. */
+function QuickRoundsCard({ asset }: { asset: QuickAsset }) {
+  const address = asset.address as Address;
   const rounds = useMemo(() => {
     const now = Math.floor(Date.now() / 1000);
     const lastSettled = Math.floor(now / 300) * 300 - 600; // a round settles 5 minutes after it locks
@@ -48,9 +49,9 @@ function QuickRoundsCard() {
   const score = quickRoundsScore(views);
   return (
     <article className="track-card track-card-quick">
-      <span className="track-card-label">Quick Rounds · last 6 hours</span>
+      <span className="track-card-label">Quick Rounds · {asset.label} · last 6 hours</span>
       {reads.isLoading ? <strong>…</strong> : <strong>{score.settled} settled</strong>}
-      <p>{score.scored > 0 ? <>Crowd right {percentText(Math.round((score.right / score.scored) * 1000) / 10)} of {score.scored} rounds with both sides</> : "Settled automatically from the Bitcoin price."}</p>
+      <p>{score.scored > 0 ? <>Crowd right {percentText(Math.round((score.right / score.scored) * 1000) / 10)} of {score.scored} rounds with both sides</> : `Settled automatically from the ${asset.name === "Gold" ? "gold (PAXG)" : asset.name} price.`}</p>
     </article>
   );
 }
@@ -119,6 +120,7 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
   const markets = record.data?.markets ?? [];
   const months = useMemo(() => recentMonths(new Date(), 12), []);
   const currentManager = NETWORK.marketManagerAddress?.toLowerCase() ?? "";
+  const quickAssets = useMemo(() => quickRoundsAssets(import.meta.env as Record<string, unknown>, NETWORK.isTestnet, NETWORK.quickRoundsAddress), []);
 
   return (
     <section className="track-record" aria-labelledby="track-record-title">
@@ -154,7 +156,7 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
           <strong>{summary ? durationText(summary.averageSettleSeconds) : "…"}</strong>
           <p>From market close to final result</p>
         </article>
-        <QuickRoundsCard />
+        {quickAssets.map((asset) => <QuickRoundsCard key={asset.key} asset={asset} />)}
       </div>
 
       <ValidatorProfiles />
