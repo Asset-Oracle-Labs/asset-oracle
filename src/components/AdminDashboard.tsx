@@ -12,6 +12,7 @@ import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import PointsAdjustPanel from "./PointsAdjustPanel";
+import AcceptOwnershipPanel from "./AcceptOwnershipPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
@@ -670,6 +671,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseSchedulesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "release-dates" && address && <ReleaseDatesPanel address={address} signMessage={signMessage} mode="review" />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
+      {role === "OWNER" && activeSection === "health" && <AcceptOwnershipPanel />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
 
       {confirmation && createPortal((() => {
