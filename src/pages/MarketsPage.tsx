@@ -579,7 +579,14 @@ export default function MarketsPage({
   }).sort((a, b) => Date.parse(a.closesAt ?? "") - Date.parse(b.closesAt ?? ""));
   const rightNowTabs: RightNowTab[] = [
     { key: "closing", label: "Closing soon", items: closingSoon.slice(0, 12).map((market) => toItem(market)) },
-    { key: "day", label: "Market of the day", items: dayMarkets.map((market, index) => toItem(market, index === 0 && market.id === motdMarket?.id ? { kicker: `Market of the day · ${motd!.reason}` } : {})) },
+    // Market of the day keeps its own full card (owner's rule, 6 Dec 2026), shrunk to fit the row.
+    { key: "day", label: "Market of the day", items: dayMarkets.map((market, index) => toItem(market, { card: () => {
+      const key = matchKeyOf(market);
+      const group = key ? groupByMatch(markets.filter((item) => matchKeyOf(item) === key)).groups[0] : undefined;
+      return group
+        ? <MatchCard key={`day-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />
+        : renderMarketCard(market, index);
+    } })) },
     { key: "mine", label: "Your markets", items: myItems },
   ];
 

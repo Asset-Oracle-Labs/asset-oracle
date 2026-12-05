@@ -30,3 +30,8 @@ button.right-now-yes, button.right-now-no { cursor: pointer; }
 .right-now-bar { height: 4px; border-radius: 2px; background: #173B46; margin-top: 9px; overflow: hidden; }
 .right-now-bar div { height: 100%; border-radius: 2px; background: var(--rn); }
 .right-now-card.is-hot .right-now-bar div { background: linear-gradient(90deg, #FF8A3D, #FF5C5C); }
+
+/* Market of the day: the market's own card, exactly as in the list, shrunk to fit the row (owner's request). */
+.right-now-fullcard { flex: none; scroll-snap-align: start; width: 230px; height: 170px; overflow: hidden; border-radius: 14px; }
+.right-now-fullcard-grid { zoom: 0.64; width: 360px; height: 265px; margin: 0 !important; padding: 0 !important; overflow: hidden !important; display: block !important; }
+.right-now-fullcard-grid > * { margin: 0 !important; }
