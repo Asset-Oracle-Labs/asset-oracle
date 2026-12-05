@@ -340,7 +340,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   ) : null;
 
   return (
-    <section className="quick-rounds" aria-label="Quick Rounds" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section className="quick-rounds" data-asset={asset.key} aria-label={`Quick Rounds: ${asset.name}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div role="tablist" aria-label="Quick Rounds" className="qr-tabs">
         {TABS.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "is-active" : ""} onClick={() => setTab(key)}>
