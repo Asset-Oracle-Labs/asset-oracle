@@ -11,11 +11,13 @@
 .match-card-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(29, 102, 117, .55); color: var(--muted, #8DA9B3); font-size: 12px; }
 .match-card-open { display: inline-flex; align-items: center; gap: 4px; color: var(--accent, #12D9F5); white-space: nowrap; }
 
-.match-picks-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: rgba(2, 10, 14, .72); }
+/* Opened match card: covers the whole page (above the header and bottom bar), the page behind stays still, and the
+   card itself scrolls on its own without dragging the page. */
+.match-picks-backdrop { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: flex-end; justify-content: center; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(2, 10, 14, .82); overscroll-behavior: contain; touch-action: none; }
 @media (min-width: 720px) { .match-picks-backdrop { align-items: center; } }
-.match-picks { position: relative; width: min(560px, 100%); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; border: 1px solid var(--border, #1D6675); border-radius: 18px; background: var(--background, #071A24); color: var(--text, #F2FCFF); }
+.match-picks { position: relative; width: min(560px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-gutter: stable; padding: 18px; border: 1px solid var(--border, #1D6675); border-radius: 18px; background: var(--background, #071A24); color: var(--text, #F2FCFF); }
 .match-picks .match-banner { margin-top: 0; }
-.match-picks-close { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 999px; background: var(--secondary, #0B2A35); color: var(--text, #F2FCFF); cursor: pointer; }
+.match-picks-close { position: sticky; top: 0; z-index: 3; margin: -8px -8px -26px auto; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 999px; background: var(--secondary, #0B2A35); color: var(--text, #F2FCFF); cursor: pointer; }
 .match-picks-countdown { margin: 10px 0 2px; color: var(--muted, #8DA9B3); font-size: 12px; letter-spacing: .5px; }
 .match-picks-row { margin-top: 10px; padding: 12px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); }
 .match-picks-question { margin: 0 0 10px; font-size: 14px; font-weight: 700; }

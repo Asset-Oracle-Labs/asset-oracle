@@ -1320,6 +1320,8 @@ export type PointsSummary = {
   wallet: string; allTime: number; season: string; seasonPoints: number;
   tier: string | null; nextTier: string | null; pointsToNext: number | null;
   byType: Record<string, number>; boosted: boolean | null; dailyCap: number;
+  /** Owner, validator, market creator or Support admin wallet: never earns points. */
+  teamWallet?: boolean;
   tiers: Array<{ name: string; min: number }>;
 };
 

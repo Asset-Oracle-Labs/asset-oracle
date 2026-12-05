@@ -11774,3 +11774,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .validator-vote-all-list label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
 .validator-vote-all-list input { margin-top: 3px; }
 .validator-vote-all-list a { white-space: nowrap; }
+
+/* Any open dialog or opened card (aria-modal): the page behind it doesn't scroll, and scrolling inside the dialog
+   never carries on into the page. MatchPicks also locks the page from script for older browsers. */
+html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hidden; }
+[aria-modal="true"], [aria-modal="true"] * { overscroll-behavior: contain; }

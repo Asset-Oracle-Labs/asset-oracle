@@ -16,8 +16,6 @@ import {
 } from "../contracts/assetOracle";
 import type { WalletAccountData, WalletHistoryRecord, WalletPositionRecord } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
-import ResponsiblePlayPanel from "../components/ResponsiblePlayPanel";
-import PointsCard from "../components/PointsCard";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -341,8 +339,6 @@ function AccountPage({
           )}
         </>
       )}
-      {walletConnected && address && <PointsCard address={address} />}
-      {walletConnected && address && <ResponsiblePlayPanel address={address} />}
     </section>
   );
 }
