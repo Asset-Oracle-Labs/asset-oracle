@@ -423,3 +423,12 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   overflow: hidden !important; box-sizing: border-box !important;
 }
 .markets-section .market-grid > .card-fit > * { zoom: var(--fit, 1); flex-shrink: 0 !important; }
+
+/* The same card size for your positions (Portfolio) and while markets load. */
+.account-page .market-grid { display: grid !important; grid-template-columns: repeat(auto-fill, min(92vw, 360px)) !important; gap: 12px !important; justify-content: start !important; }
+.account-page .market-grid > .market-card,
+.market-grid > .skeleton-market-card {
+  width: min(92vw, 360px) !important; height: 265px !important; min-height: 0 !important; max-height: 265px !important;
+  overflow: hidden !important; box-sizing: border-box !important; flex: 0 0 min(92vw, 360px) !important;
+}
+.account-page .market-grid > .card-fit > * { zoom: var(--fit, 1); flex-shrink: 0 !important; }
