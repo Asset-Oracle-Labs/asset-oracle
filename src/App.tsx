@@ -54,6 +54,7 @@ import TreasuryPage from "./pages/TreasuryPage";
 import StatsPage from "./pages/StatsPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
+import InstallPopup from "./components/InstallPopup";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -1509,6 +1510,7 @@ export default function App() {
 
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
       <ExtensionBrowserTip connected={Boolean(address)} />
+      <InstallPopup />
 
       <main key={page} className="page-content">
         <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />

@@ -5,7 +5,6 @@ import { SUPPORTED_CHAINS } from "../config/chains";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
-import InstallAppButton from "./InstallAppButton";
 
 type FooterProps = {
   pathFor: (page: Page) => string;
@@ -145,9 +144,6 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
               </li>
               <li>
                 <a href={pathFor("Contact")} onClick={(event) => go(event, "Contact")}>Contact</a>
-              </li>
-              <li>
-                <InstallAppButton />
               </li>
             </ul>
           </div>

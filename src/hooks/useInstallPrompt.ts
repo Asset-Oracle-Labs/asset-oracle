@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+/** Set once this browser has installed the app (or runs it as the installed app). */
+export const INSTALLED_KEY = "ao-app-installed";
+
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 export type InstallPlatform = "prompt" | "ios" | "wallet" | "android" | "desktop";
@@ -20,11 +23,20 @@ function detectPlatform(): Exclude<InstallPlatform, "prompt"> {
 export function useInstallPrompt(): { installed: boolean; platform: InstallPlatform; install: () => Promise<boolean> } {
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(() => {
-    try { return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true; } catch { return false; }
+    try {
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+      // Remember that this browser has the app, so its install pop-up stops for good (owner's rule, 5 Dec 2026).
+      if (standalone) window.localStorage.setItem(INSTALLED_KEY, "1");
+      return standalone || window.localStorage.getItem(INSTALLED_KEY) === "1";
+    } catch { return false; }
   });
   useEffect(() => {
     const capture = (event: Event) => { event.preventDefault(); setPromptEvent(event as InstallPromptEvent); };
-    const done = () => { setPromptEvent(null); setInstalled(true); };
+    const done = () => {
+      setPromptEvent(null);
+      setInstalled(true);
+      try { window.localStorage.setItem(INSTALLED_KEY, "1"); } catch { /* storage blocked */ }
+    };
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", done);
     return () => { window.removeEventListener("beforeinstallprompt", capture); window.removeEventListener("appinstalled", done); };

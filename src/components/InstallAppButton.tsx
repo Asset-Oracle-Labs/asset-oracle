@@ -4,7 +4,7 @@ import { Download, X } from "lucide-react";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { SITE_URL } from "../config/env";
 
-const STEPS: Record<"ios" | "wallet" | "android" | "desktop", { title: string; steps: string[] }> = {
+export const STEPS: Record<"ios" | "wallet" | "android" | "desktop", { title: string; steps: string[] }> = {
   ios: { title: "Install on iPhone", steps: ["Open this site in Safari.", "Tap the Share button (the square with an arrow).", "Tap “Add to Home Screen”, then “Add”."] },
   wallet: { title: "Install from your phone's browser", steps: ["Wallet browsers can't install apps.", `Copy the link and open it in Chrome (Android) or Safari (iPhone): ${SITE_URL}`, "Then tap Install the app again there."] },
   android: { title: "Install on Android", steps: ["Open this site in Chrome.", "Tap the ⋮ menu at the top right.", "Tap “Install app” or “Add to Home screen”."] },
