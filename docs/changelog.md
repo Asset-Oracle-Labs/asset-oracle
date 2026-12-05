@@ -2,6 +2,11 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 6, 2026 (new Browse markets)
+- Markets: search and Filters come first; categories are chips; a "Right now" row shows markets closing soon, the
+  market of the day and your own open bets. Regional cards show a picture of their type. "Real World Assets" is now
+  written RWA everywhere.
+
 ## December 5, 2026 (Quick Rounds for four assets, new cards)
 - Quick Rounds: Ethereum, Gold (PAX Gold) and Solana join Bitcoin, each with its own contract, colour and history;
   testnet addresses and price sources listed. Track record shows a Quick Rounds card per asset.
