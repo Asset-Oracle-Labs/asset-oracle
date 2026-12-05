@@ -12,7 +12,8 @@ Asset Oracle's testnet contracts are deployed and source-verified on the Enugu T
 
 ## Contracts
 
-- **Quick Rounds:** `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` (see [Quick Rounds](quick-rounds.md))
+- **Quick Rounds:** Bitcoin `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`, Ethereum `0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`,
+  Gold `0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`, Solana `0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b` (see [Quick Rounds](quick-rounds.md))
 - **Asset Oracle Markets V5:** `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d` (YES/NO markets)
 - **Asset Oracle Verify:** `0x0AA49939B48639A34b78514f330B1CCFb2510290`
 

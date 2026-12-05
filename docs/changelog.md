@@ -2,6 +2,15 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 5, 2026 (Quick Rounds for four assets, new cards)
+- Quick Rounds: Ethereum, Gold (PAX Gold) and Solana join Bitcoin, each with its own contract, colour and history;
+  testnet addresses and price sources listed. Track record shows a Quick Rounds card per asset.
+- Markets: Regional cards show the latest reading against the line (rain, heat, air quality, waves, river flow,
+  earthquakes, wildfires, Wikipedia views). Every market card is one size on phone and PC. YES / NO on open cards
+  opens the market with that side picked.
+- App: "Install app" bar slides down from the top 5 seconds after opening (not shown once installed); taps show a
+  ripple on the item tapped.
+
 ## December 5, 2026 (Milestone 3: better markets)
 - FAQ: how many markets open each day (7 daily per category, sports and longer markets outside the limit), where the
   data comes from, and why Tennis, Nigerian Stocks and Fuel Prices say "Not available yet".
