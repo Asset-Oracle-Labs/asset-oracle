@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useReadContracts } from "wagmi";
-import { CheckCircle2, ExternalLink, Gauge, ShieldAlert, Timer, XCircle } from "lucide-react";
+import { CheckCircle2, ExternalLink, Gauge, ShieldAlert, Timer, UserCheck, XCircle } from "lucide-react";
 import type { Address } from "viem";
 import { NETWORK } from "../config/network";
 import { CONFIGURED_CHAIN_ID } from "../contracts/assetOracle";
-import { getTrackRecord, type TrackRecordMarket } from "../markets/marketApi";
+import { getTrackRecord, getValidatorProfiles, type TrackRecordMarket } from "../markets/marketApi";
 import { durationText, monthLabel, percentText, quickRoundsScore, recentMonths, seatRow } from "../utils/trackRecord";
 import BrandedSelect from "./BrandedSelect";
 import "./TrackRecordPanel.css";
@@ -74,13 +74,45 @@ function VoteChips({ market }: { market: TrackRecordMarket }) {
   );
 }
 
+/** Milestone 4: each Verify seat's record, so anyone can see who is voting, how fast, and how often they agree. */
+function ValidatorProfiles() {
+  const profiles = useQuery({ queryKey: ["validator-profiles"], queryFn: getValidatorProfiles, staleTime: 120_000 });
+  const list = profiles.data?.validators ?? [];
+  if (profiles.isError || (!profiles.isLoading && list.length === 0)) return null;
+  return (
+    <section className="track-validators" aria-labelledby="track-validators-title">
+      <h3 id="track-validators-title"><UserCheck size={17} aria-hidden="true" /> Validators</h3>
+      {profiles.isLoading && <p className="track-note">Loading validators…</p>}
+      <div className="track-validator-grid">
+        {list.map((validator) => (
+          <article className="track-validator" key={validator.seat} id={`validator-${validator.seat}`}>
+            <div className="track-validator-head">
+              <strong>V{validator.seat}</strong>
+              <a href={explorer(`address/${validator.wallet}`)} target="_blank" rel="noreferrer">{short(validator.wallet)} <ExternalLink size={12} aria-hidden="true" /></a>
+            </div>
+            <dl>
+              <div><dt>Votes</dt><dd>{validator.votes}</dd></div>
+              <div><dt>Voted on</dt><dd>{percentText(validator.participationPercent)}</dd></div>
+              <div><dt>Agreed with result</dt><dd>{percentText(validator.agreementPercent)}</dd></div>
+              <div><dt>Typical speed</dt><dd>{validator.medianMinutesToVote === null ? "–" : durationText(validator.medianMinutesToVote * 60)}</dd></div>
+            </dl>
+            <p className="track-validator-last">{validator.lastVoteAt ? `Last vote ${new Date(validator.lastVoteAt).toLocaleString()}` : "No votes yet"}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Milestone 4: every settled market, how often the crowd was right, the validators' votes and proof links. */
 export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerification: (marketId: string) => void }) {
   const [category, setCategory] = useState("");
   const [month, setMonth] = useState("");
+  // ?disputes=1 (the link on every market's dispute window) opens the list on disputed markets only.
+  const [disputedOnly, setDisputedOnly] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("disputes") === "1");
   const record = useQuery({
-    queryKey: ["track-record", category, month],
-    queryFn: () => getTrackRecord({ category: category || undefined, month: month || undefined }),
+    queryKey: ["track-record", category, month, disputedOnly],
+    queryFn: () => getTrackRecord({ category: category || undefined, month: month || undefined, disputedOnly }),
     staleTime: 60_000,
   });
   const summary = record.data?.summary;
@@ -125,6 +157,10 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
         <QuickRoundsCard />
       </div>
 
+      <ValidatorProfiles />
+
+      <p className="track-links"><a href="/treasury">Treasury and fees</a> · <a href="/status">System status</a></p>
+
       <div className="track-filters">
         <div>
           <label htmlFor="track-category">Category</label>
@@ -136,10 +172,14 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
           <BrandedSelect id="track-month" ariaLabel="Filter by month" value={month} onChange={setMonth}
             options={[{ value: "", label: "All months" }, ...months.map((value) => ({ value, label: monthLabel(value) }))]} />
         </div>
+        <label className="track-toggle">
+          <input type="checkbox" checked={disputedOnly} onChange={(event) => setDisputedOnly(event.target.checked)} />
+          Disputed markets only
+        </label>
       </div>
 
       {record.isLoading && <p className="track-note">Loading settled markets…</p>}
-      {record.data && markets.length === 0 && <div className="empty-state"><h3>No settled markets here yet</h3><p>Settled markets appear here with their result and proof.</p></div>}
+      {record.data && markets.length === 0 && <div className="empty-state"><h3>{disputedOnly ? "No disputed markets" : "No settled markets here yet"}</h3><p>{disputedOnly ? "When someone disputes a result, it appears here with how it ended." : "Settled markets appear here with their result and proof."}</p></div>}
 
       <ol className="track-list">
         {markets.map((market) => {

@@ -22,7 +22,9 @@ export type Page =
   | "Developers"
   | "Privacy"
   | "Contact"
-  | "FAQ";
+  | "FAQ"
+  | "Status"
+  | "Treasury";
 
 export type NavItem = {
   label: Page;

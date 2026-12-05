@@ -1355,10 +1355,44 @@ export type TrackRecord = {
 };
 
 /** Every settled market, the crowd's score, votes and disputes (public). */
-export async function getTrackRecord(filter: { category?: string; month?: string } = {}) {
+export async function getTrackRecord(filter: { category?: string; month?: string; disputedOnly?: boolean } = {}) {
   const params = new URLSearchParams();
   if (filter.category) params.set("category", filter.category);
   if (filter.month) params.set("month", filter.month);
+  if (filter.disputedOnly) params.set("disputes", "1");
   const query = params.toString();
   return request<TrackRecord>(`/api/markets/track-record${query ? `?${query}` : ""}`);
+}
+
+/** Milestone 4 public status page. */
+export type PublicStatus = {
+  network: string; checkedAt: string;
+  server: { ok: boolean; upSince?: string; uptimeSeconds?: number; database: boolean };
+  bot: { ok: boolean | null; lastActivityAt?: string | null; jobs: Array<{ job: string; ok: boolean; lastSuccessAt: string | null; late: boolean }> };
+  chain: { indexerUpdatedAt?: string | null; lastSettledAt?: string | null; lastSettledTx?: string | null; lastVoteAt?: string | null; lastVoteTx?: string | null };
+};
+export async function getPublicStatus() {
+  return request<PublicStatus>("/api/health/status");
+}
+
+/** Milestone 4 validator profiles. */
+export type ValidatorProfile = {
+  seat: number; wallet: string; votes: number; decidedSinceJoined: number; participationPercent: number | null;
+  agreed: number; agreementPercent: number | null; medianMinutesToVote: number | null; lastVoteAt: string | null;
+};
+export async function getValidatorProfiles() {
+  return request<{ validators: ValidatorProfile[]; updatedAt: string }>("/api/markets/validator-profiles");
+}
+
+/** Milestone 4 treasury and fees. Amounts are in the fee token's smallest unit. */
+export type FeeTotals = { trading: string; settlementToValidators: string; settlementToTreasury: string; toTreasury: string; total: string; markets: number };
+export type TreasuryReport = {
+  manager: string | null; treasury: string | null; validatorRewardPool: string | null;
+  tradingFeePercent: number; settlementFeePercent: number | null;
+  allTime: FeeTotals; last30Days: FeeTotals;
+  recent: Array<{ marketId: string; kind: "TRADING" | "SETTLEMENT"; toTreasury: string; toValidators: string; at: string; txHash: string }>;
+  scannedToBlock: string | null; upToDate: boolean;
+};
+export async function getTreasuryReport() {
+  return request<TreasuryReport>("/api/markets/treasury");
 }
