@@ -11767,3 +11767,10 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .accept-ownership-panel input { width: 100%; font-family: monospace; }
 .accept-ownership-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
 .accept-ownership-facts dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
+
+/* Validators: Vote on all (option C). */
+.validator-vote-all { border-color: var(--accent, #12D9F5); }
+.validator-vote-all-list { display: grid; gap: 8px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.validator-vote-all-list label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.validator-vote-all-list input { margin-top: 3px; }
+.validator-vote-all-list a { white-space: nowrap; }
