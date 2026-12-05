@@ -9,7 +9,7 @@ export const assetChain = defineChain({
   id: NETWORK.chainId,
   name: NETWORK.chainName,
   nativeCurrency: {
-    name: NETWORK.customChain ? NETWORK.nativeSymbol : "Real World Asset",
+    name: NETWORK.customChain ? NETWORK.nativeSymbol : "RWA",
     symbol: NETWORK.nativeSymbol,
     decimals: 18,
   },

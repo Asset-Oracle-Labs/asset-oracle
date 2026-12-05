@@ -1,0 +1,13 @@
+.filter-sheet-backdrop { position: fixed; inset: 0; z-index: 3000; background: rgba(2, 10, 14, 0.6); display: flex; align-items: flex-end; justify-content: center; }
+.filter-sheet { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; background: #0B2A35; border: 1px solid #16485A; border-bottom: 0; border-radius: 20px 20px 0 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); color: #E8F6F8; animation: filter-sheet-up 0.25s ease-out; }
+@keyframes filter-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (min-width: 900px) { .filter-sheet-backdrop { align-items: center; } .filter-sheet { border-radius: 20px; border-bottom: 1px solid #16485A; } }
+.filter-sheet-grip { display: block; width: 40px; height: 4px; border-radius: 2px; background: #3A5C66; margin: 0 auto 12px; }
+.filter-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.filter-sheet-head h2 { margin: 0; font-size: 18px; }
+.filter-sheet-clear { background: none; border: 0; color: #2EE6C8; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.filter-sheet-group h3 { margin: 14px 0 8px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #8DA9B3; }
+.filter-sheet-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-sheet-options button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #E8F6F8; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.filter-sheet-options button.is-on { background: #0F3A47; border-color: #2EE6C8; color: #2EE6C8; }
+.filter-sheet-apply { display: block; width: 100%; margin-top: 18px; border: 0; border-radius: 999px; padding: 13px; background: #12D9F5; color: #071A24; font: 700 15px Inter, sans-serif; cursor: pointer; }

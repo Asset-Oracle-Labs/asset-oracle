@@ -36,7 +36,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="site-card-icon"><Database size={19} aria-hidden="true" /></span>
           <span className="product-status">Pilot</span>
           <h3>Asset Oracle Data</h3>
-          <p>Checked data feeds for DeFi apps, focused on Asset Chain tokens and real-world assets. Available through the API.</p>
+          <p>Checked data feeds for DeFi apps, focused on Asset Chain tokens and RWA. Available through the API.</p>
           <a className="site-card-action" href={`${SITE.docsUrl}/data`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>

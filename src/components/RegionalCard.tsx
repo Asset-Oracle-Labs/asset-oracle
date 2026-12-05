@@ -14,6 +14,19 @@ const ICONS: Record<RegionalScene, ReactElement> = {
   river: <Droplet size={15} />, quake: <Activity size={15} />, fire: <Flame size={15} />, wiki: <Globe size={15} />,
 };
 
+
+/** Each type's own picture, drawn large and faint in the card's corner (simple original drawings). */
+const ART: Record<RegionalScene, ReactElement> = {
+  rain: <g><path d="M30 52a22 22 0 0 1 42-9 17 17 0 1 1 6 33H34a15 15 0 0 1-4-24z" /><g strokeWidth="5" strokeLinecap="round" fill="none" stroke="currentColor"><path d="M44 84l-5 13" /><path d="M60 84l-5 13" /><path d="M76 84l-5 13" /></g></g>,
+  heat: <g><circle cx="62" cy="52" r="20" /><g strokeWidth="5" strokeLinecap="round" stroke="currentColor">{[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => { const r = (angle * Math.PI) / 180; return <line key={angle} x1={62 + Math.cos(r) * 28} y1={52 + Math.sin(r) * 28} x2={62 + Math.cos(r) * 38} y2={52 + Math.sin(r) * 38} />; })}</g></g>,
+  air: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><path d="M20 40h52a12 12 0 1 0-12-12" /><path d="M14 58h74a12 12 0 1 1-12 12" /><path d="M26 76h34" /></g>,
+  waves: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><path d="M10 50q12-14 24 0t24 0 24 0 24 0" /><path d="M10 72q12-14 24 0t24 0 24 0 24 0" /></g>,
+  river: <g><path d="M58 18c14 18 24 30 24 44a24 24 0 0 1-48 0c0-14 10-26 24-44z" /><path d="M6 92q18-10 36 0t36 0 36 0" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></g>,
+  quake: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 60h22l8-26 12 52 12-62 10 50 8-14h30" /></g>,
+  fire: <g><path d="M62 12c6 18 26 26 26 50a26 26 0 0 1-52 0c0-12 6-20 12-26 0 10 6 16 12 16-6-14 0-28 2-40z" /></g>,
+  wiki: <g fill="none" stroke="currentColor" strokeWidth="5"><circle cx="62" cy="54" r="36" /><ellipse cx="62" cy="54" rx="15" ry="36" /><path d="M26 54h72M32 36h60M32 72h60" /></g>,
+};
+
 const pct = (value: number, max: number) => `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
 const num = (value: number, digits = 0) => value.toLocaleString(undefined, { maximumFractionDigits: digits });
 const page = (article?: string) => (article ?? "").replace(/_/g, " ");
@@ -33,6 +46,8 @@ function Track({ fill, max, line, color }: { fill: number | null; max: number; l
 }
 
 function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalReading }) {
+  // Until the first reading arrives there is no line to draw against: say so instead of showing zeros.
+  if (!reading) return <div className="rc-sub rc-waiting">Live reading on its way…</div>;
   const line = reading?.line ?? 0;
   const value = reading?.value ?? null;
   const soon = <span>Reading soon</span>;
@@ -126,7 +141,8 @@ function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalRe
 export default function RegionalCard({ scene, market, reading, status, closes, onPick }: { scene: RegionalScene; market: CardMarket; reading?: RegionalReading; status?: string; closes?: string; onPick?: (side: "yes" | "no") => void }) {
   const yes = market.oddsYes;
   return (<>
-    <div className="rc-type">{ICONS[scene]}<span className="rc-type-name">{regionalSceneLabel(market, scene)}</span>{status && <span className={`market-status market-status-${status.toLowerCase()}`}>{status}</span>}</div>
+    <svg className="rc-art" viewBox="0 0 124 110" aria-hidden="true" fill="currentColor">{ART[scene]}</svg>
+    <div className="rc-type"><span className="rc-icon">{ICONS[scene]}</span><span className="rc-type-name">{regionalSceneLabel(market, scene)}</span>{status && <span className={`market-status market-status-${status.toLowerCase()}`}>{status}</span>}</div>
     <div className="rc-q">{market.question}</div>
     <Visual scene={scene} reading={reading} />
     <div className="rc-yn">

@@ -1,0 +1,32 @@
+/* "Right now" row (owner-approved, 5 Dec 2026). */
+.right-now { margin: 4px 0 18px; padding: 14px; border-radius: 18px; border: 1px solid #3B2A66; background: linear-gradient(160deg, #1A1030 0%, #0B2A35 60%); }
+.right-now-head { display: flex; align-items: center; gap: 8px; color: #FF8A3D; }
+.right-now-head h2 { margin: 0; font-size: 17px; color: #F2FCFF; }
+.right-now-tabs { display: flex; gap: 6px; margin: 10px 0 12px; overflow-x: auto; scrollbar-width: none; }
+.right-now-tabs::-webkit-scrollbar { display: none; }
+.right-now-tabs button { flex: none; white-space: nowrap; padding: 6px 12px; border-radius: 999px; border: 1px solid #3A3F66; background: transparent; color: #B9B3E6; font: 600 12.5px Inter, sans-serif; cursor: pointer; }
+.right-now-tabs button.is-active { border-color: transparent; color: #FFFFFF; }
+.right-now-tabs button.is-closing { background: linear-gradient(90deg, #FF5C5C, #FF8A3D); }
+.right-now-tabs button.is-day { background: linear-gradient(90deg, #8E7CFF, #2EE6C8); color: #04181D; }
+.right-now-tabs button.is-mine { background: linear-gradient(90deg, #2EE6C8, #3BA7FF); color: #04181D; }
+.right-now-rail { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 2px; }
+.right-now-rail::-webkit-scrollbar { display: none; }
+.right-now-card { flex: 0 0 min(72vw, 230px); scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 14px; padding: 11px; background: #0F1F33; border: 1.5px solid #2EE6C8; color: #E8F6F8; cursor: pointer; position: relative; --rn: #2EE6C8; }
+.right-now-card.is-hot { --rn: #FF5C5C; border-color: #FF5C5C; animation: right-now-glow 1.6s ease-in-out infinite; }
+.right-now-card.is-warm { --rn: #FF8A3D; border-color: #FF8A3D; }
+.right-now-card.is-mild { --rn: #F5C542; border-color: #F5C542; }
+@keyframes right-now-glow { 50% { border-color: #FF8A3D; box-shadow: 0 0 14px rgba(255, 92, 92, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .right-now-card.is-hot { animation: none; } }
+.right-now-card-top { display: flex; align-items: center; gap: 6px; }
+.right-now-left { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--rn); background: color-mix(in srgb, var(--rn) 16%, transparent); }
+.right-now-kicker { margin-left: auto; font-size: 10.5px; letter-spacing: 0.05em; color: #8DA9B3; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
+.right-now-card h3 { margin: 8px 0 10px; font-size: 13.5px; line-height: 1.35; font-weight: 600; min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.right-now-yn { display: flex; gap: 6px; margin-top: auto; }
+.right-now-yn > * { flex: 1; text-align: center; padding: 6px; border-radius: 999px; font: 700 12px Inter, sans-serif; }
+.right-now-yes { background: #2EE6C8; color: #04181D; border: 0; }
+.right-now-no { background: transparent; color: #E8F6F8; border: 1px solid #3A5C66; }
+button.right-now-yes, button.right-now-no { cursor: pointer; }
+.right-now-mine { color: #2EE6C8; border: 1px solid #2EE6C8; }
+.right-now-bar { height: 4px; border-radius: 2px; background: #173B46; margin-top: 9px; overflow: hidden; }
+.right-now-bar div { height: 100%; border-radius: 2px; background: var(--rn); }
+.right-now-card.is-hot .right-now-bar div { background: linear-gradient(90deg, #FF8A3D, #FF5C5C); }

@@ -22,7 +22,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What is Asset Oracle?",
       section: "Getting started",
-      answer: "Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, real-world assets and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain on Asset Chain.",
+      answer: "Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain on Asset Chain.",
     },
     {
       question: "How do I make a prediction?",
@@ -52,7 +52,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What is Asset Chain?",
       section: "Wallets and Asset Chain",
-      answer: "Asset Chain is a blockchain built for real-world assets. Asset Oracle runs on it, so every stake, result and payout is recorded on-chain where anyone can verify it.",
+      answer: "Asset Chain is a blockchain built for RWA. Asset Oracle runs on it, so every stake, result and payout is recorded on-chain where anyone can verify it.",
     },
     {
       question: "Which wallets can I use?",
@@ -74,7 +74,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "How many markets open each day?",
       section: "Markets and predicting",
-      answer: "Up to 7 new daily markets in each of Crypto, Real World Assets, Economics and Regional, taking turns so every market type comes back within a few days. SHALOM and WNT are always included. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
+      answer: "Up to 7 new daily markets in each of Crypto, RWA, Economics and Regional, taking turns so every market type comes back within a few days. SHALOM and WNT are always included. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
     },
     {
       question: "Where does the data come from?",

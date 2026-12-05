@@ -9,7 +9,7 @@ import "../components/engagement/engagement.css";
 import "./milestone4Pages.css";
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
-const categoryName = (category: string) => (category === "RWA" ? "Real World Assets" : category);
+const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
 
 /** Milestone 5 "My stats": anyone's public prediction record (/stats?wallet=0x…), or your own when connected. */
 export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: string) => void }) {

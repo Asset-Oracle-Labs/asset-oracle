@@ -269,3 +269,20 @@
 .rc-yn button.rc-no { background: transparent; }
 .rc-yn button:active { transform: scale(0.97); }
 .rc-yn button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Regional cards: each type in its own colour with its own picture (owner's request, 5 Dec 2026). Same layout. */
+.regional-card { --rc: #2EE6C8; --rc-soft: #7FF0DD; position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--rc) 70%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 22%, #0F2A33) 0%, #0F2A33 48%); }
+.regional-card[data-scene="rain"] { --rc: #3BA7FF; --rc-soft: #7CC4FF; }
+.regional-card[data-scene="heat"] { --rc: #FF8A3D; --rc-soft: #FFB27A; }
+.regional-card[data-scene="air"] { --rc: #2EE6C8; --rc-soft: #7FF0DD; }
+.regional-card[data-scene="waves"] { --rc: #22B8E6; --rc-soft: #7AD8F5; }
+.regional-card[data-scene="river"] { --rc: #1FC9A0; --rc-soft: #74E3C6; }
+.regional-card[data-scene="quake"] { --rc: #FF5C5C; --rc-soft: #FF9A9A; }
+.regional-card[data-scene="fire"] { --rc: #FF6A2B; --rc-soft: #FFA463; }
+.regional-card[data-scene="wiki"] { --rc: #8E7CFF; --rc-soft: #B9AEFF; }
+.regional-card > *:not(.rc-art) { position: relative; z-index: 1; }
+.rc-art { position: absolute; right: -16px; bottom: 58px; width: 120px; height: 106px; color: var(--rc-soft); opacity: 0.16; pointer-events: none; z-index: 0; }
+.rc-waiting { padding: 10px 0; }
+.regional-card .rc-type { color: var(--rc-soft); }
+.rc-icon { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--rc) 22%, transparent); color: var(--rc-soft); flex: none; }
+.regional-card .rc-track:not(.rc-air) { background: color-mix(in srgb, var(--rc) 14%, #173B46); }

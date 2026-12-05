@@ -104,7 +104,7 @@ export default function DataFeedsPanel() {
   return (
     <div className="site-section api-keys-panel data-feeds-panel">
       <h2>Asset Oracle Data</h2>
-      <p>Checked data for your app: crypto prices, stablecoin and regional token figures, African exchange rates, real-world assets, US economic releases and final football and NBA results. Every value carries its provider, its source link and a fingerprint you can check.</p>
+      <p>Checked data for your app: crypto prices, stablecoin and regional token figures, African exchange rates, RWA, US economic releases and final football and NBA results. Every value carries its provider, its source link and a fingerprint you can check.</p>
 
       <div className="api-keys-create">
         <label htmlFor="data-api-key">Your API key</label>

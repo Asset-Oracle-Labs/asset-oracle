@@ -259,7 +259,7 @@ const HeroGlobe = memo(function HeroGlobe() {
           <span className="globe-node globe-node-three"></span>
         </div>
         <div className="globe-category-list">
-          {["Digital Assets", "Real World Assets", "Economic Data", "Regional Events", "Sports"].map((category, index) => (
+          {["Digital Assets", "RWA", "Economic Data", "Regional Events", "Sports"].map((category, index) => (
             <span className="globe-category" style={{ "--category-index": index } as React.CSSProperties} key={category}>
               <span className="globe-category-dot"></span>{category}
             </span>
