@@ -1,6 +1,6 @@
 # Market Categories
 
-Asset Oracle covers Africa's money and economies first, alongside crypto, real-world assets and sports. Each market
+Asset Oracle covers Africa's money and economies first, alongside crypto, RWA and sports. Each market
 has its own question, closing time and resolution criteria. Read them before you stake.
 
 ## Regional (Africa)
@@ -27,7 +27,7 @@ Major coins (including weekly Bitcoin, Ether and Solana markets and head-to-head
 this week?" and "Will Bitcoin beat gold?"), stablecoins, gold (PAX Gold), Asset Chain tokens and Asset Chain network
 activity.
 
-## Real-World Assets and Sports
+## RWA and Sports
 
 Tokenized stocks and treasury funds, and football, NBA, NFL and tennis matches.
 

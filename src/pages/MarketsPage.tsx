@@ -3,7 +3,7 @@ import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
   ArrowUpRight,
-  Search,
+  Search, SlidersHorizontal, ChevronDown
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
@@ -11,8 +11,11 @@ import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
-import BrandedSelect from "../components/BrandedSelect";
-import ClosingSoonCard from "../components/ClosingSoonCard";
+import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
+import FilterSheet from "../components/FilterSheet";
+import { useAccount } from "wagmi";
+import { useWalletAccount } from "../data/queries";
+import { MARKET_STATUS } from "../contracts/assetOracle";
 import QuickRoundsPanel from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
@@ -30,6 +33,7 @@ import { getMarketOfTheDay, getRegionalReadings, type RegionalReading } from "..
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
+import "./BrowseTop.css";
 import { currentSettings, displayTimeZone, oddsLabel } from "../settings/settingsStore";
 import { useQueryTab } from "../hooks/useRouteTab";
 
@@ -40,6 +44,9 @@ type StatusView = typeof STATUS_VIEWS[number];
 const LEGACY_STATUS_CATEGORIES: Partial<Record<MarketFilter, StatusView>> = { Live: "live", "Settled Markets": "settled" };
 const STATUS_FILTER_BUTTONS: ReadonlyArray<readonly [StatusView, string]> = [
   ["all", "All"], ["live", "Live"], ["disputed", "Disputed"], ["refundable", "Refundable"], ["settled", "Settled"],
+];
+const SORT_OPTIONS: ReadonlyArray<readonly ["newest" | "closing" | "popular" | "question", string]> = [
+  ["newest", "Newest first"], ["closing", "Closing soonest"], ["popular", "Most popular"], ["question", "Question A–Z"],
 ];
 const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set(["Sports", "Digital Assets", "Regional", "Economics"].flatMap((category) => subTabsFor(category)).map((tab) => tab.key))];
 
@@ -363,8 +370,8 @@ export default function MarketsPage({
       .sort((a, b) => Date.parse(b.headlineAt ?? "") - Date.parse(a.headlineAt ?? ""))
       .slice(0, 5);
 
-  // "No live Football markets right now", "No disputed Real World Assets markets", …
-  const sectionName = subTabLabel || (selectedSubjectCategory === "All Markets" ? "" : selectedSubjectCategory === "RWA" ? "Real World Assets" : selectedSubjectCategory);
+  // "No live Football markets right now", "No disputed RWA markets", …
+  const sectionName = subTabLabel || (selectedSubjectCategory === "All Markets" ? "" : selectedSubjectCategory === "RWA" ? "RWA" : selectedSubjectCategory);
   const statusWord = statusView === "all" ? "" : statusView;
   const emptyTitle = !statusWord && !sectionName
     ? "No published markets yet"
@@ -403,7 +410,7 @@ export default function MarketsPage({
     if (regionalScene) {
       const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
       return (
-        <article className="regional-card" key={market.id} role="button" tabIndex={0} onClick={open}
+        <article className="regional-card" data-scene={regionalScene} key={market.id} role="button" tabIndex={0} onClick={open}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
           <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} status={cardStatus(market, liveMarketIds, settledMarketIds)} closes={formatClosingDateTime(market.closesAt)}
             onPick={cardStatus(market, liveMarketIds, settledMarketIds) !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
@@ -531,13 +538,57 @@ export default function MarketsPage({
     });
   }
 
+  // Owner-approved Browse top: the Filters sheet, and what it shows as switched on.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount = (statusView !== "all" ? 1 : 0) + (durationTab !== "any" ? 1 : 0);
+  const statusLabel = STATUS_FILTER_BUTTONS.find(([view]) => view === statusView)?.[1] ?? "";
+  const durationLabel = DURATION_TABS.find(([key]) => key === durationTab)?.[1] ?? "";
+
+  // "Right now" row: Closing soon, Market of the day (with the owner's headline markets) and Your markets.
+  const { address } = useAccount();
+  const account = useWalletAccount(address, onMainBrowse && Boolean(address));
+  const toItem = (market: DisplayMarket, extra: Partial<RightNowItem> = {}): RightNowItem => {
+    const key = matchKeyOf(market);
+    const open = () => {
+      if (key) { setOpenMatchKey(key); return; }
+      if (settledMarketIds.has(market.id)) onVerify(market); else onOpenMarket(market);
+    };
+    const canPick = !key && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
+    return {
+      id: market.id,
+      kicker: categoryLine(market.label, market.label.trim().toLowerCase() === "sports" ? sportOf(market) : null),
+      question: market.question,
+      closesAt: market.closesAt,
+      oddsYes: market.oddsYes,
+      open,
+      ...(canPick ? { pick: (side: "yes" | "no") => onOpenMarket(market, side) } : {}),
+      ...extra,
+    };
+  };
+  const dayMarkets = [motdMarket, ...headlines.filter((market) => market.id !== motdMarket?.id)].filter((market): market is DisplayMarket => Boolean(market));
+  const symbol = NETWORK.feeToken.symbol;
+  const myItems: RightNowItem[] = (account.data?.positions ?? []).flatMap((position) => {
+    if (position.claimed || position.status !== MARKET_STATUS.OPEN) return [];
+    const market = markets.find((item) => item.onchainMarketId === String(position.marketId)
+      && (!position.managerAddress || item.onchainManagerAddress?.toLowerCase() === position.managerAddress.toLowerCase()));
+    if (!market || !(Date.parse(market.closesAt ?? "") > nowMs)) return [];
+    const yes = Number(formatUnits(BigInt(position.yesStake || "0"), position.tokenDecimals));
+    const no = Number(formatUnits(BigInt(position.noStake || "0"), position.tokenDecimals));
+    const side = yes > 0 && no > 0 ? `YES ${yes} · NO ${no}` : yes > 0 ? `YES · ${yes}` : `NO · ${no}`;
+    return [toItem(market, { mine: `You: ${side} ${symbol}` })];
+  }).sort((a, b) => Date.parse(a.closesAt ?? "") - Date.parse(b.closesAt ?? ""));
+  const rightNowTabs: RightNowTab[] = [
+    { key: "closing", label: "Closing soon", items: closingSoon.slice(0, 12).map((market) => toItem(market)) },
+    { key: "day", label: "Market of the day", items: dayMarkets.map((market, index) => toItem(market, index === 0 && market.id === motdMarket?.id ? { kicker: `Market of the day · ${motd!.reason}` } : {})) },
+    { key: "mine", label: "Your markets", items: myItems },
+  ];
+
   return (
     <section className="markets-section page-section">
       <div className="section-heading">
         <div>
           <span className="eyebrow">DISCOVER</span>
           <h1>Markets</h1>
-          <p>Browse approved markets by category.</p>
         </div>
 
       </div>
@@ -564,149 +615,76 @@ export default function MarketsPage({
         </div>
       )}
 
-      <label className="search-box">
-        <Search size={19} aria-hidden="true" />
-        <input type="search" placeholder="Search markets..." value={search}
-          onChange={(event) => onSearchChange(event.target.value)} aria-label="Search markets" />
-      </label>
-
-      <div className="market-filter-panel">
-        <div className="market-status-filters" role="group" aria-label="Filter markets by status">
-          {STATUS_FILTER_BUTTONS.map(([view, label]) => (
-            <button
-              className={["category-button", "status-filter-button", statusView === view ? "active" : ""].filter(Boolean).join(" ")}
-              key={view}
-              type="button"
-              onClick={() => setStatusParam(view)}
-              aria-pressed={statusView === view}
-            >
-              {view === "live" && <span className="live-indicator" aria-hidden="true" />}
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="market-status-filters market-duration-filters" role="group" aria-label="Filter markets by when they close">
-          {DURATION_TABS.map(([key, label]) => (
-            <button
-              className={["category-button", "status-filter-button", durationTab === key ? "active" : ""].filter(Boolean).join(" ")}
-              key={key}
-              type="button"
-              onClick={() => setDurationTab(key)}
-              aria-pressed={durationTab === key}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className="market-category-filter">
-          <label htmlFor="market-category-select">Category</label>
-          <BrandedSelect
-            id="market-category-select"
-            className="market-category-branded-select"
-            value={selectedSubjectCategory}
-            onChange={(value) => changeCategory(value as MarketFilter)}
-            options={[
-              { value: "All Markets", label: "All categories" },
-              ...subjectCategories.map((category) => ({
-                value: category,
-                label: category === "RWA" ? "Real World Assets" : category,
-              })),
-            ]}
-            ariaLabel="Filter markets by category"
-          />
-        </div>
-
-        {subTabs.length > 0 && (
-          <div className={`market-sub-tabs${activeCategory === "Digital Assets" ? " market-sub-tabs-digital-assets" : ""}`} aria-label={`${activeCategory} types`} role="group">
-            {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
-              <button
-                className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
-                key={tab.key}
-                type="button"
-                onClick={() => setSubTab(tab.key)}
-                aria-pressed={activeSubTab === tab.key}
-              >
-                {tab.label}
-                {"unavailable" in tab && tab.unavailable
-                  ? <span className="market-sub-tab-count market-sub-tab-soon">Soon</span>
-                  : <span className="market-sub-tab-count">{tab.key === "all" ? statusMarkets.length : subTabCounts.get(tab.key) ?? 0}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+      {/* Owner-approved Browse top (5 Dec 2026): search and Filters first, then category chips, the results line and
+          the "Right now" row. Status, When and Sort live in the Filters sheet. */}
+      <div className="browse-search-row">
+        <label className="search-box">
+          <Search size={19} aria-hidden="true" />
+          <input type="search" placeholder="Search markets..." value={search}
+            onChange={(event) => onSearchChange(event.target.value)} aria-label="Search markets" />
+        </label>
+        <button type="button" className={`browse-filters-button${activeFilterCount > 0 ? " is-on" : ""}`} onClick={() => setFiltersOpen((open) => !open)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+          <SlidersHorizontal size={18} aria-hidden="true" />Filters{activeFilterCount > 0 && <span className="browse-filters-count">{activeFilterCount}</span>}
+        </button>
+        <FilterSheet
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          status={statusView}
+          statusOptions={STATUS_FILTER_BUTTONS}
+          onStatus={(value) => setStatusParam(value as typeof statusView)}
+          duration={durationTab}
+          durationOptions={DURATION_TABS}
+          onDuration={(value) => setDurationTab(value as DurationTab)}
+          sort={sortOrder}
+          sortOptions={SORT_OPTIONS}
+          onSort={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
+          onClear={() => { setStatusParam("all"); setDurationTab("any"); setSortOrder("newest"); }}
+          resultCount={visibleMarkets.length}
+        />
       </div>
 
-      {!marketsLoading && !marketsError && visibleMarkets.length > 0 && (
-        <div className="market-results-toolbar">
-          <p className="market-results-count" aria-live="polite">
-            <strong>{visibleMarkets.length}</strong> {visibleMarkets.length === 1 ? "market" : "markets"} found
-            {search.trim() ? <span> for “{search.trim()}”</span> : null}
-          </p>
-          <div className="market-sort-control">
-            <label htmlFor="market-sort-select">Sort by</label>
-            <BrandedSelect
-              id="market-sort-select"
-              className="market-sort-branded-select"
-              value={sortOrder}
-              onChange={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
-              options={[
-                { value: "newest", label: "Newest first" },
-                { value: "closing", label: "Closing soonest" },
-                { value: "popular", label: "Most popular" },
-                { value: "question", label: "Question A–Z" },
-              ]}
-              ariaLabel="Sort markets"
-            />
-          </div>
+      <div className="browse-category-chips" role="group" aria-label="Filter markets by category">
+        {[["All Markets", "All"] as const, ...subjectCategories.map((category) => [category, category] as const)].map(([value, label]) => (
+          <button key={value} type="button" className={selectedSubjectCategory === value ? "is-on" : ""} aria-pressed={selectedSubjectCategory === value}
+            onClick={() => changeCategory(value as MarketFilter)}>{label}</button>
+        ))}
+      </div>
+
+      {subTabs.length > 0 && (
+        <div className={`market-sub-tabs${activeCategory === "Digital Assets" ? " market-sub-tabs-digital-assets" : ""}`} aria-label={`${activeCategory} types`} role="group">
+          {[{ key: "all", label: "All" }, ...subTabs].map((tab) => (
+            <button
+              className={["market-sub-tab", activeSubTab === tab.key ? "active" : ""].filter(Boolean).join(" ")}
+              key={tab.key}
+              type="button"
+              onClick={() => setSubTab(tab.key)}
+              aria-pressed={activeSubTab === tab.key}
+            >
+              {tab.label}
+              {"unavailable" in tab && tab.unavailable
+                ? <span className="market-sub-tab-count market-sub-tab-soon">Soon</span>
+                : <span className="market-sub-tab-count">{tab.key === "all" ? statusMarkets.length : subTabCounts.get(tab.key) ?? 0}</span>}
+            </button>
+          ))}
         </div>
       )}
 
-      {!marketsLoading && motdMarket && onMainBrowse && (
-        <section className="headline-markets market-of-the-day" aria-label="Market of the day">
-          <span className="eyebrow">MARKET OF THE DAY · {motd!.reason.toUpperCase()}</span>
-          <div className="market-grid headline-markets-grid">
-            {(() => {
-              const key = matchKeyOf(motdMarket);
-              const group = key ? groupByMatch(markets.filter((market) => matchKeyOf(market) === key)).groups[0] : undefined;
-              return group
-                ? <MatchCard key={`motd-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(motdMarket))} onOpen={() => setOpenMatchKey(group.key)} />
-                : renderMarketCard(motdMarket, 0);
-            })()}
-          </div>
-        </section>
+      {!marketsLoading && !marketsError && (
+        <div className="browse-results-line">
+          <p className="market-results-count" aria-live="polite">
+            <strong>{visibleMarkets.length}</strong> {visibleMarkets.length === 1 ? "market" : "markets"}
+            {search.trim() ? <span> for “{search.trim()}”</span> : null}
+            {statusView !== "all" && <button type="button" className="browse-filter-tag" onClick={() => setStatusParam("all")} aria-label={`Remove ${statusLabel} filter`}>{statusLabel} ×</button>}
+            {durationTab !== "any" && <button type="button" className="browse-filter-tag" onClick={() => setDurationTab("any")} aria-label={`Remove ${durationLabel} filter`}>{durationLabel} ×</button>}
+          </p>
+          <button type="button" className="browse-sort-button" onClick={() => setFiltersOpen(true)}>
+            {SORT_OPTIONS.find(([key]) => key === sortOrder)?.[1]} <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        </div>
       )}
 
-      {!marketsLoading && headlines.length > 0 && (
-        <section className="headline-markets" aria-label="Headline markets">
-          <span className="eyebrow">HEADLINE MARKETS</span>
-          <div className="market-grid headline-markets-grid">
-            {headlines.map((market, index) => renderMarketCard(market, index))}
-          </div>
-        </section>
-      )}
+      {!marketsLoading && onMainBrowse && <RightNowRail tabs={rightNowTabs} />}
 
-      {!marketsLoading && closingSoon.length > 0 && (
-        <section className="closing-soon-strip" aria-label="Closing soon">
-          <span className="eyebrow">CLOSING SOON</span>
-          <div className="closing-soon-list">
-            {closingSoon.map((market) => {
-              const sportsMarket = market.label.trim().toLowerCase() === "sports";
-              return (
-                <ClosingSoonCard
-                  key={market.id}
-                  category={categoryLine(market.label, sportsMarket ? sportOf(market) : null)}
-                  status={cardStatus(market, liveMarketIds, settledMarketIds)}
-                  question={market.question}
-                  closesAt={market.closesAt}
-                  onOpen={() => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market)}
-                />
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {marketsLoading ? (
         <MarketGridSkeleton />

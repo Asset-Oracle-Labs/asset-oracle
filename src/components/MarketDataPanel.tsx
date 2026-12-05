@@ -195,14 +195,14 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       format = (value) => usd(value, false);
     } else if (metric === "rwa_total_tvl") {
       tag = "TOTAL TVL";
-      subtitle = "All tracked real world assets";
+      subtitle = "All tracked RWA";
       format = (value) => usd(value, true);
     } else {
       tag = "TVL";
       subtitle = "Total value locked";
       format = (value) => usd(value, true);
     }
-    title ||= protocol ? titleFromSlug(protocol) : "Real world assets";
+    title ||= protocol ? titleFromSlug(protocol) : "RWA";
   } else if (source === "exchangerate") {
     const base = typeof query.base === "string" ? query.base : "";
     const quote = typeof query.quote === "string" ? query.quote : "";

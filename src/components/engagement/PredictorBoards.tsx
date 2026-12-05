@@ -42,7 +42,7 @@ export default function PredictorBoards({ address }: { address?: string }) {
           <button type="button" className={period === "all" ? "active" : ""} aria-pressed={period === "all"} onClick={() => setPeriod("all")}>All time</button>
         </div>
         <BrandedSelect ariaLabel="Category" value={category} onChange={setCategory}
-          options={[{ value: "", label: "All categories" }, ...CATEGORIES.map((value) => ({ value, label: value === "RWA" ? "Real World Assets" : value }))]} />
+          options={[{ value: "", label: "All categories" }, ...CATEGORIES.map((value) => ({ value, label: value === "RWA" ? "RWA" : value }))]} />
       </div>
       <p className="m4-note">Ranked by correct predictions, then win rate. At least {board.data?.minimumSettled ?? 3} settled results to appear. Team wallets don't take part.</p>
       {board.isLoading && <p className="m4-note">Loading…</p>}

@@ -8,11 +8,11 @@ import type { FaqItem } from "../content/faq";
 export type PageMeta = { path: string; title: string; description: string; index: boolean };
 
 const DEFAULT_DESCRIPTION =
-  "Prediction markets on crypto, sports, real-world assets and the economy. Every result is resolved from verified data and settled on Asset Chain.";
+  "Prediction markets on crypto, sports, RWA and the economy. Every result is resolved from verified data and settled on Asset Chain.";
 
 export const PAGE_META: Record<string, PageMeta> = {
   Home: { path: "/", title: "Asset Oracle | Predict real-world outcomes, settled on-chain", description: DEFAULT_DESCRIPTION, index: true },
-  Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, real-world assets and economics", description: "Browse live prediction markets on crypto, sports, real-world assets and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
+  Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, RWA and economics", description: "Browse live prediction markets on crypto, sports, RWA and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
   Developers: { path: "/developers", title: "Developer API | Asset Oracle: verified real-world outcomes", description: "Read published markets, verified results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },
   "Terms of Service": { path: "/terms", title: "Terms of Service | Asset Oracle", description: "The terms for using Asset Oracle.", index: true },
   Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },

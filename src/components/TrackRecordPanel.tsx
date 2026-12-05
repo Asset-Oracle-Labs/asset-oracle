@@ -21,7 +21,7 @@ const roundAbi = [{
   ],
 }] as const;
 
-const categoryName = (category: string) => (category === "RWA" ? "Real World Assets" : category);
+const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
 const short = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
 const explorer = (path: string) => `${NETWORK.explorerUrl.replace(/\/$/, "")}/${path}`;
 const DECIDED: Record<string, string> = {

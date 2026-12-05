@@ -2,7 +2,7 @@
 
 > **Status: pilot.** The [Asset Oracle Data API](data-api.md) serves checked feeds to developers with an API key. Signed on-chain feeds are still planned; details may change before launch.
 
-Asset Oracle Data will supply verified data to DeFi platforms such as lending, trading and insurance protocols. The focus is data that general-purpose oracles serve less well: **Asset Chain tokens and real-world assets**.
+Asset Oracle Data will supply verified data to DeFi platforms such as lending, trading and insurance protocols. The focus is data that general-purpose oracles serve less well: **Asset Chain tokens and RWA**.
 
 ## How it is intended to work
 

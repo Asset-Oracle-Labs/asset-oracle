@@ -1,0 +1,15 @@
+/* Owner-approved Browse markets top (5 Dec 2026): search and Filters, category chips, results line. */
+.browse-search-row { display: flex; gap: 8px; align-items: stretch; margin: 4px 0 12px; position: relative; }
+.browse-search-row .search-box { flex: 1; margin: 0 !important; min-width: 0; }
+.browse-filters-button { position: relative; z-index: 42; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; min-height: 48px; border-radius: 14px; border: 1px solid #16485A; background: #0B2A35; color: #E8F6F8; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.browse-filters-button.is-on { border-color: #2EE6C8; color: #2EE6C8; }
+.browse-filters-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #2EE6C8; color: #04181D; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.browse-category-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 10px; padding-bottom: 2px; }
+.browse-category-chips::-webkit-scrollbar { display: none; }
+.browse-category-chips button { flex: none; white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #E8F6F8; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.browse-category-chips button.is-on { background: #2EE6C8; border-color: #2EE6C8; color: #04181D; }
+.browse-results-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 14px; }
+.browse-results-line .market-results-count { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: #8DA9B3; font-size: 13.5px; }
+.browse-results-line .market-results-count strong { color: #F2FCFF; }
+.browse-filter-tag { border: 1px solid #2EE6C8; color: #2EE6C8; background: transparent; border-radius: 999px; padding: 2px 9px; font: 600 12px Inter, sans-serif; cursor: pointer; }
+.browse-sort-button { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: #9DB8C2; font: 600 13px Inter, sans-serif; cursor: pointer; }
