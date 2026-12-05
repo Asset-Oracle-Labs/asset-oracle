@@ -112,5 +112,13 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
   browser; swipe up or × to dismiss; never shown once the app is installed. No install link in the footer.
 - **Tap effect** (`utils/tapRipple.ts`): a ripple from the finger, clipped to the button, link, card or tab tapped;
   the browser's grey tap flash is off. Off for reduced motion.
+- **Browse markets top** (6 Dec 2026): search and **Filters** first (Status, When it closes, Sort by in a panel that
+  drops down under the button, `FilterSheet.tsx`), then category chips (All, Digital Assets, Sports, RWA, Economics,
+  Regional) and their sub-chips, then "N markets" with removable filter tags and the sort.
+- **Right now row** (`RightNowRail.tsx`), main Browse view only: tabs Closing soon, Market of the day (with headline
+  markets) and Your markets (the connected wallet's open bets). Red glowing under 30 min, orange under 1 h, yellow
+  under a day. Replaces the old Market of the day, Headline markets and Closing soon blocks.
+- **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, fires, Wikipedia).
+- **RWA**: always written "RWA", never "Real World Assets".
 - **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL picker, each asset
   in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green).
