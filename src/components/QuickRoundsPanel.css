@@ -106,3 +106,12 @@
 .qr-collect-bar button { height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #2FD98A; color: #052015; font: 700 14px Inter, sans-serif; cursor: pointer; }
 .qr-collect-bar button:disabled { opacity: .6; cursor: not-allowed; }
 .qr-more { height: 44px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #F2FCFF; font: 600 14px Inter, sans-serif; cursor: pointer; }
+
+/* Asset picker: BTC, ETH, Gold, SOL (shown when more than one asset is on). */
+.qr-assets { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
+.qr-assets::-webkit-scrollbar { display: none; }
+.qr-assets button {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #9DB8C2; font: 700 14px Inter, sans-serif; cursor: pointer;
+}
+.qr-assets button.is-active { background: #0F3A47; border-color: #2EE6C8; color: #F2FCFF; }

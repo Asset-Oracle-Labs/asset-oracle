@@ -5,11 +5,13 @@ import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchCha
 import { CONFIGURED_CHAIN_ID, EXPLORER_URL, FEE_TOKEN_ADDRESS, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
+import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import "./QuickRoundsPanel.css";
 
 /**
- * Quick Rounds: 5-minute "will Bitcoin go up or down?" rounds (QuickRounds contract). A round is named by its lock time
- * T: betting from T-5 min to T, live from T to T+5 min. The bot records the BTC price at every 5-minute boundary.
+ * Quick Rounds: 5-minute "up or down?" rounds on Bitcoin, Ethereum, gold and Solana (one QuickRounds contract per
+ * asset; the picker on top switches between them). A round is named by its lock time T: betting from T-5 min to T,
+ * live from T to T+5 min. The bot records the asset's price at every 5-minute boundary.
  *
  * Three tabs, swiped sideways: Live (the round taking bets), My stakes (the wallet's rounds still running) and
  * Settled (the wallet's finished rounds, with Collect all). The wallet's rounds come from the contract's Bet events.
@@ -56,20 +58,66 @@ function countdown(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function startBlockFor(contract: string): bigint {
-  const configured = String((NETWORK.isTestnet ? import.meta.env.VITE_TESTNET_QUICK_ROUNDS_START_BLOCK : import.meta.env.VITE_QUICK_ROUNDS_START_BLOCK) ?? "").trim();
-  if (/^\d+$/.test(configured)) return BigInt(configured);
-  return KNOWN_START_BLOCKS[contract.toLowerCase()] ?? 0n;
+function startBlockFor(asset: QuickAsset): bigint {
+  return asset.startBlock ?? KNOWN_START_BLOCKS[asset.address.toLowerCase()] ?? 0n;
 }
 
-function Coin({ size, inverse = false }: { size: number; inverse?: boolean }) {
+/** Each asset's mark, drawn in a 48×48 box (Bitcoin and Ethereum marks are public domain; gold and Solana are simple drawings). */
+function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolean; asset: QuickAsset["key"] }) {
+  const label = asset === "btc" ? "Bitcoin" : asset === "eth" ? "Ethereum" : asset === "gold" ? "Gold" : "Solana";
+  const a11y = inverse ? { role: "img", "aria-label": label } : { "aria-hidden": true as const, style: { flexShrink: 0 } };
+  if (asset === "eth") return (
+    <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
+      <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#627EEA"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
+      <path d="M24 8 L14.5 24.3 24 30 33.5 24.3Z" fill={inverse ? "#627EEA" : "#FFFFFF"} />
+      <path d="M24 32 L14.5 26.4 24 40 33.5 26.4Z" fill={inverse ? "#627EEA" : "#FFFFFF"} opacity=".8" />
+    </svg>
+  );
+  if (asset === "sol") return (
+    <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
+      <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#121212"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
+      <path d="M16 15h19l-3 4H13Z" fill="#14F195" /><path d="M13 22h19l3 4H16Z" fill="#9EA9F0" /><path d="M16 29h19l-3 4H13Z" fill="#9945FF" />
+    </svg>
+  );
+  if (asset === "gold") return (
+    <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
+      <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#D4A017"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
+      <circle cx="24" cy="24" r="15" fill={inverse ? "#D4A017" : "#F5D36B"} />
+      <text x="24" y="29.5" textAnchor="middle" fontSize="15" fontWeight="700" fill={inverse ? "#FFFFFF" : "#7A5600"} fontFamily="Arial, sans-serif">Au</text>
+    </svg>
+  );
   return inverse
     ? <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="Bitcoin"><circle cx="24" cy="24" r="23" fill="#FFFFFF" stroke="#1B0E00" strokeWidth="2" /><path d={BTC_PATH} fill="#F7931A" /></svg>
     : <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}><circle cx="24" cy="24" r="24" fill="#F7931A" /><path d={BTC_PATH} fill="#FFFFFF" /></svg>;
 }
 
+const PICKED_KEY = "ao-quick-asset";
+
+/** The asset picker (when more than one asset is on) and the rounds for the picked asset. */
 export default function QuickRoundsPanel() {
-  const contract = NETWORK.quickRoundsAddress as Address;
+  const assets = useMemo(() => quickRoundsAssets(import.meta.env as Record<string, unknown>, NETWORK.isTestnet, NETWORK.quickRoundsAddress), []);
+  const [picked, setPicked] = useState<string>(() => {
+    try { return new URLSearchParams(window.location.search).get("asset") ?? window.localStorage.getItem(PICKED_KEY) ?? "btc"; } catch { return "btc"; }
+  });
+  const asset = assets.find((item) => item.key === picked) ?? assets[0];
+  if (!asset) return null;
+  const pick = (key: string) => { setPicked(key); try { window.localStorage.setItem(PICKED_KEY, key); } catch { /* storage blocked */ } };
+  return (<>
+    {assets.length > 1 && (
+      <div className="qr-assets" role="tablist" aria-label="Choose an asset">
+        {assets.map((item) => (
+          <button key={item.key} type="button" role="tab" aria-selected={item.key === asset.key} className={item.key === asset.key ? "is-active" : ""} onClick={() => pick(item.key)}>
+            <Coin size={20} asset={item.key} />{item.label}
+          </button>
+        ))}
+      </div>
+    )}
+    <QuickRoundsAssetPanel key={asset.key} asset={asset} />
+  </>);
+}
+
+function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
+  const contract = asset.address as Address;
   const decimals = feeTokenDecimals();
   const symbol = NETWORK.feeToken.symbol;
   const { address, isConnected } = useAccount();
@@ -93,7 +141,7 @@ export default function QuickRoundsPanel() {
   const loadHistory = useCallback(async () => {
     if (!publicClient || !address) return;
     const account = address.toLowerCase();
-    if (scanned.current?.account !== account) { scanned.current = { account, block: startBlockFor(contract) - 1n }; setMyRounds([]); }
+    if (scanned.current?.account !== account) { scanned.current = { account, block: startBlockFor(asset) - 1n }; setMyRounds([]); }
     const latest = await publicClient.getBlockNumber();
     let from = scanned.current.block + 1n;
     const found = new Set<number>();
@@ -105,7 +153,7 @@ export default function QuickRoundsPanel() {
       from = to + 1n;
     }
     if (found.size > 0) setMyRounds((previous) => [...new Set([...previous, ...found])].sort((a, b) => b - a));
-  }, [publicClient, address, contract]);
+  }, [publicClient, address, contract, asset]);
   useEffect(() => {
     void loadHistory().catch(() => undefined);
     const timer = window.setInterval(() => void loadHistory().catch(() => undefined), 20_000);
@@ -221,7 +269,7 @@ export default function QuickRoundsPanel() {
       const hash = await writeContractAsync({ address: contract, abi: quickAbi, functionName: "bet", args: [BigInt(round), up, stakeUnits], chainId: CONFIGURED_CHAIN_ID });
       await publicClient.waitForTransactionReceipt({ hash });
       setMyRounds((previous) => previous.includes(round) ? previous : [round, ...previous]);
-      setPlaced(`Bet placed: ${amount} ${symbol} on ${up ? "UP" : "DOWN"}, round ${clock(round)}`);
+      setPlaced(`Bet placed: ${amount} ${symbol} on ${asset.label} ${up ? "UP" : "DOWN"}, round ${clock(round)}`);
       setMessage(""); setOpen(false); setTab("mine");
       void mineReads.refetch(); void roundReads.refetch();
     } catch (error) {
@@ -253,7 +301,7 @@ export default function QuickRoundsPanel() {
     const right = state === S.BETTING ? countdown(stake.round - now) : state === S.LIVE ? countdown(stake.round + ROUND - now) : "…";
     return (
       <article key={stake.round} className="qr-stake-card">
-        <Coin size={32} />
+        <Coin size={32} asset={asset.key} />
         <div className="qr-stake-main">
           <div className="qr-stake-top"><strong>Round {clock(stake.round)}</strong><span className={`qr-badge ${badge.cls}`}>{badge.text}</span></div>
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
@@ -272,7 +320,7 @@ export default function QuickRoundsPanel() {
     const same = view.startPrice !== 0n && view.startPrice === view.endPrice;
     return (
       <article key={stake.round} className="qr-stake-card">
-        <Coin size={32} />
+        <Coin size={32} asset={asset.key} />
         <div className="qr-stake-main">
           <div className="qr-stake-top"><strong>Round {clock(stake.round)}</strong><span className={`qr-badge ${badge.cls}`}>{badge.text}</span></div>
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
@@ -307,9 +355,9 @@ export default function QuickRoundsPanel() {
       {tab === "live" && <>
         <article className="qr-ticket">
           <button type="button" className="qr-ticket-top" onClick={() => { setOpen(true); setMessage(""); }} aria-expanded={open} aria-controls="qr-details">
-            <Coin size={72} inverse />
+            <Coin size={72} inverse asset={asset.key} />
             <strong className="qr-ticket-title">Up or down in 5 minutes?</strong>
-            <span className="qr-ticket-sub">Round {clock(betting)} · betting closes in</span>
+            <span className="qr-ticket-sub">{asset.name} · Round {clock(betting)} · betting closes in</span>
             <strong className="qr-ticket-countdown">{countdown(betting - now)}</strong>
           </button>
           <div className="qr-ticket-actions">
@@ -321,8 +369,8 @@ export default function QuickRoundsPanel() {
         {open && (
           <div className="qr-details" id="qr-details">
             <div className="qr-details-head">
-              <Coin size={32} />
-              <div><strong>Round {clock(betting)}</strong><span>Betting closes in {countdown(betting - now)}</span></div>
+              <Coin size={32} asset={asset.key} />
+              <div><strong>{asset.label} · Round {clock(betting)}</strong><span>Betting closes in {countdown(betting - now)}</span></div>
               <button type="button" className="qr-close" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
             </div>
             {myBet && <p className="quick-round-mine">Your bet in this round: {fmt(myBet.amount)} {symbol} on {myBet.up ? "UP" : "DOWN"} (you can add to the same side)</p>}
@@ -350,7 +398,7 @@ export default function QuickRoundsPanel() {
               </button>
             </>)}
             {message && <p className="wallet-message" role="status">{message}</p>}
-            <p className="quick-round-note">Higher after 5 minutes: UP wins. Lower: DOWN wins. Same price: everyone is refunded. Prices are the BTC/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down). <a href={`${EXPLORER_URL}/address/${contract}`} target="_blank" rel="noopener noreferrer">View the contract</a></p>
+            <p className="quick-round-note">Higher after 5 minutes: UP wins. Lower: DOWN wins. Same price: everyone is refunded. Prices are {asset.priceNote}. <a href={`${EXPLORER_URL}/address/${contract}`} target="_blank" rel="noopener noreferrer">View the contract</a></p>
           </div>
         )}
       </>}

@@ -1,0 +1,43 @@
+/**
+ * Quick Rounds assets (owner's go-ahead, 5 Dec 2026): Bitcoin, Ethereum, gold and Solana. Each asset has its own
+ * Quick Rounds contract (the same contract, deployed once per asset). An asset shows only once its address is set:
+ * BTC uses the existing Quick Rounds address; the others VITE_[TESTNET_]QUICK_ROUNDS_<ETH|GOLD|SOL>_ADDRESS, with an
+ * optional matching _START_BLOCK for the bet history.
+ */
+export type QuickAssetKey = "btc" | "eth" | "gold" | "sol";
+export type QuickAsset = {
+  key: QuickAssetKey;
+  /** Short label for the picker: BTC, ETH, Gold, SOL. */
+  label: string;
+  name: string;
+  /** Where its price comes from, for the rules note. */
+  priceNote: string;
+  address: `0x${string}`;
+  startBlock: bigint | null;
+};
+
+const DETAILS: Record<QuickAssetKey, Omit<QuickAsset, "address" | "startBlock" | "key">> = {
+  btc: { label: "BTC", name: "Bitcoin", priceNote: "the BTC/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
+  eth: { label: "ETH", name: "Ethereum", priceNote: "the ETH/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
+  gold: { label: "Gold", name: "Gold", priceNote: "the price of PAX Gold (PAXG, one token = one troy ounce of gold) at the close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
+  sol: { label: "SOL", name: "Solana", priceNote: "the SOL/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
+};
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+/** Pure: the assets switched on, Bitcoin first. */
+export function quickRoundsAssets(env: Record<string, unknown>, isTestnet: boolean, btcAddress: string | null): QuickAsset[] {
+  const prefix = isTestnet ? "VITE_TESTNET_" : "VITE_";
+  const read = (key: string) => (typeof env[key] === "string" ? (env[key] as string).trim() : "");
+  const block = (key: string) => (/^\d+$/.test(read(key)) ? BigInt(read(key)) : null);
+  const list: QuickAsset[] = [];
+  if (btcAddress && ADDRESS.test(btcAddress)) {
+    list.push({ key: "btc", ...DETAILS.btc, address: btcAddress as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_START_BLOCK`) });
+  }
+  for (const key of ["eth", "gold", "sol"] as const) {
+    const upper = key.toUpperCase();
+    const address = read(`${prefix}QUICK_ROUNDS_${upper}_ADDRESS`);
+    if (ADDRESS.test(address)) list.push({ key, ...DETAILS[key], address: address as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_${upper}_START_BLOCK`) });
+  }
+  return list;
+}
