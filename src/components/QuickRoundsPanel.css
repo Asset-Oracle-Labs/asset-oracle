@@ -4,7 +4,7 @@
 .qr-ticket { border-radius: 24px; overflow: hidden; border: 1px solid #1D6675; background: #0D2A36; }
 .qr-ticket-top {
   width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 18px 18px;
-  border: 0; background: #F7931A; color: #1B0E00; text-align: center; cursor: pointer; font: inherit;
+  border: 0; background: var(--qr-brand-bg, #F7931A); color: var(--qr-on-brand, #1B0E00); text-align: center; cursor: pointer; font: inherit;
 }
 .qr-ticket-top:focus-visible { outline: 3px solid #12D9F5; outline-offset: -3px; }
 .qr-ticket-title { font-family: "Space Grotesk", Inter, sans-serif; font-size: 22px; letter-spacing: -0.01em; }
@@ -78,12 +78,12 @@
   flex: 1; height: 46px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #9DB8C2;
   font: 700 15px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.qr-tabs button.is-active { color: #F2FCFF; border-bottom-color: #F7931A; }
-.qr-count { min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #F7931A; color: #1B0E00; font-size: 11px; font-weight: 700; }
+.qr-tabs button.is-active { color: #F2FCFF; border-bottom-color: var(--qr-brand, #F7931A); }
+.qr-count { min-width: 18px; padding: 1px 6px; border-radius: 999px; background: var(--qr-brand, #F7931A); color: var(--qr-on-brand, #1B0E00); font-size: 11px; font-weight: 700; }
 .qr-count.is-green { background: #2FD98A; color: #052015; }
 .qr-dots { display: flex; justify-content: center; gap: 6px; margin-top: -6px; }
 .qr-dots span { width: 6px; height: 6px; border-radius: 999px; background: #1D6675; transition: width .2s; }
-.qr-dots span.is-active { width: 18px; background: #F7931A; }
+.qr-dots span.is-active { width: 18px; background: var(--qr-brand, #F7931A); }
 .qr-list { display: grid; gap: 12px; }
 .qr-stake-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #0D2A36; border: 1px solid #1D6675; }
 .qr-stake-main { flex: 1; min-width: 0; display: grid; gap: 3px; font-size: 13px; }
@@ -115,3 +115,9 @@
   border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #9DB8C2; font: 700 14px Inter, sans-serif; cursor: pointer;
 }
 .qr-assets button.is-active { background: #0F3A47; border-color: #2EE6C8; color: #F2FCFF; }
+
+/* Each asset's own colour on the top of the ticket, the active tab and the dots (Bitcoin keeps its orange). */
+.quick-rounds[data-asset="eth"] { --qr-brand: #627EEA; --qr-brand-bg: #627EEA; --qr-on-brand: #FFFFFF; }
+.quick-rounds[data-asset="sol"] { --qr-brand: #14F195; --qr-brand-bg: linear-gradient(135deg, #9945FF 0%, #6E6CF0 50%, #14F195 100%); --qr-on-brand: #FFFFFF; }
+.quick-rounds[data-asset="sol"] .qr-count { color: #04170E; }
+.quick-rounds[data-asset="gold"] { --qr-brand: #D4A017; --qr-brand-bg: linear-gradient(135deg, #F5D36B 0%, #D4A017 55%, #B8860B 100%); --qr-on-brand: #2E2000; }
