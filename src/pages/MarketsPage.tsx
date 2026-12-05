@@ -23,6 +23,7 @@ import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
 import RegionalCard from "../components/RegionalCard";
+import { useFitCards } from "../hooks/useFitCards";
 import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
 import { getMarketOfTheDay, getRegionalReadings, type RegionalReading } from "../markets/marketApi";
@@ -476,6 +477,7 @@ export default function MarketsPage({
     );
   }
 
+  useFitCards();
   // Regional cards: the latest reading for each Regional market on screen (display only).
   const [regionalReadings, setRegionalReadings] = useState<Record<string, RegionalReading>>({});
   const regionalIds = visibleMarkets.filter((market) => (market as { category?: string }).category === "Regional" && regionalSceneOf(market)).map((market) => market.id).slice(0, 40).sort().join(",");
