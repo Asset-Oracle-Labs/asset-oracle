@@ -235,10 +235,11 @@ function decodeRoutePath(value: string): string {
 }
 
 /** Which Markets section an address opens: /markets/quick-rounds, /markets/propose, or the market list. */
-function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" {
+function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" | "track" {
   const path = pathname.replace(/\/$/, "");
   if (path === "/markets/propose") return "propose";
   if (path === "/markets/browse") return "browse";
+  if (path === "/markets/track-record") return "track";
   if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
   // Testnet in "Quick Rounds only" mode: /markets opens Quick Rounds, the only markets shown there.
   if (NETWORK.quickRoundsOnly) return "quick";
@@ -261,8 +262,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  // /markets/propose and /markets/quick-rounds are sections of Markets, not markets.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds" && parts[1] !== "browse") {
+  // /markets/propose, /markets/quick-rounds and /markets/track-record are sections of Markets, not markets.
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds" && parts[1] !== "browse" && parts[1] !== "track-record") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -386,7 +387,7 @@ export default function App() {
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
   // The Markets page's sections each have their own address: /markets/quick-rounds, /markets and /markets/propose.
-  const [marketsSection, setMarketsSection] = useState<"quick" | "browse" | "propose">(() => marketsSectionFromPath(window.location.pathname));
+  const [marketsSection, setMarketsSection] = useState<"quick" | "browse" | "propose" | "track">(() => marketsSectionFromPath(window.location.pathname));
   // The market category is part of the address (/markets?category=sports), so a refresh or a
   // shared link opens the same list.
   const [activeCategory, setActiveCategory] =
@@ -1219,6 +1220,7 @@ export default function App() {
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
           onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+          onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
           starterGuide={NETWORK.isTestnet ? (
             <section className="starter-cta" aria-label="Get started">
               <div>
@@ -1262,7 +1264,8 @@ export default function App() {
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
         />
       );
     }
@@ -1479,6 +1482,7 @@ export default function App() {
         pathFor={pathForPage}
         onNavigate={navigateTo}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
       />
 
 

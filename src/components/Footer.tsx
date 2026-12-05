@@ -10,6 +10,8 @@ import InstallAppButton from "./InstallAppButton";
 type FooterProps = {
   pathFor: (page: Page) => string;
   onNavigate: (page: Page) => void;
+  /** Milestone 4: the public track record (a section of Markets). */
+  onOpenTrackRecord?: () => void;
   onOpenHelp: () => void;
 };
 
@@ -85,7 +87,7 @@ const socials = [
   },
 ];
 
-export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps) {
+export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRecord }: FooterProps) {
   function go(event: MouseEvent<HTMLAnchorElement>, page: Page) {
     // Let the browser handle new-tab and modified clicks; otherwise move within the app.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -115,6 +117,15 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
                     <a href={pathFor(link.page)} onClick={(event) => go(event, link.page)}>{link.label}</a>
                   </li>
                 ))}
+                {onOpenTrackRecord && (
+                  <li>
+                    <a href="/markets/track-record" onClick={(event) => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onOpenTrackRecord();
+                    }}>Track record</a>
+                  </li>
+                )}
               </ul>
             </div>
           ))}

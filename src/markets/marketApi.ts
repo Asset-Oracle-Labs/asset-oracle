@@ -1336,3 +1336,29 @@ export async function adjustWalletPoints(address: string, signMessage: (message:
     method: "POST", body: JSON.stringify({ address, ...input }),
   });
 }
+
+/** Milestone 4 track record: one validator's latest vote on a settled market. */
+export type TrackRecordVote = { seat: number | null; wallet: string; outcome: "YES" | "NO" | "INVALID" | "UNRESOLVED"; txHash: string };
+export type TrackRecordMarket = {
+  managerAddress: string; marketId: string; question: string; category: string;
+  outcome: "YES" | "NO" | "INVALID" | "UNRESOLVED"; settledAt: string; closesAt: string | null; txHash: string;
+  yesStake: string; noStake: string; wallets: number; favourite: "YES" | "NO" | null; crowdRight: boolean | null;
+  votes: TrackRecordVote[]; decidedBy: string | null; disputed: boolean; disputeChangedResult: boolean | null;
+};
+export type TrackRecord = {
+  summary: {
+    settled: number; scored: number; crowdRight: number; crowdRightPercent: number | null;
+    byCategory: Array<{ category: string; scored: number; crowdRight: number; percent: number | null }>;
+    disputes: number; disputesChanged: number; averageSettleSeconds: number | null;
+  };
+  markets: TrackRecordMarket[];
+};
+
+/** Every settled market, the crowd's score, votes and disputes (public). */
+export async function getTrackRecord(filter: { category?: string; month?: string } = {}) {
+  const params = new URLSearchParams();
+  if (filter.category) params.set("category", filter.category);
+  if (filter.month) params.set("month", filter.month);
+  const query = params.toString();
+  return request<TrackRecord>(`/api/markets/track-record${query ? `?${query}` : ""}`);
+}

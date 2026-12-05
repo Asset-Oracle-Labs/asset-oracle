@@ -77,6 +77,8 @@ type HomePageProps = {
   quickRoundsOnly?: boolean;
   /** Opens Quick Rounds; when set (and not in Quick-Rounds-only mode) a Quick Rounds card sits under the spotlight. */
   onOpenQuickRounds?: () => void;
+  /** Milestone 4: open the public track record. */
+  onOpenTrackRecord?: () => void;
 };
 
 
@@ -371,6 +373,7 @@ export default function HomePage({
   onOpenReferrals,
   onOpenDevelopers,
   onOpenQuickRounds,
+  onOpenTrackRecord,
   starterGuide,
 }: HomePageProps) {
   const heroRef = useRef<HTMLElement>(null);
@@ -436,6 +439,15 @@ export default function HomePage({
               <strong>Will Bitcoin go up or down in the next 5 minutes? A new round every 5 minutes.</strong>
             </div>
             <button type="button" className="primary-button" onClick={onOpenQuickRounds}>Play Quick Rounds <ArrowUpRight size={15} /></button>
+          </div>
+        )}
+        {onOpenTrackRecord && (
+          <div className="starter-cta home-track-record" role="note">
+            <div>
+              <span className="eyebrow">TRACK RECORD</span>
+              <strong>Every result is public: see how often the crowd was right, how each validator voted, and the on-chain proof.</strong>
+            </div>
+            <button type="button" className="primary-button" onClick={onOpenTrackRecord}>See the track record <ArrowUpRight size={15} /></button>
           </div>
         )}
       </section>
