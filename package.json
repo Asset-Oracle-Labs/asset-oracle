@@ -28,7 +28,7 @@
   "overrides": {
     "@vanilla-extract/css": "1.21.3",
     "decode-uri-component": "0.5.1",
-    "ws": "8.21.0",
+    "ws": "8.23.1",
     "abitype": "^1.2.3",
     "viem": "$viem",
     "@walletconnect/core": "2.26.0",

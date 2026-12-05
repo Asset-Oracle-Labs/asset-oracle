@@ -21,8 +21,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # Report-only for now: the 21 high advisories (WalletConnect/Reown via wagmi, and vite) need
-      # major upgrades of wagmi and vite. Make this blocking once that upgrade lands, before mainnet.
-      - name: Dependency gate (high and critical, report-only)
-        continue-on-error: true
+      # Blocking: any new high or critical advisory fails CI unless listed in audit-exceptions.json.
+      - name: Dependency gate (high and critical)
         run: node scripts/audit-gate.mjs
