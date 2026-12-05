@@ -126,7 +126,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
                     }}>Track record</a>
                   </li>
                 )}
-                <li><a href={pathFor("Treasury")} onClick={(event) => go(event, "Treasury")}>Treasury and fees</a></li>
+                <li><a href={pathFor("Treasury")} onClick={(event) => go(event, "Treasury")}>How fees work</a></li>
                 <li><a href={pathFor("Status")} onClick={(event) => go(event, "Status")}>Status</a></li>
               </ul>
             </div>

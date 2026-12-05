@@ -159,7 +159,7 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
 
       <ValidatorProfiles />
 
-      <p className="track-links"><a href="/treasury">Treasury and fees</a> · <a href="/status">System status</a></p>
+      <p className="track-links"><a href="/treasury">How fees work</a> · <a href="/status">System status</a></p>
 
       <div className="track-filters">
         <div>
