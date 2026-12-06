@@ -117,7 +117,10 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
   Regional) and their sub-chips, then "N markets" with removable filter tags and the sort.
 - **Right now row** (`RightNowRail.tsx`), main Browse view only: tabs Closing soon, Market of the day (with headline
   markets) and Your markets (the connected wallet's open bets). Red glowing under 30 min, orange under 1 h, yellow
-  under a day. Replaces the old Market of the day, Headline markets and Closing soon blocks.
+  under a day. No YES / NO on these cards, so long questions show in full (up to four lines). Replaces the old
+  Market of the day, Headline markets and Closing soon blocks.
+- **Markets sections**: Quick Rounds, Range markets (coming soon), Browse markets, Track record. **Propose a market**
+  is the first tab of My Proposals (`/my-proposals/propose`); the old `/markets/propose` link goes there.
 - **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, fires, Wikipedia).
 - **RWA**: always written "RWA", never "Real World Assets".
 - **Theme** (Settings → Theme: Dark, Light, Same as my device; Dark is the default). The Light theme is generated

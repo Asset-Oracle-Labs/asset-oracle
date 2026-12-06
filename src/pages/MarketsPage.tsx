@@ -222,13 +222,13 @@ type MarketsPageProps = {
   onConnect: () => void;
   onCategoryChange: (category: MarketFilter) => void;
   onSearchChange: (value: string) => void;
-  onPropose: () => void;
   onTrackProposal: () => void;
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
-  /** "propose" when the address is /markets/propose. */
-  section: "quick" | "browse" | "propose" | "track";
-  onSectionChange: (section: "quick" | "browse" | "propose" | "track") => void;
+  /** Markets sections (owner's order, 6 Dec 2026): Quick Rounds, Range markets, Browse markets, Track record.
+   *  "Propose a market" moved to My Proposals. */
+  section: "quick" | "range" | "browse" | "track";
+  onSectionChange: (section: "quick" | "range" | "browse" | "track") => void;
   /** Track record: open a settled market's verification page by its on-chain number. */
   onOpenVerificationById: (marketId: string) => void;
 };
@@ -248,7 +248,6 @@ export default function MarketsPage({
   walletConnected,
   onCategoryChange,
   onSearchChange,
-  onPropose,
   onTrackProposal,
   onRetryMarkets,
   onOpenMarket,
@@ -553,7 +552,6 @@ export default function MarketsPage({
       if (key) { setOpenMatchKey(key); return; }
       if (settledMarketIds.has(market.id)) onVerify(market); else onOpenMarket(market);
     };
-    const canPick = !key && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
     return {
       id: market.id,
       kicker: categoryLine(market.label, market.label.trim().toLowerCase() === "sports" ? sportOf(market) : null),
@@ -561,7 +559,6 @@ export default function MarketsPage({
       closesAt: market.closesAt,
       oddsYes: market.oddsYes,
       open,
-      ...(canPick ? { pick: (side: "yes" | "no") => onOpenMarket(market, side) } : {}),
       ...extra,
     };
   };
@@ -602,9 +599,9 @@ export default function MarketsPage({
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
         {NETWORK.quickRoundsAddress && <button type="button" className={activeMarketSection === "quick" ? "active" : ""} aria-pressed={activeMarketSection === "quick"} onClick={() => setActiveMarketSection("quick")}>Quick Rounds</button>}
+        <button type="button" className={activeMarketSection === "range" ? "active" : ""} aria-pressed={activeMarketSection === "range"} onClick={() => setActiveMarketSection("range")}>Range markets</button>
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
         <button type="button" className={activeMarketSection === "track" ? "active" : ""} aria-pressed={activeMarketSection === "track"} onClick={() => setActiveMarketSection("track")}>Track record</button>
-        <button type="button" className={activeMarketSection === "propose" ? "active" : ""} aria-pressed={activeMarketSection === "propose"} onClick={() => setActiveMarketSection("propose")}>Propose a market</button>
       </ResponsiveSectionTabs>
       {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
       {activeMarketSection === "track" && <TrackRecordPanel onOpenVerification={onOpenVerificationById} />}
@@ -736,7 +733,7 @@ export default function MarketsPage({
         Every market is reviewed before it is published. Read a market's rules before you predict{NETWORK.isTestnet ? ", and remember that testnet tokens have no real-world value" : ""}.
       </p>
       </>}
-      {activeMarketSection === "propose" && <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>}
+      {activeMarketSection === "range" && <section className="empty-state market-range-soon"><h2>Range markets</h2><p>Coming soon.</p></section>}
       {openMatch && <MatchPicks group={openMatch} onClose={() => setOpenMatchKey(null)} />}
     </section>
   );

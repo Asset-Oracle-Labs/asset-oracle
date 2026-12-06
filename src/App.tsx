@@ -245,10 +245,10 @@ function decodeRoutePath(value: string): string {
   }
 }
 
-/** Which Markets section an address opens: /markets/quick-rounds, /markets/propose, or the market list. */
-function marketsSectionFromPath(pathname: string): "quick" | "browse" | "propose" | "track" {
+/** Which Markets section an address opens: /markets/quick-rounds, /markets/range-markets, or the market list. */
+function marketsSectionFromPath(pathname: string): "quick" | "range" | "browse" | "track" {
   const path = pathname.replace(/\/$/, "");
-  if (path === "/markets/propose") return "propose";
+  if (path === "/markets/range-markets") return "range";
   if (path === "/markets/browse") return "browse";
   if (path === "/markets/track-record") return "track";
   if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
@@ -273,8 +273,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  // /markets/propose, /markets/quick-rounds and /markets/track-record are sections of Markets, not markets.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose" && parts[1] !== "quick-rounds" && parts[1] !== "browse" && parts[1] !== "track-record") {
+  // /markets/quick-rounds, /markets/range-markets and /markets/track-record are sections of Markets, not markets.
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "range-markets" && parts[1] !== "quick-rounds" && parts[1] !== "browse" && parts[1] !== "track-record") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -402,7 +402,7 @@ export default function App() {
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
   // The Markets page's sections each have their own address: /markets/quick-rounds, /markets and /markets/propose.
-  const [marketsSection, setMarketsSection] = useState<"quick" | "browse" | "propose" | "track">(() => marketsSectionFromPath(window.location.pathname));
+  const [marketsSection, setMarketsSection] = useState<"quick" | "range" | "browse" | "track">(() => marketsSectionFromPath(window.location.pathname));
   // The market category is part of the address (/markets?category=sports), so a refresh or a
   // shared link opens the same list.
   const [activeCategory, setActiveCategory] =
@@ -1272,16 +1272,11 @@ export default function App() {
           onConnect={openWalletHelp}
           onCategoryChange={setActiveCategory}
           onSearchChange={setSearch}
-          onPropose={() => {
-            setProposalMessage("");
-            setProposalBeingEdited(null);
-            setProposalFormOpen(true);
-          }}
           onTrackProposal={() => navigateTo("My Proposals")}
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
           onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
         />
       );
@@ -1291,6 +1286,12 @@ export default function App() {
       return (
         <MyProposalsPage
           walletConnected={Boolean(wallet)}
+          onPropose={() => {
+            setProposalMessage("");
+            setProposalBeingEdited(null);
+            setProposalFormOpen(true);
+          }}
+          proposalMessage={proposalMessage}
           proposals={myProposals}
           loading={myProposalsLoading}
           loaded={myProposalsLoaded}

@@ -28,6 +28,9 @@ import "./theme-light.css";
 import { SETTINGS_KEY, applyTheme, parseSettings } from "./settings/settingsStore";
 import { featureOn } from "./config/features";
 
+// "Propose a market" moved from Markets to My Proposals (6 Dec 2026): old links still land in the right place.
+if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.replaceState(null, "", "/my-proposals/propose");
+
 // The saved theme goes on the page before anything is drawn, so Light users never see a dark flash.
 try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "dark"); } catch { applyTheme("dark"); }
 
