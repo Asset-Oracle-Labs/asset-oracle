@@ -1,6 +1,17 @@
-// Opening animation (index.html): about 2 seconds, once per visit, never more than 9 seconds.
+// Opening animation (index.html): about 2 seconds, once per visit, never more than 9 seconds. Ink draw in the Light
+// theme, Price pulse in the Dark theme.
 // A separate file because the site's Content-Security-Policy does not allow inline scripts.
 (function () {
+  // The theme goes on the page first, so the opening screen (and the page) match it: Light unless the visitor picked
+  // Dark, or "Same as my device" (src/settings/settingsStore.ts keeps the same rule).
+  try {
+    var saved = JSON.parse(localStorage.getItem("ao-settings-v1") || "{}") || {};
+    var choice = saved.theme === "dark" || saved.theme === "system" ? saved.theme : "light";
+    var light = choice === "system" ? Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) : choice === "light";
+    document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", light ? "#F7F5F0" : "#071A24");
+  } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
   var splash = document.getElementById("ao-splash");
   if (!splash) return;
   var seen = false;
