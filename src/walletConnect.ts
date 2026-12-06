@@ -58,7 +58,6 @@ import {
 import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
 import { createConfig, createConnector, fallback, http } from "wagmi";
 import { injected } from "wagmi/connectors";
-import { insideTelegram } from "./utils/telegramMiniApp";
 import type { EIP1193Provider } from "viem";
 import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
@@ -131,60 +130,13 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
   };
 };
 
-type WcParameters = Parameters<typeof getWalletConnectConnector>[0]["walletConnectParameters"];
-type WalletFactory = (options: { projectId: string; walletConnectParameters?: WcParameters }) => Wallet;
-
-/**
- * Inside the Telegram mini app a wallet can only be opened with an https link that Telegram hands to the phone
- * (see utils/telegramMiniApp). So each wallet there connects through WalletConnect and opens with its universal link.
- */
-const WC_UNIVERSAL_LINKS: Record<string, (uri: string) => string> = {
-  metaMask: (uri) => `https://metamask.app.link/wc?uri=${encodeURIComponent(uri)}`,
-  trust: (uri) => `https://link.trustwallet.com/wc?uri=${encodeURIComponent(uri)}`,
-  okx: (uri) => `https://www.okx.com/download?appendQuery=true&deeplink=${encodeURIComponent(`okx://main/wc?uri=${encodeURIComponent(uri)}`)}`,
-  bitget: (uri) => `https://bkcode.vip/wc?uri=${encodeURIComponent(uri)}`,
-  binance: (uri) => `https://app.binance.com/cedefi/wc?uri=${encodeURIComponent(uri)}`,
-};
-
-function telegramWallet(base: WalletFactory, linkOf: (uri: string) => string): WalletFactory {
-  return ({ projectId: id, walletConnectParameters }) => {
-    const wallet = base({ projectId: id, walletConnectParameters });
-    return {
-      id: wallet.id,
-      name: wallet.name,
-      rdns: wallet.rdns,
-      iconUrl: wallet.iconUrl,
-      iconBackground: wallet.iconBackground,
-      iconAccent: wallet.iconAccent,
-      downloadUrls: { android: wallet.downloadUrls?.android, ios: wallet.downloadUrls?.ios, mobile: wallet.downloadUrls?.mobile, qrCode: wallet.downloadUrls?.qrCode },
-      mobile: { getUri: linkOf },
-      qrCode: { getUri: (uri: string) => uri },
-      createConnector: getWalletConnectConnector({ projectId: id, walletConnectParameters }),
-    };
-  };
-}
-
-/** Telegram mini app: wallets that open from Telegram, plus WalletConnect for every other wallet. */
-const telegramWalletGroups = [{
-  groupName: "Popular",
-  wallets: [
-    owlletWallet,
-    telegramWallet(metaMaskWallet as WalletFactory, WC_UNIVERSAL_LINKS.metaMask),
-    telegramWallet(trustWallet as WalletFactory, WC_UNIVERSAL_LINKS.trust),
-    telegramWallet(okxWallet as WalletFactory, WC_UNIVERSAL_LINKS.okx),
-    telegramWallet(bitgetWallet as WalletFactory, WC_UNIVERSAL_LINKS.bitget),
-    telegramWallet(binanceWallet as WalletFactory, WC_UNIVERSAL_LINKS.binance),
-    walletConnectWallet,
-  ],
-}];
-
 /**
  * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
  * wallet used come first automatically; then Owllet leads the Popular group, followed by the most used wallets
  * (Bitget included); then many more, each with its own logo. WalletConnect at the end covers every other wallet.
  */
 const connectors = connectorsForWallets(
-  insideTelegram() ? telegramWalletGroups : [
+  [
     {
       groupName: "Popular",
       wallets: [owlletWallet, metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
@@ -217,9 +169,8 @@ const connectors = connectorsForWallets(
         url: SITE_URL,
         icons: [`${SITE_URL}/icon-512.png`],
         // Where wallets send people back after they approve a connection, a signature or a network switch.
-        // Wallets that honour it return to the browser by themselves. Not inside Telegram: there it would open the
-        // site in the phone's browser instead of going back to Telegram, where people return by themselves.
-        ...(insideTelegram() ? {} : { redirect: { universal: SITE_URL } }),
+        // Wallets that honour it return to the browser by themselves.
+        redirect: { universal: SITE_URL },
       },
     },
   },
