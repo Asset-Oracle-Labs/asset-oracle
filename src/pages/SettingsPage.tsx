@@ -66,6 +66,13 @@ export default function SettingsPage({ onOpenPortfolio }: SettingsPageProps) {
       </div>
 
       <fieldset className="settings-card">
+        <legend>{t("settings.theme")}</legend>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "dark"} onChange={() => save({ theme: "dark" })} /> {t("settings.themeDark")}</label>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "light"} onChange={() => save({ theme: "light" })} /> {t("settings.themeLight")}</label>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "system"} onChange={() => save({ theme: "system" })} /> {t("settings.themeSystem")}</label>
+      </fieldset>
+
+      <fieldset className="settings-card">
         <legend>{t("settings.odds")}</legend>
         <label className="settings-choice"><input type="radio" name="odds" checked={settings.oddsFormat === "percent"} onChange={() => save({ oddsFormat: "percent" })} /> {t("settings.oddsPercent")}</label>
         <label className="settings-choice"><input type="radio" name="odds" checked={settings.oddsFormat === "multiplier"} onChange={() => save({ oddsFormat: "multiplier" })} /> {t("settings.oddsMultiplier")}</label>

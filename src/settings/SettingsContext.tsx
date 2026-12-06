@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQuery } from "@tanstack/react-query";
 import { API_BASE_URL } from "../config/env";
 import { featureOn } from "../config/features";
-import { DEFAULT_SETTINGS, LANGUAGES, SETTINGS_KEY, parseSettings, setCurrentSettings, type Settings } from "./settingsStore";
+import { DEFAULT_SETTINGS, LANGUAGES, SETTINGS_KEY, applyTheme, parseSettings, setCurrentSettings, type Settings } from "./settingsStore";
 import { defaultCurrencyFor, localAmountText } from "./currencies";
 
 type FxRates = { updatedAt: string; rates: Record<string, number> };
@@ -71,6 +71,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
     document.documentElement.classList.toggle("data-saver", settings.dataSaver);
   }, [settings.language, settings.dataSaver]);
+
+  // Theme: Dark, Light, or the device's choice (and follow it if the device switches while the page is open).
+  useEffect(() => {
+    applyTheme(settings.theme);
+    if (settings.theme !== "system" || !window.matchMedia) return;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const follow = () => applyTheme("system");
+    media.addEventListener?.("change", follow);
+    return () => media.removeEventListener?.("change", follow);
+  }, [settings.theme]);
 
   const value = useMemo<SettingsValue>(() => ({
     enabled, settings, update, displayCurrency, country, rates,

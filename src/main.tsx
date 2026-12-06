@@ -24,6 +24,12 @@ import "./spacing.css";
 import { installDepthEffects } from "./ui/depth";
 import { isServerWaking } from "./markets/marketApi";
 import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
+import "./theme-light.css";
+import { SETTINGS_KEY, applyTheme, parseSettings } from "./settings/settingsStore";
+import { featureOn } from "./config/features";
+
+// The saved theme goes on the page before anything is drawn, so Light users never see a dark flash.
+try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "dark"); } catch { applyTheme("dark"); }
 
 /** Shown under the wallet list: opens the "open Asset Oracle inside your wallet" sheet. */
 function WalletTroubleLink() {
