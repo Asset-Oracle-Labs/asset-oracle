@@ -5,10 +5,10 @@ import { parseSettings, resolveTheme } from "../src/settings/settingsStore.ts";
 // @ts-expect-error plain JavaScript build script
 import { lightColour, renderLightTheme } from "../scripts/build-light-theme.mjs";
 
-test("theme setting: dark by default, light or the device's choice when picked", () => {
-  assert.equal(parseSettings(null).theme, "dark");
-  assert.equal(parseSettings(JSON.stringify({ theme: "light" })).theme, "light");
-  assert.equal(parseSettings(JSON.stringify({ theme: "neon" })).theme, "dark");
+test("theme setting: light by default, dark or the device's choice when picked", () => {
+  assert.equal(parseSettings(null).theme, "light");
+  assert.equal(parseSettings(JSON.stringify({ theme: "dark" })).theme, "dark");
+  assert.equal(parseSettings(JSON.stringify({ theme: "neon" })).theme, "light");
   assert.equal(resolveTheme("system", true), "light");
   assert.equal(resolveTheme("system", false), "dark");
   assert.equal(resolveTheme("dark", true), "dark");

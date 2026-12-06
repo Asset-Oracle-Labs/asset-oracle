@@ -123,7 +123,7 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
   is the first tab of My Proposals (`/my-proposals/propose`); the old `/markets/propose` link goes there.
 - **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, fires, Wikipedia).
 - **RWA**: always written "RWA", never "Real World Assets".
-- **Theme** (Settings → Theme: Dark, Light, Same as my device; Dark is the default). The Light theme is generated
+- **Theme** (Settings → Theme: Light, Dark, Same as my device; **Light is the default** since 6 Dec 2026). The Light theme is generated
   from the stylesheets: after changing any CSS run `npm run theme:light` (a test fails when `src/theme-light.css` is stale).
 - **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL picker, each asset
   in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green).
