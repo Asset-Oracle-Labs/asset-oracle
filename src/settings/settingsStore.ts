@@ -12,6 +12,8 @@ export type Settings = {
   quickStakes: number[];
   dataSaver: boolean;
   hideBalances: boolean;
+  /** Dark (the default), Light (off-white), or follow the phone or computer. */
+  theme: "dark" | "light" | "system";
 };
 
 export const LANGUAGES: ReadonlyArray<{ code: Language; name: string; htmlLang: string }> = [
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickStakes: [2, 5, 10],
   dataSaver: false,
   hideBalances: false,
+  theme: "dark",
 };
 
 export const SETTINGS_KEY = "ao-settings-v1";
@@ -53,6 +56,7 @@ export function parseSettings(raw: string | null): Settings {
     quickStakes: quick.length > 0 ? quick : [...DEFAULT_SETTINGS.quickStakes],
     dataSaver: value.dataSaver === true,
     hideBalances: value.hideBalances === true,
+    theme: value.theme === "light" || value.theme === "system" ? value.theme : "dark",
   };
 }
 
@@ -71,4 +75,17 @@ export function setCurrentSettings(next: Settings): void { current = next; }
 /** Pure: the time zone for showing market times. */
 export function displayTimeZone(settings: Settings): string | undefined {
   return settings.timeDisplay === "lagos" ? "Africa/Lagos" : undefined;
+}
+
+/** Pure: the theme to show: the saved choice, or the device's own when the choice is "system". */
+export function resolveTheme(choice: Settings["theme"], deviceLight: boolean): "dark" | "light" {
+  return choice === "system" ? (deviceLight ? "light" : "dark") : choice;
+}
+
+/** Puts the theme on the page (also before React starts, so there is no dark flash for Light users). */
+export function applyTheme(choice: Settings["theme"], doc: Document = document): void {
+  const deviceLight = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-color-scheme: light)").matches);
+  const theme = resolveTheme(choice, deviceLight);
+  doc.documentElement.dataset.theme = theme;
+  doc.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F7F5F0" : "#071A24");
 }
