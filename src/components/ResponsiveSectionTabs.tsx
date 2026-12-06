@@ -1,10 +1,8 @@
-import { Children, isValidElement, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import BrandedSelect from "./BrandedSelect";
+import { Children, isValidElement, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 /**
- * A row of section buttons that stays a row while it fits on one line, and turns into the branded dropdown when it
- * does not (for example on a phone). The buttons stay in the page, hidden, so the row is measured again whenever
- * the screen changes size. Each child must be a button with an onClick; the selected one is the button marked
+ * A row of section buttons, always side by side on every screen (never a dropdown). If the buttons do not fit, the
+ * row slides sideways. Each child must be a button with an onClick; the selected one is the button marked
  * aria-pressed, aria-selected, aria-current or the "active" class.
  */
 type ButtonProps = {
@@ -16,14 +14,6 @@ type ButtonProps = {
   "aria-selected"?: boolean | "true" | "false";
   "aria-current"?: string | boolean;
 };
-
-function textOf(node: ReactNode): string {
-  if (node === null || node === undefined || typeof node === "boolean") return "";
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join("");
-  if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
-  return "";
-}
 
 function isSelected(props: ButtonProps): boolean {
   const truthy = (value: unknown) => value === true || value === "true" || (typeof value === "string" && value !== "false" && value !== "");
@@ -40,48 +30,26 @@ type Props = {
 };
 
 export default function ResponsiveSectionTabs({ as = "nav", className, ariaLabel, role, children }: Props) {
-  const wrapRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLElement>(null);
-  const [collapsed, setCollapsed] = useState(false);
-
   const buttons = Children.toArray(children).filter((child): child is ReactElement<ButtonProps> =>
     isValidElement(child) && typeof (child.props as ButtonProps).onClick === "function");
-  const options = buttons.map((button, index) => ({ value: String(index), label: textOf(button.props.children).trim() || `Section ${index + 1}` }));
   const selectedIndex = Math.max(0, buttons.findIndex((button) => isSelected(button.props)));
 
+  // Owner's rule (6 Dec 2026): section tabs are always side by side, on every phone, never a dropdown. When they do
+  // not all fit, the row slides sideways and the selected tab is brought into view.
   useLayoutEffect(() => {
     const row = rowRef.current;
-    const wrap = wrapRef.current;
-    if (!row || !wrap) return;
-    const measure = () => {
-      const items = Array.from(row.children) as HTMLElement[];
-      if (items.length < 2) { setCollapsed(false); return; }
-      const top = items[0].offsetTop;
-      const wraps = items.some((item) => Math.abs(item.offsetTop - top) > 2);
-      const overflows = row.scrollWidth > row.clientWidth + 1;
-      setCollapsed(wraps || overflows);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [buttons.length]);
+    const selected = row?.children[selectedIndex] as HTMLElement | undefined;
+    if (!row || !selected || row.scrollWidth <= row.clientWidth) return;
+    row.scrollLeft = Math.max(0, selected.offsetLeft - row.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2);
+  }, [selectedIndex, buttons.length]);
 
   const Row = as;
   return (
-    <div ref={wrapRef} className={`responsive-section-tabs${collapsed ? " is-collapsed" : ""}`}>
-      <Row ref={rowRef as never} className={`${className} responsive-section-tabs-row`} aria-label={ariaLabel} role={role} aria-hidden={collapsed || undefined}>
+    <div className="responsive-section-tabs">
+      <Row ref={rowRef as never} className={`${className} responsive-section-tabs-row`} aria-label={ariaLabel} role={role}>
         {children}
       </Row>
-      {collapsed && buttons.length > 1 && (
-        <BrandedSelect
-          ariaLabel={ariaLabel ?? "Section"}
-          value={String(selectedIndex)}
-          options={options}
-          onChange={(value) => buttons[Number(value)]?.props.onClick?.()}
-          className="responsive-section-tabs-select"
-        />
-      )}
     </div>
   );
 }
