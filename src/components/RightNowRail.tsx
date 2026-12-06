@@ -15,8 +15,6 @@ export type RightNowItem = {
   mine?: string;
   /** Opens the market (or the match). */
   open: () => void;
-  /** YES / NO open the market with that side picked; absent when the market can't take bets from here. */
-  pick?: (side: "yes" | "no") => void;
   /** Market of the day: the market's own full card, shrunk to the row's size with everything still on it. */
   card?: () => ReactNode;
 };
@@ -67,19 +65,8 @@ export default function RightNowRail({ tabs }: { tabs: RightNowTab[] }) {
                 <span className="right-now-kicker">{item.kicker}</span>
               </div>
               <h3>{item.question}</h3>
-              {item.mine
-                ? <div className="right-now-yn"><span className="right-now-mine">{item.mine}</span></div>
-                : (
-                  <div className="right-now-yn">
-                    {(["yes", "no"] as const).map((side) => {
-                      const label = `${side === "yes" ? "Yes" : "No"}${item.oddsYes != null ? ` ${side === "yes" ? item.oddsYes : 100 - item.oddsYes}%` : ""}`;
-                      return item.pick
-                        ? <button key={side} type="button" className={`right-now-${side}`} aria-label={`Pick ${side.toUpperCase()}: ${item.question}`}
-                            onClick={(event) => { event.stopPropagation(); item.pick?.(side); }} onKeyDown={(event) => event.stopPropagation()}>{label}</button>
-                        : <span key={side} className={`right-now-${side}`}>{label}</span>;
-                    })}
-                  </div>
-                )}
+              {/* No YES / NO here (owner, 6 Dec 2026): the card is for the question, which now shows in full. */}
+              {item.mine && <div className="right-now-yn"><span className="right-now-mine">{item.mine}</span></div>}
               <div className="right-now-bar"><div style={{ width: `${timeGonePercent(item.closesAt, now)}%` }} /></div>
             </article>
           );

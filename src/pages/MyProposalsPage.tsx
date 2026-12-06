@@ -7,9 +7,13 @@ import { categoryLabel, formatDate } from "../utils/format";
 import { NETWORK } from "../config/network";
 import { useRouteTab } from "../hooks/useRouteTab";
 
-const PROPOSAL_SECTIONS = ["submissions", "permissions"] as const;
+const PROPOSAL_SECTIONS = ["propose", "submissions", "permissions"] as const;
 
 type MyProposalsPageProps = {
+  /** Opens the proposal form ("Propose a market" moved here from Markets, 6 Dec 2026). */
+  onPropose: () => void;
+  /** "Proposal submitted…" after sending one, shown above the form button. */
+  proposalMessage?: string;
   walletConnected: boolean;
   proposals: StoredMarketProposal[];
   loading: boolean;
@@ -58,6 +62,8 @@ export default function MyProposalsPage({
   error,
   serverWaking = false,
   hasSession = true,
+  onPropose,
+  proposalMessage = "",
   onConnect,
   onLoad,
   onEdit,
@@ -66,8 +72,8 @@ export default function MyProposalsPage({
   onchainValidatorStatus,
   onchainValidatorRosterConfigured,
 }: MyProposalsPageProps) {
-  // Each section has its own address: /my-proposals/submissions and /my-proposals/permissions.
-  const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "submissions");
+  // Each section has its own address: /my-proposals/propose, /my-proposals/submissions and /my-proposals/permissions.
+  const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "propose");
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
   const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
@@ -91,10 +97,23 @@ export default function MyProposalsPage({
       </div>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="My proposals sections">
+        <button type="button" className={activeProposalsSection === "propose" ? "active" : ""} aria-pressed={activeProposalsSection === "propose"} onClick={() => setActiveProposalsSection("propose")}>Propose a market</button>
         <button type="button" className={activeProposalsSection === "submissions" ? "active" : ""} aria-pressed={activeProposalsSection === "submissions"} onClick={() => setActiveProposalsSection("submissions")}>My submissions</button>
         <button type="button" className={activeProposalsSection === "permissions" ? "active" : ""} aria-pressed={activeProposalsSection === "permissions"} onClick={() => setActiveProposalsSection("permissions")}>Wallet permissions</button>
       </ResponsiveSectionTabs>
-      {!walletConnected ? (
+      {activeProposalsSection === "propose" ? (
+        <>
+        {proposalMessage && (
+          <div className="empty-state" role="status">
+            <h3>Proposal received</h3>
+            <p>{proposalMessage}</p>
+            <p>Your proposal is awaiting review. Submission does not guarantee approval or publication.</p>
+            {walletConnected && <button className="text-action" type="button" onClick={() => setActiveProposalsSection("submissions")}>Track my proposal →</button>}
+          </div>
+        )}
+        <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>
+        </>
+      ) : !walletConnected ? (
         <div className="empty-state">
           <h3>Sign in to continue</h3>
           <p>
