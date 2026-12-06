@@ -12,7 +12,6 @@ import {
   trustWallet,
 } from "@rainbow-me/rainbowkit/wallets";
 import { SITE_URL } from "../config/env";
-import { insideTelegram } from "../utils/telegramMiniApp";
 import "./ConnectWalletSheet.css";
 
 /** Event the wallet popup's "Wallet not connecting? Click here" link sends to open this sheet. */
@@ -90,8 +89,7 @@ function WalletLogo({ icon, name, background }: { icon: WalletIcon; name: string
 export default function ConnectWalletSheet({ open, onClose }: OpenInWalletSheetProps) {
   const [copied, setCopied] = useState(false);
   const pageUrl = typeof window === "undefined" ? SITE_URL : window.location.href;
-  // Inside Telegram only https links can open a wallet app, so TokenPocket and imToken (app-only links) are left out.
-  const wallets = useMemo(() => walletBrowserLinks(pageUrl).filter((wallet) => !insideTelegram() || wallet.href.startsWith("https://")), [pageUrl]);
+  const wallets = useMemo(() => walletBrowserLinks(pageUrl), [pageUrl]);
 
   useEffect(() => {
     if (!open) return;

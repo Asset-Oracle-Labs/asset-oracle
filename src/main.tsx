@@ -1,6 +1,5 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { startTelegramMiniApp } from "./utils/telegramMiniApp";
 import { installTapRipple } from "./utils/tapRipple";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
@@ -71,7 +70,6 @@ if ("serviceWorker" in navigator && window.location.protocol === "https:") {
   window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js").catch(() => undefined); }, { once: true });
 }
 // Milestone 5: opened from the Telegram bot's menu button? Tell Telegram we are ready and use the full height.
-startTelegramMiniApp();
 installTapRipple();
 const root = createRoot(rootElement);
 

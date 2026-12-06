@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { SITE_URL } from "../config/env";
-import { insideTelegram } from "../utils/telegramMiniApp";
 import { barTop } from "../utils/installBar";
 
 const SHOWN_THIS_VISIT = "ao-install-popup-shown";
@@ -19,7 +18,7 @@ const HINT: Record<string, string> = {
  * Owner's rule (5 Dec 2026): a slim bar slides down 5 seconds after the site opens, in every browser (wallet and
  * in-app browsers included), unless this browser already has the app. It rests on the line under the header, so the
  * menu, logo and Connect wallet stay visible and tappable, and closes by itself after 10 seconds.
- * "Install app", swipe it up, or ×. Not shown inside the Telegram mini app (Telegram cannot install it).
+ * "Install app", swipe it up, or ×.
  */
 const AUTO_CLOSE_MS = 10_000;
 
@@ -34,7 +33,7 @@ export default function InstallPopup() {
   const touched = useRef(false);
 
   useEffect(() => {
-    if (installed || insideTelegram()) return;
+    if (installed) return;
     try { if (window.sessionStorage.getItem(SHOWN_THIS_VISIT) === "1") return; } catch { /* storage blocked */ }
     const timer = window.setTimeout(() => {
       setOpen(true);
