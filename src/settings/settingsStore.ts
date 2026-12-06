@@ -12,7 +12,7 @@ export type Settings = {
   quickStakes: number[];
   dataSaver: boolean;
   hideBalances: boolean;
-  /** Dark (the default), Light (off-white), or follow the phone or computer. */
+  /** Light (off-white, the default since 6 Dec 2026), Dark, or follow the phone or computer. */
   theme: "dark" | "light" | "system";
 };
 
@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickStakes: [2, 5, 10],
   dataSaver: false,
   hideBalances: false,
-  theme: "dark",
+  theme: "light",
 };
 
 export const SETTINGS_KEY = "ao-settings-v1";
@@ -56,7 +56,7 @@ export function parseSettings(raw: string | null): Settings {
     quickStakes: quick.length > 0 ? quick : [...DEFAULT_SETTINGS.quickStakes],
     dataSaver: value.dataSaver === true,
     hideBalances: value.hideBalances === true,
-    theme: value.theme === "light" || value.theme === "system" ? value.theme : "dark",
+    theme: value.theme === "dark" || value.theme === "system" ? value.theme : "light",
   };
 }
 
@@ -82,7 +82,7 @@ export function resolveTheme(choice: Settings["theme"], deviceLight: boolean): "
   return choice === "system" ? (deviceLight ? "light" : "dark") : choice;
 }
 
-/** Puts the theme on the page (also before React starts, so there is no dark flash for Light users). */
+/** Puts the theme on the page (also before React starts, so the page never flashes the other theme). */
 export function applyTheme(choice: Settings["theme"], doc: Document = document): void {
   const deviceLight = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-color-scheme: light)").matches);
   const theme = resolveTheme(choice, deviceLight);
