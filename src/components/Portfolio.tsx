@@ -233,7 +233,7 @@ export default function Portfolio({
 
                 <div>
                   <strong>{FEE_TOKEN_SYMBOL}</strong>
-                  <p>{FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
+                  <p>{NETWORK.feeToken.claimable ? "Asset Oracle Test USDC (tUSDC)" : FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
                 </div>
               </div>
 
