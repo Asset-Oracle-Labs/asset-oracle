@@ -8,6 +8,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 
 /**
  * Quick Rounds: 5-minute "up or down?" rounds on Bitcoin, Ethereum, gold and Solana (one QuickRounds contract per
@@ -254,6 +255,19 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     }
     if (!await stakeAllowedByPlaySettings(address, Number(amount))) {
       setMessage("This wallet has a daily limit or a break in place, so this bet can't be placed now. See Portfolio → Responsible play.");
+      return;
+    }
+    // Insufficient funds: say so plainly before the wallet opens (owner's rule, 7 Dec 2026).
+    const [tokenBalance, gasBalance] = await Promise.all([
+      publicClient.readContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "balanceOf", args: [address] }).catch(() => null) as Promise<bigint | null>,
+      publicClient.getBalance({ address }).catch(() => null),
+    ]);
+    if (tokenBalance !== null && tokenBalance < stakeUnits) {
+      setMessage(insufficientFundsMessage({ need: fmt(stakeUnits), have: fmt(tokenBalance) }));
+      return;
+    }
+    if (gasBalance !== null && gasBalance < MIN_GAS_WEI) {
+      setMessage(insufficientGasMessage());
       return;
     }
     const round = betting;

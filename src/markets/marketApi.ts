@@ -1,7 +1,8 @@
 import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
-import { encodeFunctionData, getAddress } from "viem";
+import { encodeFunctionData, formatUnits, getAddress } from "viem";
+import { insufficientFundsMessage } from "../utils/funds";
 
 export type MarketProposalInput = {
   question: string;
@@ -592,6 +593,10 @@ const proposalEscrowAbi = [
   { type: "function", name: "approveAndRelease", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
   { type: "function", name: "rejectAndRefund", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
 ] as const;
+const feeTokenBalanceAbi = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
+] as const;
+
 const feeTokenApprovalAbi = [
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ name: "", type: "bool" }] },
 ] as const;
@@ -657,6 +662,19 @@ export async function createPaidMarketProposal(
   if (currentChainId !== NETWORK.chainId || !Array.isArray(currentAccounts) ||
       !currentAccounts.some((account) => typeof account === "string" && account.toLowerCase() === address.toLowerCase())) {
     throw new Error(`Wallet account or network changed. Reconnect to the proposal wallet on ${NETWORK.chainName} and try again.`);
+  }
+
+  // Insufficient funds: say so plainly before the wallet opens (owner's rule, 7 Dec 2026).
+  const balanceHex = await provider.request({
+    method: "eth_call",
+    params: [{ to: tokenAddress, data: encodeFunctionData({ abi: feeTokenBalanceAbi, functionName: "balanceOf", args: [getAddress(address)] }) }, "latest"],
+  }).catch(() => null);
+  if (typeof balanceHex === "string" && /^0x[0-9a-fA-F]+$/.test(balanceHex)) {
+    const have = BigInt(balanceHex);
+    if (have < amount) {
+      const decimals = NETWORK.feeToken.decimals ?? 6;
+      throw new Error(insufficientFundsMessage({ need: formatUnits(amount, decimals), have: formatUnits(have, decimals) }));
+    }
   }
 
   const approvalData = encodeFunctionData({
