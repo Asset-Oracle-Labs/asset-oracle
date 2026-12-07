@@ -87,7 +87,9 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
     reset();
     if ((allowance.data ?? 0n) < totalDue) {
       setLastAction("approve");
-      writeContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [manager, totalDue] });
+      // Allow at least 100 at a go, so the next picks need one tap (owner's rule, 7 Dec 2026).
+      const atAGo = 100n * 10n ** BigInt(feeTokenDecimals());
+      writeContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [manager, totalDue > atAGo ? totalDue : atAGo] });
       return;
     }
     setLastAction("stake");

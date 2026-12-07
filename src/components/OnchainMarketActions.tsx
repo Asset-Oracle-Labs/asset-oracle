@@ -46,7 +46,7 @@ type Props = { marketId: bigint; managerAddress?: string | null; closeTime: numb
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
 const minimumStake = () => wholeTokens(2n);
 /** How much to approve when the person opts into one-tap stakes: 50 tokens, never unlimited. */
-const ONE_TAP_ALLOWANCE = () => wholeTokens(50n);
+const ONE_TAP_ALLOWANCE = () => wholeTokens(100n);
 
 export { getStakeTotalWithFee };
 

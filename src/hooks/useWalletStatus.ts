@@ -167,13 +167,11 @@ export function useWalletStatus() {
     if (!previousAddress) return;
     lastConnectedAddressRef.current = null;
 
-    // The app's own disconnect handler already revoked before disconnecting.
-    if (userInitiatedDisconnectRef.current) return;
-
-    void revokeWalletSession(previousAddress).catch(() => {
-      // Provider disconnect cannot be blocked, but the server-side session may remain.
-      setWalletMessage("Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry.");
-    });
+    // The app's own disconnect handler already revoked before disconnecting. A connection the wallet dropped by
+    // itself (mobile wallets do this when switching apps or reconnecting) keeps the sign-in, so reconnecting the same
+    // wallet needs no new signature (owner's report, 7 Dec 2026: testers signed all the time). Another wallet
+    // connecting still clears it (App.tsx, revokeStoredWalletSessionForAccountChange).
+    void previousAddress;
   }, [address, isConnected]);
 
   useEffect(() => {

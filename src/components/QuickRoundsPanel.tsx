@@ -118,6 +118,9 @@ export default function QuickRoundsPanel() {
   </>);
 }
 
+/** How much one "allow" covers: 100, the most a round takes. */
+const ALLOW_AT_A_GO = (decimals: number) => parseUnits("100", decimals);
+
 function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const contract = asset.address as Address;
   const decimals = feeTokenDecimals();
@@ -275,8 +278,10 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     try {
       const allowance = await publicClient.readContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "allowance", args: [address, contract] }) as bigint;
       if (allowance < stakeUnits) {
-        setMessage(`Step 1 of 2: allow ${amount} ${symbol} in your wallet.`);
-        const approval = await writeContractAsync({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [contract, stakeUnits], chainId: CONFIGURED_CHAIN_ID });
+        // Allow 100 at a go (the most one round takes), so the next bets need one tap each (owner's rule, 7 Dec 2026).
+        const allowUnits = stakeUnits > ALLOW_AT_A_GO(decimals) ? stakeUnits : ALLOW_AT_A_GO(decimals);
+        setMessage(`Step 1 of 2: allow ${fmt(allowUnits)} ${symbol} once, so your next bets need one tap. Nothing is spent until you bet.`);
+        const approval = await writeContractAsync({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [contract, allowUnits], chainId: CONFIGURED_CHAIN_ID });
         await publicClient.waitForTransactionReceipt({ hash: approval });
       }
       if (Math.floor(Date.now() / 1000) >= round) { setMessage("Betting for that round just closed. Try the next one."); return; }
