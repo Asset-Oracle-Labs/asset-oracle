@@ -54,7 +54,7 @@ type Stake = { round: number; amount: bigint; up: boolean; claimed: boolean; pay
 
 const usd = (price: bigint) => price === 0n ? "—" : `$${(Number(price) / 1e8).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const sourceName = (source: number) => source === 1 ? "Coinbase" : source === 2 ? "Binance" : "";
+const sourceName = (source: number) => source === 1 ? "Coinbase" : source === 2 ? "Binance" : source === 3 ? "Coinbase, Binance and Kraken (middle price)" : "";
 function countdown(seconds: number): string {
   const s = Math.max(0, seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
