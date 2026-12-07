@@ -37,6 +37,7 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
 const partners = [
   { name: "AssetClaw", title: "AssetClaw, official partner of Asset Oracle", href: "https://app.assetclaw.xyz", logo: "/partners/assetclaw.webp", logo2x: "/partners/assetclaw@2x.webp" },
   { name: "Owllet Pay", title: "Owllet Pay, official partner of Asset Oracle", href: "https://owlletapp.com", logo: "/partners/owllet.webp", logo2x: "/partners/owllet@2x.webp" },
+  { name: "Shalom", title: "Shalom, official partner of Asset Oracle", href: "https://scan.assetchain.org/token/0xf20f989caf263c513f9183b4fed88f14fc04c8db", logo: "/partners/shalom.webp", logo2x: "/partners/shalom@2x.webp" },
 ];
 
 /** Chains first, then partners: one moving strip in the footer's bottom bar. */
