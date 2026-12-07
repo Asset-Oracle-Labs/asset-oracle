@@ -15,4 +15,6 @@ test("mainnet reads the mainnet settings", () => {
   const list = quickRoundsAssets({ VITE_QUICK_ROUNDS_GOLD_ADDRESS: A(2), VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS: A(4) }, false, null);
   assert.deepEqual(list.map((asset) => asset.key), ["gold"]);
   assert.match(list[0]!.priceNote, /PAX Gold/);
+  assert.match(list[0]!.priceNote, /middle price of Coinbase, Binance and Kraken/);
+  assert.match(quickRoundsAssets({}, true, A(1))[0]!.priceNote, /Binance if Coinbase is down/);
 });

@@ -25,6 +25,10 @@ const DETAILS: Record<QuickAssetKey, Omit<QuickAsset, "address" | "startBlock" |
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
+/** Mainnet (security review, 7 Dec 2026): the middle price of three exchanges, so no single exchange decides. */
+const MAINNET_SOURCE = "the middle price of Coinbase, Binance and Kraken";
+const mainnetNote = (note: string) => note.replace("from Coinbase (Binance if Coinbase is down)", `from ${MAINNET_SOURCE}`);
+
 /** Pure: the assets switched on, Bitcoin first. */
 export function quickRoundsAssets(env: Record<string, unknown>, isTestnet: boolean, btcAddress: string | null): QuickAsset[] {
   const prefix = isTestnet ? "VITE_TESTNET_" : "VITE_";
@@ -32,12 +36,12 @@ export function quickRoundsAssets(env: Record<string, unknown>, isTestnet: boole
   const block = (key: string) => (/^\d+$/.test(read(key)) ? BigInt(read(key)) : null);
   const list: QuickAsset[] = [];
   if (btcAddress && ADDRESS.test(btcAddress)) {
-    list.push({ key: "btc", ...DETAILS.btc, address: btcAddress as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_START_BLOCK`) });
+    list.push({ key: "btc", ...DETAILS.btc, priceNote: isTestnet ? DETAILS.btc.priceNote : mainnetNote(DETAILS.btc.priceNote), address: btcAddress as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_START_BLOCK`) });
   }
   for (const key of ["eth", "gold", "sol"] as const) {
     const upper = key.toUpperCase();
     const address = read(`${prefix}QUICK_ROUNDS_${upper}_ADDRESS`);
-    if (ADDRESS.test(address)) list.push({ key, ...DETAILS[key], address: address as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_${upper}_START_BLOCK`) });
+    if (ADDRESS.test(address)) list.push({ key, ...DETAILS[key], priceNote: isTestnet ? DETAILS[key].priceNote : mainnetNote(DETAILS[key].priceNote), address: address as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_${upper}_START_BLOCK`) });
   }
   return list;
 }
