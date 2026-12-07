@@ -944,7 +944,7 @@ export default function App() {
       };
     });
 
-  async function handleLoadMyProposals() {
+  async function handleLoadMyProposals(options: { automatic?: boolean } = {}) {
     const requestedAddress = addressRef.current;
     if (!requestedAddress) {
       setMyProposalsSignError("Sign in to continue first.");
@@ -958,6 +958,9 @@ export default function App() {
         requestedAddress,
         signWalletMessage,
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
+        // Opening My Proposals asks to sign straight away, even when the wallet was connected in another app
+        // (owner's request, 7 Dec 2026). A cancelled request still waits for the next tap.
+        { allowWithoutTap: options.automatic === true },
       );
       await queryClient.invalidateQueries({ queryKey: queryKeys.myProposals(requestedAddress) });
     } catch (error) {
@@ -976,7 +979,7 @@ export default function App() {
     if (myProposalsQuery.hasSession || myProposalsSigning) return;
     if (proposalsSignInAskedFor.current === address.toLowerCase()) return;
     proposalsSignInAskedFor.current = address.toLowerCase();
-    void handleLoadMyProposals();
+    void handleLoadMyProposals({ automatic: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, address, networkState, myProposalsQuery.hasSession]);
 
