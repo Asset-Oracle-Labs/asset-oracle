@@ -220,7 +220,8 @@ const erc20Abi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
 ] as const;
 
-const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet && !NETWORK.customChain ? ["usdc", "ausdc.e"] : [NETWORK.feeToken.symbol.toLowerCase()];
+// Testnet accepts Asset Chain's test USDC and our own Asset Oracle Test USDC (tUSDC).
+const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet && !NETWORK.customChain ? ["usdc", "ausdc.e", "tusdc"] : [NETWORK.feeToken.symbol.toLowerCase()];
 
 /** The wallet's fee-token and RWA (gas) balances, read from the chain and refreshed every 15 seconds. */
 export function useTokenBalances(address: Address | undefined) {
