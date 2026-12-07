@@ -1,9 +1,11 @@
 import { friendlyError } from "../utils/friendlyError";
+import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 import { TestUsdcClaim } from "./TestUsdcClaim";
 import { API_BASE_URL } from "../config/env";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits, isAddress, keccak256, parseUnits, toBytes, type Address } from "viem";
-import { useSignMessage } from "wagmi";
+import {
+  useBalance, useSignMessage } from "wagmi";
 import {
   useAccount,
   useChainId,
@@ -378,7 +380,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const isValidatorWallet = walletIsValidator.data === true;
   const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
   const disputeBondAmount = disputeBond.data ?? 0n;
-  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet &&
+  const gasBalance = useBalance({ address, chainId: CONFIGURED_CHAIN_ID, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
+  const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
+  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
     balance.data !== undefined && totalRequired <= balance.data;
@@ -415,7 +419,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                           : parsedAmount < minimumStake()
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
-                            ? `You need ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} including the 1% trading fee.`
+                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, feeTokenDecimals()), have: formatUnits(balance.data, feeTokenDecimals()) })} (The amount includes the 1% trading fee.)`
+                            : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
+                            ? insufficientGasMessage()
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
   const canClose = safe && managerCompatible && isConnected && Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 >= closeTime;
@@ -715,7 +721,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
             </button>
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
-            {balance.data !== undefined && totalRequired > balance.data && <><p role="alert">Insufficient {FEE_TOKEN_SYMBOL} balance for the stake plus trading fee.</p><TestUsdcClaim compact /></>}
+            {balance.data !== undefined && totalRequired > balance.data && <TestUsdcClaim compact />}
           </>}
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && (canManageMarkets
             ? <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>
