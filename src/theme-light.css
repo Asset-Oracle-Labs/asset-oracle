@@ -2938,9 +2938,6 @@ html[data-theme="light"] {
     background: linear-gradient(110deg, rgba(241, 244, 245, 0.88), rgba(11, 31, 42, 0.061));
     box-shadow: 0 10px 32px rgba(11, 31, 42, 0.026), inset 0 1px 0 rgba(11, 31, 42, 0.018)
 }
-:root[data-theme="light"] .brand-logo {
-    filter: drop-shadow(0 0 10px rgba(9, 194, 220, 0.075))
-}
 :root[data-theme="light"] .nav-link {
     color: #0B1F2A
 }
