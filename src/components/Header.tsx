@@ -1,4 +1,5 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { LOGO_HEADER_SRC } from "../assets/logoData";
 import { Menu, X } from "lucide-react";
 import type { Page, NavItem } from "./Nav";
 import { DesktopNav, MobileNav } from "./Nav";
@@ -39,7 +40,7 @@ export default function Header({
         >
           <img
             className="brand-logo"
-            src="/brand-mark.png"
+            src={LOGO_HEADER_SRC}
             width="40"
             height="38"
             alt="Asset Oracle"

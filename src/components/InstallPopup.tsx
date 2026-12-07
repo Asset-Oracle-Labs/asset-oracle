@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { SITE_URL } from "../config/env";
 import { barTop } from "../utils/installBar";
+import { LOGO_MARK_SRC } from "../assets/logoData";
 import { installButtonLabel, installHint, openInBrowserUrl } from "../utils/installPlatform";
 
 const SHOWN_THIS_VISIT = "ao-install-popup-shown";
@@ -77,7 +78,7 @@ export default function InstallPopup() {
       onTouchEnd={() => { if (drag < -40) dismiss(); setDrag(0); startY.current = null; }}
     >
       <div className="install-drop-row">
-        <img src="/icon-192.png" alt="" width={36} height={36} onError={(event) => { event.currentTarget.hidden = true; }} />
+        <img src={LOGO_MARK_SRC} alt="" width={36} height={36} />
         <strong>Asset Oracle</strong>
         <button type="button" className="install-drop-btn" onClick={() => { void onInstall(); }}>{installButtonLabel(platform)}</button>
         <button type="button" className="install-drop-close" aria-label="Close" onClick={dismiss}>×</button>
