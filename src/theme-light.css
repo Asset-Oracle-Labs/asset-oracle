@@ -632,6 +632,9 @@
     background: var(--surface, #F5F5F7);
     border: 1px solid var(--border, rgba(11, 31, 42, 0.156))
 }
+:root[data-theme="light"] .test-usdc-claim {
+    background: linear-gradient(135deg, rgba(20, 184, 166, 0.18), rgba(20, 184, 166, 0.06))
+}
 :root[data-theme="light"] .time-slot-days button,
 :root[data-theme="light"] .time-slot-row button {
     border: 1px solid var(--border, rgba(11, 31, 42, 0.182))
