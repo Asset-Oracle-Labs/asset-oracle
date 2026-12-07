@@ -3,16 +3,9 @@ import { createPortal } from "react-dom";
 import { useInstallPrompt } from "../hooks/useInstallPrompt";
 import { SITE_URL } from "../config/env";
 import { barTop } from "../utils/installBar";
+import { installButtonLabel, installHint, openInBrowserUrl } from "../utils/installPlatform";
 
 const SHOWN_THIS_VISIT = "ao-install-popup-shown";
-
-/** One short line for browsers that can't install with a single tap. */
-const HINT: Record<string, string> = {
-  ios: "Tap Share, then “Add to Home Screen”.",
-  android: "Open the ⋮ menu, then “Install app”.",
-  desktop: "Click the install icon in the address bar.",
-  wallet: "Link copied. Open it in Chrome or Safari to install.",
-};
 
 /**
  * Owner's rule (5 Dec 2026): a slim bar slides down 5 seconds after the site opens, in every browser (wallet and
@@ -64,8 +57,12 @@ export default function InstallPopup() {
   const onInstall = async () => {
     touched.current = true;
     if (platform === "prompt") { if (await install()) dismiss(); return; }
-    if (platform === "wallet") void navigator.clipboard?.writeText(SITE_URL).catch(() => undefined);
-    setHint(HINT[platform] ?? HINT.desktop);
+    setHint(installHint(platform));
+    const open = openInBrowserUrl(platform, window.location.href || SITE_URL);
+    if (open) {
+      void navigator.clipboard?.writeText(window.location.href || SITE_URL).catch(() => undefined);
+      window.location.href = open;
+    }
   };
 
   if (!open || installed) return null;
@@ -82,7 +79,7 @@ export default function InstallPopup() {
       <div className="install-drop-row">
         <img src="/icon-192.png" alt="" width={36} height={36} onError={(event) => { event.currentTarget.hidden = true; }} />
         <strong>Asset Oracle</strong>
-        <button type="button" className="install-drop-btn" onClick={() => { void onInstall(); }}>Install app</button>
+        <button type="button" className="install-drop-btn" onClick={() => { void onInstall(); }}>{installButtonLabel(platform)}</button>
         <button type="button" className="install-drop-close" aria-label="Close" onClick={dismiss}>×</button>
       </div>
       {hint && <p className="install-drop-hint">{hint}</p>}

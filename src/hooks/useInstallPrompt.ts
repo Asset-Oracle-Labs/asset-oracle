@@ -1,27 +1,21 @@
 import { useEffect, useState } from "react";
+import { installKind, type InstallKind } from "../utils/installPlatform";
 
 /** Set once this browser has installed the app (or runs it as the installed app). */
 export const INSTALLED_KEY = "ao-app-installed";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
+type EarlyWindow = Window & { __aoInstallPrompt?: InstallPromptEvent | null };
 
-export type InstallPlatform = "prompt" | "ios" | "wallet" | "android" | "desktop";
-
-function detectPlatform(): Exclude<InstallPlatform, "prompt"> {
-  const agent = navigator.userAgent || "";
-  // Wallet in-app browsers cannot install apps; people open the site in Chrome or Safari instead.
-  if (/MetaMask|Trust|OKApp|OKEx|Bitget|TokenPocket|imToken|Coinbase|CoinbaseWallet|Phantom|Rainbow|SafePal/i.test(agent) || (window as { ethereum?: { isMetaMask?: boolean } }).ethereum?.isMetaMask && /Mobile/i.test(agent)) return "wallet";
-  if (/iPhone|iPad|iPod/i.test(agent)) return "ios";
-  if (/Android/i.test(agent)) return "android";
-  return "desktop";
-}
+export type InstallPlatform = InstallKind;
 
 /**
- * "Install the app". Chrome-based browsers offer a one-tap install (beforeinstallprompt); other
- * browsers get short steps for their own menu. Hidden when the site already runs as an installed app.
+ * "Install the app". Browsers that can install in one tap send an offer (beforeinstallprompt) once, often before the
+ * app has started, so public/splash.js catches it first and keeps it on window.__aoInstallPrompt. Every other browser
+ * gets the right steps for it (see utils/installPlatform). Hidden when the site already runs as an installed app.
  */
 export function useInstallPrompt(): { installed: boolean; platform: InstallPlatform; install: () => Promise<boolean> } {
-  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
+  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(() => (window as EarlyWindow).__aoInstallPrompt ?? null);
   const [installed, setInstalled] = useState(() => {
     try {
       const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
@@ -31,24 +25,34 @@ export function useInstallPrompt(): { installed: boolean; platform: InstallPlatf
     } catch { return false; }
   });
   useEffect(() => {
-    const capture = (event: Event) => { event.preventDefault(); setPromptEvent(event as InstallPromptEvent); };
+    const early = () => setPromptEvent((window as EarlyWindow).__aoInstallPrompt ?? null);
+    const capture = (event: Event) => { event.preventDefault(); (window as EarlyWindow).__aoInstallPrompt = event as InstallPromptEvent; setPromptEvent(event as InstallPromptEvent); };
     const done = () => {
       setPromptEvent(null);
+      (window as EarlyWindow).__aoInstallPrompt = null;
       setInstalled(true);
       try { window.localStorage.setItem(INSTALLED_KEY, "1"); } catch { /* storage blocked */ }
     };
+    early();
+    window.addEventListener("ao-install-ready", early);
     window.addEventListener("beforeinstallprompt", capture);
     window.addEventListener("appinstalled", done);
-    return () => { window.removeEventListener("beforeinstallprompt", capture); window.removeEventListener("appinstalled", done); };
+    return () => {
+      window.removeEventListener("ao-install-ready", early);
+      window.removeEventListener("beforeinstallprompt", capture);
+      window.removeEventListener("appinstalled", done);
+    };
   }, []);
+  const walletInjected = Boolean((window as { ethereum?: unknown }).ethereum);
   return {
     installed,
-    platform: promptEvent ? "prompt" : detectPlatform(),
+    platform: installKind(navigator.userAgent || "", { prompt: Boolean(promptEvent), walletInjected }),
     install: async () => {
       if (!promptEvent) return false;
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice.catch(() => null);
       setPromptEvent(null);
+      (window as EarlyWindow).__aoInstallPrompt = null;
       return choice?.outcome === "accepted";
     },
   };

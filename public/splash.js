@@ -1,6 +1,14 @@
 // Opening animation (index.html): about 2 seconds, once per visit, never more than 9 seconds. Ink draw in the Light
 // theme, Price pulse in the Dark theme.
 // A separate file because the site's Content-Security-Policy does not allow inline scripts.
+// The one-tap install offer (Chrome, Edge, Samsung Internet) can arrive before the app starts; keep it for the app.
+try {
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    window.__aoInstallPrompt = event;
+    try { window.dispatchEvent(new Event("ao-install-ready")); } catch (e) { /* old browser */ }
+  });
+} catch (e) { /* old browser */ }
 (function () {
   // The theme goes on the page first, so the opening screen (and the page) match it: Light unless the visitor picked
   // Dark, or "Same as my device" (src/settings/settingsStore.ts keeps the same rule).
