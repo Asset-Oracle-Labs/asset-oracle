@@ -11,6 +11,7 @@ const DEFAULT_DESCRIPTION =
   "Prediction markets on crypto, sports, RWA and the economy. Every result is resolved from verified data and settled on Asset Chain.";
 
 export const PAGE_META: Record<string, PageMeta> = {
+  "Not Found": { path: "/", title: "Page not found | Asset Oracle", description: "This address does not exist on Asset Oracle.", index: false },
   Home: { path: "/", title: "Asset Oracle | Predict real-world outcomes, settled on-chain", description: DEFAULT_DESCRIPTION, index: true },
   Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, RWA and economics", description: "Browse live prediction markets on crypto, sports, RWA and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
   Developers: { path: "/developers", title: "Developer API | Asset Oracle: verified real-world outcomes", description: "Read published markets, verified results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },

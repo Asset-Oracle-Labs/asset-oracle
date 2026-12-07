@@ -197,6 +197,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Status: "/status",
     Treasury: "/treasury",
     Stats: "/stats",
+    "Not Found": "/",
   };
 
   return paths[page];
@@ -311,7 +312,8 @@ function parseRoutePath(pathname: string): {
   };
 
   return {
-    page: routes[parts[0] ?? ""] ?? "Home",
+    // An unknown address shows "Page not found" (and is kept out of search results) instead of the home page.
+    page: routes[parts[0] ?? ""] ?? "Not Found",
     marketId: null,
     verificationMarketId: null,
   };
@@ -1372,6 +1374,18 @@ export default function App() {
 
     if (page === "FAQ") {
       return <FaqPage />;
+    }
+
+    if (page === "Not Found") {
+      return (
+        <section className="page-section">
+          <div className="empty-state" role="status">
+            <h1>Page not found</h1>
+            <p>This address does not exist on Asset Oracle.</p>
+            <button className="primary-button" type="button" onClick={() => navigateTo("Home")}>Go to the home page</button>
+          </div>
+        </section>
+      );
     }
 
     if (page === "Status") {
