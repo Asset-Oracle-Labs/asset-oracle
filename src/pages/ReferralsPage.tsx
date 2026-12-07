@@ -253,6 +253,7 @@ export default function ReferralsPage({
           ["+50", "Stake size", "Plus 1 point per whole unit staked, up to 50 per market."],
           ["+10", "Being right", "Plus 10 when your side wins."],
           ["+35", "Daily streak", "5 points for each day in a row you predict, up to 35 (7 days)."],
+          ["2 + 3", "Quick Rounds", "2 for each round that ends UP or DOWN, plus 3 when you called it right. Stake at least 1 unit. At most 100 a day."],
           ["20", "Refer a participant", "When the invited wallet's first prediction settles."],
           ["50", "Paid market proposal published", "When your proposal goes live on-chain."],
           ["15", "Validator vote", "For each vote that matches the final result."],
@@ -263,7 +264,7 @@ export default function ReferralsPage({
             <div><strong>{title}</strong><p>{text}</p></div>
           </div>
         ))}
-        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
+        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>When a referral counts</h2></div>
         <div className="referral-rule">
           <span>01</span>

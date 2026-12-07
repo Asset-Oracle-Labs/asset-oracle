@@ -57,11 +57,13 @@ pushed for a moment, and markets settle on medians or full-day totals rather tha
 Points come when your predictions settle: 10 for each settled prediction, plus 1 per whole unit staked (up to 50),
 plus 10 when your side wins. Refunded markets earn nothing, and you need to stake at least 1 unit. You also earn 5 a
 day for each day in a row you predict (up to 35), 20 when someone you referred has their first prediction settle, 50
-when your paid market proposal is published, and 15 for each validator vote that matches the final result.
+when your paid market proposal is published, and 15 for each validator vote that matches the final result. Quick
+Rounds earn 2 for each round that ends UP or DOWN, plus 3 when you called it right (at most 100 a day).
 
 Holders of 100,000+ SHALOM or an AssetClaw Genesis 625 NFT earn double. A wallet earns at most 500 points a day. Each
 month is a season with its own leaderboard; all-time points set your tier (Bronze 100, Silver 1,000, Gold 5,000,
-Diamond 20,000). See yours in **Portfolio → Points**. Points are not a token or cash payout.
+Diamond 20,000). See yours in **Portfolio → Points**. On testnet, wallets with 5 or more settled predictions get the
+**Early Tester** badge, which stays with them on mainnet. Points are not a token or cash payout.
 
 ## Where can I check a transaction?
 
