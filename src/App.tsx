@@ -47,6 +47,7 @@ import MarketsPage from "./pages/MarketsPage";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
+import { MyParlays, ParlaySlipBar } from "./components/ParlayPanel";
 import ContactPage from "./pages/ContactPage";
 import FaqPage from "./pages/FaqPage";
 import StatusPage from "./pages/StatusPage";
@@ -1322,6 +1323,8 @@ export default function App() {
             networkState={networkState}
             onSwitchNetwork={handleSwitchNetwork}
           />
+          {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
+          <MyParlays />
           {/* Testnet and mainnet share one Telegram bot; personal alerts are mainnet's only. */}
           {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
         </>
@@ -1516,6 +1519,7 @@ export default function App() {
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
       <ExtensionBrowserTip connected={Boolean(address)} />
       <InstallPopup />
+      <ParlaySlipBar />
 
       <main key={page} className="page-content">
         <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />

@@ -58,6 +58,12 @@ export type FrontendNetwork = {
   proposalEscrowAddress: Address | null;
   /** The bot's public wallet address (never a key). Used to check its refund permission. */
   automationWalletAddress: Address | null;
+  /** Mainnet only (Markets V6): users trade positions with each other (cash out early, limit orders). Null hides it. */
+  positionExchangeAddress: Address | null;
+  /** Mainnet only (Markets V6): rolling parlays. Null hides them. */
+  parlayAddress: Address | null;
+  /** Mainnet only: the free on-chain results reader, listed on the Developers page. */
+  resultsAddress: Address | null;
   apiBaseUrl: string | null;
   siteUrl: string;
 };
@@ -129,6 +135,10 @@ export function applyCustomChain(network: FrontendNetwork, env: Env): FrontendNe
     quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(read("VITE_PROPOSAL_ESCROW_ADDRESS")) ? read("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(read("VITE_AUTOMATION_WALLET_ADDRESS")) ? read("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
+    // The V6 extras (BNB mainnet): only on a mainnet build, never on a testnet one.
+    positionExchangeAddress: network.name === "mainnet" && isAddressLike(read("VITE_POSITION_EXCHANGE_ADDRESS")) ? read("VITE_POSITION_EXCHANGE_ADDRESS") as Address : null,
+    parlayAddress: network.name === "mainnet" && isAddressLike(read("VITE_PARLAY_ADDRESS")) ? read("VITE_PARLAY_ADDRESS") as Address : null,
+    resultsAddress: network.name === "mainnet" && isAddressLike(read("VITE_RESULTS_ADDRESS")) ? read("VITE_RESULTS_ADDRESS") as Address : null,
     settlementFeeOnProfit: true,
     apiBaseUrl: read("VITE_API_URL") || null,
     siteUrl: https("VITE_CUSTOM_CHAIN_SITE_URL"),
@@ -176,6 +186,10 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
         ? str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS") as Address
         : TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
+      // Owner's rule (7 Dec 2026): the new V6 features are mainnet only; testnet stays as it is.
+      positionExchangeAddress: null,
+      parlayAddress: null,
+      resultsAddress: null,
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
       // Testnet is served only from testnet.assetoracleapp.xyz.
       siteUrl: "https://testnet.assetoracleapp.xyz",
@@ -210,6 +224,9 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
     quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
+    positionExchangeAddress: isAddressLike(str("VITE_POSITION_EXCHANGE_ADDRESS")) ? str("VITE_POSITION_EXCHANGE_ADDRESS") as Address : null,
+    parlayAddress: isAddressLike(str("VITE_PARLAY_ADDRESS")) ? str("VITE_PARLAY_ADDRESS") as Address : null,
+    resultsAddress: isAddressLike(str("VITE_RESULTS_ADDRESS")) ? str("VITE_RESULTS_ADDRESS") as Address : null,
     // No fallback: a mainnet build must never talk to the testnet API.
     apiBaseUrl: str("VITE_API_URL") ?? null,
     siteUrl: "https://assetoracleapp.xyz",

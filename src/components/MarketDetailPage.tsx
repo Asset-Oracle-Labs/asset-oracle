@@ -11,6 +11,8 @@ import { formatUnits } from "viem";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
+import PositionTrade from "./PositionTrade";
+import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
@@ -184,6 +186,12 @@ function MarketDetailPage({
         )}
         <OnchainMarketStatus />
       </div>
+      {/* Mainnet only (Markets V6): cash out early, limit orders and rolling parlays, on the V6 manager's markets. */}
+      {validOnchainMarketId && validCloseTime !== undefined && onchainManagerAddress && NETWORK.marketManagerAddress
+        && onchainManagerAddress.toLowerCase() === NETWORK.marketManagerAddress.toLowerCase() && <>
+        <PositionTrade marketId={BigInt(validOnchainMarketId)} managerAddress={NETWORK.marketManagerAddress} closeTime={validCloseTime} />
+        <AddToParlay marketId={validOnchainMarketId} question={question} closeTime={validCloseTime} />
+      </>}
       {validOnchainMarketId && <PracticePanel marketId={validOnchainMarketId} closed={marketClosed} />}
 
       {!validOnchainMarketId && (
