@@ -25,6 +25,8 @@ import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type Durat
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
+import OutcomeCard from "../components/OutcomeCard";
+import { groupByOutcome, outcomeKeyOf } from "../utils/outcomeGroups";
 import RegionalCard from "../components/RegionalCard";
 import { useFitCards } from "../hooks/useFitCards";
 import { regionalSceneOf } from "../utils/regionalScene";
@@ -525,9 +527,18 @@ export default function MarketsPage({
   const openMatch = openMatchKey
     ? groupByKey.get(openMatchKey) ?? groupByMatch(markets.filter((market) => matchKeyOf(market) === openMatchKey)).groups[0] ?? null
     : null;
+  // Multi-outcome and range markets (mainnet): the levels of one question show as one card.
+  const outcomeByKey = new Map((groupMatches ? groupByOutcome(visibleMarkets).groups : []).map((group) => [group.key, group]));
   function renderGrid() {
     const shown = new Set<string>();
     return visibleMarkets.flatMap((market, index) => {
+      const outcomeKey = outcomeKeyOf(market);
+      const outcome = outcomeKey ? outcomeByKey.get(outcomeKey) : undefined;
+      if (outcome) {
+        if (shown.has(`outcome-${outcome.key}`)) return [];
+        shown.add(`outcome-${outcome.key}`);
+        return [<OutcomeCard key={`outcome-${outcome.key}`} group={outcome} kicker={categoryLine(market.label, null)} onOpenOption={(option) => onOpenMarket(option)} />];
+      }
       const key = matchKeyOf(market);
       const group = key ? groupByKey.get(key) : undefined;
       if (!group) return [renderMarketCard(market, index)];
