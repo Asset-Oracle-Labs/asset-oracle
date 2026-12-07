@@ -6455,9 +6455,7 @@ body::before {
   backdrop-filter: blur(18px);
 }
 
-.brand-logo {
-  filter: drop-shadow(0 0 10px rgba(18, 217, 245, 0.15));
-}
+/* No CSS filter on the logo: some in-app browsers (Telegram, Instagram, wallets) draw filtered images blank. */
 
 .desktop-navigation {
   min-width: 0;
