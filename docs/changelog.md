@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 7, 2026 (testnet incentives)
+- Points: Quick Rounds now earn points (2 per round that ends UP or DOWN, plus 3 when right, at most 100 a day).
+- New Early Tester badge for testnet wallets with 5 or more settled predictions; it stays with them on mainnet.
+
 ## December 6, 2026 (new Browse markets)
 - Markets: search and Filters come first; categories are chips; a "Right now" row shows markets closing soon, the
   market of the day and your own open bets. Regional cards show a picture of their type. "Real World Assets" is now
