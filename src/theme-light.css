@@ -121,6 +121,61 @@
 :root[data-theme="light"] .site-footer-bottom {
     border-top: 1px solid rgba(212, 220, 221, 0.45)
 }
+:root[data-theme="light"] .trade-panel,
+:root[data-theme="light"] .parlay-panel {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--secondary, #FFFFFF);
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .trade-note {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .trade-message {
+    color: var(--highlight, #0A7F99)
+}
+:root[data-theme="light"] .trade-label {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .trade-toggle button,
+:root[data-theme="light"] .trade-panel button,
+:root[data-theme="light"] .parlay-panel button {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--surface, #F1EEE6);
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .trade-toggle button.active {
+    border-color: var(--accent, #09B5CE);
+    background: rgba(18, 217, 245, 0.18);
+    color: var(--highlight, #0A7F99)
+}
+:root[data-theme="light"] .trade-quick > div {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--background, #F7F5F0)
+}
+:root[data-theme="light"] .trade-quick small {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .trade-order label,
+:root[data-theme="light"] .parlay-panel label {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .trade-order input,
+:root[data-theme="light"] .parlay-panel input {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--background, #F7F5F0);
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .trade-mine li,
+:root[data-theme="light"] .parlay-panel li {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--background, #F7F5F0)
+}
+:root[data-theme="light"] .parlay-bar {
+    border: 1px solid var(--accent, #09B5CE);
+    background: var(--background, #F7F5F0);
+    color: var(--text, #0B1F2A);
+    box-shadow: 0 8px 24px rgba(11, 31, 42, 0.077)
+}
 :root[data-theme="light"] .data-panel {
     border: 1px solid rgba(212, 220, 221, 0.467);
     background: var(--background, #F7F5F0)
