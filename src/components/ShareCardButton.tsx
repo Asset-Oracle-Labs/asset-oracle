@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LOGO_MARK_SRC } from "../assets/logoData";
 import { createPortal } from "react-dom";
 import { Share2, Download, X } from "lucide-react";
 import { encodeQr } from "../utils/qr";
@@ -125,7 +126,7 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   try { await Promise.all([document.fonts.load(`800 76px ${SANS}`), document.fonts.load(`600 40px ${SANS}`)]); } catch { /* fallback fonts */ }
-  const logo = await loadImage("/brand-mark.png");
+  const logo = await loadImage(LOGO_MARK_SRC);
 
   // Background and globe.
   const bg = ctx.createRadialGradient(W, 0, 0, W, 0, W * 1.25);

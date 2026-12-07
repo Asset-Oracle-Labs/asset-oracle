@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { X } from "lucide-react";
 import { parseUnits, type Address } from "viem";
-import { useAccount, useChainId, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useChainId, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import MatchBanner from "./MatchBanner";
 import { useCountdown } from "./MatchCard";
 import { matchRows, type MatchGroup, type MatchMarket, type PickOption } from "../utils/matchCards";
@@ -14,7 +14,8 @@ import {
 import { marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { NETWORK } from "../config/network";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
-import { getStakeTotalWithFee } from "../utils/stakeFee";
+import { getStakeTotalWithFee, winnerPayout } from "../utils/stakeFee";
+import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import { friendlyError } from "../utils/friendlyError";
 
 const MAX_PICKS = 10;
@@ -104,6 +105,29 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
     }
   }
 
+  // After the picks are placed: "Share my card" for each pick, as on a market's own page (owner's request, 7 Dec 2026).
+  const placedReads = useReadContracts({
+    contracts: placed && manager ? chosen.map((option) => ({
+      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(option.market.onchainMarketId!)] as const, chainId: CONFIGURED_CHAIN_ID,
+    })) : [],
+    query: { enabled: placed && Boolean(manager) },
+  });
+  const shareCards: ShareCardData[] = placed ? chosen.map((option, index) => {
+    const read = placedReads.data?.[index];
+    const data = read?.status === "success" ? read.result as unknown as { question: string; totalYes: bigint; totalNo: bigint; totalStaked: bigint; closeTime: bigint } : null;
+    const decimals = feeTokenDecimals();
+    const toNumber = (value: bigint) => Number(value) / 10 ** decimals;
+    const fmt = (value: bigint) => toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const sidePool = data ? (option.yesSide ? data.totalYes : data.totalNo) : 0n;
+    const payout = data && sidePool > 0n ? winnerPayout(amount, sidePool, data.totalStaked, 1_000n, NETWORK.settlementFeeOnProfit) : amount;
+    const oddsYes = data && data.totalStaked > 0n ? Number((data.totalYes * 100n) / data.totalStaked) : null;
+    return {
+      kind: "prediction", marketId: option.market.onchainMarketId ?? option.market.id, question: data?.question || option.market.question,
+      category: "Sports", side: option.yesSide ? "YES" : "NO", staked: fmt(amount), payout: fmt(payout), stakedValue: toNumber(amount), payoutValue: toNumber(payout),
+      firstIn: data ? data.totalStaked - sidePool === 0n : undefined, oddsYes, pool: data ? fmt(data.totalStaked) : null, closesAt: data ? Number(data.closeTime) : Date.parse(option.market.closesAt) / 1000,
+    };
+  }) : [];
+
   // The page behind the opened card stays still; only the card scrolls. Escape closes it.
   useBodyScrollLock(true);
   useEffect(() => {
@@ -161,6 +185,12 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
         </button>
         {oneTransaction && <p className="match-picks-fee">One confirmation in your wallet{(allowance.data ?? 0n) < totalDue && chosen.length > 0 ? ", after a one-time approval" : ""}.</p>}
         {message && <p className="match-picks-message" role="status">{message}</p>}
+        {shareCards.map((card, index) => (
+          <div className="share-card-row" key={`${card.marketId}-${index}`}>
+            {shareCards.length > 1 && <span className="match-picks-fee">{chosen[index]?.label}</span>}
+            <ShareCardButton data={card} address={address} />
+          </div>
+        ))}
       </div>
     </div>,
     document.body,
