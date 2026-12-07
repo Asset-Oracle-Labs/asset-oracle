@@ -353,6 +353,23 @@
     background: #F7F5F0;
     border-color: #D4DADD
 }
+:root[data-theme="light"] .outcome-card-option {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--secondary, #FFFFFF)
+}
+:root[data-theme="light"] .outcome-card-option:hover,
+:root[data-theme="light"] .outcome-card-option:focus-visible {
+    border-color: var(--accent, #09B5CE)
+}
+:root[data-theme="light"] .outcome-card-bar {
+    background: var(--surface, #F1EEE6)
+}
+:root[data-theme="light"] .outcome-card-option {
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .outcome-card .market-card-footline {
+    color: var(--muted, #5B6B73)
+}
 :root[data-theme="light"] .owner-health-row {
     border: 1px solid var(--border, rgba(11, 31, 42, 0.156))
 }
