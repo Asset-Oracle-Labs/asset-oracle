@@ -1,4 +1,5 @@
 import { BookOpen } from "lucide-react";
+import { TestUsdcClaim, testUsdcClaimable } from "../components/TestUsdcClaim";
 import type { ReactNode } from "react";
 import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
@@ -239,6 +240,15 @@ function TesterGuide({ onOpenMarkets, onOpenQuickRounds }: { onOpenMarkets?: () 
           <li>Wait until your balance reaches at least 0.2 RWA, then tap <strong>Claim</strong>.</li>
         </ul>
       </Step>
+      {testUsdcClaimable() ? (
+        <Step number={3} title="Claim 100 free test USDC">
+          <ul>
+            <li>Connect the same wallet and tap <strong>Get 100 test USDC</strong>. You can claim again every 24 hours.</li>
+            <li>Tap <strong>Add tUSDC to wallet</strong> to see the balance in your wallet app.</li>
+          </ul>
+          <TestUsdcClaim />
+        </Step>
+      ) : <>
       <Step number={3} title="Claim Base Sepolia ETH">
         <ul>
           <li>Open <Ext href="https://t.me/faucet_trade_bot">t.me/faucet_trade_bot</Ext> in Telegram and tap <strong>Start</strong>.</li>
@@ -262,6 +272,7 @@ function TesterGuide({ onOpenMarkets, onOpenQuickRounds }: { onOpenMarkets?: () 
           <li>Enter <strong>20 USDC</strong>, tap <strong>Get Quote</strong>, check it, then tap <strong>Bridge</strong> and follow the steps.</li>
         </ul>
       </Step>
+      </>}
       <Section title="You're ready">
         <p>Your wallet now has what it needs to play on Asset Oracle testnet. Make your first prediction:</p>
         <div className="proposal-actions">

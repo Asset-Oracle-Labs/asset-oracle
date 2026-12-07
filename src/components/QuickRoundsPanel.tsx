@@ -7,6 +7,7 @@ import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import "./QuickRoundsPanel.css";
+import { TestUsdcClaim } from "./TestUsdcClaim";
 
 /**
  * Quick Rounds: 5-minute "up or down?" rounds on Bitcoin, Ethereum, gold and Solana (one QuickRounds contract per
@@ -396,6 +397,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               <button type="button" className="qr-bet" disabled={!side || busy !== ""} onClick={() => void placeBet()}>
                 {busy === "bet" ? "Check wallet…" : side ? `Bet ${amount || 0} ${symbol} on ${side === "up" ? "UP" : "DOWN"}` : "Pick UP or DOWN"}
               </button>
+              <TestUsdcClaim compact />
             </>)}
             {message && <p className="wallet-message" role="status">{message}</p>}
             <p className="quick-round-note">Higher after 5 minutes: UP wins. Lower: DOWN wins. Same price: everyone is refunded. Prices are {asset.priceNote}. <a href={`${EXPLORER_URL}/address/${contract}`} target="_blank" rel="noopener noreferrer">View the contract</a></p>

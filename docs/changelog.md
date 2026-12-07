@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 7, 2026 (free test USDC)
+- Testnet can switch to Asset Oracle Test USDC (tUSDC): testers tap "Get 100 test USDC" (once every 24 hours) in the
+  guide, Portfolio, Quick Rounds and when a stake is short. "Add tUSDC to wallet" shows it in the wallet app.
+
 ## December 7, 2026 (testnet incentives)
 - Points: Quick Rounds now earn points (2 per round that ends UP or DOWN, plus 3 when right, at most 100 a day).
 - New Early Tester badge for testnet wallets with 5 or more settled predictions; it stays with them on mainnet.

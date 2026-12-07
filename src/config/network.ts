@@ -38,6 +38,8 @@ export type FrontendNetwork = {
     decimals: number | null;
     /** AssetOracleMarketManager.Stablecoin enum value: USDC = 0, USDT = 1. */
     stablecoinIndex: 0 | 1;
+    /** Testnet only: our Asset Oracle Test USDC (tUSDC), which anyone can claim, 100 every 24 hours. */
+    claimable?: boolean;
   };
   marketManagerAddress: Address | null;
   /** Quick Rounds (5-minute BTC up/down) contract. Null hides the Quick Rounds tab. */
@@ -157,12 +159,10 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       brandName: "Asset Chain",
       brandLogo: "/partners/assetchain-mark.webp",
       customChain: false,
-      feeToken: {
-        symbol: "USDC",
-        address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2",
-        decimals: 6,
-        stablecoinIndex: 0,
-      },
+      // VITE_TESTNET_FEE_TOKEN_ADDRESS: our Asset Oracle Test USDC (tUSDC, free claim). Unset keeps Asset Chain's test USDC.
+      feeToken: isAddressLike(str("VITE_TESTNET_FEE_TOKEN_ADDRESS"))
+        ? { symbol: "USDC", address: str("VITE_TESTNET_FEE_TOKEN_ADDRESS") as Address, decimals: 6, stablecoinIndex: 0, claimable: true }
+        : { symbol: "USDC", address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2", decimals: 6, stablecoinIndex: 0 },
       // Optional isolated V5 trial manager; unset keeps the existing V3 testnet configuration unchanged.
       marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
@@ -172,7 +172,9 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       // Milestone 3 (owner's decision): testnet shows normal markets again, limited to 7 new daily markets per category,
       // instead of Quick Rounds only. VITE_TESTNET_QUICK_ROUNDS_ONLY is no longer read.
       quickRoundsOnly: false,
-      proposalEscrowAddress: TESTNET_PROPOSAL_ESCROW_ADDRESS,
+      proposalEscrowAddress: isAddressLike(str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS"))
+        ? str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS") as Address
+        : TESTNET_PROPOSAL_ESCROW_ADDRESS,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       apiBaseUrl: str("VITE_API_URL") ?? TESTNET_API_URL,
       // Testnet is served only from testnet.assetoracleapp.xyz.
