@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { buildNetwork, networkBuildErrors } from "./src/config/network";
 import { fillIndexHtml } from "./src/config/siteMeta";
 import { robotsTxt, sitemapXml, structuredDataJson } from "./src/config/seo";
+import { widgetScript } from "./src/widget/widgetScript";
 import { faqItems } from "./src/content/faq";
 
 export default defineConfig(({ command, mode }) => {
@@ -38,6 +39,8 @@ export default defineConfig(({ command, mode }) => {
         },
         generateBundle() {
           this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(network.siteUrl, !network.isTestnet) });
+          // The embeddable market widget for other websites, pointed at this network's API and site.
+          this.emitFile({ type: "asset", fileName: "widget.js", source: widgetScript(network.apiBaseUrl ?? "", network.siteUrl) });
           if (!network.isTestnet) {
             this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(network.siteUrl, new Date().toISOString().slice(0, 10)) });
           }
