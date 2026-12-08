@@ -35,7 +35,7 @@ function parseRegistry(raw: string | undefined): readonly FrontendEvmChain[] {
     }
     if (ids.has(chainId) || keys.has(key)) throw new Error("Frontend EVM chain keys and chainIds must be unique.");
     ids.add(chainId); keys.add(key);
-    if (item.environment !== "mainnet" && item.environment !== "testnet") throw new Error(`Invalid environment for ${key}.`);
+    if (item.environment !== "mainnet") throw new Error(`Only mainnet EVM chains are supported by this registry (${key}).`);
     const rpcUrls = item.rpcUrls;
     if (!Array.isArray(rpcUrls) || rpcUrls.length === 0 || rpcUrls.some((url) => typeof url !== "string" || !HTTPS.test(url))) {
       throw new Error(`${key} requires HTTPS RPC URLs.`);
