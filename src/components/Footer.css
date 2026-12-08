@@ -220,6 +220,7 @@
   align-items: center;
   gap: 7px;
   padding-right: 34px;
+
   color: var(--text);
   font-size: 13px;
   white-space: nowrap;
@@ -227,6 +228,7 @@
   opacity: 0.85;
   transition: opacity 0.2s, color 0.2s;
 }
+.site-footer-credit-before-base { padding-right: 4px; }
 .site-footer-credit:hover,
 .site-footer-credit:focus-visible { opacity: 1; color: var(--highlight); }
 .site-footer-credit img { width: auto; height: 18px; display: block; }
