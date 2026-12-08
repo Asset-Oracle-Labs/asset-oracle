@@ -362,7 +362,7 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
         <Share2 size={16} aria-hidden="true" /> {label ?? (data.kind === "win" ? "Share my win" : "Share my prediction")}
       </button>
       {open && createPortal(
-        <div className="approval-modal-backdrop" role="dialog" aria-modal="true" aria-label="Share card" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <div className="approval-modal-backdrop share-card-backdrop" role="dialog" aria-modal="true" aria-label="Share card" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div className="share-card-modal">
             <button type="button" className="share-card-close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
             {image ? <img className="share-card-preview" src={image.url} alt={`Share card for market ${data.marketId}`} /> : <div className="share-card-preview skeleton" aria-label="Drawing your card" />}
