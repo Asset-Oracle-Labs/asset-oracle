@@ -1198,3 +1198,453 @@ export default function App() {
           marketClosed={marketClosed}
           participantCount={lifecycle?.participantCount ?? null}
           totalStaked={lifecycle ? lifecycle.totalStaked.toString() : null}
+          stakeSplit={(() => {
+            const totalYes = lifecycle?.totalYes ?? 0n;
+            const totalNo = lifecycle?.totalNo ?? 0n;
+            const total = totalYes + totalNo;
+            if (total <= 0n) return { hasSideStake: false, yesPercent: 0, noPercent: 0 };
+            const yesPercent = Number((totalYes * 10000n) / total) / 100;
+            return { hasSideStake: true, yesPercent, noPercent: 100 - yesPercent };
+          })()}
+          onBack={goBackToMarkets}
+          backLabel={returnHashRef.current === "/" ? "Back to home" : "Back to markets"}
+        />
+      );
+    }
+
+    if (selectedMarketId && !marketsLoading) {
+      return (
+        <div className="empty-state">
+          <h3>Market not found</h3>
+          <p>This market is unavailable or has not been published.</p>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={goBackToMarkets}
+          >
+            Back to markets
+          </button>
+        </div>
+      );
+    }
+
+    if (page === "Home") {
+      return (
+        <>
+        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} />
+        <HomePage
+          markets={liveMarkets}
+          marketsLoading={marketsLoading || !lifecycleKnown}
+          marketsError={marketsError}
+          onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
+          quickRoundsOnly={NETWORK.quickRoundsOnly}
+          onOpenMarket={openMarket}
+          onOpenReferrals={() => navigateTo("Referrals")}
+          onOpenDevelopers={() => navigateTo("Developers")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+          onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
+          onOpenFaq={() => navigateTo("FAQ")}
+          starterGuide={NETWORK.isTestnet ? (
+            <section className="starter-cta" aria-label="Get started">
+              <div>
+                <span className="eyebrow">NEW HERE?</span>
+                <strong>Get free test tokens and make your first prediction in a minute.</strong>
+              </div>
+              <button type="button" className="primary-button" onClick={() => navigateTo("Guide")}>Get started</button>
+            </section>
+          ) : null}
+        />
+        </>
+      );
+    }
+
+    if (page === "Markets") {
+      return (
+        <MarketsPage
+          categories={categories}
+          activeCategory={activeCategory}
+          search={search}
+          markets={filteredMarkets}
+          closingSoonMarkets={activeMarkets}
+          liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
+          settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
+          marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
+          marketEvidenceSources={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.evidenceSource ?? ""]))}
+          onVerify={openVerification}
+          marketsLoading={marketsLoading}
+          marketsError={marketsError}
+          proposalMessage={proposalMessage}
+          walletConnected={Boolean(wallet)}
+          onConnect={openWalletHelp}
+          onCategoryChange={setActiveCategory}
+          onSearchChange={setSearch}
+          onTrackProposal={() => navigateTo("My Proposals")}
+          onRetryMarkets={() => void loadMarkets(true)}
+          onOpenMarket={openMarket}
+          section={marketsSection}
+          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
+        />
+      );
+    }
+
+    if (page === "My Proposals") {
+      return (
+        <MyProposalsPage
+          walletConnected={Boolean(wallet)}
+          onPropose={() => {
+            setProposalMessage("");
+            setProposalBeingEdited(null);
+            setProposalFormOpen(true);
+          }}
+          proposalMessage={proposalMessage}
+          proposals={myProposals}
+          loading={myProposalsLoading}
+          loaded={myProposalsLoaded}
+          error={myProposalsError}
+          serverWaking={serverWaking}
+          hasSession={myProposalsQuery.hasSession}
+          onConnect={openWalletHelp}
+          onLoad={() => void handleLoadMyProposals()}
+          onEdit={(proposal) => { setProposalBeingEdited(proposal); setProposalFormOpen(true); }}
+          walletRole={walletRole}
+          roleError={roleError}
+          onchainValidatorStatus={onchainValidatorStatus}
+          onchainValidatorRosterConfigured={onchainValidatorRosterConfigured}
+        />
+      );
+    }
+
+    if (page === "Portfolio") {
+      return (
+        <>
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
+          <Portfolio
+            address={address}
+            onConnect={openWalletHelp}
+            networkState={networkState}
+            onSwitchNetwork={handleSwitchNetwork}
+          />
+          {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
+          <MyParlays />
+          {/* Testnet and mainnet share one Telegram bot; personal alerts are mainnet's only. */}
+          {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
+        </>
+      );
+    }
+
+    if (page === "Referrals") {
+      return (
+        <ReferralsPage
+          address={address}
+          teamRole={walletRole?.isOwner || isAdmin ? "owner" : walletRole?.humanValidator === true || validatorAccess.status === "allowed" ? "validator" : walletRole?.role === "MARKET_CREATOR" ? "market creator" : null}
+          personalStats={personalReferralStats}
+          message={referralMessage}
+          referralLink={referralLink}
+          referralCode={new URLSearchParams(window.location.search).get("ref") || pendingReferralCode}
+          leaderboard={referralLeaderboard}
+          pointsLeaderboard={pointsLeaderboard}
+          seasonLeaderboard={seasonLeaderboard}
+          totalLeaderboard={totalLeaderboard}
+          leaderboardLoading={referralLeaderboardLoading}
+          leaderboardError={referralLeaderboardError}
+          actionLoading={referralActionLoading}
+          onGetReferralLink={() => void handleGetReferralLink()}
+          onAttributeReferral={() => void handleAttributeReferral()}
+          onRetryLeaderboard={() => void leaderboardsQuery.refetch()}
+        />
+      );
+    }
+
+    if (page === "Terms of Service") {
+      return <TermsOfServicePage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "Developers") {
+      return <DevelopersPage onBack={() => navigateTo("Home")} onOpenContact={() => navigateTo("Contact")} />;
+    }
+
+    if (page === "Privacy") {
+      return <PrivacyPage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "Contact") {
+      return <ContactPage onBack={() => navigateTo("Home")} />;
+    }
+
+    if (page === "FAQ") {
+      return <FaqPage />;
+    }
+
+    if (page === "Not Found") {
+      return (
+        <section className="page-section">
+          <div className="empty-state" role="status">
+            <h1>Page not found</h1>
+            <p>This address does not exist on Asset Oracle.</p>
+            <button className="primary-button" type="button" onClick={() => navigateTo("Home")}>Go to the home page</button>
+          </div>
+        </section>
+      );
+    }
+
+    if (page === "Status") {
+      return <StatusPage />;
+    }
+
+    if (page === "Treasury") {
+      return <TreasuryPage />;
+    }
+
+    if (page === "Stats") {
+      return (
+        <>
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
+          <StatsPage onOpenMarket={(marketId) => navigatePath(pathForPage("Markets", marketId), { scrollTop: true })} />
+        </>
+      );
+    }
+
+    if (page === "Validators") {
+      if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
+      if (!wallet) {
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the five validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
+      }
+      if (validatorAccess.status === "checking") return <RoleCheckSkeleton />;
+      if (validatorAccess.status === "unavailable") {
+        return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network did not answer after several tries. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={validatorAccess.retry}>Retry check</button></div>;
+      }
+      if (validatorAccess.status === "denied") {
+        return <div className="empty-state"><h3>Access restricted</h3><p>{validatorAccess.backendListsWallet
+          ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
+          : "Only the five validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
+      }
+      return <ValidatorDashboard />;
+    }
+
+    if (page === "Verify") {
+      if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
+      if (!wallet || !address) {
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect your Asset Oracle Verify validator wallet to review partner questions.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
+      }
+      // The backend decides access; this page only shows what it allows.
+      return <section className="validator-dashboard page-section"><header className="section-heading"><div><span className="eyebrow"><ShieldCheck size={14} /> ASSET ORACLE VERIFY</span><h1>Partner questions</h1></div></header><PartnerQuestionsPanel address={address} signMessage={signWalletMessage} /></section>;
+    }
+
+    if (page === "Support Admin") {
+      if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
+      if (!address || walletRole?.role !== "REGIONAL_CREATOR") {
+        return <div className="empty-state"><h3>Support admin access unavailable</h3><p>{roleError || "This page is for the Support admin wallet. Connect the wallet the owner added."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
+      }
+      return <SupportAdminPage />;
+    }
+
+    if (page === "Market Creators") {
+      if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
+      if (walletRole?.role !== "MARKET_CREATOR" || walletRole.permissions.approveOrRejectProposals !== true) {
+        return <div className="empty-state"><h3>Market creator access unavailable</h3><p>{roleError || "This dashboard is restricted to configured market creator wallets."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
+      }
+      return <AdminDashboard address={address} role="MARKET_CREATOR" signMessage={signWalletMessage} />;
+    }
+
+    if (page === "Admin") {
+      if (walletReconnecting || networkState === "detecting" || (!isAdmin && !walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
+      if (!isAdmin) {
+        return (
+          <div className="empty-state">
+            <h3>Admin access unavailable</h3>
+            <p>This account is not configured as an administrator.</p>
+          </div>
+        );
+      }
+
+      return (
+        <AdminDashboard
+          address={address}
+          role={walletRole?.role ?? (isAdmin ? "OWNER" : "USER") as WalletRole}
+          signMessage={signWalletMessage}
+        />
+      );
+    }
+
+    return (
+      <>
+      <PortfolioTabs page={page} onNavigate={navigateTo} />
+      <AccountPage
+        page={page}
+        walletConnected={Boolean(wallet)}
+        address={address}
+        accountData={accountData}
+        loading={accountDataLoading}
+        refreshing={accountDataRefreshing}
+        error={accountDataError}
+        onRetry={loadWalletAccountData}
+        onConnect={openWalletHelp}
+      />
+      </>
+    );
+  }
+
+  if (siteBlocked) {
+    return (
+      <div className="site-blocked" role="main">
+        <div>
+          <h1>Not available in your country</h1>
+          <p>Asset Oracle isn't offered where you are. Your funds stay in your own wallet, and anything on-chain is unaffected.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app">
+      <div
+        className={navigationLoading ? "page-load-progress is-loading" : navigationDone ? "page-load-progress is-done" : "page-load-progress"}
+        role="progressbar"
+        aria-label="Loading page"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={navigationLoading ? 70 : 100}
+      >
+        <span />
+      </div>
+      <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
+      <RiskNotice />
+      <Header
+        page={page}
+        navItems={navItems}
+        wallet={wallet}
+        walletBusy={walletBusy}
+        mobileMenuOpen={mobileMenuOpen}
+        onNavigate={navigateTo}
+        onConnect={openWalletHelp}
+        onOpenAccount={() => void handleOpenAccount()}
+        onDisconnect={() => void handleDisconnectWallet()}
+        onToggleMobileMenu={() => setMobileMenuOpen((open) => !open)}
+        onOpenMarketById={(marketId) => navigatePath(pathForPage("Markets", String(marketId)), { scrollTop: true })}
+      />
+
+      {walletMessage && (
+        <p className="wallet-message" role="status">
+          {walletMessage}
+        </p>
+      )}
+
+      <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
+      <ExtensionBrowserTip connected={Boolean(address)} />
+      <InstallPopup />
+      <ParlaySlipBar />
+
+      <main key={page} className="page-content">
+        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />
+        <Suspense fallback={<RoleCheckSkeleton />}>
+          {renderContent()}
+        </Suspense>
+      </main>
+
+      <Footer
+        pathFor={pathForPage}
+        onNavigate={navigateTo}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
+      />
+
+
+
+      {helpOpen && (
+        <div className="help-overlay" role="presentation" onClick={() => setHelpOpen(false)}>
+          <section
+            className="help-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="help-dialog-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="help-dialog-header">
+              <div className="help-dialog-heading">
+                <span className="help-dialog-icon"><CircleHelp size={22} aria-hidden="true" /></span>
+                <div>
+                  <p className="help-eyebrow">ASSET ORACLE GUIDE</p>
+                  <h2 id="help-dialog-title">How can we help?</h2>
+                </div>
+              </div>
+              <button className="help-close-button" type="button" onClick={() => setHelpOpen(false)} aria-label="Close help">
+                <X size={20} />
+              </button>
+            </div>
+
+            <p className="help-intro">A quick guide to exploring markets and using the platform safely.</p>
+
+            <div className="help-topics">
+              <article className="help-topic">
+                <span className="help-topic-number">01</span>
+                <div>
+                  <h3>Explore markets</h3>
+                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute Bitcoin up/down rounds; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
+                </div>
+              </article>
+              <article className="help-topic">
+                <span className="help-topic-number">02</span>
+                <div>
+                  <h3>Read the market details</h3>
+                  <p>Before taking any action, review the market question, closing time, resolution time, and resolution rules. Those rules explain what evidence determines the outcome.</p>
+                </div>
+              </article>
+              <article className="help-topic">
+                <span className="help-topic-number">03</span>
+                <div>
+                  <h3>Sign in to continue</h3>
+                  <p>Use a wallet you control and check every request before approving it. The app is configured for {NETWORK.chainName} (Chain ID {NETWORK.chainId}). Never share your recovery phrase or private keys.</p>
+                </div>
+              </article>
+              <article className="help-topic">
+                <span className="help-topic-number">04</span>
+                <div>
+                  <h3>Proposals and your account</h3>
+                  <p>Use <strong>My Proposals</strong> to follow your proposals. <strong>Portfolio</strong> has three tabs: <strong>Overview</strong> (balance and positions), <strong>Claims</strong> (winnings and refunds from markets) and <strong>History</strong> (your transactions).</p>
+                </div>
+              </article>
+              <article className="help-topic">
+                <span className="help-topic-number">05</span>
+                <div>
+                  <h3>Stay safe</h3>
+                  <p>{NETWORK.isTestnet
+                    ? "Asset Oracle is a developing testnet platform. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Testnet assets may have no real-world value. This platform is not financial advice."
+                    : `Asset Oracle runs on Asset Chain mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
+                </div>
+              </article>
+            </div>
+            <button type="button" className="primary-button help-faq-button" onClick={() => { setHelpOpen(false); navigateTo("FAQ"); }}>Read all questions (FAQ)</button>
+
+            <div className="help-dialog-footer">
+              <span>Still need assistance?</span>
+              <div className="help-contact-links">
+                <a href="https://t.me/assetoracle" target="_blank" rel="noopener noreferrer">Telegram</a>
+                <a href="https://discord.gg/2HfFcsWEFq" target="_blank" rel="noopener noreferrer">Discord</a>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      <BottomNav
+        items={navItems}
+        page={page}
+        onNavigate={navigateTo}
+      />
+
+      {proposalFormOpen && (
+        <Suspense fallback={null}>
+        <MarketProposalForm
+          address={address ?? ""}
+          signMessage={signWalletMessage}
+          onClose={() => setProposalFormOpen(false)}
+          onCreated={handleProposalCreated}
+          initialProposal={proposalBeingEdited}
+          onUpdated={handleProposalUpdated}
+        />
+        </Suspense>
+      )}
+    </div>
+  );
+}
