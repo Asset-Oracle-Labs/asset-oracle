@@ -65,7 +65,7 @@ const CREDIT_SECONDS = Math.max(20, credits.length * CREDIT_COPIES * 4);
 
 function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
   return (
-    <a className="site-footer-credit" href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
+    <a className={`site-footer-credit${credit.key === "chain-bnb" ? " site-footer-credit-before-base" : ""}`} href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
       tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}>
       {credit.separatorBefore && <span className="site-footer-credit-separator" aria-hidden="true">{credit.separatorBefore}</span>}
       {credit.label && <span className="site-footer-credit-label">{credit.label}</span>}
