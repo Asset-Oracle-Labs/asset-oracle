@@ -167,7 +167,6 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
         <div className="site-footer-bottom-text">
           <div className="site-footer-chain-support" aria-label="Network support">
             <span>Built on Asset Chain</span>
-            <span className="site-footer-chain-divider" aria-hidden="true">|</span>
             <span>Supports BNB Smart Chain <span className="site-footer-chain-separator" aria-hidden="true">·</span> Base</span>
           </div>
           {credits.length > 0 && (
