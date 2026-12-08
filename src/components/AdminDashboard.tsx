@@ -9,6 +9,7 @@ import PublishApprovedMarket from "./PublishApprovedMarket";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
+import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import CommentModeration from "./engagement/CommentModeration";
@@ -22,7 +23,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "fees", "competition", "comments", "points"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -418,6 +419,7 @@ export default function AdminDashboard({
               { value: "evidence", label: "Provider evidence" },
               { value: "referrals", label: "Referral review" },
               { value: "health", label: "Health" },
+              { value: "chains", label: "EVM chains" },
               { value: "fees", label: "Fees earned" },
               { value: "competition", label: "Weekly competition" },
               { value: "comments", label: "Comments" },
@@ -672,6 +674,7 @@ export default function AdminDashboard({
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
+      {role === "OWNER" && activeSection === "chains" && <ChainAdminPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "health" && <AcceptOwnershipPanel />}
       {role === "OWNER" && activeSection === "fees" && <OwnerFeesPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
