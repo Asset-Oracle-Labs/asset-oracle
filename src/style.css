@@ -3950,6 +3950,8 @@ button:disabled {
 }
 
 /* Admin proposal decision confirmation modal */
+.share-card-backdrop { z-index: 1400; }
+
 .approval-modal-backdrop {
   position: fixed;
   inset: 0;
