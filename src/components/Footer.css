@@ -204,7 +204,6 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.site-footer-chain-divider,
 .site-footer-chain-separator { color: var(--muted); }
 .site-footer-chain-separator { padding: 0 5px; }
 @media (max-width: 480px) {
