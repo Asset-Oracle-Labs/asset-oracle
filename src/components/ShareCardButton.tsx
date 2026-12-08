@@ -277,11 +277,18 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
     let url = "";
     const canvas = document.createElement("canvas");
     void drawShareCard(canvas, data, link).then(() => {
+      if (cancelled) return;
       canvas.toBlob((blob) => {
-        if (!blob || cancelled) return;
+        if (cancelled) return;
+        if (!blob) {
+          setMessage("Your share card could not be rendered. Close it and try again.");
+          return;
+        }
         url = URL.createObjectURL(blob);
         setImage({ url, blob });
       }, "image/png");
+    }).catch(() => {
+      if (!cancelled) setMessage("Your share card could not be rendered. Close it and try again.");
     });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); setImage(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -351,7 +358,7 @@ export default function ShareCardButton({ data: base, address, label }: { data: 
 
   return (
     <>
-      <button type="button" className="secondary-button share-card-button" onClick={() => { setMessage(""); setPreviousPayout(readSharedPayout(address, base)); setOpen(true); }}>
+      <button type="button" className="secondary-button share-card-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setImage(null); setMessage(""); setPreviousPayout(readSharedPayout(address, base)); setOpen(true); }}>
         <Share2 size={16} aria-hidden="true" /> {label ?? (data.kind === "win" ? "Share my win" : "Share my prediction")}
       </button>
       {open && createPortal(
