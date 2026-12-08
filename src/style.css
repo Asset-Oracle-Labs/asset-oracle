@@ -3950,8 +3950,6 @@ button:disabled {
 }
 
 /* Admin proposal decision confirmation modal */
-.share-card-backdrop { z-index: 1400; }
-
 .approval-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -3964,6 +3962,9 @@ button:disabled {
   -webkit-backdrop-filter: blur(9px);
   animation: approval-backdrop-in 160ms ease-out both;
 }
+
+/* Sports share preview opens above the Match Picks dialog (z-index 1300). */
+.share-card-backdrop { z-index: 1400; }
 .approval-modal {
   width: min(100%, 480px);
   padding: clamp(22px, 5vw, 32px);
