@@ -36,7 +36,9 @@ test("everything else in Digital Assets is a major coin", () => {
 test("Sports, Digital Assets, Regional and Economics have sub-tabs", () => {
   assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis"]);
   assert.deepEqual(subTabsFor("Digital Assets").map((tab) => tab.label), ["Major Coins", "Stablecoins", "Regional Tokens"]);
-  assert.deepEqual(subTabsFor("Regional").map((tab) => tab.key), ["weather", "environment", "earth", "culture", "fuel", "community"]);
+  assert.deepEqual(subTabsFor("Regional").map((tab) => tab.key), ["weather", "environment", "earth", "culture", "apps", "fuel", "community"]);
+  // Stablecoin Apps (AfriFlux) are mainnet only: testnet keeps its tabs as they were.
+  assert.deepEqual(subTabsFor("Regional", true).map((tab) => tab.key), ["weather", "environment", "earth", "culture", "fuel", "community"]);
   assert.deepEqual(subTabsFor("Economics").map((tab) => tab.key), ["african-fx", "global-fx", "global-data", "ngx"]);
   // Paid-later sources keep their tab with a "Not available yet" note (Milestone 3).
   assert.deepEqual([...subTabsFor("Sports"), ...subTabsFor("Regional"), ...subTabsFor("Economics")].filter((tab) => tab.unavailable).map((tab) => tab.key), ["tennis", "fuel", "ngx"]);
