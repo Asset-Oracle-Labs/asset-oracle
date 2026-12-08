@@ -54,6 +54,23 @@ const BY_FUND_SYMBOL: Record<string, BrandLogo> = {
   OUSG: logo("ondo", "Ondo OUSG"),
 };
 
+/**
+ * AfriFlux stablecoin apps (mainnet Regional, 8 Dec 2026): matched by the product name the market settles on
+ * (resolutionRule.query.venue). Each is the product's own mark, cut to our 256×256 circle.
+ */
+const BY_AFRIFLUX_VENUE: Record<string, BrandLogo> = {
+  azza: logo("azza", "Azza"),
+  busha: logo("busha", "Busha"),
+  monica: logo("monica", "Monica"),
+  luno: logo("luno", "Luno"),
+  roqqu: logo("roqqu", "Roqqu"),
+  raenest: logo("raenest", "Raenest"),
+  quidax: logo("quidax", "Quidax"),
+  spenda: logo("spenda", "Spenda"),
+  hyperfx: logo("hyperfx", "HyperFX"),
+  flutterwave: logo("flutterwave", "Flutterwave"),
+};
+
 /** CoinMarketCap coin slugs. */
 const BY_CMC_SLUG: Record<string, BrandLogo> = {
   "blackrock-usd-institutional-digital-liquidity-fund": logo("blackrock", "BlackRock BUIDL"),
@@ -80,6 +97,9 @@ export function brandLogoFor(rule: LogoRule): BrandLogo | null {
   if (!query) return null;
   if (text(rule?.sourceId).toLowerCase() === "assetchain" && ASSET_CHAIN_NETWORK_TOKENS.has(text(query.tokenAddress).toLowerCase())) {
     return logo("assetchain", "Asset Chain");
+  }
+  if (text(rule?.sourceId).toLowerCase() === "afriflux") {
+    return BY_AFRIFLUX_VENUE[text(query.venue).toLowerCase().replace(/[^a-z0-9]/g, "")] ?? null;
   }
   return (
     BY_FUND_SYMBOL[text(query.fundSymbol).toUpperCase()] ??

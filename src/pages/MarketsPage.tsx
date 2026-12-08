@@ -50,7 +50,7 @@ const STATUS_FILTER_BUTTONS: ReadonlyArray<readonly [StatusView, string]> = [
 const SORT_OPTIONS: ReadonlyArray<readonly ["newest" | "closing" | "popular" | "question", string]> = [
   ["newest", "Newest first"], ["closing", "Closing soonest"], ["popular", "Most popular"], ["question", "Question A–Z"],
 ];
-const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set(["Sports", "Digital Assets", "Regional", "Economics"].flatMap((category) => subTabsFor(category)).map((tab) => tab.key))];
+const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set(["Sports", "Digital Assets", "Regional", "Economics"].flatMap((category) => subTabsFor(category, NETWORK.isTestnet)).map((tab) => tab.key))];
 
 const STATUS_EMPTY_HINTS: Record<StatusView, string> = {
   all: "Markets appear here after publication and are filtered by the selected category.",
@@ -299,7 +299,7 @@ export default function MarketsPage({
   );
 
   // Sports and Digital Assets have sub-tabs (game or kind of token). Choosing another category starts again at "All".
-  const subTabs = subTabsFor(activeCategory);
+  const subTabs = subTabsFor(activeCategory, NETWORK.isTestnet);
   const [subTab, setSubTab] = useQueryTab<string>("markets-sub-tab", "sub", SUB_TAB_KEYS, "all");
   // Choosing another category starts again at "All" (but returning to the page keeps the sub-tab).
   const previousCategory = useRef(activeCategory);

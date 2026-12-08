@@ -1,7 +1,7 @@
 /** Sub-tabs under a category: Sports splits by game, Digital Assets by kind of token. Pure helpers, easy to test. */
 
 /** `unavailable`: a tab built ahead of a paid data source (Milestone 3); it shows "Not available yet" until switched on. */
-export type SubTab = { key: string; label: string; unavailable?: string };
+export type SubTab = { key: string; label: string; unavailable?: string; mainnetOnly?: boolean };
 
 export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
@@ -21,6 +21,8 @@ export const REGIONAL_TABS: SubTab[] = [
   { key: "environment", label: "Air, Sea & Rivers" },
   { key: "earth", label: "Earthquakes & Fires" },
   { key: "culture", label: "Wikipedia" },
+  // Mainnet only (AfriFlux, 8 Dec 2026): money in and wallets for African stablecoin apps. Hidden on testnet.
+  { key: "apps", label: "Stablecoin Apps", mainnetOnly: true },
   { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive after mainnet, when the fuel price data plan is added." },
   { key: "community", label: "Community" },
 ];
@@ -42,12 +44,13 @@ type Groupable = {
 const AFRICAN_CURRENCIES = new Set(["NGN", "GHS", "KES", "ZAR", "EGP", "XOF", "XAF", "MAD", "UGX", "TZS", "ZMW", "ETB", "RWF"]);
 
 /** A Regional market's group (Milestone 3): weather, air/sea/rivers, earthquakes and fires, Wikipedia, or a creator's own market. */
-export function regionalGroupOf(market: Groupable): "weather" | "environment" | "earth" | "culture" | "fuel" | "community" {
+export function regionalGroupOf(market: Groupable): "weather" | "environment" | "earth" | "culture" | "apps" | "fuel" | "community" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
   const kind = String((market.resolutionRule?.query as { kind?: unknown } | null | undefined)?.kind ?? "");
   if (source === "open-meteo") return ["pm2_5", "wave_height", "river_discharge"].includes(kind) ? "environment" : "weather";
   if (source === "usgs" || source === "nasa-firms") return "earth";
   if (source === "wikipedia") return "culture";
+  if (source === "afriflux") return "apps";
   if (/\b(petrol|diesel|fuel|kerosene)\b/.test(text(market))) return "fuel";
   return "community";
 }
@@ -96,10 +99,10 @@ export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" |
 }
 
 /** The sub-tabs for a category, or none when the category has no sub-tabs. */
-export function subTabsFor(category: string): SubTab[] {
+export function subTabsFor(category: string, isTestnet = false): SubTab[] {
   if (category === "Sports") return SPORT_TABS;
   if (category === "Digital Assets") return DIGITAL_ASSET_TABS;
-  if (category === "Regional") return REGIONAL_TABS;
+  if (category === "Regional") return isTestnet ? REGIONAL_TABS.filter((tab) => !tab.mainnetOnly) : REGIONAL_TABS;
   if (category === "Economics") return ECONOMICS_TABS;
   return [];
 }
