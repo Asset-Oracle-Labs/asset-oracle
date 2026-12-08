@@ -78,7 +78,7 @@ export default function ChainAdminPanel({
                   <p className="site-note">Chain ID {chain.chainId} · {chain.nativeCurrency.symbol} · <a href={chain.explorerUrl} target="_blank" rel="noreferrer">Explorer</a></p>
                 </div>
                 <span className={`owner-health-pill is-${chain.readiness.minimumChecksPassed ? "ok" : "warn"}`}>
-                  {chain.readiness.canEnableProductTraffic ? "Minimum checks passed" : "Not ready"}
+                  {chain.readiness.minimumChecksPassed ? "Minimum checks passed" : "Not ready"}
                 </span>
               </div>
               <div className="owner-health-table" role="table">
