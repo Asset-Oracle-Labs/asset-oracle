@@ -39,11 +39,25 @@ const partners = [
   { name: "Shalom", title: "Shalom, official partner of Asset Oracle", href: "https://x.com/Shalom_Token", logo: "/partners/shalom.webp", logo2x: "/partners/shalom@2x.webp" },
 ];
 
-/** Partner credits remain in the moving strip; network support is displayed separately and statically. */
-type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string };
-const credits: Credit[] = partners.map((partner) => ({
-  key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
-}));
+/** Networks first, followed by the existing partner credits, all in one continuous moving strip. */
+type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string; separatorBefore?: string };
+const credits: Credit[] = [
+  {
+    key: "chain-assetchain", label: "Built on", name: "Asset Chain",
+    href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp",
+  },
+  {
+    key: "chain-bnb", label: "Supports", name: "BNB Smart Chain",
+    href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp",
+  },
+  {
+    key: "chain-base", label: "", name: "Base", separatorBefore: "•",
+    href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg",
+  },
+  ...partners.map((partner) => ({
+    key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
+  })),
+];
 /** Enough copies that one half of the strip is always wider than the screen. */
 const CREDIT_COPIES = Math.max(1, Math.ceil(8 / Math.max(1, credits.length)));
 /** About 4 seconds per logo on screen, so the speed feels the same as more partners join. */
@@ -53,7 +67,8 @@ function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
   return (
     <a className="site-footer-credit" href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
       tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}>
-      <span className="site-footer-credit-label">{credit.label}</span>
+      {credit.separatorBefore && <span className="site-footer-credit-separator" aria-hidden="true">{credit.separatorBefore}</span>}
+      {credit.label && <span className="site-footer-credit-label">{credit.label}</span>}
       <img src={credit.logo} srcSet={credit.logo2x ? `${credit.logo} 1x, ${credit.logo2x} 2x` : undefined} alt="" height={18} loading="lazy" decoding="async" />
       <strong>{credit.name}</strong>
     </a>
@@ -165,12 +180,8 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
 
       <div className="site-footer-bottom">
         <div className="site-footer-bottom-text">
-          <div className="site-footer-chain-support" aria-label="Network support">
-            <span>Built on Asset Chain</span>
-            <span>Supports BNB Smart Chain <span className="site-footer-chain-separator" aria-hidden="true">·</span> Base</span>
-          </div>
           {credits.length > 0 && (
-            <div className="site-footer-credits" aria-label="Official partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
+            <div className="site-footer-credits" aria-label="Supported networks and official partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
               <div className="site-footer-credits-track">
                 {Array.from({ length: CREDIT_COPIES * 2 }, (_, copy) =>
                   credits.map((credit) => <CreditChip key={`${copy}-${credit.key}`} credit={credit} hidden={copy > 0} />))}
