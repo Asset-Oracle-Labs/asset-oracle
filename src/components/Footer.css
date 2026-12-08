@@ -194,6 +194,21 @@
  * brings it back exactly where it started. Hover or a held finger pauses it; "reduce motion" keeps it still.
  */
 .site-footer-bottom-text { min-width: 0; flex: 1 1 auto; }
+.site-footer-chain-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.site-footer-chain-separator { color: var(--muted); }
+.site-footer-chain-separator { padding: 0 5px; }
+@media (max-width: 480px) {
+  .site-footer-chain-support { gap: 8px; font-size: 12.5px; }
+}
 .site-footer-credits {
   overflow: hidden;
   margin: 0 0 14px;

@@ -1,7 +1,6 @@
 import type { MouseEvent } from "react";
 import { CircleHelp } from "lucide-react";
 import { NETWORK } from "../config/network";
-import { SUPPORTED_CHAINS } from "../config/chains";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
@@ -40,19 +39,14 @@ const partners = [
   { name: "Shalom", title: "Shalom, official partner of Asset Oracle", href: "https://x.com/Shalom_Token", logo: "/partners/shalom.webp", logo2x: "/partners/shalom@2x.webp" },
 ];
 
-/** Chains first, then partners: one moving strip in the footer's bottom bar. */
+/** Partner credits remain in the moving strip; network support is displayed separately and statically. */
 type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string };
-const credits: Credit[] = [
-  ...SUPPORTED_CHAINS.map((chain) => ({
-    key: `chain-${chain.chainId}`, label: "Built on", name: chain.name, href: chain.explorerUrl, title: `${chain.name} explorer`, logo: chain.mark,
-  })),
-  ...partners.map((partner) => ({
-    key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
-  })),
-];
-/** Enough copies that one half of the strip is always wider than the screen, however few credits there are. */
+const credits: Credit[] = partners.map((partner) => ({
+  key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
+}));
+/** Enough copies that one half of the strip is always wider than the screen. */
 const CREDIT_COPIES = Math.max(1, Math.ceil(8 / Math.max(1, credits.length)));
-/** About 4 seconds per logo on screen, so the speed feels the same as more join. */
+/** About 4 seconds per logo on screen, so the speed feels the same as more partners join. */
 const CREDIT_SECONDS = Math.max(20, credits.length * CREDIT_COPIES * 4);
 
 function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
@@ -65,7 +59,6 @@ function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
     </a>
   );
 }
-
 const socials = [
   {
     label: "GitHub",
@@ -172,8 +165,12 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
 
       <div className="site-footer-bottom">
         <div className="site-footer-bottom-text">
+          <div className="site-footer-chain-support" aria-label="Network support">
+            <span>Built on Asset Chain</span>
+            <span>Supports BNB Smart Chain <span className="site-footer-chain-separator" aria-hidden="true">·</span> Base</span>
+          </div>
           {credits.length > 0 && (
-            <div className="site-footer-credits" aria-label="Chains and partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
+            <div className="site-footer-credits" aria-label="Official partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
               <div className="site-footer-credits-track">
                 {Array.from({ length: CREDIT_COPIES * 2 }, (_, copy) =>
                   credits.map((credit) => <CreditChip key={`${copy}-${credit.key}`} credit={credit} hidden={copy > 0} />))}
