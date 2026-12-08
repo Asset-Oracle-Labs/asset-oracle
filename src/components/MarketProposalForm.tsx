@@ -76,7 +76,7 @@ export function MarketProposalForm({
   const [question, setQuestion] = useState(initialProposal?.question ?? "");
   const [description, setDescription] = useState(initialProposal?.description ?? "");
   const [category, setCategory] =
-    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? "Crypto");
+    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? "Digital Assets");
   const [sport, setSport] = useState<NonNullable<MarketProposalInput["sport"]> | "">(initialProposal?.sport ?? "");
   const [closesAt, setClosesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.closesAt) : "");
   const [resolvesAt, setResolvesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.resolvesAt) : "");
@@ -399,7 +399,7 @@ export function MarketProposalForm({
                 setHomeImage("");
                 setAwayImage("");
               }}
-              options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item === "RWA" ? "RWA" : item }))}
+              options={categories.map((item) => ({ value: item, label: item === "Digital Assets" ? "Crypto" : item }))}
               ariaLabel="Market category"
             />
           </label>}

@@ -916,7 +916,7 @@ export default function App() {
         activeCategory === "All Markets" ||
         activeCategory === "Live" ||
         activeCategory === "Settled Markets" ||
-        (activeCategory === "Digital Assets" ? (market.category === "Crypto" || String(market.category) === "Digital Assets") : market.category === activeCategory);
+        (activeCategory === "Digital Assets" ? String(market.category) === "Digital Assets" : market.category === activeCategory);
 
       // Every word must appear somewhere: the question, category, description, asset symbol or "#12".
       const haystack = `${market.question} ${market.category} ${market.label} ${market.description} ${market.symbol ?? ""} ${market.onchainMarketId ? `#${market.onchainMarketId}` : ""}`.toLowerCase();
