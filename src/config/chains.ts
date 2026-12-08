@@ -15,8 +15,19 @@ export type SupportedChain = {
   explorerUrl: string;
 };
 
-export const SUPPORTED_CHAINS: readonly SupportedChain[] = [
-  NETWORK.customChain
-    ? { name: NETWORK.brandName, logo: NETWORK.brandLogo, mark: NETWORK.brandLogo, chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl }
-    : { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl },
-];
+/** BNB Smart Chain mainnet: Markets V6 and the extras are live there (deployed 7 Dec 2026). */
+export const BNB_SMART_CHAIN: SupportedChain = {
+  name: "BNB Smart Chain", logo: "/logos/bnbchain.webp", mark: "/partners/bnbchain-mark.webp", chainId: 56, explorerUrl: "https://bscscan.com",
+};
+
+const PRIMARY_CHAIN: SupportedChain = NETWORK.customChain
+  ? { name: NETWORK.brandName, logo: NETWORK.brandLogo, mark: NETWORK.brandLogo, chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl }
+  : { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl };
+
+/** Pure: the chains to list. Mainnet adds BNB Smart Chain (once); testnet lists only its own chain. */
+export function supportedChainsFor(primary: SupportedChain, isTestnet: boolean): SupportedChain[] {
+  if (isTestnet || primary.chainId === BNB_SMART_CHAIN.chainId) return [primary];
+  return [primary, BNB_SMART_CHAIN];
+}
+
+export const SUPPORTED_CHAINS: readonly SupportedChain[] = supportedChainsFor(PRIMARY_CHAIN, NETWORK.isTestnet);
