@@ -7,7 +7,7 @@ export type FrontendEvmChain = {
   environment: "mainnet" | "testnet";
   rpcUrls: readonly string[];
   explorerUrl: string;
-  nativeCurrency: { name: string; symbol: string; decimals: 18 };
+  nativeCurrency: { name: string; symbol: string; decimals: number };
   confirmations: number;
   contracts: Readonly<Record<string, Address>>;
   tokens: Readonly<Record<string, { symbol: string; address: Address; decimals: number | null }>>;
@@ -43,16 +43,29 @@ function parseRegistry(raw: string | undefined): readonly FrontendEvmChain[] {
     if (typeof item.explorerUrl !== "string" || !HTTPS.test(item.explorerUrl)) throw new Error(`${key} requires an HTTPS explorerUrl.`);
     const native = item.nativeCurrency as Record<string, unknown> | undefined;
     if (!native || typeof native.name !== "string" || typeof native.symbol !== "string") throw new Error(`${key} needs native currency metadata.`);
+    const nativeDecimals = Number(native.decimals ?? 18);
+    if (!Number.isInteger(nativeDecimals) || nativeDecimals < 0 || nativeDecimals > 36) throw new Error(`Invalid native currency decimals for ${key}.`);
     const confirmations = Number(item.confirmations ?? 3);
     if (!Number.isInteger(confirmations) || confirmations < 1 || confirmations > 10000) throw new Error(`Invalid confirmation count for ${key}.`);
     const contracts = (item.contracts ?? {}) as Record<string, unknown>;
-    for (const [name, address] of Object.entries(contracts)) if (address && !ADDRESS.test(String(address))) throw new Error(`Invalid ${key} contract address: ${name}.`);
+    for (const [name, contractAddress] of Object.entries(contracts)) {
+      if (contractAddress && !ADDRESS.test(String(contractAddress))) throw new Error(`Invalid ${key} contract address: ${name}.`);
+    }
+    const tokensRaw = (item.tokens ?? {}) as Record<string, unknown>;
+    const tokens: Record<string, { symbol: string; address: Address; decimals: number | null }> = {};
+    for (const [symbol, tokenValue] of Object.entries(tokensRaw)) {
+      if (!tokenValue || typeof tokenValue !== "object") throw new Error(`Invalid ${key} token: ${symbol}.`);
+      const token = tokenValue as Record<string, unknown>;
+      const decimals = token.decimals === null || token.decimals === undefined ? null : Number(token.decimals);
+      if (typeof token.address !== "string" || !ADDRESS.test(token.address)) throw new Error(`Invalid ${key} token address: ${symbol}.`);
+      if (decimals !== null && (!Number.isInteger(decimals) || decimals < 0 || decimals > 36)) throw new Error(`Invalid ${key} token decimals: ${symbol}.`);
+      tokens[symbol.toUpperCase()] = { symbol: symbol.toUpperCase(), address: token.address as Address, decimals };
+    }
     return {
       key, chainId, name: String(item.name ?? key), environment: item.environment as "mainnet" | "testnet",
       rpcUrls: rpcUrls as string[], explorerUrl: item.explorerUrl,
-      nativeCurrency: { name: native.name, symbol: native.symbol, decimals: 18 as const },
-      confirmations, contracts: contracts as Record<string, Address>,
-      tokens: (item.tokens ?? {}) as FrontendEvmChain["tokens"],
+      nativeCurrency: { name: native.name, symbol: native.symbol, decimals: nativeDecimals },
+      confirmations, contracts: contracts as Record<string, Address>, tokens,
       enabled: item.enabled !== false, default: item.default === true,
     };
   }).filter((chain) => chain.enabled);
