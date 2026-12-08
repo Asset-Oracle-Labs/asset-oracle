@@ -14,7 +14,7 @@ type ChainDiagnostic = {
   readiness: {
     configuration: boolean;
     marketManager: boolean;
-    canEnableProductTraffic: boolean;
+    minimumChecksPassed: boolean;
   };
 };
 
@@ -77,8 +77,8 @@ export default function ChainAdminPanel({
                   <h3>{chain.name}</h3>
                   <p className="site-note">Chain ID {chain.chainId} · {chain.nativeCurrency.symbol} · <a href={chain.explorerUrl} target="_blank" rel="noreferrer">Explorer</a></p>
                 </div>
-                <span className={`owner-health-pill is-${chain.readiness.canEnableProductTraffic ? "ok" : "warn"}`}>
-                  {chain.readiness.canEnableProductTraffic ? "Ready checks passed" : "Not ready"}
+                <span className={`owner-health-pill is-${chain.readiness.minimumChecksPassed ? "ok" : "warn"}`}>
+                  {chain.readiness.canEnableProductTraffic ? "Minimum checks passed" : "Not ready"}
                 </span>
               </div>
               <div className="owner-health-table" role="table">
