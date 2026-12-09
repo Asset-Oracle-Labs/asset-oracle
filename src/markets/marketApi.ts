@@ -1150,11 +1150,14 @@ export async function getMarketsAwaitingResult(managerAddress: string | null = N
   return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(`/api/markets/public/awaiting-result${manager}`);
 }
 
-export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
-  const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
+export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress, chainId = NETWORK.chainId) {
+  const params = new URLSearchParams();
+  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
+  params.set("chainId", String(chainId));
+  const query = `?${params.toString()}`;
   // expectedResultBy: when the bot is due to prepare the API result (only sent while there is none yet).
   return request<{ verification: MarketResolutionVerification | null; expectedResultBy?: string | null }>(
-    `/api/markets/public/${encodeURIComponent(marketId)}/verification${manager}`,
+    `/api/markets/public/${encodeURIComponent(marketId)}/verification${query}`,
   );
 }
 

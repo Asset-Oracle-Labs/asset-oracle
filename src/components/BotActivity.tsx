@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useReadContract } from "wagmi";
 import {
   EXPLORER_URL,
+  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAbi,
   assetOracleMarketManagerAddress,
 } from "../contracts/assetOracle";
@@ -151,7 +152,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     let cancelled = false;
     async function load() {
       try {
-        const result = await getMarketResolutionVerification(published!.id);
+        const result = await getMarketResolutionVerification(published!.id, published!.onchainManagerAddress ?? null, published!.onchainChainId ?? CONFIGURED_CHAIN_ID);
         if (!cancelled) setVerification(result.verification);
       } catch {
         // Retried on the next interval.

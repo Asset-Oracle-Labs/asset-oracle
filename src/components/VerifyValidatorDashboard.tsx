@@ -124,7 +124,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       const found: Record<string, MarketResolutionVerification> = {};
       await Promise.all(rows.map(async (row) => {
         try {
-          const result = await getMarketResolutionVerification(row.market.id.toString(), manager);
+          const result = await getMarketResolutionVerification(row.market.id.toString(), manager, chainId);
           if (result.verification) found[row.market.id.toString()] = result.verification;
         } catch { /* none yet */ }
       }));

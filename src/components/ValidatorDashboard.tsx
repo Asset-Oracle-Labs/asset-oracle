@@ -202,7 +202,7 @@ function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) 
       await Promise.all(markets.map(async (market) => {
         const key = market.managerAddress.toLowerCase() + "-" + market.id.toString();
         try {
-          const result = await getMarketResolutionVerification(market.id.toString(), market.managerAddress);
+          const result = await getMarketResolutionVerification(market.id.toString(), market.managerAddress, chainId);
           if (result.verification) verifications[key] = result.verification;
           const due = result.expectedResultBy ? Date.parse(result.expectedResultBy) : NaN;
           if (Number.isFinite(due)) expectedBy[key] = due;
