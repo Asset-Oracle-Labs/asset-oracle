@@ -23,7 +23,6 @@ export default function OwnerDatabasePanel({ address, authenticate }: {
   authenticate: () => Promise<{ address: string; token: string }>;
 }) {
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [selected, setSelected] = useState("");
   const [preview, setPreview] = useState<{ table: string; columns: string[]; rows: Record<string, unknown>[]; limit: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +50,7 @@ export default function OwnerDatabasePanel({ address, authenticate }: {
   }, [address, headers]);
 
   const loadPreview = useCallback(async (table: string) => {
-    setSelected(table); setBusy(true); setError("");
+    setBusy(true); setError("");
     try {
       const response = await fetch(`${API_BASE_URL}/api/owner/database/${encodeURIComponent(table)}/preview`, { headers: await headers() });
       const data = await response.json();
