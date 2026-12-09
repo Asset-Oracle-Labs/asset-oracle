@@ -1144,10 +1144,16 @@ export type MarketResolutionVerification = {
  * reads is sent too; otherwise an old contract's market with the same number could be returned.
  */
 /** Closed markets on the current contract with no result recorded yet (what validators may need to vote on). */
-export async function getMarketsAwaitingResult(managerAddress: string | null = NETWORK.marketManagerAddress) {
-  // Name the contract this site reads, so the market numbers always belong to it.
-  const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
-  return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(`/api/markets/public/awaiting-result${manager}`);
+export async function getMarketsAwaitingResult(
+  managerAddress: string | null = NETWORK.marketManagerAddress,
+  chainId = NETWORK.chainId,
+) {
+  // Both values are required: market IDs are scoped to a chain AND manager.
+  const params = new URLSearchParams({ chainId: String(chainId) });
+  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
+  return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(
+    `/api/markets/public/awaiting-result?${params.toString()}`,
+  );
 }
 
 export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress, chainId = NETWORK.chainId) {
