@@ -63,7 +63,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     enabled: Boolean(address),
     staleTime: 5 * 60_000,
   });
-  const allowed = Boolean(address && verifyPilot.data?.enabled === true && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
+  const allowed = Boolean(address && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
   const manager = assetOracleMarketManagerAddress;
   const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
   const partnerTab = verifyPilot.data?.enabled === true;
