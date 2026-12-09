@@ -61,12 +61,17 @@ import { injected } from "wagmi/connectors";
 import type { EIP1193Provider } from "viem";
 import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
+import { bnbSmartChain, baseMainnet } from "./config/mainnetChains";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
 
 const projectId =
   import.meta.env.VITE_REOWN_PROJECT_ID || "31b59192af5764277976dd36db7754ba";
 
-const chains = [assetChain] as const;
+// Keep Enugu testnet and custom-chain builds isolated. The Asset Chain mainnet
+// wallet client recognises the three supported EVM mainnets.
+const chains = NETWORK.isTestnet || NETWORK.customChain
+  ? [assetChain] as const
+  : [assetChain, bnbSmartChain, baseMainnet] as const;
 
 /** Play Store page of Owllet. */
 export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";
@@ -179,18 +184,22 @@ const connectors = connectorsForWallets(
 export const wagmiConfig = createConfig({
   chains,
   connectors,
-  transports: {
-    // The app reads every market's status every 30 seconds. On testnet (about 200 markets) sending each read on
-    // its own made the public RPC refuse them, so testnet reads go out in batches, with a plain fallback.
-    // Mainnet's RPC has not been checked for batch support, so mainnet reads are never batched: slower at worst,
-    // never broken. Failed requests are retried with backoff either way.
-    [assetChain.id]: NETWORK.isTestnet
-      ? fallback([
-          http(ASSET_CHAIN_RPC_URL, { batch: { batchSize: 50, wait: 50 }, retryCount: 2, retryDelay: 400 }),
-          http(ASSET_CHAIN_RPC_URL, { retryCount: 3, retryDelay: 400 }),
-        ])
-      : http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
-  },
+  transports: NETWORK.isTestnet || NETWORK.customChain
+    ? {
+        // Preserve existing Enugu testnet and custom-chain RPC behavior.
+        [assetChain.id]: NETWORK.isTestnet
+          ? fallback([
+              http(ASSET_CHAIN_RPC_URL, { batch: { batchSize: 50, wait: 50 }, retryCount: 2, retryDelay: 400 }),
+              http(ASSET_CHAIN_RPC_URL, { retryCount: 3, retryDelay: 400 }),
+            ])
+          : http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
+      }
+    : {
+        // Independent mainnet RPC transports; app contract activation is handled separately.
+        [assetChain.id]: http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
+        [bnbSmartChain.id]: http("https://bsc-dataseed.binance.org", { retryCount: 4, retryDelay: 400 }),
+        [baseMainnet.id]: http("https://mainnet.base.org", { retryCount: 4, retryDelay: 400 }),
+      },
   ssr: false,
 });
 
