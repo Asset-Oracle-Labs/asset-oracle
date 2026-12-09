@@ -167,6 +167,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     if (!receipt.isSuccess || !pendingSource || !address || !txHash || handledHash.current === txHash) return;
     handledHash.current = txHash;
     void recordValidatorSourceLink({
+      chainId,
       address, marketId: pendingSource.marketId.toString(), managerAddress: manager, outcome: pendingSource.outcome,
       sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, figure: pendingSource.figure, signMessage: async (message) => await signMessageAsync({ message }),
     }).then(() => setNotice("Vote confirmed on Verify and source link saved."))

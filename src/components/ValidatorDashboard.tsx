@@ -355,6 +355,7 @@ function ValidatorDashboardV4({ routeDepth = 1 }: { routeDepth?: number } = {}) 
     let cancelled = false;
     setSavingSource(true);
     void recordValidatorSourceLink({
+      chainId,
       address,
       marketId: pendingSource.marketId.toString(),
       managerAddress: pendingSource.managerAddress,

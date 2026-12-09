@@ -1073,6 +1073,7 @@ export type ValidatorSourceLink = {
 };
 
 export async function recordValidatorSourceLink(input: {
+  chainId: number;
   address: string;
   marketId: string;
   managerAddress: string;
@@ -1087,6 +1088,7 @@ export async function recordValidatorSourceLink(input: {
   return request<{ link: ValidatorSourceLink }>("/api/validator-evidence", {
     method: "POST",
     body: JSON.stringify({
+      chainId: input.chainId,
       address: input.address,
       marketId: input.marketId,
       managerAddress: input.managerAddress,
@@ -1098,9 +1100,9 @@ export async function recordValidatorSourceLink(input: {
   });
 }
 
-export async function getValidatorSourceLinks(marketId: string, managerAddress: string) {
+export async function getValidatorSourceLinks(marketId: string, managerAddress: string, chainId: number) {
   return request<{ links: ValidatorSourceLink[] }>(
-    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}`,
+    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}&chainId=${chainId}`,
   );
 }
 
