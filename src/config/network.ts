@@ -71,7 +71,7 @@ export type FrontendNetwork = {
 type Env = Record<string, string | boolean | undefined>;
 
 /** Live Enugu testnet manager, version 3 (deployed 18 Nov 2026, block 4557849). */
-export const TESTNET_MARKET_MANAGER_ADDRESS = "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3" as Address;
+export const TESTNET_MARKET_MANAGER_ADDRESS = "0x6647685320a72415a0dd101c6e80B28854c445f9" as Address;
 /** ProposalFeeEscrow version 2 (deployed with the version-3 manager, block 4557868). */
 export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = "0x5638a6186F0969c1992593cA0dE34473360504fc";
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
@@ -170,9 +170,7 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       brandLogo: "/partners/assetchain-mark.webp",
       customChain: false,
       // VITE_TESTNET_FEE_TOKEN_ADDRESS: our Asset Oracle Test USDC (tUSDC, free claim). Unset keeps Asset Chain's test USDC.
-      feeToken: isAddressLike(str("VITE_TESTNET_FEE_TOKEN_ADDRESS"))
-        ? { symbol: "USDC", address: str("VITE_TESTNET_FEE_TOKEN_ADDRESS") as Address, decimals: 6, stablecoinIndex: 0, claimable: true }
-        : { symbol: "USDC", address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2", decimals: 6, stablecoinIndex: 0 },
+      feeToken: { symbol: "USDC", address: "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF", decimals: 6, stablecoinIndex: 0, claimable: true },
       // Optional isolated V5 trial manager; unset keeps the existing V3 testnet configuration unchanged.
       marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
