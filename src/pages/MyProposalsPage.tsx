@@ -28,8 +28,8 @@ type MyProposalsPageProps = {
   onEdit: (proposal: StoredMarketProposal) => void;
   walletRole: WalletRoleResponse | null;
   roleError: string;
-  onchainValidatorStatus: boolean | null;
-  onchainValidatorRosterConfigured: boolean | null;
+  verifyRosterStatus: boolean | null;
+  verifyRosterEnabled: boolean | null;
 };
 
 const STATUS_LABELS: Record<StoredMarketProposal["status"], string> = {
@@ -69,8 +69,8 @@ export default function MyProposalsPage({
   onEdit,
   walletRole,
   roleError,
-  onchainValidatorStatus,
-  onchainValidatorRosterConfigured,
+  verifyRosterStatus,
+  verifyRosterEnabled,
 }: MyProposalsPageProps) {
   // Each section has its own address: /my-proposals/propose, /my-proposals/submissions and /my-proposals/permissions.
   const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "propose");
@@ -148,15 +148,13 @@ export default function MyProposalsPage({
               </strong>
             </article>
             <article className="account-summary-card">
-              <span>On-chain validator status</span>
+              <span>Verify validator roster</span>
               <strong>
-                {onchainValidatorRosterConfigured === false
-                  ? "Roster not configured"
-                  : onchainValidatorStatus === true && onchainValidatorRosterConfigured === true
-                    ? "Authorized on active contract"
-                    : onchainValidatorStatus === false
-                      ? "Not authorized on active contract"
-                      : "Checking active contract"}
+                {verifyRosterEnabled === true && verifyRosterStatus === true
+                  ? "On the configured five-wallet roster"
+                  : verifyRosterStatus === false
+                    ? "Not on the configured five-wallet roster"
+                    : "Checking Verify roster"}
               </strong>
             </article>
           </div>
@@ -177,7 +175,7 @@ export default function MyProposalsPage({
           {walletRole && (
             <p className="wallet-message" role="status">
               {walletRole.humanValidator
-                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${onchainValidatorStatus === true && onchainValidatorRosterConfigured === true ? "The active contract confirms this wallet is authorized." : onchainValidatorStatus === false || onchainValidatorRosterConfigured === false ? "The active contract does not currently confirm this validator; settlement voting remains unavailable." : "Checking the active contract before confirming settlement-voting access."}`
+                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${verifyRosterStatus === true ? "The backend recognizes this wallet on the configured five-wallet Verify roster; the Verify contract enforces every vote." : verifyRosterStatus === false ? "This wallet is not on the configured five-wallet Verify roster." : "Checking the Verify validator roster."}`
                 : walletRole.isOwner
                   ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
                   : walletRole.role === "MARKET_CREATOR"
