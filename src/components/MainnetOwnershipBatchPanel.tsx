@@ -21,7 +21,7 @@ const ownableAbi = [
   { type: "function", name: "acceptOwnership", stateMutability: "nonpayable", inputs: [], outputs: [] },
 ] as const;
 
-type OwnershipContract = { label: string; address: Address };
+type OwnershipContract = { label: string; address: Address; ownershipControlled?: boolean };
 type Mainnet = {
   key: "asset" | "bnb" | "base";
   chainId: number;
@@ -40,8 +40,8 @@ const MAINNETS: readonly Mainnet[] = [
       { label: "AssetOracleVerify", address: "0x44ffDbf5AC02D7Fe7BcEa91C8Cef3e212203962D" },
       { label: "AssetOracleMarketManagerV6", address: "0xeEAdC533d97cC4A04c94863cad52b2b098D74c37" },
       { label: "AssetOraclePositionExchange", address: "0xC02A2621Dae6E6599d69b0773f21890c828f8F37" },
-      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b" },
-      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" },
+      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b", ownershipControlled: false },
+      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F", ownershipControlled: false },
     ],
   },
   {
@@ -53,8 +53,8 @@ const MAINNETS: readonly Mainnet[] = [
       { label: "AssetOracleVerify", address: "0x44ffDbf5AC02D7Fe7BcEa91C8Cef3e212203962D" },
       { label: "AssetOracleMarketManagerV6", address: "0xeEAdC533d97cC4A04c94863cad52b2b098D74c37" },
       { label: "AssetOraclePositionExchange", address: "0xC02A2621Dae6E6599d69b0773f21890c828f8F37" },
-      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b" },
-      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" },
+      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b" , ownershipControlled: false },
+      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" , ownershipControlled: false },
     ],
   },
   {
@@ -66,8 +66,8 @@ const MAINNETS: readonly Mainnet[] = [
       { label: "AssetOracleVerify", address: "0xeEAdC533d97cC4A04c94863cad52b2b098D74c37" },
       { label: "AssetOracleMarketManagerV6", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" },
       { label: "AssetOraclePositionExchange", address: "0xdae4D9634cC8Aad285d7E10b896e8fAB2bF9458A" },
-      { label: "AssetOracleParlay", address: "0x54B6e3BA9FF273B03F5d7DbEEC97c28BE445a4a1" },
-      { label: "AssetOracleResults", address: "0x24cad11c309Cf816981BC67EA5eb492F85291627" },
+      { label: "AssetOracleParlay", address: "0x54B6e3BA9FF273B03F5d7DbEEC97c28BE445a4a1", ownershipControlled: false },
+      { label: "AssetOracleResults", address: "0x24cad11c309Cf816981BC67EA5eb492F85291627", ownershipControlled: false },
     ],
   },
 ];
@@ -81,24 +81,26 @@ type ContractStatus = OwnershipContract & {
 };
 
 function contractReads(chain: Mainnet) {
-  return chain.contracts.flatMap((item) => [
+  return chain.contracts.filter((item) => item.ownershipControlled !== false).flatMap((item) => [
     { address: item.address, abi: ownableAbi, functionName: "owner" as const },
     { address: item.address, abi: ownableAbi, functionName: "pendingOwner" as const },
   ]);
 }
 
 function statusRows(chain: Mainnet, results: readonly { status: string; result?: unknown }[] | undefined): ContractStatus[] {
-  return chain.contracts.map((item, index) => {
+  const controlled = chain.contracts.filter((item) => item.ownershipControlled !== false);
+  return chain.contracts.map((item) => {
+    if (item.ownershipControlled === false) {
+      return { ...item, readOk: true, accepted: false, offered: false };
+    }
+    const index = controlled.findIndex((candidate) => candidate.address === item.address);
     const ownerResult = results?.[index * 2];
     const pendingResult = results?.[index * 2 + 1];
     const readOk = ownerResult?.status === "success" && pendingResult?.status === "success";
     const owner = readOk ? ownerResult.result as Address : undefined;
     const pendingOwner = readOk ? pendingResult.result as Address : undefined;
     return {
-      ...item,
-      owner,
-      pendingOwner,
-      readOk,
+      ...item, owner, pendingOwner, readOk,
       accepted: Boolean(owner && owner.toLowerCase() === MPC_VAULT.toLowerCase()),
       offered: Boolean(pendingOwner && pendingOwner.toLowerCase() === MPC_VAULT.toLowerCase()),
     };
@@ -143,7 +145,7 @@ export default function MainnetOwnershipBatchPanel() {
     () => MAINNETS.map((chain, index) => ({ chain, rows: statusRows(chain, readGroups[index]) })),
     [assetReads.data, bnbReads.data, baseReads.data],
   );
-  const allAccepted = groups.every((group) => group.rows.every((row) => row.readOk && row.accepted));
+  const allAccepted = groups.every((group) => group.rows.filter((row) => row.ownershipControlled !== false).every((row) => row.readOk && row.accepted));
 
   if (NETWORK.isTestnet || NETWORK.customChain || allAccepted) return null;
 
@@ -195,7 +197,7 @@ export default function MainnetOwnershipBatchPanel() {
         <div>
           <span className="eyebrow">MPCVAULT OWNERSHIP</span>
           <h2>Accept mainnet contract ownership</h2>
-          <p className="market-description">Review all five V6 contract addresses on each mainnet. Accept every transfer offered to the MPCVault, one chain at a time.</p>
+          <p className="market-description">Review all five V6 contract addresses on each mainnet. Accept ownership transfers for the three ownership-controlled contracts, one chain at a time.</p>
         </div>
       </div>
       <div className="ownership-batch-note">
@@ -204,8 +206,9 @@ export default function MainnetOwnershipBatchPanel() {
       </div>
       {groups.map(({ chain, rows }) => {
         const pending = rows.filter((row) => row.offered && !row.accepted);
-        const chainComplete = rows.every((row) => row.readOk && row.accepted);
-        const chainReadReady = rows.every((row) => row.readOk);
+        const controlledRows = rows.filter((row) => row.ownershipControlled !== false);
+        const chainComplete = controlledRows.every((row) => row.readOk && row.accepted);
+        const chainReadReady = controlledRows.every((row) => row.readOk);
         const wrongWallet = Boolean(address && address.toLowerCase() !== MPC_VAULT.toLowerCase());
         return (
           <section className="owner-health-block ownership-chain-card" key={chain.key}>
@@ -215,7 +218,7 @@ export default function MainnetOwnershipBatchPanel() {
                 <p className="site-note">Chain ID {chain.chainId} · <a href={chain.explorer} target="_blank" rel="noreferrer">Explorer</a></p>
               </div>
               <span className={`owner-health-pill is-${chainComplete ? "ok" : chainReadReady ? "warn" : "bad"}`}>
-                {chainComplete ? "Ownership complete" : chainReadReady ? `${rows.filter((row) => row.accepted).length}/5 accepted` : "Reading contracts…"}
+                {chainComplete ? "Ownership complete" : chainReadReady ? `${controlledRows.filter((row) => row.accepted).length}/3 accepted` : "Reading contracts…"}
               </span>
             </div>
             <div className="owner-health-table" role="table">
@@ -225,8 +228,8 @@ export default function MainnetOwnershipBatchPanel() {
                     <strong>{row.label}</strong>
                     <code className="ownership-contract-address">{row.address}</code>
                   </span>
-                  <span role="cell" className={`owner-health-pill is-${row.accepted ? "ok" : row.offered ? "warn" : row.readOk ? "bad" : "bad"}`}>
-                    {!row.readOk ? "Read unavailable" : row.accepted ? "Accepted" : row.offered ? "Ready to accept" : row.pendingOwner && row.pendingOwner !== ZERO ? `Pending: ${row.pendingOwner.slice(0, 6)}…${row.pendingOwner.slice(-4)}` : "No pending transfer"}
+                  <span role="cell" className={`owner-health-pill is-${row.ownershipControlled === false ? "ok" : row.accepted ? "ok" : row.offered ? "warn" : "bad"}`}>
+                    {row.ownershipControlled === false ? "No ownership controls" : !row.readOk ? "Read unavailable" : row.accepted ? "Accepted" : row.offered ? "Ready to accept" : row.pendingOwner && row.pendingOwner !== ZERO ? `Pending: ${row.pendingOwner.slice(0, 6)}…${row.pendingOwner.slice(-4)}` : "No pending transfer"}
                   </span>
                 </div>
               ))}
@@ -248,13 +251,13 @@ export default function MainnetOwnershipBatchPanel() {
             {!chainComplete && pending.length === 0 && chainReadReady && (
               <p className="site-note">No transfers to the MPCVault are currently pending on this chain. Contracts already owned by the MPCVault are marked accepted.</p>
             )}
-            {chainComplete && <p className="site-note">All five contracts are owned by the MPCVault.</p>}
+            {chainComplete && <p className="site-note">All three ownership-controlled contracts are owned by the MPCVault.</p>}
           </section>
         );
       })}
       {progress && <p role="status">{progress}</p>}
       {error && <p role="alert">{error}</p>}
-      <p className="site-note">The Accept all button submits the offered contracts sequentially and waits for each confirmation. Your MPCVault wallet may request approval for each transaction. This panel disappears automatically after all 15 ownership reads confirm the MPCVault as owner.</p>
+      <p className="site-note">The Accept all button submits the offered contracts sequentially and waits for each confirmation. Your MPCVault wallet may request approval for each transaction. Parlay and Results are displayed for reference but do not expose ownership controls. This panel disappears after all nine ownership-controlled contracts confirm the MPCVault as owner.</p>
     </section>
   );
 }
