@@ -72,8 +72,8 @@ type Env = Record<string, string | boolean | undefined>;
 
 /** Live Enugu testnet manager, version 3 (deployed 18 Nov 2026, block 4557849). */
 export const TESTNET_MARKET_MANAGER_ADDRESS = "0x6647685320a72415a0dd101c6e80B28854c445f9" as Address;
-/** ProposalFeeEscrow version 2 (deployed with the version-3 manager, block 4557868). */
-export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = "0x5638a6186F0969c1992593cA0dE34473360504fc";
+/** No testnet proposal escrow is assumed: use only an explicitly configured, verified escrow. */
+export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = null;
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
 
 const isAddressLike = (value: string | undefined): value is Address =>
@@ -180,9 +180,10 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       // Milestone 3 (owner's decision): testnet shows normal markets again, limited to 7 new daily markets per category,
       // instead of Quick Rounds only. VITE_TESTNET_QUICK_ROUNDS_ONLY is no longer read.
       quickRoundsOnly: false,
+      // No legacy escrow fallback. Proposal payments remain unavailable unless an explicitly configured escrow is verified.
       proposalEscrowAddress: isAddressLike(str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS"))
         ? str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS") as Address
-        : TESTNET_PROPOSAL_ESCROW_ADDRESS,
+        : null,
       automationWalletAddress: "0xc476bcbbF4ebF0D11AfA513B19b70e1f1A1Af39E",
       // Owner's rule (7 Dec 2026): the new V6 features are mainnet only; testnet stays as it is.
       positionExchangeAddress: null,
