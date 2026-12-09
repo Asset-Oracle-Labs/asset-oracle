@@ -56,16 +56,16 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
-  const allowed = Boolean(address && verifyPilot.data?.enabled === true && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
-  const manager = assetOracleMarketManagerAddress;
-  const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
-  // Partner questions only exist once the Asset Oracle Verify pilot is switched on; until then the tab is hidden.
+  // Verify's five-wallet roster is the dashboard access list; the contract remains authoritative for each vote.
   const verifyPilot = useQuery({
     queryKey: ["verify-validator-check", address?.toLowerCase()],
     queryFn: () => checkVerifyValidator(address!),
     enabled: Boolean(address),
     staleTime: 5 * 60_000,
   });
+  const allowed = Boolean(address && verifyPilot.data?.enabled === true && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
+  const manager = assetOracleMarketManagerAddress;
+  const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
   const partnerTab = verifyPilot.data?.enabled === true;
   const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
 
