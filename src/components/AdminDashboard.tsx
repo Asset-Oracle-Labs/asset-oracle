@@ -8,6 +8,7 @@ import ReferralReviewPanel from "./ReferralReviewPanel";
 import PublishApprovedMarket from "./PublishApprovedMarket";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
+import MainnetOwnershipBatchPanel from "./MainnetOwnershipBatchPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
@@ -15,7 +16,6 @@ import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
-import AcceptOwnershipPanel from "./AcceptOwnershipPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
@@ -403,6 +403,7 @@ export default function AdminDashboard({
       </div>
 
       <OwnershipHandoverPanel />
+      {role === "OWNER" && !NETWORK.isTestnet && !NETWORK.customChain && <MainnetOwnershipBatchPanel />}
       <ContractOwnerPanel />
 
       <div className="admin-section-nav admin-section-select">
@@ -677,7 +678,6 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "chains" && <ChainAdminPanel address={address} authenticate={authenticate} />}
-      {role === "OWNER" && activeSection === "health" && <AcceptOwnershipPanel />}
       {role === "OWNER" && activeSection === "fees" && <OwnerFeesPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
