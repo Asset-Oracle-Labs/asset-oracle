@@ -237,7 +237,7 @@ export async function ensureWalletSession(
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
-      body: JSON.stringify({ address, message, signature }),
+      body: JSON.stringify({ address, message, signature, chainId: NETWORK.chainId }),
     });
     const session: WalletSession = {
       address: created.address,
@@ -412,7 +412,7 @@ export async function requestWalletNonce(address: string) {
     "/api/markets/auth/nonce",
     {
       method: "POST",
-      body: JSON.stringify({ address }),
+      body: JSON.stringify({ address, chainId: NETWORK.chainId }),
     },
   );
 }
