@@ -529,7 +529,7 @@ export default function App() {
   const workspace = useMemo<{ page: Page; kind: "validator" | "creator" } | null>(() => {
     if (!address || isAdmin) return null;
     if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator" };
-    if (showVerifyPage) return { page: "Verify", kind: "validator" };
+    if (showVerifyPage) return { page: "Validators", kind: "validator" };
     if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator" };
     // Support admin uses the wallets listed in REGIONAL_CREATOR_WALLET_ADDRESSES (the former Regional creator role).
     if (walletRole?.role === "REGIONAL_CREATOR") return { page: "Support Admin", kind: "creator" };
@@ -582,7 +582,7 @@ export default function App() {
       items.push({ label: "Support Admin", icon: LifeBuoy });
     }
     // Owners manage validator operations from the Admin dashboard, so do not show a duplicate Validators page.
-    if (canAccessValidatorDashboard && !isAdmin) {
+    if ((canAccessValidatorDashboard || showVerifyPage) && !isAdmin) {
       items.push({ label: "Validators", icon: ShieldCheck });
     }
     if (showVerifyPage) {
@@ -1410,11 +1410,11 @@ export default function App() {
       if (!wallet) {
         return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the five validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
       }
-      if (validatorAccess.status === "checking") return <RoleCheckSkeleton />;
-      if (validatorAccess.status === "unavailable") {
+      if (validatorAccess.status === "checking" && !showVerifyPage) return <RoleCheckSkeleton />;
+      if (validatorAccess.status === "unavailable" && !showVerifyPage) {
         return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network did not answer after several tries. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={validatorAccess.retry}>Retry check</button></div>;
       }
-      if (validatorAccess.status === "denied") {
+      if (validatorAccess.status === "denied" && !showVerifyPage) {
         return <div className="empty-state"><h3>Access restricted</h3><p>{validatorAccess.backendListsWallet
           ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
           : "Only the five validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
