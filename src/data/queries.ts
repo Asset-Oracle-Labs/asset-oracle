@@ -173,12 +173,15 @@ function leaderboardsOptions() {
       return boards;
     },
     ...persistedStart<Leaderboards>(LEADERBOARDS_STORAGE, DAY),
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 }
 
 export function useLeaderboards(enabled: boolean) {
-  return useQuery({ ...leaderboardsOptions(), enabled });
+  return useQuery({ ...leaderboardsOptions(), enabled, refetchInterval: enabled ? 30_000 : false });
 }
 
 // ---------- Wallet data ----------
