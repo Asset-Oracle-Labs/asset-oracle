@@ -152,7 +152,7 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
     let cancelled = false;
     async function load() {
       try {
-        const result = await getMarketResolutionVerification(published!.id, published!.onchainManagerAddress ?? null, published!.onchainChainId ?? CONFIGURED_CHAIN_ID);
+        const result = await getMarketResolutionVerification(published!.id, assetOracleMarketManagerAddress, CONFIGURED_CHAIN_ID);
         if (!cancelled) setVerification(result.verification);
       } catch {
         // Retried on the next interval.
