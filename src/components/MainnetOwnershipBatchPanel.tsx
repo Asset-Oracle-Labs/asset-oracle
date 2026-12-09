@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
 import {
   useAccount,
   useChainId,
   usePublicClient,
-  useReadContracts,
   useSwitchChain,
   useWriteContract,
 } from "wagmi";
@@ -118,20 +118,24 @@ export default function MainnetOwnershipBatchPanel() {
   const bnbClient = usePublicClient({ chainId: 56 });
   const baseClient = usePublicClient({ chainId: 8453 });
 
-  const assetReads = useReadContracts({
-    contracts: contractReads(MAINNETS[0]),
-    chainId: 42420,
-    query: { enabled: !NETWORK.isTestnet && !NETWORK.customChain, refetchInterval: 12_000 },
+  const readsEnabled = !NETWORK.isTestnet && !NETWORK.customChain;
+  const assetReads = useQuery({
+    queryKey: ["mainnet-ownership", 42420],
+    queryFn: () => assetClient!.readContracts({ contracts: contractReads(MAINNETS[0]) }),
+    enabled: readsEnabled && Boolean(assetClient),
+    refetchInterval: 12_000,
   });
-  const bnbReads = useReadContracts({
-    contracts: contractReads(MAINNETS[1]),
-    chainId: 56,
-    query: { enabled: !NETWORK.isTestnet && !NETWORK.customChain, refetchInterval: 12_000 },
+  const bnbReads = useQuery({
+    queryKey: ["mainnet-ownership", 56],
+    queryFn: () => bnbClient!.readContracts({ contracts: contractReads(MAINNETS[1]) }),
+    enabled: readsEnabled && Boolean(bnbClient),
+    refetchInterval: 12_000,
   });
-  const baseReads = useReadContracts({
-    contracts: contractReads(MAINNETS[2]),
-    chainId: 8453,
-    query: { enabled: !NETWORK.isTestnet && !NETWORK.customChain, refetchInterval: 12_000 },
+  const baseReads = useQuery({
+    queryKey: ["mainnet-ownership", 8453],
+    queryFn: () => baseClient!.readContracts({ contracts: contractReads(MAINNETS[2]) }),
+    enabled: readsEnabled && Boolean(baseClient),
+    refetchInterval: 12_000,
   });
 
   const readGroups = [assetReads.data, bnbReads.data, baseReads.data] as const;
