@@ -73,8 +73,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   // The server lists closed markets with no result yet; only those are read from the chain.
   const awaiting = useQuery({
-    queryKey: ["markets-awaiting-result", manager.toLowerCase()],
-    queryFn: () => getMarketsAwaitingResult(manager),
+    queryKey: ["markets-awaiting-result", chainId, manager.toLowerCase()],
+    queryFn: () => getMarketsAwaitingResult(manager, chainId),
     enabled: allowed,
     refetchInterval: 30_000,
     retry: 1,
