@@ -11,6 +11,7 @@ import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
+import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
@@ -23,7 +24,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points", "database"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -424,6 +425,7 @@ export default function AdminDashboard({
               { value: "competition", label: "Weekly competition" },
               { value: "comments", label: "Comments" },
               { value: "points", label: "Points" },
+              { value: "database", label: "Database (read only)" },
             ] : []),
           ]}
           onChange={(value) => {
@@ -680,6 +682,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
 
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);
