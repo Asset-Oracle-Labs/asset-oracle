@@ -543,9 +543,8 @@ export default function App() {
     : NETWORK.isTestnet ? "tester"
     : null;
 
-  const onchainValidatorStatus =
-    validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
-  const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
+  const verifyRosterStatus = validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
+  const verifyRosterEnabled = validatorAccess.status === "allowed" ? true : null;
 
   useEffect(() => {
     if (!helpOpen) return;
@@ -1309,8 +1308,8 @@ export default function App() {
           onEdit={(proposal) => { setProposalBeingEdited(proposal); setProposalFormOpen(true); }}
           walletRole={walletRole}
           roleError={roleError}
-          onchainValidatorStatus={onchainValidatorStatus}
-          onchainValidatorRosterConfigured={onchainValidatorRosterConfigured}
+          verifyRosterStatus={verifyRosterStatus}
+          verifyRosterEnabled={verifyRosterEnabled}
         />
       );
     }
