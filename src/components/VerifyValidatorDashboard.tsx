@@ -124,7 +124,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       const found: Record<string, MarketResolutionVerification> = {};
       await Promise.all(rows.map(async (row) => {
         try {
-          const result = await getMarketResolutionVerification(row.market.id.toString(), manager);
+          const result = await getMarketResolutionVerification(row.market.id.toString(), manager, chainId);
           if (result.verification) found[row.market.id.toString()] = result.verification;
         } catch { /* none yet */ }
       }));
@@ -167,6 +167,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     if (!receipt.isSuccess || !pendingSource || !address || !txHash || handledHash.current === txHash) return;
     handledHash.current = txHash;
     void recordValidatorSourceLink({
+      chainId,
       address, marketId: pendingSource.marketId.toString(), managerAddress: manager, outcome: pendingSource.outcome,
       sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, figure: pendingSource.figure, signMessage: async (message) => await signMessageAsync({ message }),
     }).then(() => setNotice("Vote confirmed on Verify and source link saved."))

@@ -1073,6 +1073,7 @@ export type ValidatorSourceLink = {
 };
 
 export async function recordValidatorSourceLink(input: {
+  chainId: number;
   address: string;
   marketId: string;
   managerAddress: string;
@@ -1087,6 +1088,7 @@ export async function recordValidatorSourceLink(input: {
   return request<{ link: ValidatorSourceLink }>("/api/validator-evidence", {
     method: "POST",
     body: JSON.stringify({
+      chainId: input.chainId,
       address: input.address,
       marketId: input.marketId,
       managerAddress: input.managerAddress,
@@ -1098,9 +1100,9 @@ export async function recordValidatorSourceLink(input: {
   });
 }
 
-export async function getValidatorSourceLinks(marketId: string, managerAddress: string) {
+export async function getValidatorSourceLinks(marketId: string, managerAddress: string, chainId: number) {
   return request<{ links: ValidatorSourceLink[] }>(
-    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}`,
+    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}&chainId=${chainId}`,
   );
 }
 
@@ -1148,11 +1150,14 @@ export async function getMarketsAwaitingResult(managerAddress: string | null = N
   return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(`/api/markets/public/awaiting-result${manager}`);
 }
 
-export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
-  const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
+export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress, chainId = NETWORK.chainId) {
+  const params = new URLSearchParams();
+  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
+  params.set("chainId", String(chainId));
+  const query = `?${params.toString()}`;
   // expectedResultBy: when the bot is due to prepare the API result (only sent while there is none yet).
   return request<{ verification: MarketResolutionVerification | null; expectedResultBy?: string | null }>(
-    `/api/markets/public/${encodeURIComponent(marketId)}/verification${manager}`,
+    `/api/markets/public/${encodeURIComponent(marketId)}/verification${query}`,
   );
 }
 
