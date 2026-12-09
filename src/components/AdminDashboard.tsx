@@ -403,7 +403,7 @@ export default function AdminDashboard({
       </div>
 
       <OwnershipHandoverPanel />
-      {!NETWORK.isTestnet && !NETWORK.customChain && <MainnetOwnershipBatchPanel />}
+      {role === "OWNER" && !NETWORK.isTestnet && !NETWORK.customChain && <MainnetOwnershipBatchPanel />}
       <ContractOwnerPanel />
 
       <div className="admin-section-nav admin-section-select">
