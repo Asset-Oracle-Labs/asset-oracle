@@ -103,7 +103,7 @@ export function parseEvmChainCatalogue(value: unknown): EvmChainCatalogue {
 
 /** The legacy build-time mirror is retained for local development and backward compatibility. */
 export const FRONTEND_EVM_CHAINS: readonly FrontendEvmChain[] = (() => {
-  const raw = import.meta.env.VITE_EVM_CHAINS_JSON;
+  const raw = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_EVM_CHAINS_JSON;
   if (!raw?.trim()) return [];
   let value: unknown;
   try { value = JSON.parse(raw); } catch { throw new Error("VITE_EVM_CHAINS_JSON must be valid JSON."); }
