@@ -139,6 +139,40 @@ test("a complete custom chain swaps the chain and never carries Asset Chain cont
   assert.deepEqual(networkBuildErrors({ ...CUSTOM, VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER }), []);
 });
 
+test("Base mainnet can be built as an isolated custom-chain deployment without changing Enugu testnet", () => {
+  const baseEnv = {
+    ...CUSTOM,
+    VITE_NETWORK: "mainnet",
+    VITE_CUSTOM_CHAIN_NAME: "Base",
+    VITE_CUSTOM_CHAIN_RPC_URL: "https://mainnet.base.org",
+    VITE_CUSTOM_CHAIN_EXPLORER_URL: "https://basescan.org",
+    VITE_CUSTOM_CHAIN_SITE_URL: "https://base.assetoracleapp.xyz",
+    VITE_API_URL: "https://base-api.example",
+    VITE_MARKET_MANAGER_ADDRESS: MANAGER,
+    VITE_PROPOSAL_ESCROW_ADDRESS: MANAGER,
+    VITE_POSITION_EXCHANGE_ADDRESS: MANAGER,
+    VITE_PARLAY_ADDRESS: MANAGER,
+    VITE_RESULTS_ADDRESS: MANAGER,
+  };
+  const base = buildNetwork(baseEnv);
+  assert.equal(base.name, "mainnet");
+  assert.equal(base.isTestnet, false);
+  assert.equal(base.chainId, 8453);
+  assert.equal(base.chainName, "Base");
+  assert.equal(base.rpcUrl, "https://mainnet.base.org");
+  assert.equal(base.explorerUrl, "https://basescan.org");
+  assert.equal(base.marketManagerAddress, MANAGER);
+  assert.equal(base.positionExchangeAddress, MANAGER);
+  assert.equal(base.parlayAddress, MANAGER);
+  assert.equal(base.resultsAddress, MANAGER);
+  assert.deepEqual(networkBuildErrors(baseEnv), []);
+
+  const testnet = buildNetwork({});
+  assert.equal(testnet.chainId, 42421);
+  assert.equal(testnet.marketManagerAddress, "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3");
+  assert.equal(testnet.feeToken.symbol, "USDC");
+});
+
 test("a partial or unsafe custom chain fails the build", () => {
   const { VITE_CUSTOM_CHAIN_SITE_URL: _omit, ...partial } = CUSTOM;
   assert.match(networkBuildErrors(partial)[0], /incomplete; set VITE_CUSTOM_CHAIN_SITE_URL/);
