@@ -6,7 +6,6 @@ import { useAccount, useChainId, useReadContract, useReadContracts, useSignMessa
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
-import { useValidatorAccess } from "../hooks/useValidatorAccess";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { CONFIGURED_CHAIN_ID, MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
@@ -57,8 +56,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
-  const access = useValidatorAccess(address, chainId === CONFIGURED_CHAIN_ID);
-  const allowed = Boolean(address && access.status === "allowed" && chainId === CONFIGURED_CHAIN_ID);
+  const allowed = Boolean(address && verifyPilot.data?.enabled === true && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
   const manager = assetOracleMarketManagerAddress;
   const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
   // Partner questions only exist once the Asset Oracle Verify pilot is switched on; until then the tab is hidden.
@@ -275,9 +273,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
   if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
-  if (access.status === "checking") return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking validator access…</p></section>;
-  if (access.status === "unavailable") return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The network did not answer. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={access.retry}>Retry check</button></section>;
-  if (access.status === "denied") return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>Only Asset Oracle Verify's validator wallets can use this dashboard.</p></section>;
+  if (verifyPilot.isLoading) return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking Verify validator access…</p></section>;
+  if (!allowed) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not on Asset Oracle Verify's configured five-validator roster.</p></section>;
 
   const now = Date.now();
   const shown = rows
