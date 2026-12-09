@@ -121,19 +121,19 @@ export default function MainnetOwnershipBatchPanel() {
   const readsEnabled = !NETWORK.isTestnet && !NETWORK.customChain;
   const assetReads = useQuery({
     queryKey: ["mainnet-ownership", 42420],
-    queryFn: () => assetClient!.readContracts({ contracts: contractReads(MAINNETS[0]) }),
+    queryFn: async () => Promise.all(contractReads(MAINNETS[0]).map(async ({ address, functionName }) => { try { return { status: "success" as const, result: await assetClient!.readContract({ address, abi: ownableAbi, functionName }) }; } catch { return { status: "failure" as const }; } })),
     enabled: readsEnabled && Boolean(assetClient),
     refetchInterval: 12_000,
   });
   const bnbReads = useQuery({
     queryKey: ["mainnet-ownership", 56],
-    queryFn: () => bnbClient!.readContracts({ contracts: contractReads(MAINNETS[1]) }),
+    queryFn: async () => Promise.all(contractReads(MAINNETS[1]).map(async ({ address, functionName }) => { try { return { status: "success" as const, result: await bnbClient!.readContract({ address, abi: ownableAbi, functionName }) }; } catch { return { status: "failure" as const }; } })),
     enabled: readsEnabled && Boolean(bnbClient),
     refetchInterval: 12_000,
   });
   const baseReads = useQuery({
     queryKey: ["mainnet-ownership", 8453],
-    queryFn: () => baseClient!.readContracts({ contracts: contractReads(MAINNETS[2]) }),
+    queryFn: async () => Promise.all(contractReads(MAINNETS[2]).map(async ({ address, functionName }) => { try { return { status: "success" as const, result: await baseClient!.readContract({ address, abi: ownableAbi, functionName }) }; } catch { return { status: "failure" as const }; } })),
     enabled: readsEnabled && Boolean(baseClient),
     refetchInterval: 12_000,
   });
