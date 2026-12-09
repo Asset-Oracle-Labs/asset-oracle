@@ -127,7 +127,9 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       return found;
     },
     enabled: rows.length > 0,
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: 2,
   });
   const recommendationFor = (row: Row) => recommendations.data?.[row.market.id.toString()];
 
