@@ -19,7 +19,7 @@ export function useValidatorAccess(address: string | undefined, networkReady: bo
   if (!address) return { status: "denied", backendListsWallet: false };
   if (query.isPending) return { status: "checking" };
   if (query.isError) return { status: "unavailable", retry: () => { void query.refetch(); } };
-  return query.data?.enabled === true && query.data?.validator === true
+  return query.data?.validator === true
     ? { status: "allowed", source: "backend" }
     : { status: "denied", backendListsWallet: false };
 }
