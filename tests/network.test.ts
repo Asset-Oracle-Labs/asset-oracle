@@ -29,10 +29,10 @@ test("default build is the live Enugu testnet, unchanged", () => {
   assert.equal(n.rpcUrl, "https://enugu-rpc.assetchain.org");
   assert.equal(n.explorerUrl, "https://scan-testnet.assetchain.org");
   assert.deepEqual(n.feeToken, {
-    symbol: "USDC", address: "0xc33741fddEBeA854d265db6F9707900Efb0211a2", decimals: 6, stablecoinIndex: 0,
+    symbol: "USDC", address: "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF", decimals: 6, stablecoinIndex: 0, claimable: true,
   });
-  assert.equal(n.marketManagerAddress, "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3");
-  assert.equal(n.proposalEscrowAddress, "0x5638a6186F0969c1992593cA0dE34473360504fc");
+  assert.equal(n.marketManagerAddress, "0x6647685320a72415a0dd101c6e80B28854c445f9");
+  assert.equal(n.proposalEscrowAddress, null);
   assert.equal(n.apiBaseUrl, "https://asset-oracle-testnet-backend.onrender.com");
   assert.equal(n.siteUrl, "https://testnet.assetoracleapp.xyz");
   assert.equal(feeTokenDecimals(), 6);
@@ -169,8 +169,9 @@ test("Base mainnet can be built as an isolated custom-chain deployment without c
 
   const testnet = buildNetwork({});
   assert.equal(testnet.chainId, 42421);
-  assert.equal(testnet.marketManagerAddress, "0x1Cdc838bfF36b3AF7b4AF0243bc01F3c3aE319D3");
-  assert.equal(testnet.feeToken.symbol, "USDC");
+  assert.equal(testnet.marketManagerAddress, "0x6647685320a72415a0dd101c6e80B28854c445f9");
+  assert.equal(testnet.feeToken.address, "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF");
+  assert.equal(testnet.proposalEscrowAddress, null);
 });
 
 test("a partial or unsafe custom chain fails the build", () => {

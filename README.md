@@ -33,7 +33,7 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_REOWN_PROJECT_ID` | Public Reown Cloud project ID used for WalletConnect. |
 | `VITE_API_URL` | Backend API base URL. Testnet defaults to the hosted testnet backend; **required** on mainnet. |
 | `VITE_ADMIN_WALLET_ADDRESSES` | Comma-separated public admin wallet addresses (UI gating only; the backend enforces real permissions). |
-| `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | Testnet market contract. Set it to Markets V5 `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d`; without it the site falls back to the retired V3. |
+| `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | Testnet market contract. Active testnet market manager: `0x6647685320a72415a0dd101c6e80B28854c445f9`. |
 | `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds contract (v2: `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`). Unset hides Quick Rounds. |
 | `VITE_TESTNET_QUICK_ROUNDS_ONLY` | `true` opens Markets on Quick Rounds first (Browse stays available). |
 | `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
@@ -51,9 +51,9 @@ The same code builds two separate sites:
 | | `VITE_NETWORK=testnet` (default) | `VITE_NETWORK=mainnet` |
 | --- | --- | --- |
 | Chain | Asset Chain Enugu testnet, 42421 | Asset Chain mainnet, 42420 |
-| Token | USDC `0xc337…11a2` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
+| Token | Asset Oracle Test USDC (tUSDC) `0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
 | Proposal fee | 10 USDC | 10 USDT |
-| Market contract | `VITE_TESTNET_MARKET_MANAGER_ADDRESS` (Markets V5) | `VITE_MARKET_MANAGER_ADDRESS` |
+| Market contract | `0x6647685320a72415a0dd101c6e80B28854c445f9` (active testnet manager) | `VITE_MARKET_MANAGER_ADDRESS` |
 | API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
 | Site | testnet.assetoracleapp.xyz | assetoracleapp.xyz |
 
