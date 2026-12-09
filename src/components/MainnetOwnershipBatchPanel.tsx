@@ -53,8 +53,8 @@ const MAINNETS: readonly Mainnet[] = [
       { label: "AssetOracleVerify", address: "0x44ffDbf5AC02D7Fe7BcEa91C8Cef3e212203962D" },
       { label: "AssetOracleMarketManagerV6", address: "0xeEAdC533d97cC4A04c94863cad52b2b098D74c37" },
       { label: "AssetOraclePositionExchange", address: "0xC02A2621Dae6E6599d69b0773f21890c828f8F37" },
-      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b" },
-      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" },
+      { label: "AssetOracleParlay", address: "0x0286192214244B667Fcd20D98766F9df16e2110b" , ownershipControlled: false },
+      { label: "AssetOracleResults", address: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F" , ownershipControlled: false },
     ],
   },
   {
