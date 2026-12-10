@@ -251,7 +251,6 @@ export function networkBuildErrors(env: Env): string[] {
     return errors;
   }
   if (!network.apiBaseUrl) errors.push("VITE_API_URL is required when VITE_NETWORK=mainnet.");
-  if (!network.marketManagerAddress) errors.push("VITE_MARKET_MANAGER_ADDRESS (the mainnet AssetOracleMarketManager) is required when VITE_NETWORK=mainnet.");
   return errors;
 }
 
