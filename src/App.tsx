@@ -887,9 +887,11 @@ export default function App() {
     return lifecycle?.status === MARKET_STATUS.OPEN &&
       lifecycle.closeTime > Math.floor(Date.now() / 1000);
   });
-  // Keep closed, disputed, arbitration, refundable and settled markets visible
-  // in All Markets; participation is restricted separately to verified live markets.
-  const activeMarkets = publishedMarkets;
+  // Settled markets belong only in the Settled Markets view, not the active catalogue.
+  // Unknown or temporarily unreadable lifecycle states remain visible until chain status is confirmed.
+  const activeMarkets = publishedMarkets.filter(
+    (market) => marketLifecycle.get(market.id)?.status !== MARKET_STATUS.SETTLED,
+  );
   const sourceMarkets =
     activeCategory === "Live" ? liveMarkets :
     activeCategory === "Settled Markets" ? settledMarkets :
