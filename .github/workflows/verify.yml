@@ -20,7 +20,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      # Build-only placeholder; Render supplies the real deployment manager address.
       - run: npm run build
+        env:
+          VITE_TESTNET_MARKET_MANAGER_ADDRESS: 0x1111111111111111111111111111111111111111
       # Blocking: any new high or critical advisory fails CI unless listed in audit-exceptions.json.
       - name: Dependency gate (high and critical)
         run: node scripts/audit-gate.mjs
