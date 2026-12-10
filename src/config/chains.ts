@@ -29,8 +29,8 @@ const MAINNET_CHAIN_PRESENTATION: Readonly<Record<number, SupportedChain>> = {
   },
   8453: {
     name: "Base",
-    logo: "/logos/base.webp",
-    mark: "/partners/base-mark.webp",
+    logo: "/partners/base-square-blue.svg",
+    mark: "/partners/base-square-blue.svg",
     chainId: 8453,
     explorerUrl: "https://basescan.org",
   },
