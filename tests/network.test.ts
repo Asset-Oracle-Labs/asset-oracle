@@ -21,7 +21,7 @@ test("VITE_NETWORK defaults to testnet and rejects unknown values", () => {
   assert.throws(() => resolveNetworkName({ VITE_NETWORK: "sepolia" }), /Unsupported VITE_NETWORK/);
 });
 
-test("default build is the live Enugu testnet, unchanged", () => {
+test("default build targets Enugu but refuses to assume a market manager", () => {
   assert.equal(NETWORK.name, "testnet");
   const n = buildNetwork({});
   assert.equal(n.chainId, 42421);
@@ -31,23 +31,23 @@ test("default build is the live Enugu testnet, unchanged", () => {
   assert.deepEqual(n.feeToken, {
     symbol: "USDC", address: "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF", decimals: 6, stablecoinIndex: 0, claimable: true,
   });
-  assert.equal(n.marketManagerAddress, "0x6647685320a72415a0dd101c6e80B28854c445f9");
+  assert.equal(n.marketManagerAddress, null);
   assert.equal(n.proposalEscrowAddress, null);
   assert.equal(n.apiBaseUrl, "https://asset-oracle-testnet-backend.onrender.com");
   assert.equal(n.siteUrl, "https://testnet.assetoracleapp.xyz");
   assert.equal(feeTokenDecimals(), 6);
-  assert.deepEqual(networkBuildErrors({}), []);
+  assert.match(networkBuildErrors({}).join(" "), /VITE_TESTNET_MARKET_MANAGER_ADDRESS/);
 });
 
-test("optional testnet V5 manager override changes only the manager address", () => {
-  const v3 = buildNetwork({});
-  const v5 = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });
-  assert.equal(v5.marketManagerAddress, MANAGER);
-  assert.equal(v5.chainId, v3.chainId);
-  assert.equal(v5.feeToken.address, v3.feeToken.address);
-  assert.equal(v5.proposalEscrowAddress, v3.proposalEscrowAddress);
-  assert.equal(v5.apiBaseUrl, v3.apiBaseUrl);
-  assert.equal(buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).marketManagerAddress, v3.marketManagerAddress);
+test("testnet requires an explicit manager and never falls back when it is invalid", () => {
+  const configured = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });
+  assert.equal(configured.marketManagerAddress, MANAGER);
+  assert.equal(configured.settlementFeeOnProfit, true);
+  assert.equal(configured.chainId, 42421);
+  assert.equal(configured.feeToken.address, "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF");
+  assert.equal(buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).marketManagerAddress, null);
+  assert.match(networkBuildErrors({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).join(" "), /VITE_TESTNET_MARKET_MANAGER_ADDRESS/);
+  assert.deepEqual(networkBuildErrors({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER }), []);
 });
 
 test("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
@@ -167,9 +167,9 @@ test("Base mainnet can be built as an isolated custom-chain deployment without c
   assert.equal(base.resultsAddress, MANAGER);
   assert.deepEqual(networkBuildErrors(baseEnv), []);
 
-  const testnet = buildNetwork({});
+  const testnet = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });
   assert.equal(testnet.chainId, 42421);
-  assert.equal(testnet.marketManagerAddress, "0x6647685320a72415a0dd101c6e80B28854c445f9");
+  assert.equal(testnet.marketManagerAddress, MANAGER);
   assert.equal(testnet.feeToken.address, "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF");
   assert.equal(testnet.proposalEscrowAddress, null);
 });
