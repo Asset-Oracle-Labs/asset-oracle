@@ -61,7 +61,7 @@ export default function ChainAdminPanel({
   return (
     <div className="owner-health">
       <div className="owner-health-head">
-        <p className="market-description">Mainnet RPC and contract checks for each chain configured on the backend. This panel is read-only; RPC credentials and chain configuration are never exposed.</p>
+        <p className="market-description">Read-only RPC and contract bytecode checks for this Asset Chain deployment and additional configured EVM mainnets. RPC credentials and chain configuration are never exposed.</p>
         <button className="secondary-button refresh-action-button" type="button" onClick={() => void load()} disabled={loading}>
           <RefreshCw size={16} className={loading ? "refresh-action-spinning" : ""} /> {loading ? "Checking…" : "Refresh"}
         </button>
@@ -97,7 +97,7 @@ export default function ChainAdminPanel({
                 ))}
                 <div className="owner-health-row" role="row">
                   <strong role="cell">Market manager</strong>
-                  <span role="cell" className={`owner-health-pill is-${chain.readiness.marketManager ? "ok" : "bad"}`}>{chain.readiness.marketManager ? "Bytecode verified" : "Not verified"}</span>
+                  <span role="cell" className={`owner-health-pill is-${chain.readiness.marketManager ? "ok" : "bad"}`}>{chain.readiness.marketManager ? "Bytecode present" : "No deployed bytecode"}</span>
                 </div>
               </div>
             </section>
