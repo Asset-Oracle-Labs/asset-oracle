@@ -33,7 +33,7 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_REOWN_PROJECT_ID` | Public Reown Cloud project ID used for WalletConnect. |
 | `VITE_API_URL` | Backend API base URL. Testnet defaults to the hosted testnet backend; **required** on mainnet. |
 | `VITE_ADMIN_WALLET_ADDRESSES` | Comma-separated public admin wallet addresses (UI gating only; the backend enforces real permissions). |
-| `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | Testnet market contract. Active testnet market manager: `0x6647685320a72415a0dd101c6e80B28854c445f9`. |
+| `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | **Required** exact Enugu V5 market manager for this deployment. No source-code fallback. |
 | `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds contract (v2: `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`). Unset hides Quick Rounds. |
 | `VITE_TESTNET_QUICK_ROUNDS_ONLY` | `true` opens Markets on Quick Rounds first (Browse stays available). |
 | `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
@@ -53,11 +53,11 @@ The same code builds two separate sites:
 | Chain | Asset Chain Enugu testnet, 42421 | Asset Chain mainnet, 42420 |
 | Token | Asset Oracle Test USDC (tUSDC) `0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF` (6 decimals) | USDT `0x26E4…Ea24` (decimals read on-chain before the app renders) |
 | Proposal fee | 10 USDC | 10 USDT |
-| Market contract | `0x6647685320a72415a0dd101c6e80B28854c445f9` (active testnet manager) | `VITE_MARKET_MANAGER_ADDRESS` |
+| Market contract | `VITE_TESTNET_MARKET_MANAGER_ADDRESS` (required; no fallback) | `VITE_MARKET_MANAGER_ADDRESS` |
 | API | `VITE_API_URL` or the hosted testnet backend | `VITE_API_URL` (no fallback) |
 | Site | testnet.assetoracleapp.xyz | assetoracleapp.xyz |
 
-`npm run build` refuses to build for mainnet if `VITE_API_URL` or `VITE_MARKET_MANAGER_ADDRESS` is missing, so a mainnet site can never quietly talk to the testnet backend.
+`npm run build` refuses to build if the active network's API or market-manager configuration is missing, so a site cannot quietly select a stale manager address.
 
 ## Scripts
 

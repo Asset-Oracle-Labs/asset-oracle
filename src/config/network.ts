@@ -70,8 +70,6 @@ export type FrontendNetwork = {
 
 type Env = Record<string, string | boolean | undefined>;
 
-/** Live Enugu testnet manager, version 3 (deployed 18 Nov 2026, block 4557849). */
-export const TESTNET_MARKET_MANAGER_ADDRESS = "0x6647685320a72415a0dd101c6e80B28854c445f9" as Address;
 /** No testnet proposal escrow is assumed: use only an explicitly configured, verified escrow. */
 export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = null;
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
@@ -171,10 +169,10 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       customChain: false,
       // VITE_TESTNET_FEE_TOKEN_ADDRESS: our Asset Oracle Test USDC (tUSDC, free claim). Unset keeps Asset Chain's test USDC.
       feeToken: { symbol: "USDC", address: "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF", decimals: 6, stablecoinIndex: 0, claimable: true },
-      // Optional isolated V5 trial manager; unset keeps the existing V3 testnet configuration unchanged.
+      // The active testnet manager must be supplied by this site's build environment; no V3/V5 fallback.
       marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
-        : TESTNET_MARKET_MANAGER_ADDRESS,
+        : null,
       settlementFeeOnProfit: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS")),
       quickRoundsAddress: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) ? str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS") as Address : null,
       // Milestone 3 (owner's decision): testnet shows normal markets again, limited to 7 new daily markets per category,
@@ -246,8 +244,11 @@ export function networkBuildErrors(env: Env): string[] {
     if (!network.marketManagerAddress) errors.push("VITE_MARKET_MANAGER_ADDRESS (the manager on the custom chain) is required on a custom chain.");
     return errors;
   }
-  if (network.isTestnet) return [];
   const errors: string[] = [];
+  if (network.isTestnet) {
+    if (!network.marketManagerAddress) errors.push("VITE_TESTNET_MARKET_MANAGER_ADDRESS (the active Enugu V5 manager) is required on testnet.");
+    return errors;
+  }
   if (!network.apiBaseUrl) errors.push("VITE_API_URL is required when VITE_NETWORK=mainnet.");
   if (!network.marketManagerAddress) errors.push("VITE_MARKET_MANAGER_ADDRESS (the mainnet AssetOracleMarketManager) is required when VITE_NETWORK=mainnet.");
   return errors;
