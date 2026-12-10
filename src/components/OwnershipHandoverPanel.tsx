@@ -13,8 +13,8 @@ import { friendlyError } from "../utils/friendlyError";
 const HANDOVERS: Record<string, ReadonlyArray<{ label: string; address: Address }>> = {
   // Redeployed 1 Dec 2026 with the pinned compiler (the first pair, 0x6cD6…7Bb9 / 0x93FC…4d7D, was accepted earlier).
   testnet: [
-    { label: "Asset Oracle Verify", address: "0x0AA49939B48639A34b78514f330B1CCFb2510290" },
-    { label: "Asset Oracle Markets V5", address: "0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d" },
+    { label: "Asset Oracle Verify", address: "0xF5a8498Ff636b01AFff8285777BfFE400fFa3321" },
+    { label: "Asset Oracle Markets V5", address: "0x6647685320a72415a0dd101c6e80B28854c445f9" },
   ],
   mainnet: [],
 };
