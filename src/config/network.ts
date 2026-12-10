@@ -1,4 +1,5 @@
 import type { Address } from "viem";
+import { PRODUCTION_CHAIN_REGISTRY } from "./productionChainRegistry";
 
 /**
  * Build-time network selection. VITE_NETWORK=testnet (default) or mainnet.
@@ -193,37 +194,37 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
     };
   }
 
-  const manager = str("VITE_MARKET_MANAGER_ADDRESS");
+  const deployment = PRODUCTION_CHAIN_REGISTRY.asset;
   return {
     name,
     isTestnet: false,
     submissionNetwork: "MAINNET",
-    chainId: 42420,
-    chainName: "Asset Chain Mainnet",
-    label: "Asset Chain Mainnet",
+    chainId: deployment.chainId,
+    chainName: `${deployment.name} Mainnet`,
+    label: `${deployment.name} Mainnet`,
     shortLabel: "Mainnet",
-    rpcUrl: "https://mainnet-rpc.assetchain.org",
-    explorerUrl: "https://scan.assetchain.org",
-    explorerName: "Asset Chain Explorer",
-    nativeSymbol: "RWA",
-    brandName: "Asset Chain",
+    rpcUrl: str("VITE_MAINNET_RPC_URL") ?? deployment.rpcUrl,
+    explorerUrl: deployment.explorerUrl,
+    explorerName: deployment.explorerName,
+    nativeSymbol: deployment.nativeCurrency.symbol,
+    brandName: deployment.name,
     brandLogo: "/partners/assetchain-mark.webp",
     customChain: false,
     feeToken: {
-      symbol: "USDT",
-      address: "0x26E490d30e73c36800788DC6d6315946C4BbEa24",
-      decimals: null,
+      symbol: deployment.feeToken.symbol,
+      address: deployment.feeToken.address,
+      decimals: deployment.feeToken.decimals,
       stablecoinIndex: 1,
     },
-    marketManagerAddress: isAddressLike(manager) ? manager : null,
+    marketManagerAddress: deployment.contracts.marketManager,
     settlementFeeOnProfit: true,
     quickRoundsAddress: isAddressLike(str("VITE_QUICK_ROUNDS_ADDRESS")) ? str("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
     quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
-    positionExchangeAddress: isAddressLike(str("VITE_POSITION_EXCHANGE_ADDRESS")) ? str("VITE_POSITION_EXCHANGE_ADDRESS") as Address : null,
-    parlayAddress: isAddressLike(str("VITE_PARLAY_ADDRESS")) ? str("VITE_PARLAY_ADDRESS") as Address : null,
-    resultsAddress: isAddressLike(str("VITE_RESULTS_ADDRESS")) ? str("VITE_RESULTS_ADDRESS") as Address : null,
+    positionExchangeAddress: deployment.contracts.positionExchange,
+    parlayAddress: deployment.contracts.parlay,
+    resultsAddress: deployment.contracts.results,
     // No fallback: a mainnet build must never talk to the testnet API.
     apiBaseUrl: str("VITE_API_URL") ?? null,
     siteUrl: "https://assetoracleapp.xyz",
