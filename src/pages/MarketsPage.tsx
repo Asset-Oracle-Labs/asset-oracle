@@ -572,7 +572,7 @@ export default function MarketsPage({
     return source === "coingecko" ? "CoinGecko" : source === "exchangerate" ? "ExchangeRate-API" : "";
   }
   function poolLine(markets: DisplayMarket[]): string {
-    const whole = Number(formatUnits(setPool(markets), feeTokenDecimals()));
+    const whole = Number(formatUnits(setPool(markets), feeDecimals));
     return `${whole.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol}`;
   }
   function renderRangeSets(list: DisplayMarket[], settled: boolean) {
