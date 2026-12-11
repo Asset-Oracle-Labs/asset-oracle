@@ -34,7 +34,7 @@ export default function AcceptOwnershipPanel() {
   const receipt = useWaitForTransactionReceipt({ hash, query: { enabled: Boolean(hash) } });
   const same = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase());
   const isOwnerAlready = same(owner, address);
-  const canAccept = Boolean(contract && address && same(pending, address) && !isOwnerAlready);
+  const canAccept = Boolean(contract && address && transaction.isReady && chainId === transaction.chainId && same(pending, address) && !isOwnerAlready);
 
   return (
     <section className="admin-panel accept-ownership-panel" aria-label="Accept contract ownership">
@@ -42,7 +42,7 @@ export default function AcceptOwnershipPanel() {
       <p className="muted">Paste a contract that offered ownership to this wallet (for example the new Markets V5 or Verify), then accept it here. No block explorer needed.</p>
       <label htmlFor="accept-ownership-address">Contract address</label>
       <input id="accept-ownership-address" value={input} onChange={(event) => setInput(event.target.value)} placeholder="0x…" spellCheck={false} />
-      {contract && !transaction.isReady || chainId !== transaction.chainId && <p className="muted">Switch your wallet to {NETWORK.label}.</p>}
+      {contract && (!transaction.isReady || chainId !== transaction.chainId) && <p className="muted">Switch your wallet to a supported, verified chain.</p>}
       {contract && transaction.isReady && chainId === transaction.chainId && (
         reads.isLoading ? <p className="muted">Reading the contract…</p>
         : reads.data?.[0]?.status !== "success" ? <p className="muted">Could not read this contract. Check the address.</p>
