@@ -16,7 +16,6 @@ import {
   rowsToAccept,
   rowsToOffer,
   rowsToPointFees,
-  sameAddress,
   shortAddress,
   type EscrowRoles,
   type OwnershipRead,
