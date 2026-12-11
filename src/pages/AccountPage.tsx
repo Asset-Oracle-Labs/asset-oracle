@@ -5,7 +5,7 @@ import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
 import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
-import { useAccount, useChainId, usePublicClient, useWriteContract } from "wagmi";
+import { useChainId, usePublicClient, useWriteContract } from "wagmi";
 import {
   assetOracleMarketManagerAbi,
   feeTokenAbi,
@@ -14,6 +14,7 @@ import type { WalletAccountData, WalletHistoryRecord, WalletPositionRecord } fro
 import { friendlyError } from "../utils/friendlyError";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { productionChainById } from "../config/productionChainRegistry";
+import { NETWORK } from "../config/network";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -120,7 +121,7 @@ function AccountPage({
       return;
     }
     // Backward-compatible during rollout: old API responses only describe the current manager.
-    const managerAddress = position.managerAddress;
+    const managerAddress = position.managerAddress ?? (!transaction.mainnet ? transaction.managerAddress : undefined);
     const allowedManagers = [transaction.managerAddress].filter((value): value is string => Boolean(value));
     if (!managerAddress || !isAddress(managerAddress) ||
         !allowedManagers.some((value) => value.toLowerCase() === managerAddress.toLowerCase())) {
@@ -237,7 +238,7 @@ function AccountPage({
         {item.managerAddress && <small>Manager: {item.managerAddress.slice(0, 8)}…{item.managerAddress.slice(-6)}</small>}
         <strong>{item.amount ? `Amount: ${item.amount}` : item.outcome !== null ? outcomeLabels[item.outcome] ?? "Outcome recorded" : "On-chain event"}</strong>
         <small>{formatTimestamp(item.timestamp)}</small>
-        <a href={`${productionChainById(accountData?.chainId ?? transaction.chainId)?.explorerUrl ?? ""}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
+        <a href={`${productionChainById(accountData?.chainId ?? transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
           {shortHash(item.transactionHash)} <ExternalLink size={13} />
         </a>
       </article>
