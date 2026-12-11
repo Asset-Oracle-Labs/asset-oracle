@@ -5,17 +5,15 @@ import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
 import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
-import { useAccount, usePublicClient, useWriteContract } from "wagmi";
+import { useAccount, useChainId, usePublicClient, useWriteContract } from "wagmi";
 import {
-  CONFIGURED_CHAIN_ID,
-  NETWORK_LABEL,
-  EXPLORER_URL,
   assetOracleMarketManagerAbi,
-  assetOracleMarketManagerAddress,
   feeTokenAbi,
 } from "../contracts/assetOracle";
 import type { WalletAccountData, WalletHistoryRecord, WalletPositionRecord } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { productionChainById } from "../config/productionChainRegistry";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -74,8 +72,10 @@ function AccountPage({
   onConnect,
   onRetry,
 }: AccountPageProps) {
-  const { chainId } = useAccount();
-  const publicClient = usePublicClient();
+  const { chainId: accountChainId } = useAccount();
+  const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
+  const publicClient = usePublicClient({ chainId: transaction.chainId });
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
   const [busyMarketKey, setBusyMarketKey] = useState<string | null>(null);
@@ -116,13 +116,13 @@ function AccountPage({
       setActionError("Verified market manager or wallet connection is unavailable.");
       return;
     }
-    if (chainId !== CONFIGURED_CHAIN_ID) {
-      setActionError(`Switch your wallet to ${NETWORK_LABEL} before claiming.`);
+    if (!transaction.isReady || chainId !== transaction.chainId || accountData?.chainId !== transaction.chainId) {
+      setActionError("Switch to the chain that owns this position and refresh account data before claiming.");
       return;
     }
     // Backward-compatible during rollout: old API responses only describe the current manager.
-    const managerAddress = position.managerAddress ?? assetOracleMarketManagerAddress;
-    const allowedManagers = [assetOracleMarketManagerAddress];
+    const managerAddress = position.managerAddress;
+    const allowedManagers = [transaction.managerAddress].filter((value): value is string => Boolean(value));
     if (!managerAddress || !isAddress(managerAddress) ||
         !allowedManagers.some((value) => value.toLowerCase() === managerAddress.toLowerCase())) {
       setActionError("This position belongs to a retired deployment and cannot be claimed here.");
@@ -199,7 +199,7 @@ function AccountPage({
           abi: assetOracleMarketManagerAbi,
           functionName: "finalizeMarket",
           args: [BigInt(position.marketId)],
-          chainId: CONFIGURED_CHAIN_ID,
+          chainId: transaction.chainId,
         });
         const finalizeReceipt = await publicClient.waitForTransactionReceipt({ hash: finalizeHash });
         if (finalizeReceipt.status !== "success") throw new Error("Market finalization failed on-chain.");
@@ -238,7 +238,7 @@ function AccountPage({
         {item.managerAddress && <small>Manager: {item.managerAddress.slice(0, 8)}…{item.managerAddress.slice(-6)}</small>}
         <strong>{item.amount ? `Amount: ${item.amount}` : item.outcome !== null ? outcomeLabels[item.outcome] ?? "Outcome recorded" : "On-chain event"}</strong>
         <small>{formatTimestamp(item.timestamp)}</small>
-        <a href={`${EXPLORER_URL}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
+        <a href={`${productionChainById(accountData?.chainId ?? transaction.chainId)?.explorerUrl ?? ""}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer">
           {shortHash(item.transactionHash)} <ExternalLink size={13} />
         </a>
       </article>
@@ -299,7 +299,7 @@ function AccountPage({
               ) : (
                 <div className="market-grid">
                   {claimable.map((item) => {
-                    const itemManagerAddress = item.managerAddress ?? assetOracleMarketManagerAddress ?? "unknown";
+                    const itemManagerAddress = item.managerAddress ?? "unknown";
                     const itemKey = `${itemManagerAddress.toLowerCase()}:${item.marketId}`;
                     return (
                     <article className="market-card" key={itemKey}>
