@@ -6,6 +6,8 @@
  *
  * It draws a small card (question, YES/NO split, closing time, "Predict on Asset Oracle") inside a shadow root, so the
  * host page's styles cannot change it and it cannot change the host page. It only reads public data.
+ * The market link from the API is used only when it is https (or on this site's own origin); anything else, such as a
+ * javascript: link, falls back to this site's market page.
  */
 export function widgetScript(apiBase: string, siteUrl: string): string {
   const api = JSON.stringify(apiBase.replace(/\/$/, ""));
@@ -21,6 +23,16 @@ export function widgetScript(apiBase: string, siteUrl: string): string {
     ".b{height:8px;border-radius:4px;background:#F3D4D2;overflow:hidden}.b i{display:block;height:100%;background:#0E9F8A}" +
     ".m{font-size:12px;color:#4A5A62}.a{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border-radius:12px;background:#0B1F2A;color:#fff;font-weight:700;font-size:15px;text-decoration:none}" +
     ".a:focus-visible{outline:3px solid #0E9F8A;outline-offset:2px}.f{font-size:11px;color:#4A5A62;text-align:center}";
+  function link(u, id) {
+    var fallback = SITE + "/markets/" + id;
+    if (typeof u !== "string" || !u) return fallback;
+    try {
+      var p = new URL(u, SITE + "/");
+      return p.protocol === "https:" || p.origin === new URL(SITE).origin ? p.href : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function when(iso, status) {
     if (status !== "OPEN") return status === "SETTLED" ? "Settled" : "Closed";
@@ -37,7 +49,7 @@ export function widgetScript(apiBase: string, siteUrl: string): string {
       "<div class='r'><span class='y'>Yes " + yes + "%</span><span class='n'>No " + (100 - yes) + "%</span></div>" +
       "<div class='b' aria-hidden='true'><i style='width:" + yes + "%'></i></div>" +
       "<span class='m'>" + esc(when(m.closesAt, m.status) + result) + "</span>" +
-      "<a class='a' href='" + esc(m.url || (SITE + "/markets/" + m.marketId)) + "' target='_blank' rel='noopener'>Predict on Asset Oracle</a>" +
+      "<a class='a' href='" + esc(link(m.url, m.marketId)) + "' target='_blank' rel='noopener'>Predict on Asset Oracle</a>" +
       "<span class='f'>Results settled on-chain</span></div>";
   }
   function mount(script) {
