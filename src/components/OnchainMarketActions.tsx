@@ -37,6 +37,7 @@ import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
 import { useSettings } from "../settings/SettingsContext";
 import { oddsLabel } from "../settings/settingsStore";
 import { t } from "../i18n/t";
+import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
@@ -60,7 +61,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
   const client = usePublicClient({ chainId: transaction.chainId });
-  const [amount, setAmount] = useState("");
+  // A link an AI assistant prepared (?amount=..&via=agent) fills in the amount; the person still checks and confirms.
+  const [agentPrefill] = useState(() => readAgentPrefill(window.location.search));
+  const [amount, setAmount] = useState(() => agentPrefill.amount ?? "");
   // Approving a little more once lets the next stakes go through with one tap (capped, never unlimited).
   const [approveExtra, setApproveExtra] = useState(true);
   const [stakeSuccessHandled, setStakeSuccessHandled] = useState<string | null>(null);
@@ -643,6 +646,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           )}
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
+            {agentPrefill.fromAgent && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
             <div className="stake-quick-amounts" role="group" aria-label={t("stake.quick")}>
