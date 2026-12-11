@@ -10,16 +10,17 @@ try {
   });
 } catch (e) { /* old browser */ }
 (function () {
-  // The theme goes on the page first, so the opening screen (and the page) match it: Light unless the visitor picked
-  // Dark, or "Same as my device" (src/settings/settingsStore.ts keeps the same rule).
+  // The theme goes on the page first, so the opening screen (and the page) match it: Dark unless the visitor picked
+  // Light or "Same as my device" (src/settings/settingsStore.ts parseTheme keeps the same rule; a saved "light"
+  // without themePicked was the old default and shows Dark).
   try {
     var saved = JSON.parse(localStorage.getItem("ao-settings-v1") || "{}") || {};
-    var choice = saved.theme === "dark" || saved.theme === "system" ? saved.theme : "light";
+    var choice = saved.theme === "system" || (saved.theme === "light" && saved.themePicked === true) ? saved.theme : "dark";
     var light = choice === "system" ? Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) : choice === "light";
     document.documentElement.setAttribute("data-theme", light ? "light" : "dark");
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", light ? "#F7F5F0" : "#071A24");
-  } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
+  } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
   var splash = document.getElementById("ao-splash");
   if (!splash) return;
   var seen = false;

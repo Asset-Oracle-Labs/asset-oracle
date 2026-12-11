@@ -29,7 +29,8 @@ export default function OutcomeCard<T extends OutcomeMarket>({ group, kicker, on
             <button type="button" className="outcome-card-option" onClick={() => onOpenOption(option.market)}>
               <span className="outcome-card-label">{option.label}</span>
               <span className="outcome-card-bar" aria-hidden="true">
-                <span style={{ width: `${Math.max(2, Math.min(100, option.percent ?? 0))}%` }} />
+                {/* No bets yet: an empty bar, not a sliver that looks like a share. */}
+                {option.percent !== null && <span style={{ width: `${Math.max(2, Math.min(100, option.percent))}%` }} />}
               </span>
               <strong className="outcome-card-percent">{option.percent === null ? "–" : `${option.percent}%`}</strong>
             </button>
