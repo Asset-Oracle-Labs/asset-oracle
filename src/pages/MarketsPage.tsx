@@ -14,7 +14,8 @@ import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPane
 import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
 import FilterSheet from "../components/FilterSheet";
 import { useAccount } from "wagmi";
-import { useWalletAccount } from "../data/queries";
+import { useMarketActivity, useWalletAccount } from "../data/queries";
+import { setActivityScore, sortByActivity } from "../utils/marketActivity";
 import { MARKET_STATUS } from "../contracts/assetOracle";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
@@ -49,8 +50,9 @@ const LEGACY_STATUS_CATEGORIES: Partial<Record<MarketFilter, StatusView>> = { Li
 const STATUS_FILTER_BUTTONS: ReadonlyArray<readonly [StatusView, string]> = [
   ["all", "All"], ["live", "Live"], ["disputed", "Disputed"], ["refundable", "Refundable"], ["settled", "Settled"],
 ];
+// Most active leads (owner, 11 Dec 2026); its key stays "popular" so older ?sort=popular links keep working.
 const SORT_OPTIONS: ReadonlyArray<readonly ["newest" | "closing" | "popular" | "question", string]> = [
-  ["newest", "Newest first"], ["closing", "Closing soonest"], ["popular", "Most popular"], ["question", "Question A–Z"],
+  ["popular", "Most active"], ["newest", "Newest first"], ["closing", "Closing soonest"], ["question", "Question A–Z"],
 ];
 const SUB_TAB_KEYS: readonly string[] = ["all", ...new Set(["Sports", "Digital Assets", "Regional", "Economics"].flatMap((category) => subTabsFor(category, NETWORK.isTestnet)).map((tab) => tab.key))];
 
@@ -265,11 +267,12 @@ export default function MarketsPage({
 }: MarketsPageProps) {
   // Pools are in the active chain's USDT: 18 decimals on Asset Chain and BNB Smart Chain, 6 on Base.
   const feeDecimals = useActiveFeeDecimals();
-  // Newest first is the default everywhere, so the most recent market is always at the top.
+  const activity = useMarketActivity();
+  // Most active first is the default (owner, 11 Dec 2026): the markets people engage with most come first.
   // These choices are kept for the visit, so coming back to Markets shows the same view.
   // These views are part of the address (?sort=closing, ?status=disputed, ?sub=football), so a
   // refresh or a shared link opens the same list.
-  const [sortOrder, setSortOrder] = useQueryTab("markets-sort", "sort", SORT_ORDERS, "newest");
+  const [sortOrder, setSortOrder] = useQueryTab("markets-sort", "sort", SORT_ORDERS, "popular");
   // The status row (All, Live, Disputed, Refundable, Settled) and the category (with its sub-tab) are two separate
   // filters that work together: Live + Digital Assets + Major Coins shows only live major-coin markets. Choosing a
   // category or sub-tab never resets the status, and choosing a status never resets the category.
@@ -334,15 +337,9 @@ export default function MarketsPage({
     .filter((market) => durationTab === "any" || durationOf(market.closesAt, durationNow) === durationTab);
 
   // Keep all filtered published markets visible; sort locally without changing API or contract state.
-  const visibleMarkets = [...listedMarkets].sort((a, b) => {
+  // Most active: people, recent stakes, comments and pool first; markets nobody has joined yet follow, newest first.
+  const visibleMarkets = sortOrder === "popular" ? sortByActivity(listedMarkets, activity.data, feeDecimals) : [...listedMarkets].sort((a, b) => {
     if (sortOrder === "question") return a.question.localeCompare(b.question);
-    if (sortOrder === "popular") {
-      const people = (b.participantCount ?? 0) - (a.participantCount ?? 0);
-      if (people !== 0) return people;
-      const stakedA = BigInt(a.totalStaked ?? "0");
-      const stakedB = BigInt(b.totalStaked ?? "0");
-      return stakedB > stakedA ? 1 : stakedB < stakedA ? -1 : 0;
-    }
     const dateA = Date.parse(a.closesAt ?? "");
     const dateB = Date.parse(b.closesAt ?? "");
     if (sortOrder === "newest") {
@@ -576,8 +573,11 @@ export default function MarketsPage({
   }
   function renderRangeSets(list: DisplayMarket[], settled: boolean) {
     const timeZone = displayTimeZone(currentSettings()) || undefined;
+    // Open sets: the most active first (owner, 11 Dec 2026), then the ones nobody has joined yet, soonest to close.
+    // Settled sets: newest first.
+    const score = (set: { markets: DisplayMarket[] }) => settled ? 0 : setActivityScore(set.markets, activity.data, feeDecimals);
     const sets = buildRangeSets(list)
-      .sort((a, b) => settled ? Date.parse(b.closesAt) - Date.parse(a.closesAt) : Date.parse(a.closesAt) - Date.parse(b.closesAt));
+      .sort((a, b) => (score(b) - score(a)) || (settled ? Date.parse(b.closesAt) - Date.parse(a.closesAt) : Date.parse(a.closesAt) - Date.parse(b.closesAt)));
     return (
       <div className="range-markets-row" role="list" aria-label={settled ? "Settled range markets" : "Open range markets"} tabIndex={0}>
         {sets.map((set) => {
@@ -740,7 +740,7 @@ export default function MarketsPage({
           sort={sortOrder}
           sortOptions={SORT_OPTIONS}
           onSort={(value) => setSortOrder(value as "closing" | "newest" | "popular" | "question")}
-          onClear={() => { setStatusParam("all"); setDurationTab("any"); setSortOrder("newest"); }}
+          onClear={() => { setStatusParam("all"); setDurationTab("any"); setSortOrder("popular"); }}
           resultCount={visibleMarkets.length}
         />
       </div>

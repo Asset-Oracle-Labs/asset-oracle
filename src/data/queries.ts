@@ -25,6 +25,7 @@ import {
 import type { DisplayMarket } from "../pages/HomePage";
 import { categoryLabel, categorySymbol, formatDate } from "../utils/format";
 import { readPersisted, writePersisted } from "./persist";
+import type { ActivityMap, MarketActivity } from "../utils/marketActivity";
 
 /**
  * Every page reads its data through these hooks. Data is kept in one shared cache, so a page
@@ -123,6 +124,42 @@ export function usePublishedMarkets() {
   });
 }
 
+// ---------- Market activity (most active first) ----------
+
+/**
+ * Owner's request (11 Dec 2026): stakes, stakes in the last 24 hours and comments per on-chain market id, for the
+ * wallet's chain, so the most active markets are listed first. Lists still work (people and pool only) without it.
+ */
+export function useMarketActivity() {
+  const mainnet = useEvmChainContracts("USDT");
+  const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
+  const canLoad = Boolean(API_BASE_URL) && (NETWORK.isTestnet || mainnet.isVerified);
+  return useQuery({
+    queryKey: ["market-activity", chainId],
+    enabled: canLoad,
+    queryFn: async ({ signal }): Promise<ActivityMap> => {
+      const response = await fetch(`${API_BASE_URL}/api/markets/public/activity${NETWORK.isTestnet ? "" : `?chainId=${chainId}`}`, { signal, headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("Market activity is unavailable.");
+      const data = await response.json().catch(() => null) as { markets?: unknown } | null;
+      const markets = data?.markets && typeof data.markets === "object" ? data.markets as Record<string, Partial<MarketActivity>> : {};
+      const out: Record<string, MarketActivity> = {};
+      for (const [id, item] of Object.entries(markets)) {
+        if (!/^[1-9][0-9]*$/.test(id) || !item) continue;
+        out[id] = {
+          stakes: Number(item.stakes) || 0,
+          stakes24h: Number(item.stakes24h) || 0,
+          lastStakeAt: typeof item.lastStakeAt === "string" ? item.lastStakeAt : null,
+          comments: Number(item.comments) || 0,
+        };
+      }
+      return out;
+    },
+    staleTime: 60_000,
+    refetchInterval: canLoad ? 120_000 : false,
+    retry: 1,
+  });
+}
+
 // ---------- Platform statistics (home page) ----------
 
 export type DashboardStats = {
@@ -147,7 +184,8 @@ export function useDashboardStats() {
     queryKey: [...queryKeys.dashboardStats, scope],
     enabled: canLoad,
     queryFn: async ({ signal }) => {
-      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, { signal, headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) } });
+      // ?chainId= picks the chain on the server (the header alone was not read), so each chain gets its own numbers.
+      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard${NETWORK.isTestnet ? "" : `?chainId=${chainId}`}`, { signal, headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) } });
       if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
       const data = await response.json();
       const stats: DashboardStats = {

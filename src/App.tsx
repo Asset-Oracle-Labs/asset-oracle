@@ -78,9 +78,12 @@ import {
   useMyProposals,
   usePersonalReferralStats,
   usePublicWalletRole,
+  useMarketActivity,
   usePublishedMarkets,
   useWalletAccount,
 } from "./data/queries";
+import { sortByActivity } from "./utils/marketActivity";
+import { useActiveFeeDecimals } from "./config/activeChain";
 import { bigintReplacer, bigintReviver } from "./data/persist";
 import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
@@ -443,6 +446,8 @@ export default function App() {
   // Markets come from the shared cache: shown at once when known, refreshed quietly in the background.
   const marketsQuery = usePublishedMarkets();
   const publishedMarkets = marketsQuery.data ?? EMPTY_MARKETS;
+  const marketActivity = useMarketActivity();
+  const feeDecimals = useActiveFeeDecimals();
   const marketsLoading = marketsQuery.data === undefined && !marketsQuery.isError;
   const marketsError = marketsQuery.data === undefined && marketsQuery.isError
     ? friendlyError(marketsQuery.error, "Markets unavailable.")
@@ -907,6 +912,26 @@ export default function App() {
     activeCategory === "Settled Markets" ? settledMarkets :
     activeMarkets;
 
+  // Each market's on-chain numbers: status, people, pool, YES share and when it was decided.
+  function withChainStats(market: DisplayMarket): DisplayMarket {
+    const stats = marketLifecycle.get(market.id);
+    const lifecycleNames = ["OPEN", "CLOSED", "DISPUTED", "SETTLED", "REFUNDABLE", "CANCELLED", "ARBITRATION"] as const;
+    return {
+      ...market,
+      onchainLifecycleStatus: stats ? lifecycleNames[stats.status] ?? "UNKNOWN" : null,
+      participantCount: stats?.participantCount ?? null,
+      totalStaked: stats ? stats.totalStaked.toString() : null,
+      oddsYes: stats && stats.totalYes + stats.totalNo > 0n ? Number((stats.totalYes * 100n) / (stats.totalYes + stats.totalNo)) : null,
+      // Final markets (settled, refunded, cancelled): decided at resolvedAt, or at close time for refunds.
+      decidedAt: stats && stats.status >= 3 && stats.status <= 5
+        ? (stats.resolvedAt > 0 ? stats.resolvedAt * 1000 : new Date(market.closesAt).getTime())
+        : null,
+    };
+  }
+
+  // Owner's request (11 Dec 2026): the Home page's live markets show the most active first.
+  const homeMarkets = sortByActivity(liveMarketsShown.map(withChainStats), marketActivity.data, feeDecimals);
+
   const filteredMarkets = sourceMarkets
     .filter((market) => {
       const matchesCategory =
@@ -928,21 +953,7 @@ export default function App() {
       const idB = b.onchainMarketId ? Number(b.onchainMarketId) : Number.MAX_SAFE_INTEGER;
       return idB - idA;
     })
-    .map((market) => {
-      const stats = marketLifecycle.get(market.id);
-      const lifecycleNames = ["OPEN", "CLOSED", "DISPUTED", "SETTLED", "REFUNDABLE", "CANCELLED", "ARBITRATION"] as const;
-      return {
-        ...market,
-        onchainLifecycleStatus: stats ? lifecycleNames[stats.status] ?? "UNKNOWN" : null,
-        participantCount: stats?.participantCount ?? null,
-        totalStaked: stats ? stats.totalStaked.toString() : null,
-        oddsYes: stats && stats.totalYes + stats.totalNo > 0n ? Number((stats.totalYes * 100n) / (stats.totalYes + stats.totalNo)) : null,
-        // Final markets (settled, refunded, cancelled): decided at resolvedAt, or at close time for refunds.
-        decidedAt: stats && stats.status >= 3 && stats.status <= 5
-          ? (stats.resolvedAt > 0 ? stats.resolvedAt * 1000 : new Date(market.closesAt).getTime())
-          : null,
-      };
-    });
+    .map(withChainStats);
 
   async function handleLoadMyProposals(options: { automatic?: boolean } = {}) {
     const requestedAddress = addressRef.current;
@@ -1230,7 +1241,7 @@ export default function App() {
         <>
         <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} />
         <HomePage
-          markets={liveMarketsShown}
+          markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
           onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
@@ -1263,7 +1274,7 @@ export default function App() {
           search={search}
           markets={filteredMarkets.filter((market) => !isRangeMarket(market))}
           closingSoonMarkets={activeMarkets.filter((market) => !isRangeMarket(market))}
-          rangeMarkets={publishedMarkets.filter(isRangeMarket)}
+          rangeMarkets={publishedMarkets.filter(isRangeMarket).map(withChainStats)}
           liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
