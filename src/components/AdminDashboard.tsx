@@ -8,7 +8,7 @@ import ReferralReviewPanel from "./ReferralReviewPanel";
 import BotActivity from "./BotActivity";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
-import MainnetOwnershipBatchPanel from "./MainnetOwnershipBatchPanel";
+import OwnerWalletChangePanel from "./OwnerWalletChangePanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
@@ -411,7 +411,9 @@ export default function AdminDashboard({
       </div>
 
       <OwnershipHandoverPanel />
-      {role === "OWNER" && !NETWORK.isTestnet && !NETWORK.customChain && <MainnetOwnershipBatchPanel />}
+      {/* Not gated on the backend's OWNER role: a new owner wallet must reach this panel before the backend's
+          ADMIN_WALLET_ADDRESS is switched to it. The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
+      {role !== "MARKET_CREATOR" && !NETWORK.isTestnet && !NETWORK.customChain && <OwnerWalletChangePanel />}
       <ContractOwnerPanel />
 
       <div className="admin-section-nav admin-section-select">
