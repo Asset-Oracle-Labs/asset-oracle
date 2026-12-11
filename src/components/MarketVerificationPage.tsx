@@ -4,7 +4,8 @@ import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { getValidatorSourceLinks, getMarketResolutionVerification, type ValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { useAccount, useReadContract } from "wagmi";
 import { formatUnits } from "viem";
-import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, CONFIGURED_CHAIN_ID, feeTokenDecimals } from "../contracts/assetOracle";
+import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL as BUILD_EXPLORER_URL, CONFIGURED_CHAIN_ID, feeTokenDecimals } from "../contracts/assetOracle";
+import { productionChainById } from "../config/productionChainRegistry";
 import type { DisplayMarket } from "../pages/HomePage";
 import { NETWORK } from "../config/network";
 import { safeHttpUrl } from "../utils/safeUrl";
@@ -30,7 +31,13 @@ function shortHash(value: string) {
 export default function MarketVerificationPage({ market, outcome, resolvedAt, evidenceHash, evidenceSource, managerAddress, backLabel = "Back to markets", onBack }: Props) {
   const { address } = useAccount();
   const marketId = market.onchainMarketId ? BigInt(market.onchainMarketId) : undefined;
+  // Mainnet markets live on Asset Chain, BNB Smart Chain or Base: read, link and count units on the market's own chain.
+  const marketChainId = market.onchainChainId ?? CONFIGURED_CHAIN_ID;
+  const marketChain = NETWORK.isTestnet ? undefined : productionChainById(marketChainId);
+  const EXPLORER_URL = marketChain?.explorerUrl ?? BUILD_EXPLORER_URL;
+  const marketDecimals = marketChain?.feeToken.decimals ?? feeTokenDecimals();
   const position = useReadContract({
+    chainId: marketChainId,
     address: managerAddress as `0x${string}` | undefined,
     abi: assetOracleMarketManagerAbi,
     functionName: "positions",
@@ -147,7 +154,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
         {!address ? <div className="verification-empty-position"><p>Connect your wallet to view your position in this market.</p></div> : position.isLoading ? <div className="verification-empty-position"><p>Loading your on-chain position…</p></div> : position.isError ? <div className="verification-empty-position"><p>Your position could not be loaded. Try again later.</p></div> : totalPosition === 0n ? <div className="verification-empty-position"><p>You did not stake in this market with the connected wallet.</p></div> : (
           <div className="verification-position-grid">
             <article className="verification-detail-card"><span className="verification-detail-label">Your prediction</span><strong>{userPrediction}</strong></article>
-            <article className="verification-detail-card"><span className="verification-detail-label">Your stake</span><strong>{formatUnits(totalPosition, feeTokenDecimals())} {NETWORK.feeToken.symbol}</strong></article>
+            <article className="verification-detail-card"><span className="verification-detail-label">Your stake</span><strong>{formatUnits(totalPosition, marketDecimals)} {NETWORK.feeToken.symbol}</strong></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Your result</span><strong className={userResult === "WON" ? "outcome-yes" : userResult === "LOST" ? "outcome-no" : ""}>{userResult}</strong></article>
             <article className="verification-detail-card"><span className="verification-detail-label">Payout status</span><strong>{claimed ? "Claimed" : userResult === "WON" || userResult === "REFUNDED" ? "Available to claim, if contract rules permit" : "No winning payout"}</strong></article>
           </div>

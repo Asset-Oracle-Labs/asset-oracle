@@ -408,6 +408,32 @@
     background: #F7F5F0;
     border-color: #D4DADD
 }
+:root[data-theme="light"] .chain-picker {
+    border: 1px solid rgba(9, 181, 206, 0.18);
+    background: rgba(11, 31, 42, 0.048)
+}
+:root[data-theme="light"] .chain-picker-option {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .chain-picker-option.is-active {
+    color: var(--text, #0B1F2A);
+    border-color: rgba(33, 181, 112, 0.45);
+    background: rgba(47, 217, 138, 0.21)
+}
+:root[data-theme="light"] .chain-picker-option.is-switching {
+    color: var(--accent, #0A7F99);
+    border-color: rgba(9, 181, 206, 0.4)
+}
+:root[data-theme="light"] .chain-picker-option.is-failed {
+    color: #B30F1F
+}
+:root[data-theme="light"] .chain-picker-option:not(.is-active):hover,
+:root[data-theme="light"] .chain-picker-option:focus-visible {
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .chain-picker-option:focus-visible {
+    outline: 2px solid var(--accent, #09B5CE)
+}
 :root[data-theme="light"] .outcome-card-option {
     border: 1px solid var(--border, #DDD7CB);
     background: var(--secondary, #FFFFFF)

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { useAccount } from "wagmi";
 import { NETWORK } from "../config/network";
+import { SUPPORTED_CHAINS } from "../config/chains";
+import { MULTI_CHAIN, shortChainName } from "../config/switchableChains";
 import "./NetworkStatusLine.css";
 
 type NetworkState = "disconnected" | "detecting" | "correct" | "wrong";
 
 type NetworkStatusPillProps = {
   networkState: NetworkState;
-  /** Asks the wallet to switch; resolves true when the wallet accepted the request. */
-  onSwitch: () => Promise<boolean>;
+  /** Asks the wallet to switch (to the given chain, or Asset Chain); resolves true when the wallet accepted the request. */
+  onSwitch: (chainId?: number) => Promise<boolean>;
 };
 
 /** How long to wait for the wallet to report the new network after it accepted the switch. */
@@ -69,18 +72,87 @@ export function NetworkStatusPill({ networkState, onSwitch }: NetworkStatusPillP
   return (
     <button type="button" className={`network-pill is-wrong${phase === "failed" ? " is-failed" : ""}`} onClick={() => void switchNetwork()}>
       <span className="network-pill-dot" aria-hidden="true" />
-      {phase === "failed" ? "Didn't switch · Try again" : `Switch to ${NETWORK.isTestnet ? "Testnet" : "Mainnet"}`}
+      {phase === "failed" ? "Didn't switch · Try again" : `Switch to ${NETWORK.isTestnet ? "Testnet" : MULTI_CHAIN ? "Asset Chain" : "Mainnet"}`}
     </button>
   );
 }
 
-/** The one-line network status at the top of Home: "Asset Chain" and the pill. Hidden without a wallet. */
+/**
+ * Mainnet's chain picker: Asset Chain, BNB and Base. The whole site (markets, balances, predictions, sign-in) follows
+ * the chain the wallet is on, so a tap here asks the wallet to switch and the site follows once it has.
+ */
+export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Promise<boolean> }) {
+  const { chainId: walletChainId } = useAccount();
+  const [pending, setPending] = useState<number | null>(null);
+  const [failed, setFailed] = useState<number | null>(null);
+  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingRef = useRef<number | null>(null);
+  pendingRef.current = pending;
+
+  useEffect(() => {
+    if (pending === null || walletChainId !== pending) return;
+    if (confirmTimer.current) clearTimeout(confirmTimer.current);
+    confirmTimer.current = null;
+    setPending(null);
+  }, [walletChainId, pending]);
+  useEffect(() => () => { if (confirmTimer.current) clearTimeout(confirmTimer.current); }, []);
+
+  async function pick(chainId: number) {
+    if (chainId === walletChainId || pending !== null) return;
+    setFailed(null);
+    setPending(chainId);
+    const accepted = await onSwitch(chainId).catch(() => false);
+    if (!accepted) {
+      setPending(null);
+      setFailed(chainId);
+      return;
+    }
+    if (confirmTimer.current) clearTimeout(confirmTimer.current);
+    confirmTimer.current = setTimeout(() => {
+      confirmTimer.current = null;
+      if (pendingRef.current !== chainId) return;
+      setPending(null);
+      setFailed(chainId);
+    }, SWITCH_CONFIRM_MS);
+  }
+
+  return (
+    <div className="chain-picker" role="group" aria-label="Choose a network">
+      {SUPPORTED_CHAINS.map((chain) => {
+        const active = chain.chainId === walletChainId;
+        const switching = chain.chainId === pending;
+        return (
+          <button
+            key={chain.chainId}
+            type="button"
+            className={`chain-picker-option${active ? " is-active" : ""}${switching ? " is-switching" : ""}${failed === chain.chainId ? " is-failed" : ""}`}
+            aria-pressed={active}
+            title={failed === chain.chainId ? `Your wallet didn't switch to ${chain.name}. Tap to try again.` : chain.name}
+            onClick={() => void pick(chain.chainId)}
+          >
+            {switching
+              ? <Loader2 className="network-pill-spinner" size={14} aria-hidden="true" />
+              : <img src={chain.logo} alt="" width="18" height="18" />}
+            <span>{shortChainName(chain.chainId)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The one-line network status at the top of Home. Testnet: "Asset Chain" and the pill. Mainnet: the chain picker
+ * (Asset Chain, BNB, Base) and the pill. Hidden without a wallet.
+ */
 export default function NetworkStatusLine(props: NetworkStatusPillProps) {
   if (props.networkState === "disconnected") return null;
+  const picker = MULTI_CHAIN && (props.networkState === "correct" || props.networkState === "wrong");
   return (
     <div className="network-status-line">
-      <span className="network-status-name">Asset Chain</span>
-      <NetworkStatusPill {...props} />
+      {picker ? <ChainPicker onSwitch={props.onSwitch} /> : <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>}
+      {/* On mainnet the picker already shows which chain is active; the pill is only for checking or a wrong network. */}
+      {!(picker && props.networkState === "correct") && <NetworkStatusPill {...props} />}
     </div>
   );
 }

@@ -3,8 +3,12 @@ import { revokeWalletSession } from "../markets/marketApi";
 import { useAccountModal, useConnectModal } from "@rainbow-me/rainbowkit";
 import { useAccount, useDisconnect } from "wagmi";
 import { useEffect, useRef, useState } from "react";
+import type { Chain } from "viem";
 import { assetChain } from "../config/assetChain";
+import { SWITCHABLE_CHAINS, switchableChainById } from "../config/switchableChains";
+import { setWalletChainId } from "../config/walletChainStore";
 import {
+  chainIdNumber,
   displayChainId,
   isConfiguredChain,
   normalizeChainId,
@@ -38,12 +42,22 @@ type Eip1193Provider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
 
-async function requestAssetChainSwitch(
+/** "Asset Chain", "Asset Chain or BNB Smart Chain", "Asset Chain, BNB Smart Chain or Base". */
+function chainNamesList(chains: readonly Chain[]): string {
+  const names = chains.map((chain) => chain.name);
+  if (names.length <= 1) return names[0] ?? assetChain.name;
+  return `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
+const NETWORKS_TO_SWITCH_TO = chainNamesList(SWITCHABLE_CHAINS);
+
+async function requestChainSwitch(
   connector: { getProvider: () => Promise<unknown> } | undefined,
+  target: Chain,
 ): Promise<void> {
   if (!connector) throw new Error("No active wallet connector");
   const provider = await connector.getProvider() as Eip1193Provider;
-  const chainId = `0x${assetChain.id.toString(16)}`;
+  const chainId = `0x${target.id.toString(16)}`;
   try {
     await provider.request({
       method: "wallet_switchEthereumChain",
@@ -59,10 +73,10 @@ async function requestAssetChainSwitch(
       method: "wallet_addEthereumChain",
       params: [{
         chainId,
-        chainName: assetChain.name,
-        nativeCurrency: assetChain.nativeCurrency,
-        rpcUrls: [...assetChain.rpcUrls.default.http],
-        blockExplorerUrls: [assetChain.blockExplorers.default.url],
+        chainName: target.name,
+        nativeCurrency: target.nativeCurrency,
+        rpcUrls: [...target.rpcUrls.default.http],
+        blockExplorerUrls: target.blockExplorers ? [target.blockExplorers.default.url] : undefined,
       }],
     });
     await provider.request({
@@ -89,6 +103,8 @@ export function useWalletStatus() {
   const networkSwitchTimerRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
+  /** The chain a switch request asked for, until the wallet reports it. */
+  const switchTargetRef = useRef<number | null>(null);
 
   const wallet: WalletConnection | null =
     isConnected && address
@@ -192,7 +208,7 @@ export function useWalletStatus() {
       setWalletMessage(
         `Wallet connected on chain ID ${displayChainId(
           wallet.chainId,
-        )}. Switch to ${assetChain.name} to continue.`,
+        )}. Switch to ${NETWORKS_TO_SWITCH_TO} to continue.`,
       );
     }
     // Keep wallet status messages synchronized with account/network changes.
@@ -217,8 +233,12 @@ export function useWalletStatus() {
     openAccountModal();
   }
 
-  /** Asks the wallet to switch to this site's network. Resolves true when the wallet accepted the request. */
-  async function handleSwitchNetwork(): Promise<boolean> {
+  /**
+   * Asks the wallet to switch network. On mainnet the target is the chain the person picked (Asset Chain, BNB Smart
+   * Chain or Base); without one it is Asset Chain. Resolves true when the wallet accepted the request.
+   */
+  async function handleSwitchNetwork(targetChainId?: number): Promise<boolean> {
+    const target = switchableChainById(targetChainId) ?? assetChain;
     if (!wallet || networkState === "detecting") {
       setWalletMessage("Detecting network...");
       return false;
@@ -235,26 +255,34 @@ export function useWalletStatus() {
     );
 
     try {
-      await withSwitchTimeout(requestAssetChainSwitch(connector));
+      switchTargetRef.current = target.id;
+      await withSwitchTimeout(requestChainSwitch(connector, target));
+      // The wallet already reported the new chain while the request was answered (the effect below cleared the
+      // target), or it was already on that chain: nothing to wait for.
+      if (switchTargetRef.current === null || chainIdNumber(wallet.chainId) === target.id) {
+        switchTargetRef.current = null;
+        return true;
+      }
 
       networkSwitchTimerRef.current = setTimeout(() => {
         networkSwitchTimerRef.current = null;
         setWalletMessage(
-          `No wallet approval prompt was received. Reopen your wallet and switch to ${assetChain.name} (Chain ID: ${assetChain.id}), then return here and reconnect. You can also tap Switch network to retry.`,
+          `No wallet approval prompt was received. Reopen your wallet and switch to ${target.name} (Chain ID: ${target.id}), then return here and reconnect. You can also tap Switch network to retry.`,
         );
       }, 45000);
       return true;
     } catch (error) {
+      switchTargetRef.current = null;
       const errorMessage =
         error instanceof Error ? error.message : "";
 
       if (/user rejected|user denied|user cancelled/i.test(errorMessage)) {
         setWalletMessage(
-          `Network switch was cancelled. Try again, or switch to ${assetChain.name} in your wallet.`,
+          `Network switch was cancelled. Try again, or switch to ${target.name} in your wallet.`,
         );
       } else {
         setWalletMessage(
-          `The wallet did not switch networks. Open your wallet app, check for a pending request, or add ${assetChain.name} manually (Chain ID: ${assetChain.id}).`,
+          `The wallet did not switch networks. Open your wallet app, check for a pending request, or add ${target.name} manually (Chain ID: ${target.id}).`,
         );
       }
       return false;
@@ -304,6 +332,21 @@ export function useWalletStatus() {
       setWalletBusy(false);
     }
   }
+
+  // Sign-in requests (outside React) name the wallet's chain.
+  const walletChainNumber = chainIdNumber(wallet?.chainId);
+  useEffect(() => { setWalletChainId(walletChainNumber); }, [walletChainNumber]);
+
+  // On mainnet a switch between Asset Chain, BNB and Base keeps the network "correct", so the clean-up above never
+  // runs for it: stop the "no approval prompt" timer as soon as the wallet reaches the chain it was asked for.
+  useEffect(() => {
+    if (switchTargetRef.current === null || walletChainNumber !== switchTargetRef.current) return;
+    switchTargetRef.current = null;
+    if (networkSwitchTimerRef.current !== null) {
+      clearTimeout(networkSwitchTimerRef.current);
+      networkSwitchTimerRef.current = null;
+    }
+  }, [walletChainNumber]);
 
   return {
     walletReconnecting,

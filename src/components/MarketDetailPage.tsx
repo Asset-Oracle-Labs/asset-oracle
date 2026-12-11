@@ -15,7 +15,8 @@ import PositionTrade from "./PositionTrade";
 import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
-import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { NETWORK } from "../config/network";
+import { useActiveChainProfile, useActiveFeeDecimals } from "../config/activeChain";
 import { useQueryTab } from "../hooks/useRouteTab";
 import WatchButton from "./engagement/WatchButton";
 import MarketComments from "./engagement/MarketComments";
@@ -91,6 +92,10 @@ function MarketDetailPage({
   const validCloseTime = typeof onchainCloseTime === "number" && Number.isSafeInteger(onchainCloseTime) && onchainCloseTime >= 0
     ? onchainCloseTime
     : undefined;
+  // Mainnet: this market's copy on the wallet's chain (Asset Chain, BNB Smart Chain or Base), its explorer and USDT units.
+  const activeChain = useActiveChainProfile();
+  const feeDecimals = useActiveFeeDecimals();
+  const explorerTxUrl = (hash: string) => `${activeChain.explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
   // The section is part of the address: /markets/12?section=rules.
   const [activeMarketDetailSection, setActiveMarketDetailSection] = useQueryTab("market-detail-section", "section", MARKET_DETAIL_SECTIONS, "status");
 
@@ -157,7 +162,7 @@ function MarketDetailPage({
         )}
         <div className="market-activity-stats">
           <span><strong>{participantCount === null || participantCount === undefined ? "—" : participantCount.toLocaleString()}</strong> participants</span>
-          <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</strong></span>
+          <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeDecimals)} ${NETWORK.feeToken.symbol}`}</strong></span>
         </div>
         {proposalId && <HeadlinePinButton proposalId={proposalId} headlineAt={headlineAt} marketClosed={marketClosed} />}
         {validOnchainMarketId && <WatchButton marketId={validOnchainMarketId} />}

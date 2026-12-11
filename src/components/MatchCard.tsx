@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Clock, Users } from "lucide-react";
 import MatchBanner from "./MatchBanner";
 import { countdownText, crowdFavourite, type MatchGroup, type MatchMarket } from "../utils/matchCards";
-import { FEE_TOKEN_SYMBOL, feeTokenDecimals } from "../contracts/assetOracle";
+import { FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
+import { useActiveFeeDecimals } from "../config/activeChain";
 
 /** Re-renders every minute, and every second in the last hour, so the countdown runs on its own. */
 export function useCountdown(targetMs: number): string | null {
@@ -17,20 +18,20 @@ export function useCountdown(targetMs: number): string | null {
   return countdownText(targetMs, now);
 }
 
-function poolText(markets: MatchMarket[]): string {
+function poolText(markets: MatchMarket[], feeDecimals: number): string {
   let total = 0n;
   for (const market of markets) {
     try { total += BigInt(market.totalStaked ?? "0"); } catch { /* not a number: left out */ }
   }
   if (total === 0n) return "";
-  let decimals = 6;
-  try { decimals = feeTokenDecimals(); } catch { /* default */ }
-  const whole = Number(total) / 10 ** decimals;
+  const whole = Number(total) / 10 ** feeDecimals;
   return ` · ${whole.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${FEE_TOKEN_SYMBOL} in pools`;
 }
 
 /** Milestone 3 outside card: the match only (banner), the crowd favourite and a live countdown. The markets are inside. */
 export default function MatchCard<T extends MatchMarket>({ group, kicker, onOpen }: { group: MatchGroup<T>; kicker: string; onOpen: () => void }) {
+  // Pools are in the active chain's USDT: 18 decimals on Asset Chain and BNB Smart Chain, 6 on Base.
+  const feeDecimals = useActiveFeeDecimals();
   const kickoffMs = Date.parse(group.closesAt);
   const countdown = useCountdown(kickoffMs);
   const favourite = crowdFavourite(group);
@@ -70,7 +71,7 @@ export default function MatchCard<T extends MatchMarket>({ group, kicker, onOpen
         {countdown ? <>Kicks off in <strong>{countdown}</strong></> : <>Closed: match in progress</>}
       </p>
       <div className="market-card-footline match-card-foot">
-        <span>{group.markets.length} markets{poolText(group.markets)}</span>
+        <span>{group.markets.length} markets{poolText(group.markets, feeDecimals)}</span>
         <span className="match-card-open">View markets <ArrowRight size={14} aria-hidden="true" /></span>
       </div>
     </article>
