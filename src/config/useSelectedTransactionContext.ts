@@ -5,7 +5,6 @@ import {
   FEE_TOKEN_ADDRESS,
   assetOracleMarketManagerAddress,
 } from "../contracts/assetOracle";
-import { PARLAY_ADDRESS } from "../contracts/mainnetExtras";
 import { productionChainById } from "./productionChainRegistry";
 import { useEvmChainContracts } from "./useEvmChainContracts";
 
@@ -40,7 +39,7 @@ export function useSelectedTransactionContext() {
     managerAddress,
     feeTokenAddress,
     feeTokenSymbol: "USDT" as const,
-    feeTokenDecimals: decimals,
+    feeTokenDecimals: decimals ?? 18,
     parlayAddress,
     positionExchangeAddress,
     isReady: mainnet
