@@ -37,7 +37,7 @@ export default function AgentChainBanner({ onSwitch }: Props) {
         : <p>Connect your wallet and switch it to {chain.name} before you confirm anything. Until then, this page shows {defaultChain.name}, where the same number can be a different market.</p>}
       {isConnected && (
         <div className="wrong-network-actions">
-          <button type="button" className="agent-chain-switch" onClick={() => void switchNow()} disabled={busy}>{busy ? "Switching..." : `Switch to ${shortChainName(wanted)}`}</button>
+          <button type="button" className="wrong-network-disconnect" onClick={() => void switchNow()} disabled={busy}>{busy ? "Switching..." : `Switch to ${shortChainName(wanted)}`}</button>
         </div>
       )}
     </section>

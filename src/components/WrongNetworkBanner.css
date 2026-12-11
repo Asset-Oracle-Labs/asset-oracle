@@ -24,5 +24,3 @@
 .install-drop-hint { margin: 8px 0 0; font-size: 0.85rem; color: var(--ao-muted, #8DA9B3); }
 .install-drop-grip { display: block; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: rgba(255, 255, 255, 0.2); }
 @keyframes install-drop-in { from { transform: translate(-50%, -16px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
-.agent-chain-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--ao-border, #1D6675); border-radius: 999px; background: transparent; color: var(--ao-text, #F2FCFF); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
-.agent-chain-switch:disabled { opacity: .6; cursor: default; }
