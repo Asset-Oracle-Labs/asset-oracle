@@ -5,7 +5,7 @@ import {
   assetOracleMarketManagerAbi,
   feeTokenAbi,
 } from "../contracts/assetOracle";
-import { NETWORK, feeTokenDecimals } from "../config/network";
+import { NETWORK } from "../config/network";
 
 export default function OnchainMarketStatus() {
   const chainId = useChainId();
