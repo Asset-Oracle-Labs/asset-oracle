@@ -845,7 +845,7 @@ export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
     count: number;
-  }>("/api/markets/public");
+  }>("/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
 }
 
 /** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */
