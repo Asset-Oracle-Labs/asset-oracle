@@ -60,5 +60,5 @@ jobs:
       - name: Build application
         # Build-only placeholder: production manager addresses come from Render build environment.
         env:
-          VITE_TESTNET_MARKET_MANAGER_ADDRESS: 0x1111111111111111111111111111111111111111
+          VITE_TESTNET_MARKET_MANAGER_ADDRESS: "0x1111111111111111111111111111111111111111"
         run: npm run build
