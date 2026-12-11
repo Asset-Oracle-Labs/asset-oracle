@@ -39,7 +39,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
   const decimals = transaction.feeTokenDecimals;
   const activeManager = transaction.managerAddress as Address | undefined;
-  const ready = transaction.isReady && chainId === transaction.chainId && Boolean(activeManager && feeTokenAddress);
+  const ready = transaction.isReady && chainId === transaction.chainId && transaction.isReady && Boolean(activeManager && feeTokenAddress);
   const oneTransaction = NETWORK.settlementFeeOnProfit; // Markets V5 (mainnet, or the testnet V5 trial) has stakeMany.
   const countdown = useCountdown(Date.parse(group.closesAt));
   const groupManager = group.markets[0]?.onchainManagerAddress;
@@ -62,7 +62,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const chosen = [...picks.values()];
   const totalStake = amount * BigInt(chosen.length);
   const totalDue = chosen.reduce((sum) => sum + getStakeTotalWithFee(amount), 0n);
-  const shown = (value: bigint) => (Number(value) / 10 ** feeTokenDecimals()).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const shown = (value: bigint) => (Number(value) / 10 ** decimals).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
   const allowance = useReadContract({
     address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, manager!],
@@ -91,12 +91,12 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
     if (!ready) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
     if (!manager || chosen.length === 0 || amount <= 0n) return;
     if (chosen.some((option) => !option.market.onchainMarketId)) { setMessage("One of these markets is not on-chain yet. Try again shortly."); return; }
-    if (!await stakeAllowedByPlaySettings(address, Number(totalStake) / 10 ** feeTokenDecimals())) { setMessage(PLAY_LIMIT_MESSAGE); return; }
+    if (!await stakeAllowedByPlaySettings(address, Number(totalStake) / 10 ** decimals)) { setMessage(PLAY_LIMIT_MESSAGE); return; }
     reset();
     if ((allowance.data ?? 0n) < totalDue) {
       setLastAction("approve");
       // Allow at least 100 at a go, so the next picks need one tap (owner's rule, 7 Dec 2026).
-      const atAGo = 100n * 10n ** BigInt(feeTokenDecimals());
+      const atAGo = 100n * 10n ** BigInt(decimals);
       writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [manager, totalDue > atAGo ? totalDue : atAGo], chainId: transaction.chainId });
       return;
     }
