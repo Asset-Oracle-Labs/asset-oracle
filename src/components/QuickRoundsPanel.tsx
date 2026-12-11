@@ -513,3 +513,22 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     </section>
   );
 }
+
+/**
+ * Quick Rounds run on Asset Chain only. On mainnet, while the wallet is on BNB Smart Chain or Base, the panel is
+ * replaced by a short note and a button that switches the wallet to Asset Chain.
+ */
+export function QuickRoundsOnAssetChain() {
+  const { isConnected, chainId } = useAccount();
+  const { switchChain, isPending: switching } = useSwitchChain();
+  const offAssetChain = !NETWORK.isTestnet && !NETWORK.customChain && isConnected && chainId !== undefined && chainId !== CONFIGURED_CHAIN_ID;
+  if (!offAssetChain) return <QuickRoundsPanel />;
+  return (
+    <div className="qr-empty" role="status">
+      <p>Quick Rounds run on Asset Chain only. Switch your wallet to Asset Chain to play.</p>
+      <button type="button" className="primary-button" disabled={switching} onClick={() => switchChain({ chainId: CONFIGURED_CHAIN_ID })}>
+        {switching ? "Confirm in wallet…" : "Switch to Asset Chain"}
+      </button>
+    </div>
+  );
+}

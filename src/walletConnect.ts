@@ -69,9 +69,11 @@ const projectId =
 
 // Keep Enugu testnet and custom-chain builds isolated. The Asset Chain mainnet
 // wallet client recognises the three supported EVM mainnets.
+// RainbowKit's network list (the button beside the wallet on mainnet) draws each chain's iconUrl.
+const assetChainWithIcon = { ...assetChain, iconUrl: "/logos/assetchain.webp", iconBackground: "#071A24" };
 const chains = NETWORK.isTestnet || NETWORK.customChain
   ? [assetChain] as const
-  : [assetChain, bnbSmartChain, baseMainnet] as const;
+  : [assetChainWithIcon, { ...bnbSmartChain, iconUrl: "/logos/bnbchain.webp" }, { ...baseMainnet, iconUrl: "/partners/base-square-blue.svg" }] as const;
 
 /** Play Store page of Owllet. */
 export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";

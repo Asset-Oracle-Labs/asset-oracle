@@ -2,12 +2,13 @@ import { useState } from "react";
 import { AlertTriangle, Copy, LogOut } from "lucide-react";
 import { assetChain } from "../config/assetChain";
 import { NETWORK } from "../config/network";
-import { NetworkStatusPill } from "./NetworkStatusLine";
+import { ChainPicker, NetworkStatusPill } from "./NetworkStatusLine";
+import { MULTI_CHAIN } from "../config/switchableChains";
 import "./WrongNetworkBanner.css";
 
 type Props = {
   networkState: "disconnected" | "detecting" | "correct" | "wrong";
-  onSwitch: () => Promise<boolean>;
+  onSwitch: (chainId?: number) => Promise<boolean>;
   onDisconnect: () => void;
 };
 
@@ -34,9 +35,11 @@ export default function WrongNetworkBanner({ networkState, onSwitch, onDisconnec
         <AlertTriangle size={18} aria-hidden="true" />
         <strong>Your wallet is on another network.</strong>
       </div>
-      <p>Switch to {NETWORK.chainName} to continue. If your wallet won't switch, add the network below or disconnect.</p>
+      {MULTI_CHAIN
+        ? <p>Pick Asset Chain, BNB or Base to continue. The whole site runs on the network you pick. If your wallet won't switch, add Asset Chain below or disconnect.</p>
+        : <p>Switch to {NETWORK.chainName} to continue. If your wallet won't switch, add the network below or disconnect.</p>}
       <div className="wrong-network-actions">
-        <NetworkStatusPill networkState={networkState} onSwitch={onSwitch} />
+        {MULTI_CHAIN ? <ChainPicker onSwitch={onSwitch} /> : <NetworkStatusPill networkState={networkState} onSwitch={onSwitch} />}
         <button type="button" className="wrong-network-disconnect" onClick={onDisconnect}><LogOut size={15} aria-hidden="true" /> Disconnect</button>
       </div>
       <details className="wrong-network-manual">

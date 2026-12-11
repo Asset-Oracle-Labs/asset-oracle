@@ -4,6 +4,9 @@ import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query"
 import { createPublicClient, formatUnits, http, isAddress, type Address } from "viem";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
+import { useActiveChainProfile } from "../config/activeChain";
+import { productionChainById } from "../config/productionChainRegistry";
+import { getWalletChainId, signInChainIdFor } from "../config/walletChainStore";
 import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
 import {
   getMyProposals,
@@ -205,13 +208,14 @@ export function useHasWalletSession(address: string | undefined): boolean {
   return useMemo(() => Boolean(address && getWalletSession(address)), [address, version]);
 }
 
-function walletAccountOptions(address: string) {
+/** Mainnet: positions on one chain (the wallet's). Testnet: undefined, the build's one chain. */
+function walletAccountOptions(address: string, chainId?: number) {
   const key = address;
-  const storage = `account:${SCOPE}:${key.toLowerCase()}`;
+  const storage = `account:${SCOPE}:${chainId ?? "default"}:${key.toLowerCase()}`;
   return queryOptions({
-    queryKey: queryKeys.account(key),
+    queryKey: [...queryKeys.account(key), chainId ?? "default"],
     queryFn: async () => {
-      const data = await getWalletAccountData(key);
+      const data = await getWalletAccountData(key, chainId);
       writePersisted(storage, data, "session");
       return data;
     },
@@ -223,12 +227,22 @@ function walletAccountOptions(address: string) {
 
 /** Positions, claims and history for one wallet. Shared by Portfolio, Claims and History. */
 export function useWalletAccount(address: string | undefined, enabled: boolean) {
-  return useQuery({ ...walletAccountOptions(address ?? ""), enabled: enabled && Boolean(address && isAddress(address)) });
+  const chainId = useActiveChainProfile().chainId;
+  return useQuery({ ...walletAccountOptions(address ?? "", NETWORK.isTestnet ? undefined : chainId), enabled: enabled && Boolean(address && isAddress(address)) });
 }
 
 export type TokenBalance = { balance: string | null; error: string };
 
-const balanceClient = createPublicClient({ transport: http(NETWORK.rpcUrl, { timeout: 12_000, retryCount: 1 }) });
+// One read-only client per chain, so balances on BNB Smart Chain and Base come from that chain's own RPC.
+const balanceClients = new Map<string, ReturnType<typeof createPublicClient>>();
+function balanceClientFor(rpcUrl: string) {
+  let client = balanceClients.get(rpcUrl);
+  if (!client) {
+    client = createPublicClient({ transport: http(rpcUrl, { timeout: 12_000, retryCount: 1 }) });
+    balanceClients.set(rpcUrl, client);
+  }
+  return client;
+}
 
 const erc20Abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
@@ -237,32 +251,38 @@ const erc20Abi = [
 ] as const;
 
 // Testnet accepts Asset Chain's test USDC and our own Asset Oracle Test USDC (tUSDC).
-const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet && !NETWORK.customChain ? ["usdc", "ausdc.e", "tusdc"] : [NETWORK.feeToken.symbol.toLowerCase()];
+const TESTNET_FEE_SYMBOLS = ["usdc", "ausdc.e", "tusdc"];
 
-/** The wallet's fee-token and RWA (gas) balances, read from the chain and refreshed every 15 seconds. */
+/**
+ * The wallet's fee-token (USDT) and gas-token balances, read from the chain the site is running on and refreshed
+ * every 15 seconds. On mainnet that is the wallet's chain: Asset Chain (RWA), BNB Smart Chain (BNB) or Base (ETH).
+ */
 export function useTokenBalances(address: Address | undefined) {
+  const profile = useActiveChainProfile();
+  const acceptedFeeSymbols = NETWORK.isTestnet && !NETWORK.customChain ? TESTNET_FEE_SYMBOLS : [profile.feeToken.symbol.toLowerCase()];
   return useQuery({
-    queryKey: queryKeys.balances(address ?? ""),
+    queryKey: [...queryKeys.balances(address ?? ""), profile.chainId],
     queryFn: async (): Promise<{ fee: TokenBalance; rwa: TokenBalance }> => {
+      const balanceClient = balanceClientFor(profile.rpcUrl);
       const chainId = await balanceClient.getChainId();
-      if (chainId !== NETWORK.chainId) throw new Error(`RPC returned chain ID ${chainId}; expected ${NETWORK.chainId}.`);
+      if (chainId !== profile.chainId) throw new Error(`RPC returned chain ID ${chainId}; expected ${profile.chainId}.`);
       const [fee, rwa] = await Promise.allSettled([
         Promise.all([
-          balanceClient.readContract({ address: NETWORK.feeToken.address, abi: erc20Abi, functionName: "balanceOf", args: [address!] }),
-          balanceClient.readContract({ address: NETWORK.feeToken.address, abi: erc20Abi, functionName: "decimals" }),
-          balanceClient.readContract({ address: NETWORK.feeToken.address, abi: erc20Abi, functionName: "symbol" }),
+          balanceClient.readContract({ address: profile.feeToken.address, abi: erc20Abi, functionName: "balanceOf", args: [address!] }),
+          balanceClient.readContract({ address: profile.feeToken.address, abi: erc20Abi, functionName: "decimals" }),
+          balanceClient.readContract({ address: profile.feeToken.address, abi: erc20Abi, functionName: "symbol" }),
         ]),
         balanceClient.getBalance({ address: address! }),
       ]);
       return {
         fee: fee.status === "fulfilled"
-          ? ACCEPTED_FEE_SYMBOLS.includes(fee.value[2].trim().toLowerCase())
+          ? acceptedFeeSymbols.includes(fee.value[2].trim().toLowerCase())
             ? { balance: formatUnits(fee.value[0], fee.value[1]), error: "" }
             : { balance: null, error: "Token check failed." }
           : { balance: null, error: "Balance unavailable." },
         rwa: rwa.status === "fulfilled"
           ? { balance: formatUnits(rwa.value, 18), error: "" }
-          : { balance: null, error: `${NETWORK.nativeSymbol} balance unavailable.` },
+          : { balance: null, error: `${profile.nativeSymbol} balance unavailable.` },
       };
     },
     enabled: Boolean(address && isAddress(address)),
@@ -325,10 +345,14 @@ export type PrefetchablePage = "Home" | "Markets" | "Referrals" | "Claims" | "Hi
  */
 export function prefetchPageData(queryClient: QueryClient, page: PrefetchablePage, address: string | undefined): Promise<unknown> | null {
   const quiet = (promise: Promise<unknown>) => promise.catch(() => undefined);
-  if (page === "Home" || page === "Markets") return quiet(queryClient.ensureQueryData(publishedMarketsOptions()));
+  // Mainnet: the chain the wallet is on, so the next page opens with that chain's markets and positions.
+  const chain = NETWORK.isTestnet ? undefined : productionChainById(signInChainIdFor(getWalletChainId()));
+  if (page === "Home" || page === "Markets") {
+    return quiet(queryClient.ensureQueryData(chain ? publishedMarketsOptions(chain.chainId, chain.contracts.marketManager) : publishedMarketsOptions()));
+  }
   if (page === "Referrals") return quiet(queryClient.ensureQueryData(leaderboardsOptions()));
   if ((page === "Claims" || page === "History") && address && isAddress(address)) {
-    return quiet(queryClient.ensureQueryData(walletAccountOptions(address)));
+    return quiet(queryClient.ensureQueryData(walletAccountOptions(address, chain?.chainId)));
   }
   if (page === "My Proposals" && address && getWalletSession(address)) {
     return quiet(queryClient.ensureQueryData(myProposalsOptions(address)));
