@@ -1,4 +1,6 @@
 const RULES: Array<[RegExp, string]> = [
+  // The owner's fingerprint check (the server refuses owner tools until it is done). Before "forbidden" below.
+  [/fingerprint or face/i, "Confirm with your fingerprint first."],
   [/user rejected|user denied|user cancelled|request rejected/i, "Request cancelled."],
   // The wallet's own servers refused (e.g. Zerion on Asset Chain testnet): say which wallets work.
   [/request failed with status code \d{3}|status code 40[0-9]|unsupported (network|chain) by wallet/i, "Wallet unsupported. Try MetaMask."],

@@ -13,6 +13,8 @@ import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
 import OwnerDatabasePanel from "./OwnerDatabasePanel";
+import AdminPasskeyPanel from "./AdminPasskeyPanel";
+import type { PasskeyGate } from "../utils/adminPasskeys";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
@@ -137,6 +139,9 @@ export default function AdminDashboard({
     const session = await ensureWalletSession(address, signMessage);
     return { address, token: session.token };
   }, [address, signMessage]);
+  // While the owner's fingerprint check is pending, the server refuses every owner tool, so the tools stay hidden
+  // until the check is done (see AdminPasskeyPanel).
+  const [passkeyGate, setPasskeyGate] = useState<PasskeyGate>("off");
 
   const loadProposals = useCallback(async () => {
     if (!address) {
@@ -410,12 +415,14 @@ export default function AdminDashboard({
         <ShieldCheck size={30} />
       </div>
 
+      <AdminPasskeyPanel address={address} authenticate={authenticate} onGateChange={setPasskeyGate} />
       <OwnershipHandoverPanel />
       {/* Not gated on the backend's OWNER role: a new owner wallet must reach this panel before the backend's
           ADMIN_WALLET_ADDRESS is switched to it. The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
       {role !== "MARKET_CREATOR" && !NETWORK.isTestnet && !NETWORK.customChain && <OwnerWalletChangePanel />}
       <ContractOwnerPanel />
 
+      {passkeyGate !== "confirm" && <>
       <div className="admin-section-nav admin-section-select">
         <label htmlFor="admin-section-select">Section</label>
         <BrandedSelect
@@ -693,6 +700,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
+      </>}
 
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);
