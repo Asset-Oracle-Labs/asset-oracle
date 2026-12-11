@@ -10,6 +10,7 @@ import { usePriceFeed } from "../hooks/usePriceFeed";
 import { contractPrice, dollars, priceMove } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 
 // The chart library loads only when Quick Rounds opens, so the rest of the site stays light.
@@ -245,7 +246,13 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const downPool = bettingView?.downPool ?? 0n;
 
   // ------------------------------------------------------------ tabs and swiping
-  const [tab, setTab] = useState<Tab>("live");
+  // A link an AI assistant prepared fills in this asset's direction, amount or tab; the person still checks and confirms.
+  const [agentPrefill] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const prefill = readAgentPrefill(window.location.search);
+    return (params.get("asset") ?? "").toLowerCase() === asset.key ? prefill : readAgentPrefill("");
+  });
+  const [tab, setTab] = useState<Tab>(() => agentPrefill.tab ?? "live");
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (event: TouchEvent) => { const t = event.touches[0]; if (t) touch.current = { x: t.clientX, y: t.clientY }; };
   const onTouchEnd = (event: TouchEvent) => {
@@ -260,9 +267,9 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const [shown, setShown] = useState(PAGE);
 
   // ------------------------------------------------------------ betting
-  const [open, setOpen] = useState(false);
-  const [side, setSide] = useState<"up" | "down" | null>(null);
-  const [amount, setAmount] = useState("10");
+  const [open, setOpen] = useState(() => agentPrefill.direction !== null);
+  const [side, setSide] = useState<"up" | "down" | null>(() => agentPrefill.direction);
+  const [amount, setAmount] = useState(() => agentPrefill.amount ?? "10");
   const [busy, setBusy] = useState<"" | "bet" | "claim">("");
   const [message, setMessage] = useState("");
   const [placed, setPlaced] = useState("");
@@ -278,6 +285,10 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     return mine === 0n || other === 0n ? "—" : `${(1 + (Number(other) / Number(mine)) * 0.9).toFixed(1)}×`;
   };
   const choose = (pick: "up" | "down") => { setSide(myBet ? (myBet.up ? "up" : "down") : pick); setOpen(true); setMessage(""); };
+  // A round takes one side per wallet: a prefilled direction gives way to the side this wallet already bet on.
+  useEffect(() => {
+    if (myBet && side !== null && (side === "up") !== myBet.up) setSide(myBet.up ? "up" : "down");
+  }, [myBet, side]);
   const remaining = parseUnits("100", decimals) - (myBet?.amount ?? 0n);
 
   async function placeBet() {
@@ -466,6 +477,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               <div><strong>{asset.label} · Round {clock(betting)}</strong><span>Betting closes in {countdown(betting - now)}</span></div>
               <button type="button" className="qr-close" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
             </div>
+            {agentPrefill.fromAgent && agentPrefill.direction && <p className="quick-round-note" role="note">{AGENT_PREFILL_NOTE}</p>}
             {myBet && <p className="quick-round-mine">Your bet in this round: {fmt(myBet.amount)} {symbol} on {myBet.up ? "UP" : "DOWN"} (you can add to the same side)</p>}
             <div className="qr-sides">
               <button type="button" className={side === "up" ? "is-picked-up" : ""} aria-pressed={side === "up"} disabled={Boolean(myBet) && !myBet?.up} onClick={() => setSide("up")}>▲ UP · {multiplier(true)}</button>
