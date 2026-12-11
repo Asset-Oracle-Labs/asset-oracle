@@ -42,7 +42,7 @@ export function useEvmChainContracts(feeTokenSymbol: string) {
       });
       if (!readinessResponse.ok) throw new Error(`Backend chain readiness check failed (${readinessResponse.status}).`);
       const readiness = await readinessResponse.json() as { ready?: boolean; status?: string; checks?: Record<string, unknown>; error?: string };
-      if (readiness.ready !== true && readiness.status !== "ready") {
+      if (readiness.status !== "ready") {
         throw new Error(typeof readiness.error === "string" ? readiness.error : "Backend has not marked this chain ready.");
       }
       const [managerCode, tokenCode] = await Promise.all([
