@@ -1,13 +1,14 @@
 /**
- * Quick Rounds assets (owner's go-ahead, 5 Dec 2026): Bitcoin, Ethereum, gold and Solana. Each asset has its own
- * Quick Rounds contract (the same contract, deployed once per asset). An asset shows only once its address is set:
- * BTC uses the existing Quick Rounds address; the others VITE_[TESTNET_]QUICK_ROUNDS_<ETH|GOLD|SOL>_ADDRESS, with an
+ * Quick Rounds assets (owner's go-ahead, 5 Dec 2026; BNB added 11 Dec 2026): Bitcoin, Ethereum, gold, Solana and BNB.
+ * Each asset has its own Quick Rounds contract (the same contract, deployed once per asset). An asset shows only once
+ * its address is set: BTC uses the existing Quick Rounds address; the others
+ * VITE_[TESTNET_]QUICK_ROUNDS_<ETH|GOLD|SOL|BNB>_ADDRESS, with an
  * optional matching _START_BLOCK for the bet history.
  */
-export type QuickAssetKey = "btc" | "eth" | "gold" | "sol";
+export type QuickAssetKey = "btc" | "eth" | "gold" | "sol" | "bnb";
 export type QuickAsset = {
   key: QuickAssetKey;
-  /** Short label for the picker: BTC, ETH, Gold, SOL. */
+  /** Short label for the picker: BTC, ETH, Gold, SOL, BNB. */
   label: string;
   name: string;
   /** Where its price comes from, for the rules note. */
@@ -21,6 +22,7 @@ const DETAILS: Record<QuickAssetKey, Omit<QuickAsset, "address" | "startBlock" |
   eth: { label: "ETH", name: "Ethereum", priceNote: "the ETH/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
   gold: { label: "Gold", name: "Gold", priceNote: "the price of PAX Gold (PAXG, one token = one troy ounce of gold) at the close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
   sol: { label: "SOL", name: "Solana", priceNote: "the SOL/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
+  bnb: { label: "BNB", name: "BNB", priceNote: "the BNB/USD close of the minute ending at each 5-minute mark, from Coinbase (Binance if Coinbase is down)" },
 };
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -38,7 +40,7 @@ export function quickRoundsAssets(env: Record<string, unknown>, isTestnet: boole
   if (btcAddress && ADDRESS.test(btcAddress)) {
     list.push({ key: "btc", ...DETAILS.btc, priceNote: isTestnet ? DETAILS.btc.priceNote : mainnetNote(DETAILS.btc.priceNote), address: btcAddress as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_START_BLOCK`) });
   }
-  for (const key of ["eth", "gold", "sol"] as const) {
+  for (const key of ["eth", "gold", "sol", "bnb"] as const) {
     const upper = key.toUpperCase();
     const address = read(`${prefix}QUICK_ROUNDS_${upper}_ADDRESS`);
     if (ADDRESS.test(address)) list.push({ key, ...DETAILS[key], priceNote: isTestnet ? DETAILS[key].priceNote : mainnetNote(DETAILS[key].priceNote), address: address as `0x${string}`, startBlock: block(`${prefix}QUICK_ROUNDS_${upper}_START_BLOCK`) });

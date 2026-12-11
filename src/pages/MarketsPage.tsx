@@ -227,8 +227,10 @@ type MarketsPageProps = {
   onTrackProposal: () => void;
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
+  /** Every published range market (open and settled), for the Range markets section. Browse markets leaves them out. */
+  rangeMarkets: DisplayMarket[];
   /** Markets sections (owner's order, 6 Dec 2026): Quick Rounds, Range markets, Browse markets, Track record.
-   *  "Propose a market" moved to My Proposals. */
+   *  "Propose a market" moved to My Proposals. All four fit side by side on every screen (owner, 11 Dec 2026). */
   section: "quick" | "range" | "browse" | "track";
   onSectionChange: (section: "quick" | "range" | "browse" | "track") => void;
   /** Track record: open a settled market's verification page by its on-chain number. */
@@ -240,6 +242,7 @@ export default function MarketsPage({
   activeCategory,
   search,
   markets,
+  rangeMarkets,
   closingSoonMarkets,
   liveMarketIds,
   settledMarketIds,
@@ -548,6 +551,50 @@ export default function MarketsPage({
     });
   }
 
+  // Range markets (owner, 11 Dec 2026): every range set gets its own card here, open sets first (soonest to close),
+  // then settled ones (newest first). Tapping a level opens it, or its verification page once settled.
+  function renderRangeSets(list: DisplayMarket[], newestFirst: boolean) {
+    const { groups, singles } = groupByOutcome(list);
+    const time = (value: string | undefined) => { const parsed = Date.parse(value ?? ""); return Number.isNaN(parsed) ? 0 : parsed; };
+    const cards = [
+      ...groups.map((group) => ({ at: time(group.closesAt), node: (
+        <OutcomeCard key={`range-${group.key}`} group={group} kicker={categoryLine(group.markets[0]!.label, null)}
+          onOpenOption={(option) => settledMarketIds.has(option.id) ? onVerify(option) : onOpenMarket(option)} />
+      ) })),
+      ...singles.map((market, index) => ({ at: time(market.closesAt), node: renderMarketCard(market, index) })),
+    ].sort((a, b) => newestFirst ? b.at - a.at : a.at - b.at);
+    return <div className="market-grid">{cards.map((card) => card.node)}</div>;
+  }
+  function renderRangeSection() {
+    const openRange = rangeMarkets.filter((market) => !settledMarketIds.has(market.id));
+    const settledRange = rangeMarkets.filter((market) => settledMarketIds.has(market.id));
+    if (marketsLoading) return <MarketGridSkeleton />;
+    if (marketsError) return (
+      <div className="empty-state market-empty-state" role="status">
+        <h3>Markets aren&apos;t available right now</h3>
+        <p>We&apos;re refreshing the market list. Please check back in a moment.</p>
+        <button className="primary-button" type="button" onClick={onRetryMarkets}>Refresh</button>
+      </div>
+    );
+    if (rangeMarkets.length === 0) return (
+      <div className="empty-state market-empty-state" role="status">
+        <h3>No range markets yet</h3>
+        <p>Range markets ask where a price will be on a date, with several levels to pick from. New ones will show here.</p>
+      </div>
+    );
+    return (
+      <section className="range-markets-section" aria-label="Range markets">
+        {openRange.length > 0 ? renderRangeSets(openRange, false) : (
+          <div className="empty-state market-empty-state" role="status"><h3>No open range markets right now</h3><p>Settled range markets are below.</p></div>
+        )}
+        {settledRange.length > 0 && <>
+          <h2 className="range-markets-heading">Settled</h2>
+          {renderRangeSets(settledRange, true)}
+        </>}
+      </section>
+    );
+  }
+
   // Owner-approved Browse top: the Filters sheet, and what it shows as switched on.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const activeFilterCount = (statusView !== "all" ? 1 : 0) + (durationTab !== "any" ? 1 : 0);
@@ -608,7 +655,7 @@ export default function MarketsPage({
 
       </div>
 
-      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Markets sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs markets-section-tabs" ariaLabel="Markets sections">
         {NETWORK.quickRoundsAddress && <button type="button" className={activeMarketSection === "quick" ? "active" : ""} aria-pressed={activeMarketSection === "quick"} onClick={() => setActiveMarketSection("quick")}>Quick Rounds</button>}
         <button type="button" className={activeMarketSection === "range" ? "active" : ""} aria-pressed={activeMarketSection === "range"} onClick={() => setActiveMarketSection("range")}>Range markets</button>
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
@@ -744,7 +791,7 @@ export default function MarketsPage({
         Every market is reviewed before it is published. Read a market's rules before you predict{NETWORK.isTestnet ? ", and remember that testnet tokens have no real-world value" : ""}.
       </p>
       </>}
-      {activeMarketSection === "range" && <section className="empty-state market-range-soon"><h2>Range markets</h2><p>Coming soon.</p></section>}
+      {activeMarketSection === "range" && renderRangeSection()}
       {openMatch && <MatchPicks group={openMatch} onClose={() => setOpenMatchKey(null)} />}
     </section>
   );

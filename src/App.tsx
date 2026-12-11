@@ -44,6 +44,8 @@ import HomePage, {
   type DisplayMarket,
 } from "./pages/HomePage";
 import MarketsPage from "./pages/MarketsPage";
+// Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
+import { isRangeMarket } from "./utils/outcomeGroups";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
@@ -1251,8 +1253,9 @@ export default function App() {
           categories={categories}
           activeCategory={activeCategory}
           search={search}
-          markets={filteredMarkets}
-          closingSoonMarkets={activeMarkets}
+          markets={filteredMarkets.filter((market) => !isRangeMarket(market))}
+          closingSoonMarkets={activeMarkets.filter((market) => !isRangeMarket(market))}
+          rangeMarkets={publishedMarkets.filter(isRangeMarket)}
           liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}

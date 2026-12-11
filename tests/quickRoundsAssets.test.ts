@@ -18,3 +18,10 @@ test("mainnet reads the mainnet settings", () => {
   assert.match(list[0]!.priceNote, /middle price of Coinbase, Binance and Kraken/);
   assert.match(quickRoundsAssets({}, true, A(1))[0]!.priceNote, /Binance if Coinbase is down/);
 });
+
+test("BNB shows once its address is set, after the other assets", () => {
+  const list = quickRoundsAssets({ VITE_TESTNET_QUICK_ROUNDS_BNB_ADDRESS: A(5), VITE_TESTNET_QUICK_ROUNDS_SOL_ADDRESS: A(3) }, true, A(1));
+  assert.deepEqual(list.map((asset) => asset.key), ["btc", "sol", "bnb"]);
+  assert.match(list[2]!.priceNote, /BNB\/USD/);
+  assert.deepEqual(quickRoundsAssets({ VITE_QUICK_ROUNDS_BNB_ADDRESS: A(6) }, false, null).map((asset) => asset.key), ["bnb"]);
+});

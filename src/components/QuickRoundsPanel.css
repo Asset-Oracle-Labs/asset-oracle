@@ -107,12 +107,19 @@
 .qr-collect-bar button:disabled { opacity: .6; cursor: not-allowed; }
 .qr-more { height: 44px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #F2FCFF; font: 600 14px Inter, sans-serif; cursor: pointer; }
 
-/* Asset picker: BTC, ETH, Gold, SOL (shown when more than one asset is on). */
-.qr-assets { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; }
-.qr-assets::-webkit-scrollbar { display: none; }
+/* Asset picker: BTC, ETH, Gold, SOL, BNB (shown when more than one asset is on). Owner's rule (11 Dec 2026): every
+   button fits on screen side by side on any screen, never a dropdown or a sliding row. They share the width equally;
+   on phones the coin sits above its short name so all five fit even on the smallest screens. */
+.qr-assets { display: grid; grid-template-columns: repeat(var(--qr-count, 4), minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
 .qr-assets button {
-  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px;
+  min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 8px;
   border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #9DB8C2; font: 700 14px Inter, sans-serif; cursor: pointer;
+}
+.qr-asset-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) {
+  .qr-assets { gap: 6px; }
+  .qr-assets button { flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 2px; border-radius: 14px; font-size: 12px; line-height: 1.1; }
+  .qr-assets button svg { width: 18px; height: 18px; }
 }
 .qr-assets button.is-active { background: #0F3A47; border-color: #2EE6C8; color: #F2FCFF; }
 
@@ -120,4 +127,5 @@
 .quick-rounds[data-asset="eth"] { --qr-brand: #627EEA; --qr-brand-bg: #627EEA; --qr-on-brand: #FFFFFF; }
 .quick-rounds[data-asset="sol"] { --qr-brand: #14F195; --qr-brand-bg: linear-gradient(135deg, #9945FF 0%, #6E6CF0 50%, #14F195 100%); --qr-on-brand: #FFFFFF; }
 .quick-rounds[data-asset="sol"] .qr-count { color: #04170E; }
+.quick-rounds[data-asset="bnb"] { --qr-brand: #F3BA2F; --qr-brand-bg: linear-gradient(135deg, #F8D12F 0%, #F3BA2F 55%, #D89B0F 100%); --qr-on-brand: #1E1600; }
 .quick-rounds[data-asset="gold"] { --qr-brand: #D4A017; --qr-brand-bg: linear-gradient(135deg, #F5D36B 0%, #D4A017 55%, #B8860B 100%); --qr-on-brand: #2E2000; }
