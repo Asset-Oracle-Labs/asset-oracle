@@ -24,7 +24,7 @@ export default function OnchainMarketStatus() {
     query: { enabled: configured && correctNetwork, refetchInterval: 30_000 },
   });
   const stablecoin = useReadContract({
-    address: assetOracleMarketManagerAddress,
+    address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "stablecoins",
     args: [NETWORK.feeToken.stablecoinIndex],
@@ -42,7 +42,7 @@ export default function OnchainMarketStatus() {
       stablecoin.data[2] &&
       stablecoin.data[0].toLowerCase() === token?.toLowerCase() &&
       Number(stablecoin.data[1]) === transaction.feeTokenDecimals &&
-      tokenDecimals.data === feeTokenDecimals(),
+      tokenDecimals.data === transaction.feeTokenDecimals,
   );
   const verificationPending =
     configured &&
@@ -56,23 +56,23 @@ export default function OnchainMarketStatus() {
   return (
     <section className="resolution-preview onchain-status" aria-live="polite">
       <span className="eyebrow">ON-CHAIN CONTRACT STATUS</span>
-      <h2>{NETWORK.isTestnet ? "Asset Chain testnet" : NETWORK.label}</h2>
+      <h2>{NETWORK.isTestnet ? "Asset Chain testnet" : selected?.name ?? "Unsupported network"}</h2>
       {!configured ? (
         <p>Contract reads are not enabled yet. The market manager address will be added only after deployment and independent explorer verification.</p>
       ) : !correctNetwork ? (
-        <p>Switch your wallet or app network to {NETWORK.chainName} (Chain ID {transaction.chainId}) to read the configured contract.</p>
+        <p>Switch your wallet or app network to {NETWORK.isTestnet ? NETWORK.chainName : selected?.name ?? "a supported network"} (Chain ID {transaction.chainId}) to read the configured contract.</p>
       ) : verificationPending ? (
-        <p>Checking the deployed market manager, contract code, and {NETWORK.feeToken.symbol} configuration…</p>
+        <p>Checking the deployed market manager, contract code, and {NETWORK.isTestnet ? NETWORK.feeToken.symbol : "USDT"} configuration…</p>
       ) : verificationFailed ? (
         <p role="status">Contract or token verification failed through the configured RPC. Please try again shortly.</p>
       ) : (
         <>
           <div className="market-detail-grid">
             <article className="detail-info-card"><span>On-chain markets</span><strong>{marketCount.data?.toString() ?? "Unavailable"}</strong></article>
-            <article className="detail-info-card"><span>{NETWORK.isTestnet ? "Testnet " : ""}{NETWORK.feeToken.symbol}</span><strong>{tokenConfigured ? `Address and ${feeTokenDecimals()} decimals verified` : "Configuration not verified"}</strong></article>
+            <article className="detail-info-card"><span>{NETWORK.isTestnet ? "Testnet " : ""}{NETWORK.isTestnet ? NETWORK.feeToken.symbol : "USDT"}</span><strong>{tokenConfigured ? `Address and ${feeTokenDecimals()} decimals verified` : "Configuration not verified"}</strong></article>
           </div>
           <p>This is the contract’s on-chain market count, not the number of proposals published by the Asset Oracle backend.</p>
-          {manager && <p><a href={explorer + "/address/" + manager} target="_blank" rel="noreferrer">View market manager on {NETWORK.isTestnet ? "testnet " : ""}explorer</a></p>}
+          {manager && <p><a href={explorer + "/address/" + manager} target="_blank" rel="noreferrer">View market manager on {NETWORK.isTestnet ? "testnet " : ""}{selected?.explorerName ?? "explorer"}</a></p>}
         </>
       )}
     </section>
