@@ -12,6 +12,7 @@ import {
   resolveNetworkName,
   wholeTokens,
 } from "../src/config/network.ts";
+import { PRODUCTION_CHAIN_REGISTRY } from "../src/config/productionChainRegistry.ts";
 
 const MANAGER = "0x1111111111111111111111111111111111111111";
 
@@ -50,25 +51,26 @@ test("testnet requires an explicit manager and never falls back when it is inval
   assert.deepEqual(networkBuildErrors({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER }), []);
 });
 
-test("mainnet uses chain 42420 and USDT with decimals read on-chain", () => {
+test("mainnet uses chain 42420, the registry manager and USDT with pinned decimals", () => {
   const n = buildNetwork({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER });
   assert.equal(n.chainId, 42420);
   assert.equal(n.rpcUrl, "https://mainnet-rpc.assetchain.org");
   assert.equal(n.explorerUrl, "https://scan.assetchain.org");
   assert.equal(n.feeToken.symbol, "USDT");
   assert.equal(n.feeToken.address, "0x26E490d30e73c36800788DC6d6315946C4BbEa24");
-  assert.equal(n.feeToken.decimals, null);
+  // Pinned by the production chain registry; ensureFeeTokenDecimals still checks it on-chain.
+  assert.equal(n.feeToken.decimals, 18);
   assert.equal(n.feeToken.stablecoinIndex, 1);
-  assert.equal(n.marketManagerAddress, MANAGER);
+  assert.equal(n.marketManagerAddress, PRODUCTION_CHAIN_REGISTRY.asset.contracts.marketManager);
   assert.equal(n.siteUrl, "https://assetoracleapp.xyz");
   assert.equal(explorerTxUrl("0xabc", n), "https://scan.assetchain.org/tx/0xabc");
 });
 
-test("a mainnet build without its own API URL or manager is refused (never falls back to testnet)", () => {
+test("a mainnet build without its own API URL is refused (never falls back to testnet)", () => {
+  // The mainnet manager comes from the production chain registry, so only the API URL is required.
   const errors = networkBuildErrors({ VITE_NETWORK: "mainnet" });
-  assert.equal(errors.length, 2);
+  assert.equal(errors.length, 1);
   assert.match(errors.join(" "), /VITE_API_URL/);
-  assert.match(errors.join(" "), /VITE_MARKET_MANAGER_ADDRESS/);
   assert.equal(buildNetwork({ VITE_NETWORK: "mainnet" }).apiBaseUrl, null);
   assert.deepEqual(networkBuildErrors({ VITE_NETWORK: "mainnet", VITE_API_URL: "https://api.example", VITE_MARKET_MANAGER_ADDRESS: MANAGER }), []);
 });

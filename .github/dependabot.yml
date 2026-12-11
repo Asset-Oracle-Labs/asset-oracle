@@ -5,6 +5,16 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # vite and its React plugin move together; separate PRs can't each pass on their own.
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+    ignore:
+      # RainbowKit 2.x requires wagmi 2. Remove this once RainbowKit supports wagmi 3.
+      - dependency-name: "wagmi"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

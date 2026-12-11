@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/cloudflare-postbuild.mjs",
@@ -13,7 +16,7 @@
   "dependencies": {
     "@rainbow-me/rainbowkit": "^2.2.8",
     "@tanstack/react-query": "^5.107.1",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.90.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "viem": "^2.57.17",
@@ -22,9 +25,9 @@
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "~5.9.3",
-    "vite": "^6.0.7"
+    "vite": "^8.4.2"
   },
   "overrides": {
     "@vanilla-extract/css": "1.21.3",
