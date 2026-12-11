@@ -15,6 +15,8 @@ import { insufficientFundsMessage } from "../utils/funds";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { PARLAY_SLIP_EVENT, addLeg, loadSlip, orderedLegs, removeLeg, saveSlip, slipProblem, type ParlayLeg } from "../utils/parlaySlip";
+import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { usePublishedMarkets } from "../data/queries";
 
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this parlay can't be placed now. See Portfolio → Responsible play.";
 
@@ -63,24 +65,53 @@ export function ParlaySlipBar() {
   const [legs, setLegs] = useSlip();
   const [open, setOpen] = useState(false);
   const transaction = useSelectedTransactionContext();
-  if (!transaction.parlayAddress || !transaction.isReady || legs.length === 0) return null;
+  // A parlay an AI assistant prepared (?parlay=12y,15n&amount=..&via=agent): once the markets are loaded, its picks
+  // replace the slip and the slip opens with the stake filled in. The person checks it and presses Place parlay.
+  const [agent] = useState(() => readAgentPrefill(window.location.search));
+  const [agentApplied, setAgentApplied] = useState(false);
+  const [agentNote, setAgentNote] = useState("");
+  const markets = usePublishedMarkets();
+  const ready = Boolean(transaction.parlayAddress && transaction.isReady);
+  useEffect(() => {
+    if (agentApplied || !ready || agent.parlay.length === 0 || !markets.data) return;
+    setAgentApplied(true);
+    const picks: ParlayLeg[] = [];
+    for (const pick of agent.parlay) {
+      const market = markets.data.find((item) => item.onchainMarketId === pick.marketId);
+      const closesAt = market ? Date.parse(market.closesAt) : NaN;
+      if (!market || !Number.isFinite(closesAt) || closesAt <= Date.now()) {
+        setAgentNote(`Market #${pick.marketId} from your assistant's parlay isn't open on this chain, so the parlay wasn't filled in.`);
+        setOpen(legs.length > 0);
+        return;
+      }
+      picks.push({ marketId: pick.marketId, question: market.question, closesAt, yesSide: pick.yesSide });
+    }
+    setLegs(orderedLegs(picks));
+    setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agentApplied, ready, markets.data]);
+  if (!ready || (legs.length === 0 && !agentNote)) return null;
   return (
     <>
-      {!open && <button type="button" className="parlay-bar" onClick={() => setOpen(true)}>Parlay · {legs.length} pick{legs.length === 1 ? "" : "s"}</button>}
-      {open && <ParlaySlipSheet legs={legs} setLegs={setLegs} onClose={() => setOpen(false)} />}
+      {!open && legs.length > 0 && <button type="button" className="parlay-bar" onClick={() => setOpen(true)}>Parlay · {legs.length} pick{legs.length === 1 ? "" : "s"}</button>}
+      {open && <ParlaySlipSheet legs={legs} setLegs={setLegs} onClose={() => { setOpen(false); setAgentNote(""); }}
+        agentStake={agent.fromAgent && agent.parlay.length > 0 && !agentNote ? agent.amount : null} agentNote={agentNote} />}
+      {!open && agentNote && <p className="trade-message parlay-bar" role="status">{agentNote}</p>}
     </>
   );
 }
 
-function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLegs: (legs: ParlayLeg[]) => void; onClose: () => void }) {
+function ParlaySlipSheet({ legs, setLegs, onClose, agentStake = null, agentNote = "" }: {
+  legs: ParlayLeg[]; setLegs: (legs: ParlayLeg[]) => void; onClose: () => void; agentStake?: string | null; agentNote?: string;
+}) {
   const transaction = useSelectedTransactionContext();
   const parlay = transaction.parlayAddress;
   const feeTokenAddress = transaction.feeTokenAddress as `0x${string}` | undefined;
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const decimals = transaction.feeTokenDecimals;
-  const [stakeText, setStakeText] = useState("");
-  const [message, setMessage] = useState("");
+  const [stakeText, setStakeText] = useState(() => agentStake ?? "");
+  const [message, setMessage] = useState(agentNote);
   const [lastAction, setLastAction] = useState<"approve" | "create" | null>(null);
   useBodyScrollLock(true);
   useEffect(() => {
@@ -147,6 +178,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
         <span className="eyebrow">ROLLING PARLAY</span>
         <h3>Your parlay</h3>
         <p className="trade-note">Picks run in the order their markets close. Each win rolls the whole payout into the next pick (each stake pays the usual 1% trading fee). If a later market has already closed when a pick settles, the parlay ends and pays what it has.</p>
+        {agentStake !== null && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
         <ul>
           {ordered.map((leg, index) => (
             <li key={leg.marketId}>
