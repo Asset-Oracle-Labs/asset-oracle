@@ -179,7 +179,7 @@ export function MyParlays() {
   const chainId = useChainId();
   const decimals = transaction.feeTokenDecimals;
   const [message, setMessage] = useState("");
-  const enabled = Boolean(parlay && address);
+  const enabled = Boolean(parlay && address && transaction.isReady && chainId === transaction.chainId);
   const count = useReadContract({ address: parlay ?? undefined, abi: parlayAbi, functionName: "parlayCount", query: { enabled, refetchInterval: 30_000 } });
   const ids = useMemo(() => {
     const total = (count.data as bigint | undefined) ?? 0n;
