@@ -1,6 +1,7 @@
 # Asset Chain Mainnet Setup
 
-Asset Oracle is preparing for Asset Chain mainnet. Markets are **not open on mainnet yet**. Mainnet will run Asset Oracle Verify, Markets V5 and Quick Rounds, with USDT; their addresses will be listed in [Verified Contracts](verified-contracts.md) once deployed.
+Mainnet runs Asset Oracle Verify, Markets V6, Position Exchange, Parlay and Results on Asset Chain, BNB Smart Chain and
+Base, plus Quick Rounds on Asset Chain, all with USDT. Their addresses are in [Verified Contracts](verified-contracts.md).
 
 ## Network details
 
@@ -33,9 +34,11 @@ Add the network using the details above or the official Asset Chain network inst
 
 ## Mainnet token configuration
 
-The backend's mainnet profile is configured for USDT:
+USDT on each chain:
 
-`0x26E490d30e73c36800788DC6d6315946C4BbEa24`
+- Asset Chain: `0x26E490d30e73c36800788DC6d6315946C4BbEa24`
+- BNB Smart Chain: `0x55d398326f99059fF775485246999027B3197955`
+- Base: `0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2`
 
 The application reads token decimals on-chain. Always verify the token contract on the explorer and check what the official application displays before approving or sending funds.
 
@@ -45,14 +48,8 @@ Website: https://assetoracleapp.xyz
 
 ## Contracts
 
-- **Asset Oracle Markets V5:** `0x334c3c70d2890b3A04e2841018697BA68177185b` (YES/NO markets)
-- **Asset Oracle Verify:** `0x825Ee6844C4Ee1180f184a706cBE6fdfd950B75E`
-- **Quick Rounds:** `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B`
-- **Proposal fee escrow:** `0x2bbccEF5F5Ef886bD7b8024381dd3030933AA111`
-
-Markets open to the public at launch. An earlier Market Manager V4 contract (`0xA7a1d6fd9a3A18Dae2bB88A5f5e6fb4Ff55e74e6`)
-was deployed but never opened and will not be used. Only use the addresses listed in
-[Verified Contracts](verified-contracts.md).
+All mainnet contract addresses, for each chain, are listed in [Verified Contracts](verified-contracts.md). Only use
+those addresses.
 
 ## Feature switches
 

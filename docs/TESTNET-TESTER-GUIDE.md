@@ -21,13 +21,13 @@ shows "Wallet unsupported. Try MetaMask." if that happens.
 
 ## 2. Get test gas and test USDC
 
-1. Open [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) (or tap **Claim test gas and USDC here** on the
-   Portfolio page) and claim test RWA for gas and test USDC.
+1. Open [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) and claim test RWA for gas.
 2. On Asset Oracle, connect your test wallet.
-3. If the faucet is unavailable, ask the testnet administrator.
+3. On the Portfolio page, tap **Get 100 test USDC** (you can claim again every 24 hours).
+4. If either is unavailable, ask the testnet administrator.
 
-Approved test USDC for this deployment: `0xc33741fddEBeA854d265db6F9707900Efb0211a2` (6 decimals). Never use a
-different token address.
+Approved test USDC for this deployment: Asset Oracle Test USDC (tUSDC) `0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF`
+(6 decimals). Never use a different token address.
 
 ## 3. Play a Quick Round
 

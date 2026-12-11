@@ -34,12 +34,10 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_API_URL` | Backend API base URL. Testnet defaults to the hosted testnet backend; **required** on mainnet. |
 | `VITE_ADMIN_WALLET_ADDRESSES` | Comma-separated public admin wallet addresses (UI gating only; the backend enforces real permissions). |
 | `VITE_TESTNET_MARKET_MANAGER_ADDRESS` | **Required** exact Enugu V5 market manager for this deployment. No source-code fallback. |
-| `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds contract (v2: `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`). Unset hides Quick Rounds. |
-| `VITE_TESTNET_QUICK_ROUNDS_ONLY` | `true` opens Markets on Quick Rounds first (Browse stays available). |
-| `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
-| `VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS` | Testnet Quick Rounds for Ethereum (`0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`), Gold (`0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`) and Solana (`0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b`). Each set adds that asset to the Quick Rounds picker. |
-| `VITE_TESTNET_QUICK_ROUNDS_ETH_START_BLOCK`, `_GOLD_START_BLOCK`, `_SOL_START_BLOCK` | Their deploy blocks: `4604563`, `4604567`, `4604570`. |
-| `VITE_TESTNET_QUICK_ROUNDS_BNB_ADDRESS` (+ `_BNB_START_BLOCK`) | Testnet Quick Rounds for BNB, once deployed. Set adds BNB to the picker. |
+| `VITE_TESTNET_QUICK_ROUNDS_ADDRESS` | Testnet Quick Rounds for Bitcoin (`0x5e54d2A7954f6C9bcA4cF6a22aEAb765A75b25Ef`). Unset hides Quick Rounds. |
+| `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for the live contracts. |
+| `VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS` | Testnet Quick Rounds for Ethereum (`0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c`), Gold (`0x7d786a9E308012DfFA8500086f8F070170D18B2E`), Solana (`0x3CdDDDeDddAEBd8099838D7335daE66005A7129A`) and BNB (`0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f`). Each set adds that asset to the Quick Rounds picker. |
+| `VITE_TESTNET_QUICK_ROUNDS_ETH_START_BLOCK`, `_GOLD_START_BLOCK`, `_SOL_START_BLOCK`, `_BNB_START_BLOCK` | Optional deploy blocks; the live contracts' blocks are built in. |
 | `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. |
 | `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets, once deployed. Mainnet has no built-in addresses: an asset without one does not show. |
 
