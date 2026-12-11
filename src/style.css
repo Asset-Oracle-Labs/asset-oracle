@@ -11763,12 +11763,6 @@ input[type="radio"]:disabled { opacity: .5; cursor: not-allowed; }
 /* Tick boxes use the brand colour too. */
 input[type="checkbox"] { accent-color: var(--accent); }
 
-/* Owner: accept ownership of a new contract without the explorer. */
-.accept-ownership-panel { display: grid; gap: 10px; margin-top: 16px; }
-.accept-ownership-panel input { width: 100%; font-family: monospace; }
-.accept-ownership-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
-.accept-ownership-facts dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
-
 /* Validators: Vote on all (option C). */
 .validator-vote-all { border-color: var(--accent, #12D9F5); }
 .validator-vote-all-list { display: grid; gap: 8px; margin: 10px 0 14px; padding: 0; list-style: none; }

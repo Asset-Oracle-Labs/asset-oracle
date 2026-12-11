@@ -1,6 +1,6 @@
 # Asset Oracle Verify
 
-> **Status:** the Asset Oracle Verify contract is live on the Enugu testnet (`0x0AA49939B48639A34b78514f330B1CCFb2510290`), where it decides results for Asset Oracle Markets V5, and deployed on mainnet (`0x825Ee6844C4Ee1180f184a706cBE6fdfd950B75E`), where it starts deciding results at launch. Partner access is not open yet: a pilot API for invited partners is built but not switched on; see [Verify API (pilot)](verify-api.md). Details may change before launch.
+> **Status:** the Asset Oracle Verify contract is live on the Enugu testnet (`0xF5a8498Ff636b01AFff8285777BfFE400fFa3321`), where it decides results for Asset Oracle Markets V5, and on mainnet, where it decides results for Markets V6 (addresses for each chain are in [Verified Contracts](verified-contracts.md)). Partner access is not open yet: a pilot API for invited partners is built but not switched on; see [Verify API (pilot)](verify-api.md). Details may change before launch.
 
 Asset Oracle Verify will provide outcome verification for other prediction markets and applications. Instead of building their own resolution process, partners send their questions to Asset Oracle and receive a verified result.
 

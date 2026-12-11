@@ -45,11 +45,6 @@ export type FrontendNetwork = {
   marketManagerAddress: Address | null;
   /** Quick Rounds (5-minute BTC up/down) contract. Null hides the Quick Rounds tab. */
   quickRoundsAddress: Address | null;
-  /**
-   * Testnet only (VITE_TESTNET_QUICK_ROUNDS_ONLY=true, with a Quick Rounds address): Quick Rounds lead. /markets and
-   * the home page's spotlight open Quick Rounds; Browse markets and every other page stay exactly as on mainnet.
-   */
-  quickRoundsOnly: boolean;
   /** ProposalFeeEscrow (version 2, with the 14-day reclaim). Null hides the reclaim button. */
   proposalEscrowAddress: Address | null;
   /** The bot's public wallet address (never a key). Used to check its refund permission. */
@@ -126,7 +121,6 @@ export function applyCustomChain(network: FrontendNetwork, env: Env): FrontendNe
     // The Asset Chain testnet contracts and bot wallet never carry over to another chain.
     marketManagerAddress: isAddressLike(read("VITE_MARKET_MANAGER_ADDRESS")) ? read("VITE_MARKET_MANAGER_ADDRESS") as Address : null,
     quickRoundsAddress: isAddressLike(read("VITE_QUICK_ROUNDS_ADDRESS")) ? read("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
-    quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(read("VITE_PROPOSAL_ESCROW_ADDRESS")) ? read("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(read("VITE_AUTOMATION_WALLET_ADDRESS")) ? read("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
     // The V6 extras (BNB mainnet): only on a mainnet build, never on a testnet one.
@@ -169,9 +163,6 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
         : null,
       quickRoundsAddress: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) ? str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS") as Address : null,
-      // Milestone 3 (owner's decision): testnet shows normal markets again, limited to 7 new daily markets per category,
-      // instead of Quick Rounds only. VITE_TESTNET_QUICK_ROUNDS_ONLY is no longer read.
-      quickRoundsOnly: false,
       // No legacy escrow fallback. Proposal payments remain unavailable unless an explicitly configured escrow is verified.
       proposalEscrowAddress: isAddressLike(str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS"))
         ? str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS") as Address
@@ -211,7 +202,6 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
     },
     marketManagerAddress: deployment.contracts.marketManager,
     quickRoundsAddress: isAddressLike(str("VITE_QUICK_ROUNDS_ADDRESS")) ? str("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
-    quickRoundsOnly: false,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,
     positionExchangeAddress: deployment.contracts.positionExchange,

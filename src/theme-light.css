@@ -1150,28 +1150,6 @@
 :root[data-theme="light"] .verification-payload {
     background: rgba(11, 31, 42, 0.02)
 }
-:root[data-theme="light"] .closing-soon-card {
-    border: 1px solid var(--border, #DDD7CB);
-    background: var(--surface, #F1EEE6);
-    color: var(--text, #0B1F2A)
-}
-:root[data-theme="light"] .closing-soon-card:hover,
-:root[data-theme="light"] .closing-soon-card:focus-visible {
-    border-color: var(--accent, #09B5CE)
-}
-:root[data-theme="light"] .closing-soon-card-closes {
-    color: var(--muted, #5B6B73)
-}
-:root[data-theme="light"] .closing-soon-card-closes strong {
-    color: var(--text, #0B1F2A)
-}
-:root[data-theme="light"] .closing-soon-card-open {
-    border: 1px solid var(--accent, #09B5CE);
-    color: var(--accent, #0A7F99)
-}
-:root[data-theme="light"] .closing-soon-card-open:hover {
-    background: rgba(18, 217, 245, 0.18)
-}
 :root[data-theme="light"] .role-guide-table th,
 :root[data-theme="light"] .role-guide-table td {
     border-bottom: 1px solid rgba(212, 219, 221, 0.2)

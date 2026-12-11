@@ -32,8 +32,17 @@ const LOG_CHUNK = 20_000n;
 const BTC_PATH = "M31.2 21.1c.4-2.8-1.7-4.3-4.6-5.3l.9-3.8-2.3-.6-.9 3.7-1.9-.4.9-3.7-2.3-.6-.9 3.8-1.5-.4-3.2-.8-.6 2.5s1.7.4 1.7.4c.9.2 1.1.8 1 1.3l-2.6 10.4c-.1.3-.4.8-1.1.6 0 0-1.7-.4-1.7-.4l-1.1 2.6 3 .8 1.7.4-.9 3.8 2.3.6.9-3.8 1.9.5-.9 3.7 2.3.6.9-3.8c3.9.7 6.9.4 8.1-3.1 1-2.9 0-4.5-2.1-5.6 1.5-.3 2.7-1.4 3-3.4zm-5.3 7.4c-.7 2.9-5.6 1.3-7.2.9l1.3-5.1c1.6.4 6.7 1.2 5.9 4.2zm.7-7.5c-.7 2.6-4.7 1.3-6 1l1.1-4.6c1.3.3 5.5.9 4.9 3.6z";
 /** Block the contract was deployed in (bet history is read from here). Overridable for a new deployment. */
 const KNOWN_START_BLOCKS: Record<string, bigint> = {
-  "0x74faa2af3ea7b04ccf5f7b1737c7d4a36fbc3607": 4_594_868n, // first testnet contract
-  "0x8476e5de5f083b3547a1f7f5d1a84c348b5984b2": 4_596_267n, // v2: 5% price limit, 48-hour operator delay
+  // Enugu testnet, Test USDC contracts (7 and 11 Dec 2026).
+  "0x5e54d2a7954f6c9bca4cf6a22aeab765a75b25ef": 4_609_430n, // Bitcoin
+  "0x3c69a78e214a06c17a7ef8c29edef07b711c9b8c": 4_609_437n, // Ethereum
+  "0x7d786a9e308012dffa8500086f8f070170d18b2e": 4_609_439n, // Gold
+  "0x3cddddedddaebd8099838d7335dae66005a7129a": 4_609_441n, // Solana
+  "0x8e5d1c8b89f1e9f5ed61c788f1dce2d4903b4b6f": 4_622_909n, // BNB
+  // Asset Chain mainnet (11 Dec 2026).
+  "0x24cad11c309cf816981bc67ea5eb492f85291627": 2_188_134n, // Ethereum
+  "0xf0cbe200de65e698b9a387cdf381fabb8a90e025": 2_188_151n, // Gold
+  "0x834ce3abbe3904b4364b21af6831198b00da085e": 2_188_156n, // Solana
+  "0x981083bb808eb2e777ab3f38887279b02604d94a": 2_188_172n, // BNB
 };
 const betEvent = parseAbiItem("event Bet(uint64 indexed round, address indexed account, bool up, uint256 amount)");
 
