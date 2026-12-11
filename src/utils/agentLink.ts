@@ -11,7 +11,30 @@ export type AgentPrefill = {
   direction: "up" | "down" | null;
   /** Quick Rounds tab. */
   tab: "live" | "mine" | "settled" | null;
+  /** Mainnet position exchange: cash out, buy now, or place an order at a price. */
+  trade: "cashout" | "buynow" | "sell" | "buy" | null;
+  /** Market side: YES or NO. */
+  side: "yes" | "no" | null;
+  /** Price per 1 of stake for an order, a plain decimal below 1. */
+  price: string | null;
+  /** Mainnet parlay picks (2 to 5), as market numbers and sides. */
+  parlay: Array<{ marketId: string; yesSide: boolean }>;
 };
+
+/** "12y,15n,20y" → picks; anything else, a repeat, or more than 5 picks gives none. */
+export function parseParlayPicks(raw: string | null): Array<{ marketId: string; yesSide: boolean }> {
+  const text = raw?.trim().toLowerCase() ?? "";
+  if (!text) return [];
+  const parts = text.split(",");
+  if (parts.length < 2 || parts.length > 5) return [];
+  const picks: Array<{ marketId: string; yesSide: boolean }> = [];
+  for (const part of parts) {
+    const match = /^([1-9][0-9]{0,18})([yn])$/.exec(part.trim());
+    if (!match || picks.some((pick) => pick.marketId === match[1])) return [];
+    picks.push({ marketId: match[1], yesSide: match[2] === "y" });
+  }
+  return picks;
+}
 
 export function readAgentPrefill(search: string): AgentPrefill {
   let params: URLSearchParams;
@@ -20,11 +43,19 @@ export function readAgentPrefill(search: string): AgentPrefill {
   const amount = /^\d{1,9}(\.\d{1,6})?$/.test(rawAmount) && Number(rawAmount) > 0 ? rawAmount : null;
   const dir = params.get("dir")?.toLowerCase();
   const tab = params.get("tab")?.toLowerCase();
+  const trade = params.get("trade")?.toLowerCase();
+  const side = params.get("side")?.toLowerCase();
+  const rawPrice = params.get("price")?.trim() ?? "";
+  const price = /^0?\.\d{1,6}$/.test(rawPrice) && Number(rawPrice) > 0 && Number(rawPrice) < 1 ? rawPrice : null;
   return {
     fromAgent: params.get("via") === "agent",
     amount,
     direction: dir === "up" || dir === "down" ? dir : null,
     tab: tab === "live" || tab === "mine" || tab === "settled" ? tab : null,
+    trade: trade === "cashout" || trade === "buynow" || trade === "sell" || trade === "buy" ? trade : null,
+    side: side === "yes" || side === "no" ? side : null,
+    price,
+    parlay: parseParlayPicks(params.get("parlay")),
   };
 }
 

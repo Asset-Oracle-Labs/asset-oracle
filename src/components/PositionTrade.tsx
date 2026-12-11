@@ -9,6 +9,7 @@ import { NETWORK } from "../config/network";
 import { bookFor, cashOutQuote, costOf, formatPrice, parsePrice, type ExchangeOrder } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
+import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
 
 /** How many of the newest orders are read for the book (orders are deleted when filled or cancelled). */
 const RECENT_ORDERS = 300n;
@@ -29,10 +30,14 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   const chainId = useChainId();
   const onChain = transaction.isReady && chainId === transaction.chainId;
   const decimals = transaction.feeTokenDecimals;
-  const [yesSide, setYesSide] = useState(true);
-  const [mode, setMode] = useState<"sell" | "buy">("sell");
-  const [amountText, setAmountText] = useState("");
-  const [priceText, setPriceText] = useState("");
+  // A link an AI assistant prepared (?trade=..&side=..&amount=..&price=..&via=agent) fills in the fields; the person
+  // still checks them and presses the button, and every usual check runs.
+  const [agentPrefill] = useState(() => readAgentPrefill(window.location.search));
+  const agentTrade = agentPrefill.trade;
+  const [yesSide, setYesSide] = useState(() => agentPrefill.side !== "no");
+  const [mode, setMode] = useState<"sell" | "buy">(() => (agentTrade === "buy" || agentTrade === "buynow" ? "buy" : "sell"));
+  const [amountText, setAmountText] = useState(() => (agentTrade ? agentPrefill.amount ?? "" : ""));
+  const [priceText, setPriceText] = useState(() => (agentTrade === "sell" || agentTrade === "buy" ? agentPrefill.price ?? "" : ""));
   const [message, setMessage] = useState("");
   const [lastAction, setLastAction] = useState<Action | null>(null);
   const open = closeTime * 1000 > Date.now();
@@ -182,6 +187,9 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
       <span className="eyebrow">CASH OUT EARLY</span>
       <h3 id={`trade-${marketId}`}>Trade this position</h3>
       <p className="trade-note">Sell your position to another player before the market closes, or buy one at your price. Trades are between players only; a {feeText} fee on the money is paid by the seller.</p>
+      {agentPrefill.fromAgent && agentTrade && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE} {{
+        cashout: "Press Cash out now.", buynow: "Press Buy now.", sell: "Press Place sell order.", buy: "Press Place buy order.",
+      }[agentTrade]}</p>}
       <div className="trade-toggle" role="group" aria-label="Side">
         <button type="button" className={yesSide ? "active" : ""} aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES</button>
         <button type="button" className={!yesSide ? "active" : ""} aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO</button>
