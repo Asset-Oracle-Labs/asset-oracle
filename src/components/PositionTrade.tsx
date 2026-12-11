@@ -80,7 +80,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     query: { enabled: enabled && Boolean(address) && onChain, refetchInterval: 15_000 },
   });
   const balance = useReadContract({
-    address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
     query: { enabled: enabled && Boolean(address) && onChain },
   });
   const held = position.data ? (yesSide ? position.data[0] : position.data[1]) : 0n;
@@ -133,7 +133,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     setLastAction("approve");
     // Allow at least 100 at a go (owner's rule), never unlimited.
     const atAGo = 100n * 10n ** BigInt(decimals);
-    writeContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [exchange!, cost > atAGo ? cost : atAGo] });
+    writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [exchange!, cost > atAGo ? cost : atAGo] });
     return true;
   }
 
