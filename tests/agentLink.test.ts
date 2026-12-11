@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseParlayPicks, readAgentPrefill } from "../src/utils/agentLink.ts";
+import { parseParlayPicks, readAgentPrefill, readAgentProposal } from "../src/utils/agentLink.ts";
 
 test("an assistant's link fills in a plain amount, direction and tab", () => {
   const none = { trade: null, side: null, price: null, parlay: [] };
@@ -44,4 +44,24 @@ test("a parlay link gives 2 to 5 distinct picks, or none", () => {
     assert.deepEqual(parseParlayPicks(raw), [], String(raw));
   }
   assert.equal(readAgentPrefill("?parlay=3y,4n&amount=10&via=agent").parlay.length, 2);
+});
+
+test("an assistant's proposal link fills the proposal form, within the form's limits", () => {
+  const search = new URLSearchParams({
+    via: "agent", question: "  Will Nigeria beat Ghana in their next friendly match?  ", details: "Context for traders.",
+    category: "Sports", sport: "football", closes: "2027-01-31T18:00:00.000Z", resolves: "2027-02-01T18:00:00.000Z",
+    criteria: "YES if Nigeria wins after 90 minutes.",
+  }).toString();
+  const draft = readAgentProposal(`?${search}`);
+  assert.deepEqual(draft, {
+    question: "Will Nigeria beat Ghana in their next friendly match?", description: "Context for traders.", category: "Sports",
+    sport: "football", closesAt: "2027-01-31T18:00:00.000Z", resolvesAt: "2027-02-01T18:00:00.000Z", criteria: "YES if Nigeria wins after 90 minutes.",
+  });
+  assert.equal(readAgentProposal(`?${search.replace("via=agent", "via=other")}`), null);
+  assert.equal(readAgentProposal("?via=agent&details=no+question"), null);
+  const odd = readAgentProposal(`?via=agent&question=${"x".repeat(300)}&category=Admin&sport=football&closes=tomorrow`);
+  assert.equal(odd?.question.length, 240);
+  assert.equal(odd?.category, "Digital Assets");
+  assert.equal(odd?.sport, null);
+  assert.equal(odd?.closesAt, "");
 });

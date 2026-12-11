@@ -1,5 +1,6 @@
 import { friendlyError } from "../utils/friendlyError";
 import { toIsoDate, toLocalDateTime } from "../utils/marketTime";
+import { AGENT_PREFILL_NOTE, type AgentProposalDraft } from "../utils/agentLink";
 
 import { useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -31,6 +32,8 @@ type Props = {
   feeExempt?: boolean;
   /** Fixes the category and hides the category picker (Regional creators). */
   lockedCategory?: MarketProposalInput["category"];
+  /** A new proposal an AI assistant prepared, to fill the form with. Ignored when editing. */
+  agentDraft?: AgentProposalDraft | null;
   /** Replaces the default submission (free or paid, chosen by role). The server validates the proposal. */
   submitProposal?: (proposal: MarketProposalInput) => Promise<{ proposal: StoredMarketProposal; message?: string }>;
 };
@@ -71,16 +74,18 @@ export function MarketProposalForm({
   lockedCategory,
   feeExempt = false,
   submitProposal,
+  agentDraft = null,
 }: Props)
  {
-  const [question, setQuestion] = useState(initialProposal?.question ?? "");
-  const [description, setDescription] = useState(initialProposal?.description ?? "");
+  const draft = initialProposal ? null : agentDraft;
+  const [question, setQuestion] = useState(initialProposal?.question ?? draft?.question ?? "");
+  const [description, setDescription] = useState(initialProposal?.description ?? draft?.description ?? "");
   const [category, setCategory] =
-    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? "Digital Assets");
-  const [sport, setSport] = useState<NonNullable<MarketProposalInput["sport"]> | "">(initialProposal?.sport ?? "");
-  const [closesAt, setClosesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.closesAt) : "");
-  const [resolvesAt, setResolvesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.resolvesAt) : "");
-  const [resolutionCriteria, setResolutionCriteria] = useState(initialProposal?.resolutionRule.description ?? "");
+    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? draft?.category ?? "Digital Assets");
+  const [sport, setSport] = useState<NonNullable<MarketProposalInput["sport"]> | "">(initialProposal?.sport ?? draft?.sport ?? "");
+  const [closesAt, setClosesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.closesAt) : draft?.closesAt ? toLocalDateTime(draft.closesAt) : "");
+  const [resolvesAt, setResolvesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.resolvesAt) : draft?.resolvesAt ? toLocalDateTime(draft.resolvesAt) : "");
+  const [resolutionCriteria, setResolutionCriteria] = useState(initialProposal?.resolutionRule.description ?? draft?.criteria ?? "");
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -312,6 +317,7 @@ export function MarketProposalForm({
         <p style={{ margin: "12px 0 0", color: "#8DA9B3", lineHeight: 1.7 }}>
           Create a clear market question and explain exactly what must happen for each outcome.
         </p>
+        {draft && <p className="stake-disabled-note" role="note" style={{ margin: "12px 0 0" }}>{AGENT_PREFILL_NOTE} Check each step, then press Submit proposal.</p>}
         {!initialProposal && !feeExempt && (
           <div
             role="note"

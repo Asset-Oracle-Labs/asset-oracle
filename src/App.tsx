@@ -47,6 +47,7 @@ import MarketsPage from "./pages/MarketsPage";
 // Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
 import { isRangeMarket } from "./utils/outcomeGroups";
 import { oneOpenAssetClaw } from "./utils/assetClawTurn";
+import { readAgentProposal } from "./utils/agentLink";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
@@ -415,7 +416,10 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [proposalFormOpen, setProposalFormOpen] = useState(false);
+  // A proposal an AI assistant prepared (/my-proposals/propose?question=...&via=agent) opens the form filled in.
+  const [agentProposalDraft, setAgentProposalDraft] = useState(() =>
+    /^\/my-proposals\/propose\/?$/.test(window.location.pathname) ? readAgentProposal(window.location.search) : null);
+  const [proposalFormOpen, setProposalFormOpen] = useState(() => agentProposalDraft !== null);
   const [proposalBeingEdited, setProposalBeingEdited] = useState<StoredMarketProposal | null>(null);
   const [proposalMessage, setProposalMessage] = useState("");
   const [referralMessage, setReferralMessage] = useState("");
@@ -994,6 +998,7 @@ export default function App() {
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
     setProposalFormOpen(false);
+    setAgentProposalDraft(null);
     setProposalBeingEdited(null);
     setProposalMessage(
       `Proposal submitted successfully. Status: ${proposal.status}. Reference: ${proposal.id}`,
@@ -1644,9 +1649,10 @@ export default function App() {
         <MarketProposalForm
           address={address ?? ""}
           signMessage={signWalletMessage}
-          onClose={() => setProposalFormOpen(false)}
+          onClose={() => { setProposalFormOpen(false); setAgentProposalDraft(null); }}
           onCreated={handleProposalCreated}
           initialProposal={proposalBeingEdited}
+          agentDraft={agentProposalDraft}
           onUpdated={handleProposalUpdated}
         />
         </Suspense>

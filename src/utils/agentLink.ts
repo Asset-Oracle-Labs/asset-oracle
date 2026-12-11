@@ -59,5 +59,45 @@ export function readAgentPrefill(search: string): AgentPrefill {
   };
 }
 
+/** A new market proposal an assistant checked against the rules (prepare_market_proposal), to fill the form with. */
+export type AgentProposalDraft = {
+  question: string;
+  description: string;
+  category: "Digital Assets" | "Sports" | "Economics" | "RWA" | "Regional";
+  sport: "football" | "basketball" | "tennis" | "american-football" | null;
+  /** ISO 8601 times, as the server checked them. */
+  closesAt: string;
+  resolvesAt: string;
+  criteria: string;
+};
+
+const PROPOSAL_CATEGORIES = ["Digital Assets", "Sports", "Economics", "RWA", "Regional"] as const;
+const PROPOSAL_SPORTS = ["football", "basketball", "tennis", "american-football"] as const;
+
+/** The proposal in an assistant's link, or null. Text is kept within the form's limits; the server checks it again. */
+export function readAgentProposal(search: string): AgentProposalDraft | null {
+  let params: URLSearchParams;
+  try { params = new URLSearchParams(search); } catch { return null; }
+  if (params.get("via") !== "agent") return null;
+  const text = (key: string, max: number) => (params.get(key) ?? "").trim().slice(0, max);
+  const time = (key: string) => {
+    const value = text(key, 40);
+    return value && !Number.isNaN(Date.parse(value)) ? value : "";
+  };
+  const question = text("question", 240);
+  if (!question) return null;
+  const category = PROPOSAL_CATEGORIES.find((item) => item === params.get("category")) ?? "Digital Assets";
+  const sport = category === "Sports" ? PROPOSAL_SPORTS.find((item) => item === params.get("sport")) ?? null : null;
+  return {
+    question,
+    description: text("details", 2000),
+    category,
+    sport,
+    closesAt: time("closes"),
+    resolvesAt: time("resolves"),
+    criteria: text("criteria", 2000),
+  };
+}
+
 /** The line shown above fields an assistant filled in. */
 export const AGENT_PREFILL_NOTE = "Your AI assistant filled this in. Check it here, then confirm in your own wallet. Nothing is sent until you do.";
