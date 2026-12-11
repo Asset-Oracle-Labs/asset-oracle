@@ -167,13 +167,11 @@ export function useWalletStatus() {
     if (!previousAddress) return;
     lastConnectedAddressRef.current = null;
 
-    // The app's own disconnect handler already revoked before disconnecting.
-    if (userInitiatedDisconnectRef.current) return;
-
-    void revokeWalletSession(previousAddress).catch(() => {
-      // Provider disconnect cannot be blocked, but the server-side session may remain.
-      setWalletMessage("Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry.");
-    });
+    // The app's own disconnect handler already revoked before disconnecting. A connection the wallet dropped by
+    // itself (mobile wallets do this when switching apps or reconnecting) keeps the sign-in, so reconnecting the same
+    // wallet needs no new signature (owner's report, 7 Dec 2026: testers signed all the time). Another wallet
+    // connecting still clears it (App.tsx, revokeStoredWalletSessionForAccountChange).
+    void previousAddress;
   }, [address, isConnected]);
 
   useEffect(() => {
@@ -187,10 +185,9 @@ export function useWalletStatus() {
       return;
     }
 
-    if (networkState === "detecting") {
-      setWalletMessage("Detecting network...");
-    } else if (networkState === "correct") {
-      setWalletMessage(`Wallet connected to ${assetChain.name}.`);
+    // A wallet on the right network needs no banner; only a wrong network is worth a line above the page.
+    if (networkState === "detecting" || networkState === "correct") {
+      setWalletMessage("");
     } else if (wallet.chainId !== null) {
       setWalletMessage(
         `Wallet connected on chain ID ${displayChainId(
@@ -279,19 +276,30 @@ export function useWalletStatus() {
       userInitiatedDisconnectRef.current = true;
       let revocationFailed = false;
       if (address) {
-        try { await revokeWalletSession(address); } catch { revocationFailed = true; }
+        // Never let a slow server stop the disconnect: give the revocation 4 seconds.
+        try {
+          await Promise.race([revokeWalletSession(address), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 4000))]);
+        } catch { revocationFailed = true; }
       }
-      await disconnectAsync();
+      await Promise.race([disconnectAsync(), new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet did not respond to disconnect.")), 5000))]);
       setWalletMessage(
         revocationFailed
           ? "Wallet disconnected locally, but server session revocation failed. Reconnect and disconnect again to retry."
           : "Wallet disconnected from Asset Oracle.",
       );
     } catch (error) {
-      userInitiatedDisconnectRef.current = false;
-      setWalletMessage(
-        friendlyError(error, "Unable to disconnect wallet."),
-      );
+      // Some wallets (often stuck on another network) never answer a disconnect. Forget the connection on this
+      // site anyway, so the person is never trapped, and reload to start clean.
+      try {
+        for (const key of Object.keys(window.localStorage)) {
+          if (key.startsWith("wagmi") || key.startsWith("rk-") || key.startsWith("wc@2")) window.localStorage.removeItem(key);
+        }
+        window.location.reload();
+        return;
+      } catch {
+        userInitiatedDisconnectRef.current = false;
+        setWalletMessage(friendlyError(error, "Unable to disconnect wallet. Disconnect this site from inside your wallet, then reload."));
+      }
     } finally {
       setWalletBusy(false);
     }

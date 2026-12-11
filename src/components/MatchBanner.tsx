@@ -6,8 +6,8 @@ export type MatchIdentity = {
   home: { name: string; crest: string | null };
   away: { name: string; crest: string | null };
   competition?: string;
-  /** Football by default; "basketball" for NBA games. */
-  sport?: "football" | "basketball";
+  /** Football by default; "basketball" for NBA games; "american-football" for NFL games; "tennis" for tennis. */
+  sport?: "football" | "basketball" | "american-football" | "tennis";
   /** Kickoff (tip-off) in milliseconds, when it can be worked out from the market. */
   kickoffMs?: number;
 };
@@ -15,9 +15,11 @@ export type MatchIdentity = {
 // Crests and logos are only shown from the hosts the backend accepts; anything else becomes a lettered badge.
 const TRUSTED_CREST = /^https:\/\/(crests\.football-data\.org|upload\.wikimedia\.org|media\.api-sports\.io)\//;
 
-// A football market closes 10 minutes before kickoff; an NBA market closes 5 minutes before tip-off.
+// A football market closes 10 minutes before kickoff; NBA and NFL markets close 5 minutes before the start.
 const KICKOFF_AFTER_CLOSE_MS = 10 * 60_000;
 const TIPOFF_AFTER_CLOSE_MS = 5 * 60_000;
+// A tennis market closes 60 minutes before the scheduled start.
+const TENNIS_START_AFTER_CLOSE_MS = 60 * 60_000;
 
 function trustedCrest(value: unknown): string | null {
   // A small picture uploaded with a person's own proposal is also accepted.
@@ -53,13 +55,15 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
   if (home && away) {
     const sourceId = typeof market.resolutionRule?.sourceId === "string" ? market.resolutionRule.sourceId.trim().toLowerCase() : "";
     const basketball = market.sport === "basketball" || sourceId === "api-nba";
+    const nfl = market.sport === "american-football" || sourceId === "api-american-football";
+    const tennis = market.sport === "tennis" || sourceId === "livetennisapi";
     return {
       home: { name: home, crest: trustedCrest(query?.homeCrest) },
       away: { name: away, crest: trustedCrest(query?.awayCrest) },
       competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
-      sport: basketball ? "basketball" : "football",
+      sport: tennis ? "tennis" : nfl ? "american-football" : basketball ? "basketball" : "football",
       // A person's own proposal closes whenever they chose, so its closing time says nothing about kickoff.
-      kickoffMs: sourceId === "human-validation" ? undefined : kickoffFromClose(market.closesAt, basketball ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
+      kickoffMs: sourceId === "human-validation" ? undefined : kickoffFromClose(market.closesAt, tennis ? TENNIS_START_AFTER_CLOSE_MS : basketball || nfl ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
     };
   }
   const legacy = market.teamIdentity;
@@ -137,12 +141,13 @@ function TeamCrest({ name, crest, color }: { name: string; crest: string | null;
   );
 }
 
-/** The match panel for football and NBA game markets: both logos, team names, competition and start time. */
+/** The match panel for football, NBA and NFL game markets: both logos, team names, competition and start time. */
 export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
   const basketball = identity.sport === "basketball";
-  const homeColor = teamColor(identity.home.name, identity.sport);
-  const awayColor = teamColor(identity.away.name, identity.sport);
-  const tag = basketball ? "NBA" : "MATCH";
+  const colorSport = basketball ? "basketball" : "football";
+  const homeColor = teamColor(identity.home.name, colorSport);
+  const awayColor = teamColor(identity.away.name, colorSport);
+  const tag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS" : "MATCH";
   const competition = identity.competition && identity.competition.toUpperCase() !== tag ? identity.competition : undefined;
   return (
     <div

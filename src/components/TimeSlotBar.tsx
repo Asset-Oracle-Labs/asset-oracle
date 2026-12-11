@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { SLOT_LABELS, SLOT_TITLES, groupBySlot, slotOf, type SlotDay } from "../utils/timeSlots";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import "./TimeSlotBar.css";
 
 /**
@@ -20,7 +21,7 @@ export function useTimeSlots<T>(items: T[], deadline: (item: T) => number) {
 
   const bar = (
     <div className="time-slot-bar" aria-label="Filter by deadline (Lagos time)">
-      <div className="time-slot-days" role="tablist">
+      <ResponsiveSectionTabs as="div" className="time-slot-days" role="tablist">
         {(["today", "tomorrow", "later"] as const).map((value) => {
           const total = value === "later" ? summary.later : summary.counts[value].reduce((a, b) => a + b, 0);
           return (
@@ -31,7 +32,7 @@ export function useTimeSlots<T>(items: T[], deadline: (item: T) => number) {
             </button>
           );
         })}
-      </div>
+      </ResponsiveSectionTabs>
       {day !== "later" && (
         <div className="time-slot-row">
           {SLOT_LABELS.map((label, index) => {

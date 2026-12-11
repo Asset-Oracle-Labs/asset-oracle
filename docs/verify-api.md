@@ -10,7 +10,7 @@ Verify is a **testnet pilot** for invited partners and is **not switched on yet*
 
 - **Base URL (testnet):** `https://api-testnet.assetoracleapp.xyz/v1/verify`
 - **Authentication:** send your developer API key in the `X-API-Key` header. See [API keys and plans](api-keys-and-plans.md).
-- **Enrolment:** the key's wallet must be enrolled in the pilot. Write to assetoraclee@gmail.com to join.
+- **Enrolment:** the key's wallet must be enrolled in the pilot. Write to support@assetoracleapp.xyz to join.
 
 ## How a question is settled
 

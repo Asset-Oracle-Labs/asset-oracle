@@ -15,7 +15,7 @@ type Props = {
   id?: string;
   ariaLabel?: string;
   className?: string;
-  /** Always open the list below the field (scrolling the page up a little first when needed). */
+  /** Open the list below the field (scrolling the page up a little first when needed). On by default everywhere. */
   dropDown?: boolean;
 };
 
@@ -34,7 +34,7 @@ export default function BrandedSelect({
   id,
   ariaLabel,
   className = "",
-  dropDown = false,
+  dropDown = true,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);

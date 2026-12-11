@@ -12,6 +12,8 @@ const cases: Array<[Parameters<typeof brandLogoFor>[0], string]> = [
   [{ query: { coinId: "crepe-2" } }, "crepe"],
   [{ query: { coinId: "tartswap" } }, "tartswap"],
   [{ query: { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989CAf263C513f9183B4Fed88F14Fc04c8dB" } }, "shalom"],
+  [{ query: { tokenSymbol: "WNT", tokenAddress: "0xEc6943BB984AED25eC96986898721a7f8aB6212E" } }, "wnt"],
+  [{ query: { tokenAddress: "0xEc6943BB984AED25eC96986898721a7f8aB6212E" } }, "wnt"],
   [{ query: { rwaSlug: "tesla" } }, "tesla"],
   [{ query: { rwaSlug: "nvidia" } }, "nvidia"],
   [{ query: { rwaSlug: "apple" } }, "apple"],
@@ -41,4 +43,9 @@ test("every logo file exists", () => {
 test("other markets keep their provider logo", () => {
   assert.equal(brandLogoFor({ query: { coinId: "bitcoin" } }), null);
   assert.equal(brandLogoFor(undefined), null);
+});
+
+test("AssetClaw markets use the AssetClaw logo", () => {
+  const rule = { sourceId: "assetclaw", metric: "nft_sales_7d", query: { chain: "assetchain", tokenSymbol: "CLAW", tokenAddress: "0x518673e084a25c0d2a186794f4da0f87543ac0e2" } };
+  assert.equal(brandLogoFor(rule)?.url, "/logos/assetclaw.webp");
 });

@@ -2,8 +2,8 @@ import { friendlyError } from "../utils/friendlyError";
 import { toIsoDate, toLocalDateTime } from "../utils/marketTime";
 
 import { useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import BrandedSelect from "./BrandedSelect";
-import SportIcon from "./SportIcon";
 import {
   validateMarketProposal,
   createMarketProposal,
@@ -27,6 +27,12 @@ type Props = {
   onCreated: (proposal: StoredMarketProposal) => void;
   initialProposal?: StoredMarketProposal | null;
   onUpdated?: (proposal: StoredMarketProposal) => void;
+  /** No submission fee for this wallet (Regional creators): hides the $10 fee notice. */
+  feeExempt?: boolean;
+  /** Fixes the category and hides the category picker (Regional creators). */
+  lockedCategory?: MarketProposalInput["category"];
+  /** Replaces the default submission (free or paid, chosen by role). The server validates the proposal. */
+  submitProposal?: (proposal: MarketProposalInput) => Promise<{ proposal: StoredMarketProposal; message?: string }>;
 };
 
 const categories = [
@@ -62,12 +68,15 @@ export function MarketProposalForm({
   onCreated,
   initialProposal = null,
   onUpdated,
+  lockedCategory,
+  feeExempt = false,
+  submitProposal,
 }: Props)
  {
   const [question, setQuestion] = useState(initialProposal?.question ?? "");
   const [description, setDescription] = useState(initialProposal?.description ?? "");
   const [category, setCategory] =
-    useState<MarketProposalInput["category"]>(initialProposal?.category ?? "Crypto");
+    useState<MarketProposalInput["category"]>(lockedCategory ?? initialProposal?.category ?? "Digital Assets");
   const [sport, setSport] = useState<NonNullable<MarketProposalInput["sport"]> | "">(initialProposal?.sport ?? "");
   const [closesAt, setClosesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.closesAt) : "");
   const [resolvesAt, setResolvesAt] = useState(initialProposal ? toLocalDateTime(initialProposal.resolvesAt) : "");
@@ -135,7 +144,7 @@ export function MarketProposalForm({
     const dates = [closesAt, resolvesAt];
 
     if (category === "Sports" && !sport) {
-      setErrors(["Choose Football, Basketball, or Tennis for this sports market."]);
+      setErrors(["Choose Football, Basketball, NFL or Tennis for this sports market."]);
       return;
     }
 
@@ -182,6 +191,12 @@ export function MarketProposalForm({
     setBusy(true);
 
     try {
+      if (submitProposal) {
+        const result = await submitProposal(proposal);
+        if (result.message) setMessage(result.message);
+        onCreated(result.proposal);
+        return;
+      }
       const validation = await validateMarketProposal(proposal);
 
       if (!validation.valid) {
@@ -216,7 +231,8 @@ export function MarketProposalForm({
     }
   }
 
-  return (
+  // Rendered on <body> so the page around it (footer, banners) can never paint over the form.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -296,7 +312,7 @@ export function MarketProposalForm({
         <p style={{ margin: "12px 0 0", color: "#8DA9B3", lineHeight: 1.7 }}>
           Create a clear market question and explain exactly what must happen for each outcome.
         </p>
-        {!initialProposal && (
+        {!initialProposal && !feeExempt && (
           <div
             role="note"
             aria-label="Proposal submission fee"
@@ -368,7 +384,7 @@ export function MarketProposalForm({
             />
           </label>
 
-          <label style={labelStyle}>
+          {!lockedCategory && <label style={labelStyle}>
             Category
             <BrandedSelect
               value={category}
@@ -383,17 +399,17 @@ export function MarketProposalForm({
                 setHomeImage("");
                 setAwayImage("");
               }}
-              options={categories.map((item) => ({ value: item === "Digital Assets" ? "Crypto" : item, label: item === "RWA" ? "Real World Assets" : item }))}
+              options={categories.map((item) => ({ value: item, label: item === "Digital Assets" ? "Crypto" : item }))}
               ariaLabel="Market category"
             />
-          </label>
+          </label>}
 
           {category === "Sports" && (
             <fieldset
               aria-label="Choose sport"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
                 gap: 10,
                 padding: 14,
                 border: "1px solid #1D6675",
@@ -406,6 +422,7 @@ export function MarketProposalForm({
               {([
                 { sport: "football", label: "Football" },
                 { sport: "basketball", label: "Basketball" },
+                { sport: "american-football", label: "NFL" },
                 { sport: "tennis", label: "Tennis" },
               ] as const).map((item) => {
                 const selected = sport === item.sport;
@@ -420,29 +437,25 @@ export function MarketProposalForm({
                     }}
                     style={{
                       display: "grid",
-                      justifyItems: "center",
-                      alignContent: "center",
-                      gap: 8,
-                      minHeight: 88,
-                      padding: 10,
+                      placeItems: "center",
+                      minHeight: 48,
+                      padding: "10px 8px",
                       border: selected ? "2px solid #12D9F5" : "1px solid #1D6675",
                       borderRadius: 10,
                       background: selected ? "#123E49" : "#071A24",
-                      color: "#F2FCFF",
+                      color: selected ? "#12D9F5" : "#F2FCFF",
                       font: "inherit",
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: 700,
                       cursor: "pointer",
                     }}
                   >
-                    <SportIcon sport={item.sport} size={38} />
                     {item.label}
-                    {selected && <span style={{ color: "#12D9F5", fontSize: 10 }}>SELECTED</span>}
                   </button>
                 );
               })}
               <p style={{ gridColumn: "1 / -1", margin: "2px 0 0", color: "#8DA9B3", fontSize: 11, lineHeight: 1.6 }}>
-                The selected sport is saved with your proposal and determines the ball shown on the published market.
+                The selected sport is saved with your proposal.
               </p>
             </fieldset>
           )}
@@ -526,7 +539,7 @@ export function MarketProposalForm({
           </>}
           {step === 3 && <section aria-labelledby="proposal-review-title" style={{ display: "grid", gap: 14, padding: 16, border: "1px solid #1D6675", borderRadius: 14, background: "linear-gradient(145deg, #102F3A, #0B2A35)" }}>
             <div><p style={{ margin: "0 0 5px", color: "#12D9F5", fontSize: 11, fontWeight: 800, letterSpacing: 1.5 }}>FINAL CHECK</p><h3 id="proposal-review-title" style={{ margin: 0, fontSize: 20 }}>Review your proposal</h3><p style={{ marginBottom: 0, color: "#8DA9B3", fontSize: 13, lineHeight: 1.6 }}>Check the wording and schedule before sending it for review.</p></div>
-            {[{ label: "Question", value: question }, { label: "Category", value: (category === "RWA" ? "Real World Assets" : category) + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Pictures", value: category === "Sports" ? (homeName.trim() && awayName.trim() ? `${homeName.trim()} vs ${awayName.trim()}${homeImage || awayImage ? " · " + [homeImage, awayImage].filter(Boolean).length + " picture(s)" : ""}` : "") : (image ? "1 picture attached" : "") }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
+            {[{ label: "Question", value: question }, { label: "Category", value: (category === "RWA" ? "RWA" : category) + (category === "Sports" && sport ? " · " + sport : "") }, { label: "Description", value: description }, { label: "Pictures", value: category === "Sports" ? (homeName.trim() && awayName.trim() ? `${homeName.trim()} vs ${awayName.trim()}${homeImage || awayImage ? " · " + [homeImage, awayImage].filter(Boolean).length + " picture(s)" : ""}` : "") : (image ? "1 picture attached" : "") }, { label: "Closes (WAT)", value: closesAt.replace("T", " ") }, { label: "Resolution deadline (WAT)", value: resolvesAt.replace("T", " ") }, { label: "Resolution criteria", value: resolutionCriteria }].map((item) => <div key={item.label} style={{ display: "grid", gap: 5, paddingTop: 10, borderTop: "1px solid rgba(29,102,117,.45)" }}><strong style={{ color: "#8DA9B3", fontSize: 11, textTransform: "uppercase", letterSpacing: .8 }}>{item.label}</strong><p style={{ margin: 0, color: "#F2FCFF", fontSize: 13, lineHeight: 1.65, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.value || "Not provided"}</p></div>)}
           </section>}
           {errors.length > 0 && (
             <div
@@ -586,10 +599,11 @@ export function MarketProposalForm({
 
           <p style={{ color: "#8DA9B3", fontSize: 12, lineHeight: 1.7 }}>
             Submissions are subject to review. Submitting a proposal
-            does not publish a market or guarantee approval. For new proposals, configured market makers submit for free; regular users pay exactly 10 {NETWORK.feeToken.symbol} on {NETWORK.chainName}. {initialProposal ? "Saving changes returns it to pending approval." : ""}
+            does not publish a market or guarantee approval. {feeExempt ? "Regional proposals are free." : <>For new proposals, configured market makers submit for free; regular users pay exactly 10 {NETWORK.feeToken.symbol} on {NETWORK.chainName}.</>} {initialProposal ? "Saving changes returns it to pending approval." : ""}
           </p>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

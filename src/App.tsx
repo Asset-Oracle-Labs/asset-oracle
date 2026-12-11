@@ -1,19 +1,20 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
 import { isServerWaking } from "./markets/marketApi";
-import StarterGuide from "./components/StarterGuide";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
+import RoleGuidePage, { type GuideKind } from "./pages/RoleGuidePage";
 import {
   BriefcaseBusiness,
   ChartNoAxesCombined,
   FileText,
-  History,
   House,
   ShieldCheck,
   Trophy,
-  WalletCards,
   CircleHelp,
+  LifeBuoy,
+  BookOpen,
   X,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
@@ -35,6 +36,7 @@ import {
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
 import NetworkStatusLine from "./components/NetworkStatusLine";
+import PortfolioTabs from "./components/PortfolioTabs";
 import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 import { getAccount, reconnect } from "wagmi/actions";
 import { wagmiConfig } from "./walletConnect";
@@ -45,7 +47,15 @@ import MarketsPage from "./pages/MarketsPage";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
+import { MyParlays, ParlaySlipBar } from "./components/ParlayPanel";
 import ContactPage from "./pages/ContactPage";
+import FaqPage from "./pages/FaqPage";
+import StatusPage from "./pages/StatusPage";
+import TreasuryPage from "./pages/TreasuryPage";
+import StatsPage from "./pages/StatsPage";
+import WrongNetworkBanner from "./components/WrongNetworkBanner";
+import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
+import InstallPopup from "./components/InstallPopup";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess } from "./hooks/useValidatorAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,10 +82,17 @@ import { bigintReplacer, bigintReviver } from "./data/persist";
 import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
+import RiskNotice from "./components/RiskNotice";
+import SettingsPage from "./pages/SettingsPage";
+import { useSettings } from "./settings/SettingsContext";
+import FirstPredictionGuide from "./components/FirstPredictionGuide";
+import { siteBlockedHere } from "./markets/marketApi";
 import "./style.css";
 import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
+/** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Stats"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -106,6 +123,7 @@ const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashbo
 const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
 const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
 const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
+const SupportAdminPage = lazyScreen(() => import("./pages/SupportAdminPage"));
 const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
 
 if (typeof window !== "undefined") {
@@ -166,12 +184,20 @@ function pathForPage(page: Page, marketId?: string): string {
     Referrals: "/referrals",
     Admin: "/admin",
     "Market Creators": "/market-creators",
+    "Support Admin": "/support-admin",
     Validators: "/validators",
     Verify: "/verify-validators",
+    Guide: "/guide",
+    Settings: "/settings",
     "Terms of Service": "/terms",
     Developers: "/developers",
     Privacy: "/privacy",
     Contact: "/contact",
+    FAQ: "/faq",
+    Status: "/status",
+    Treasury: "/treasury",
+    Stats: "/stats",
+    "Not Found": "/",
   };
 
   return paths[page];
@@ -221,6 +247,18 @@ function decodeRoutePath(value: string): string {
   }
 }
 
+/** Which Markets section an address opens: /markets/quick-rounds, /markets/range-markets, or the market list. */
+function marketsSectionFromPath(pathname: string): "quick" | "range" | "browse" | "track" {
+  const path = pathname.replace(/\/$/, "");
+  if (path === "/markets/range-markets") return "range";
+  if (path === "/markets/browse") return "browse";
+  if (path === "/markets/track-record") return "track";
+  if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
+  // Testnet in "Quick Rounds only" mode: /markets opens Quick Rounds, the only markets shown there.
+  if (NETWORK.quickRoundsOnly) return "quick";
+  return "browse";
+}
+
 function parseRoutePath(pathname: string): {
   page: Page;
   marketId: string | null;
@@ -237,8 +275,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  // /markets/propose is the "Propose a market" section of Markets, not a market.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "propose") {
+  // /markets/quick-rounds, /markets/range-markets and /markets/track-record are sections of Markets, not markets.
+  if (parts[0] === "markets" && parts[1] && parts[1] !== "range-markets" && parts[1] !== "quick-rounds" && parts[1] !== "browse" && parts[1] !== "track-record") {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -256,16 +294,26 @@ function parseRoutePath(pathname: string): {
     referrals: "Referrals",
     admin: "Admin",
     "market-creators": "Market Creators",
+    "support-admin": "Support Admin",
+    // Old address of this page, kept so saved links still work.
+    "regional-creator": "Support Admin",
     validators: "Validators",
     "verify-validators": "Verify",
+    guide: "Guide",
+    settings: "Settings",
     terms: "Terms of Service",
     developers: "Developers",
     privacy: "Privacy",
     contact: "Contact",
+    faq: "FAQ",
+    status: "Status",
+    treasury: "Treasury",
+    stats: "Stats",
   };
 
   return {
-    page: routes[parts[0] ?? ""] ?? "Home",
+    // An unknown address shows "Page not found" (and is kept out of search results) instead of the home page.
+    page: routes[parts[0] ?? ""] ?? "Not Found",
     marketId: null,
     verificationMarketId: null,
   };
@@ -330,11 +378,11 @@ function getInitialRoute() {
 }
 
 export default function App() {
+  // Re-renders the app when display settings change (language, currency, odds, times).
+  const { enabled: settingsEnabled } = useSettings();
   const initialRoute = getInitialRoute();
   const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
-  // True while the next page's data loads before the switch; keeps the progress bar running.
-  const [navigationPending, setNavigationPending] = useState(false);
   // After loading finishes the bar completes and fades, rather than vanishing mid-way.
   const [navigationDone, setNavigationDone] = useState(false);
   const wasNavigatingRef = useRef(false);
@@ -354,10 +402,8 @@ export default function App() {
     initialRoute.marketId,
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
-  // The Markets page's two sections each have their own address: /markets and /markets/propose.
-  const [marketsSection, setMarketsSection] = useState<"browse" | "propose">(
-    () => (window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse"),
-  );
+  // The Markets page's sections each have their own address: /markets/quick-rounds, /markets and /markets/propose.
+  const [marketsSection, setMarketsSection] = useState<"quick" | "range" | "browse" | "track">(() => marketsSectionFromPath(window.location.pathname));
   // The market category is part of the address (/markets?category=sports), so a refresh or a
   // shared link opens the same list.
   const [activeCategory, setActiveCategory] =
@@ -384,6 +430,13 @@ export default function App() {
   const returnHashRef = useRef<string | null>(null);
 
   const queryClient = useQueryClient();
+  // Countries the site is not offered in (set by the owner on the backend). Unknown or unreachable means offered.
+  const [siteBlocked, setSiteBlocked] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void siteBlockedHere().then((blocked) => { if (!cancelled) setSiteBlocked(blocked); });
+    return () => { cancelled = true; };
+  }, []);
   // Markets come from the shared cache: shown at once when known, refreshed quietly in the background.
   const marketsQuery = usePublishedMarkets();
   const publishedMarkets = marketsQuery.data ?? EMPTY_MARKETS;
@@ -466,10 +519,30 @@ export default function App() {
     enabled: Boolean(address) && networkState === "correct",
     staleTime: 5 * 60_000,
   });
-  const showVerifyPage = verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
-  const onchainValidatorStatus =
-    validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
-  const onchainValidatorRosterConfigured = validatorAccess.status === "allowed" ? true : null;
+  // The Verify page only has partner questions, so it is shown only while the Verify pilot is switched on.
+  const showVerifyPage = verifyValidatorQuery.data?.enabled === true && verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
+  // Team wallets (validators and creators) work only in their own area; playing needs a personal wallet.
+  // The owner keeps the whole site (and cannot stake or bet: see the market and Quick Rounds panels).
+  // Roles come from the server and the chain; the server still checks every permission itself.
+  const workspace = useMemo<{ page: Page; kind: "validator" | "creator" } | null>(() => {
+    if (!address || isAdmin) return null;
+    if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator" };
+    if (showVerifyPage) return { page: "Validators", kind: "validator" };
+    if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator" };
+    // Support admin uses the wallets listed in REGIONAL_CREATOR_WALLET_ADDRESSES (the former Regional creator role).
+    if (walletRole?.role === "REGIONAL_CREATOR") return { page: "Support Admin", kind: "creator" };
+    return null;
+  }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  // The guide for this wallet's role (owner or validator); other team wallets have none.
+  // Everyone else gets the test-token guide, on testnet only. Team wallets never see it.
+  const guideKind: GuideKind | null = isAdmin ? "owner"
+    : workspace?.kind === "validator" ? "validator"
+    : workspace ? null
+    : NETWORK.isTestnet ? "tester"
+    : null;
+
+  const verifyRosterStatus = validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
+  const verifyRosterEnabled = validatorAccess.status === "allowed" ? true : null;
 
   useEffect(() => {
     if (!helpOpen) return;
@@ -484,31 +557,39 @@ export default function App() {
   addressRef.current = address;
 
   const navItems = useMemo<NavItem[]>(() => {
+    if (workspace) {
+      const icon = workspace.page === "Support Admin" ? LifeBuoy : ShieldCheck;
+      const items: NavItem[] = [{ label: workspace.page, icon }];
+      if (guideKind) items.push({ label: "Guide", icon: BookOpen });
+      return items;
+    }
     const items: NavItem[] = [
       { label: "Home", icon: House },
       { label: "Markets", icon: ChartNoAxesCombined },
       { label: "My Proposals", icon: FileText },
       { label: "Portfolio", icon: BriefcaseBusiness },
-      { label: "Claims", icon: WalletCards },
-      { label: "History", icon: History },
       { label: "Referrals", icon: Trophy },
     ];
 
     if (isAdmin) {
-      items.push({ label: "Admin", icon: ShieldCheck });
+      items.push({ label: "Admin", icon: ShieldCheck }, { label: "Guide", icon: BookOpen });
     } else if (walletRole?.role === "MARKET_CREATOR") {
       items.push({ label: "Market Creators", icon: ShieldCheck });
+    } else if (walletRole?.role === "REGIONAL_CREATOR") {
+      items.push({ label: "Support Admin", icon: LifeBuoy });
     }
     // Owners manage validator operations from the Admin dashboard, so do not show a duplicate Validators page.
-    if (canAccessValidatorDashboard && !isAdmin) {
+    if ((canAccessValidatorDashboard || showVerifyPage) && !isAdmin) {
       items.push({ label: "Validators", icon: ShieldCheck });
     }
     if (showVerifyPage) {
       items.push({ label: "Verify", icon: ShieldCheck });
     }
+    if (guideKind === "tester") items.push({ label: "Guide", icon: BookOpen });
+    if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
-  }, [isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -529,6 +610,7 @@ export default function App() {
   const leaderboardsQuery = useLeaderboards(page === "Referrals");
   const referralLeaderboard = leaderboardsQuery.data?.referral ?? [];
   const pointsLeaderboard = leaderboardsQuery.data?.points ?? [];
+  const seasonLeaderboard = leaderboardsQuery.data?.season ?? [];
   const totalLeaderboard = leaderboardsQuery.data?.total ?? [];
   const referralLeaderboardLoading = leaderboardsQuery.data === undefined && !leaderboardsQuery.isError;
   const referralLeaderboardError = leaderboardsQuery.data === undefined && leaderboardsQuery.isError
@@ -555,7 +637,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!navigationLoading || navigationPending) return;
+    if (!navigationLoading) return;
     const routeDataLoading =
       ((page === "Home" || page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
       (page === "My Proposals" && myProposalsLoading) ||
@@ -568,7 +650,6 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [
     navigationLoading,
-    navigationPending,
     page,
     selectedMarketId,
     verificationMarketId,
@@ -595,7 +676,7 @@ export default function App() {
       setPage(route.page);
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
-      setMarketsSection(window.location.pathname.replace(/\/$/, "") === "/markets/propose" ? "propose" : "browse");
+      setMarketsSection(marketsSectionFromPath(window.location.pathname));
       const categoryInUrl = categoryFromSearch(window.location.search);
       if (route.page === "Markets" && categoryInUrl) setActiveCategory(categoryInUrl);
       setMobileMenuOpen(false);
@@ -641,7 +722,7 @@ export default function App() {
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
-    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact") {
+    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury") {
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [page]);
@@ -694,33 +775,22 @@ export default function App() {
     ? findMarketByRouteKey(publishedMarkets, selectedMarketId) ?? null
     : null;
 
-  // The latest tap wins: if the user taps another page while one is loading, the first is dropped.
-  const navigationTicketRef = useRef(0);
-
-  async function navigateTo(nextPage: Page) {
-    const ticket = ++navigationTicketRef.current;
+  function navigateTo(nextPage: Page) {
     returnHashRef.current = null;
     if (nextPage === "Home" || nextPage === "Markets") {
       void loadMarkets();
     }
     setMobileMenuOpen(false);
-    // Load the next page's data first and keep the current page on screen meanwhile, with the
-    // progress bar running, so the next page opens already filled. Cached data resolves at once;
-    // a slow network never holds the user for more than 1.5 seconds.
-    const ready = prefetchPageData(queryClient, nextPage, addressRef.current);
-    if (ready) {
-      window.dispatchEvent(new Event("asset-oracle:navigation-start"));
-      setNavigationPending(true);
-      try {
-        await Promise.race([ready, new Promise((resolve) => window.setTimeout(resolve, 1_500))]);
-      } finally {
-        if (ticket === navigationTicketRef.current) setNavigationPending(false);
-      }
-      if (ticket !== navigationTicketRef.current) return;
-    }
+
+    // Start prefetching in the background, but never make navigation wait for the network.
+    // The destination renders immediately and its query hooks show cached data or their own
+    // lightweight loading state while fresh data arrives.
+    void prefetchPageData(queryClient, nextPage, addressRef.current);
+
     setProposalMessage("");
     // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
+    window.dispatchEvent(new Event("asset-oracle:navigation-start"));
     navigatePath(pathForPage(nextPage), { scrollTop: true });
   }
 
@@ -734,26 +804,25 @@ export default function App() {
     returnHashRef.current = `${window.location.pathname}${window.location.search}` || "/";
   }
 
-  function openMarket(market: DisplayMarket) {
+  function openMarket(market: DisplayMarket, side?: "yes" | "no") {
     // Open details for published markets regardless of lifecycle status.
     // On-chain status and deadline checks still disable staking on closed markets.
     rememberReturnLocation();
-    navigatePath(pathForPage("Markets", marketRouteKey(market)));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // The new page starts at its top inside the fade: no visible scrolling.
+    // A YES / NO tap on a card opens the market with that side picked (?side=yes|no).
+    navigatePath(`${pathForPage("Markets", marketRouteKey(market))}${side ? `?side=${side}` : ""}`, { scrollTop: true });
   }
 
   function goBackToMarkets() {
     // Return to the actual originating route. A directly opened detail/verification link has no in-app origin.
     const returnHash = returnHashRef.current || "/markets";
     returnHashRef.current = null;
-    navigatePath(returnHash);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigatePath(returnHash, { scrollTop: true });
   }
 
   function openVerification(market: DisplayMarket) {
     rememberReturnLocation();
-    navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`, { scrollTop: true });
   }
 
   const query = search.trim().toLowerCase();
@@ -818,9 +887,11 @@ export default function App() {
     return lifecycle?.status === MARKET_STATUS.OPEN &&
       lifecycle.closeTime > Math.floor(Date.now() / 1000);
   });
-  // Keep closed, disputed, arbitration, refundable and settled markets visible
-  // in All Markets; participation is restricted separately to verified live markets.
-  const activeMarkets = publishedMarkets;
+  // Settled markets belong only in the Settled Markets view, not the active catalogue.
+  // Unknown or temporarily unreadable lifecycle states remain visible until chain status is confirmed.
+  const activeMarkets = publishedMarkets.filter(
+    (market) => marketLifecycle.get(market.id)?.status !== MARKET_STATUS.SETTLED,
+  );
   const sourceMarkets =
     activeCategory === "Live" ? liveMarkets :
     activeCategory === "Settled Markets" ? settledMarkets :
@@ -832,7 +903,7 @@ export default function App() {
         activeCategory === "All Markets" ||
         activeCategory === "Live" ||
         activeCategory === "Settled Markets" ||
-        (activeCategory === "Digital Assets" ? (market.category === "Crypto" || String(market.category) === "Digital Assets") : market.category === activeCategory);
+        (activeCategory === "Digital Assets" ? String(market.category) === "Digital Assets" : market.category === activeCategory);
 
       // Every word must appear somewhere: the question, category, description, asset symbol or "#12".
       const haystack = `${market.question} ${market.category} ${market.label} ${market.description} ${market.symbol ?? ""} ${market.onchainMarketId ? `#${market.onchainMarketId}` : ""}`.toLowerCase();
@@ -856,10 +927,14 @@ export default function App() {
         participantCount: stats?.participantCount ?? null,
         totalStaked: stats ? stats.totalStaked.toString() : null,
         oddsYes: stats && stats.totalYes + stats.totalNo > 0n ? Number((stats.totalYes * 100n) / (stats.totalYes + stats.totalNo)) : null,
+        // Final markets (settled, refunded, cancelled): decided at resolvedAt, or at close time for refunds.
+        decidedAt: stats && stats.status >= 3 && stats.status <= 5
+          ? (stats.resolvedAt > 0 ? stats.resolvedAt * 1000 : new Date(market.closesAt).getTime())
+          : null,
       };
     });
 
-  async function handleLoadMyProposals() {
+  async function handleLoadMyProposals(options: { automatic?: boolean } = {}) {
     const requestedAddress = addressRef.current;
     if (!requestedAddress) {
       setMyProposalsSignError("Sign in to continue first.");
@@ -873,6 +948,9 @@ export default function App() {
         requestedAddress,
         signWalletMessage,
         () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase(),
+        // Opening My Proposals asks to sign straight away, even when the wallet was connected in another app
+        // (owner's request, 7 Dec 2026). A cancelled request still waits for the next tap.
+        { allowWithoutTap: options.automatic === true },
       );
       await queryClient.invalidateQueries({ queryKey: queryKeys.myProposals(requestedAddress) });
     } catch (error) {
@@ -891,7 +969,7 @@ export default function App() {
     if (myProposalsQuery.hasSession || myProposalsSigning) return;
     if (proposalsSignInAskedFor.current === address.toLowerCase()) return;
     proposalsSignInAskedFor.current = address.toLowerCase();
-    void handleLoadMyProposals();
+    void handleLoadMyProposals({ automatic: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, address, networkState, myProposalsQuery.hasSession]);
 
@@ -1035,6 +1113,31 @@ export default function App() {
   }, []);
 
   function renderContent() {
+    if (page === "Settings") {
+      return settingsEnabled
+        ? <SettingsPage onOpenPortfolio={() => navigateTo("Portfolio")} />
+        : <div className="empty-state"><h3>Settings are switched off</h3><p>This page is turned off on this site for now.</p></div>;
+    }
+    if (page === "Guide") {
+      return (
+        <RoleGuidePage
+          kind={guideKind}
+          onOpenMarkets={() => navigateTo("Markets")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+        />
+      );
+    }
+    if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page)) {
+      return (
+        <div className="empty-state">
+          <h3>This is a {workspace.kind} wallet</h3>
+          <p>Use a personal wallet to play. This wallet only opens the {workspace.page} page.</p>
+          <button className="primary-button" type="button" onClick={() => navigateTo(workspace.page)}>
+            Go to {workspace.page}
+          </button>
+        </div>
+      );
+    }
     if (verificationMarketId && marketsLoading) {
       return <div className="empty-state" role="status"><h3>Loading verification record</h3><p>Retrieving the market and its on-chain result.</p></div>;
     }
@@ -1077,6 +1180,8 @@ export default function App() {
           onchainManagerAddress={selectedMarket.onchainManagerAddress}
           onchainCloseTime={Math.floor(new Date(selectedMarket.closesAt).getTime() / 1000)}
           onchainTxHash={selectedMarket.onchainTxHash}
+          proposalId={selectedMarket.id}
+          headlineAt={selectedMarket.headlineAt ?? null}
           marketClosed={marketClosed}
           participantCount={lifecycle?.participantCount ?? null}
           totalStaked={lifecycle ? lifecycle.totalStaked.toString() : null}
@@ -1118,17 +1223,21 @@ export default function App() {
           markets={liveMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
-          onExploreMarkets={() => navigateTo("Markets")}
+          onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
+          quickRoundsOnly={NETWORK.quickRoundsOnly}
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+          onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
+          onOpenFaq={() => navigateTo("FAQ")}
           starterGuide={NETWORK.isTestnet ? (
             <section className="starter-cta" aria-label="Get started">
               <div>
                 <span className="eyebrow">NEW HERE?</span>
                 <strong>Get free test tokens and make your first prediction in a minute.</strong>
               </div>
-              <button type="button" className="primary-button" onClick={() => navigateTo("Portfolio")}>Get started</button>
+              <button type="button" className="primary-button" onClick={() => navigateTo("Guide")}>Get started</button>
             </section>
           ) : null}
         />
@@ -1143,6 +1252,7 @@ export default function App() {
           activeCategory={activeCategory}
           search={search}
           markets={filteredMarkets}
+          closingSoonMarkets={activeMarkets}
           liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
@@ -1155,16 +1265,12 @@ export default function App() {
           onConnect={openWalletHelp}
           onCategoryChange={setActiveCategory}
           onSearchChange={setSearch}
-          onPropose={() => {
-            setProposalMessage("");
-            setProposalBeingEdited(null);
-            setProposalFormOpen(true);
-          }}
           onTrackProposal={() => navigateTo("My Proposals")}
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "propose" ? "/markets/propose" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
         />
       );
     }
@@ -1173,6 +1279,12 @@ export default function App() {
       return (
         <MyProposalsPage
           walletConnected={Boolean(wallet)}
+          onPropose={() => {
+            setProposalMessage("");
+            setProposalBeingEdited(null);
+            setProposalFormOpen(true);
+          }}
+          proposalMessage={proposalMessage}
           proposals={myProposals}
           loading={myProposalsLoading}
           loaded={myProposalsLoaded}
@@ -1184,8 +1296,8 @@ export default function App() {
           onEdit={(proposal) => { setProposalBeingEdited(proposal); setProposalFormOpen(true); }}
           walletRole={walletRole}
           roleError={roleError}
-          onchainValidatorStatus={onchainValidatorStatus}
-          onchainValidatorRosterConfigured={onchainValidatorRosterConfigured}
+          verifyRosterStatus={verifyRosterStatus}
+          verifyRosterEnabled={verifyRosterEnabled}
         />
       );
     }
@@ -1193,14 +1305,17 @@ export default function App() {
     if (page === "Portfolio") {
       return (
         <>
-          <StarterGuide onConnect={openWalletHelp} onExploreMarkets={() => navigateTo("Markets")} />
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
           <Portfolio
             address={address}
             onConnect={openWalletHelp}
             networkState={networkState}
             onSwitchNetwork={handleSwitchNetwork}
           />
-          <TelegramAlertsCard address={address} />
+          {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
+          <MyParlays />
+          {/* Testnet and mainnet share one Telegram bot; personal alerts are mainnet's only. */}
+          {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
         </>
       );
     }
@@ -1216,6 +1331,7 @@ export default function App() {
           referralCode={new URLSearchParams(window.location.search).get("ref") || pendingReferralCode}
           leaderboard={referralLeaderboard}
           pointsLeaderboard={pointsLeaderboard}
+          seasonLeaderboard={seasonLeaderboard}
           totalLeaderboard={totalLeaderboard}
           leaderboardLoading={referralLeaderboardLoading}
           leaderboardError={referralLeaderboardError}
@@ -1243,19 +1359,52 @@ export default function App() {
       return <ContactPage onBack={() => navigateTo("Home")} />;
     }
 
+    if (page === "FAQ") {
+      return <FaqPage />;
+    }
+
+    if (page === "Not Found") {
+      return (
+        <section className="page-section">
+          <div className="empty-state" role="status">
+            <h1>Page not found</h1>
+            <p>This address does not exist on Asset Oracle.</p>
+            <button className="primary-button" type="button" onClick={() => navigateTo("Home")}>Go to the home page</button>
+          </div>
+        </section>
+      );
+    }
+
+    if (page === "Status") {
+      return <StatusPage />;
+    }
+
+    if (page === "Treasury") {
+      return <TreasuryPage />;
+    }
+
+    if (page === "Stats") {
+      return (
+        <>
+          <PortfolioTabs page={page} onNavigate={navigateTo} />
+          <StatsPage onOpenMarket={(marketId) => navigatePath(pathForPage("Markets", marketId), { scrollTop: true })} />
+        </>
+      );
+    }
+
     if (page === "Validators") {
       if (walletReconnecting || networkState === "detecting") return <RoleCheckSkeleton />;
       if (!wallet) {
-        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the three validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
+        return <div className="empty-state"><h3>Connect a validator wallet</h3><p>Connect one of the five validator wallets to open the validator dashboard.</p><button className="primary-button" type="button" onClick={openWalletHelp}>Connect wallet</button></div>;
       }
-      if (validatorAccess.status === "checking") return <RoleCheckSkeleton />;
-      if (validatorAccess.status === "unavailable") {
+      if (validatorAccess.status === "checking" && !showVerifyPage) return <RoleCheckSkeleton />;
+      if (validatorAccess.status === "unavailable" && !showVerifyPage) {
         return <div className="empty-state"><h3>Unable to check validator access</h3><p>The network did not answer after several tries. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={validatorAccess.retry}>Retry check</button></div>;
       }
-      if (validatorAccess.status === "denied") {
+      if (validatorAccess.status === "denied" && !showVerifyPage) {
         return <div className="empty-state"><h3>Access restricted</h3><p>{validatorAccess.backendListsWallet
           ? "This wallet is on Asset Oracle's validator list, but the on-chain market manager does not recognise it as a validator, so its votes would be rejected. Contact the owner to check the validator roster."
-          : "Only the three validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
+          : "Only the five validator wallets can use this dashboard. Connect a validator wallet to continue."}</p></div>;
       }
       return <ValidatorDashboard />;
     }
@@ -1267,6 +1416,14 @@ export default function App() {
       }
       // The backend decides access; this page only shows what it allows.
       return <section className="validator-dashboard page-section"><header className="section-heading"><div><span className="eyebrow"><ShieldCheck size={14} /> ASSET ORACLE VERIFY</span><h1>Partner questions</h1></div></header><PartnerQuestionsPanel address={address} signMessage={signWalletMessage} /></section>;
+    }
+
+    if (page === "Support Admin") {
+      if (walletReconnecting || networkState === "detecting" || (!walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
+      if (!address || walletRole?.role !== "REGIONAL_CREATOR") {
+        return <div className="empty-state"><h3>Support admin access unavailable</h3><p>{roleError || "This page is for the Support admin wallet. Connect the wallet the owner added."}</p>{roleError && <button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button>}</div>;
+      }
+      return <SupportAdminPage />;
     }
 
     if (page === "Market Creators") {
@@ -1298,6 +1455,8 @@ export default function App() {
     }
 
     return (
+      <>
+      <PortfolioTabs page={page} onNavigate={navigateTo} />
       <AccountPage
         page={page}
         walletConnected={Boolean(wallet)}
@@ -1309,6 +1468,18 @@ export default function App() {
         onRetry={loadWalletAccountData}
         onConnect={openWalletHelp}
       />
+      </>
+    );
+  }
+
+  if (siteBlocked) {
+    return (
+      <div className="site-blocked" role="main">
+        <div>
+          <h1>Not available in your country</h1>
+          <p>Asset Oracle isn't offered where you are. Your funds stay in your own wallet, and anything on-chain is unaffected.</p>
+        </div>
+      </div>
     );
   }
 
@@ -1325,6 +1496,7 @@ export default function App() {
         <span />
       </div>
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
+      <RiskNotice />
       <Header
         page={page}
         navItems={navItems}
@@ -1345,7 +1517,13 @@ export default function App() {
         </p>
       )}
 
+      <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
+      <ExtensionBrowserTip connected={Boolean(address)} />
+      <InstallPopup />
+      <ParlaySlipBar />
+
       <main key={page} className="page-content">
+        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />
         <Suspense fallback={<RoleCheckSkeleton />}>
           {renderContent()}
         </Suspense>
@@ -1355,6 +1533,7 @@ export default function App() {
         pathFor={pathForPage}
         onNavigate={navigateTo}
         onOpenHelp={() => setHelpOpen(true)}
+        onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
       />
 
 
@@ -1388,7 +1567,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p>Open <strong>Markets</strong> to browse published markets. Use search and category filters to find a topic. <strong>Live</strong> shows markets currently open, while <strong>Settled Markets</strong> shows markets whose on-chain status is settled.</p>
+                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute Bitcoin up/down rounds; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">
@@ -1409,7 +1588,7 @@ export default function App() {
                 <span className="help-topic-number">04</span>
                 <div>
                   <h3>Proposals and your account</h3>
-                  <p>Use <strong>My Proposals</strong> to submit or review proposals, and <strong>Portfolio</strong>, <strong>Claims</strong>, and <strong>History</strong> to inspect the information those sections make available to your wallet. Available actions depend on the market state and enabled features.</p>
+                  <p>Use <strong>My Proposals</strong> to follow your proposals. <strong>Portfolio</strong> has three tabs: <strong>Overview</strong> (balance and positions), <strong>Claims</strong> (winnings and refunds from markets) and <strong>History</strong> (your transactions).</p>
                 </div>
               </article>
               <article className="help-topic">
@@ -1422,6 +1601,7 @@ export default function App() {
                 </div>
               </article>
             </div>
+            <button type="button" className="primary-button help-faq-button" onClick={() => { setHelpOpen(false); navigateTo("FAQ"); }}>Read all questions (FAQ)</button>
 
             <div className="help-dialog-footer">
               <span>Still need assistance?</span>

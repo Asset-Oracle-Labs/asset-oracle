@@ -1,6 +1,6 @@
 # Asset Oracle Data
 
-> **Status: pilot.** The [Data API](data-api.md) serves checked feeds to developers with an API key. Signed on-chain feeds are still planned; details may change before launch.
+> **Status: pilot.** The [Asset Oracle Data API](data-api.md) serves checked feeds to developers with an API key. Signed on-chain feeds are still planned; details may change before launch.
 
 Asset Oracle Data will supply verified data to DeFi platforms such as lending, trading and insurance protocols. The focus is data that general-purpose oracles serve less well: **regional tokens, African currencies and real-world assets**.
 
@@ -15,4 +15,4 @@ Price and asset data can secure real funds. Before any feed goes live it will us
 
 ## Get in touch
 
-If your protocol needs regional token, African currency or real-world-asset data, contact us at [assetoraclee@gmail.com](mailto:assetoraclee@gmail.com?subject=Asset%20Oracle%20Data).
+If your protocol needs regional token, African currency or real-world-asset data, contact us at [support@assetoracleapp.xyz](mailto:support@assetoracleapp.xyz?subject=Asset%20Oracle%20Data).

@@ -8,12 +8,20 @@ import {
 } from "lucide-react";
 
 import { formatUnits } from "viem";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OnchainMarketStatus from "./OnchainMarketStatus";
 import OnchainMarketActions from "./OnchainMarketActions";
+import PositionTrade from "./PositionTrade";
+import { AddToParlay } from "./ParlayPanel";
+import HeadlinePinButton from "./HeadlinePinButton";
+import MarketInsights from "./MarketInsights";
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { useQueryTab } from "../hooks/useRouteTab";
+import WatchButton from "./engagement/WatchButton";
+import MarketComments from "./engagement/MarketComments";
+import PracticePanel from "./engagement/PracticePanel";
 
-const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules"] as const;
+const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules", "discussion"] as const;
 
 type ResolutionRule = {
   sourceId: string;
@@ -42,6 +50,9 @@ type MarketDetailPageProps = {
   stakeSplit?: { hasSideStake: boolean; yesPercent: number; noPercent: number };
   backLabel?: string;
   onBack: () => void;
+  /** For the owner's "Pin as headline" control. */
+  proposalId?: string;
+  headlineAt?: string | null;
 };
 
 /** Shows an ISO timestamp as a readable UTC date and time; anything else is shown as it was written. */
@@ -70,6 +81,8 @@ function MarketDetailPage({
   stakeSplit,
   backLabel = "Back to markets",
   onBack,
+  proposalId,
+  headlineAt,
 }: MarketDetailPageProps) {
   // Reject malformed API identifiers before converting them to BigInt.
   const validOnchainMarketId = typeof onchainMarketId === "string" && /^\d+$/.test(onchainMarketId)
@@ -146,14 +159,23 @@ function MarketDetailPage({
           <span><strong>{participantCount === null || participantCount === undefined ? "—" : participantCount.toLocaleString()}</strong> participants</span>
           <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeTokenDecimals())} ${NETWORK.feeToken.symbol}`}</strong></span>
         </div>
+        {proposalId && <HeadlinePinButton proposalId={proposalId} headlineAt={headlineAt} marketClosed={marketClosed} />}
+        {validOnchainMarketId && <WatchButton marketId={validOnchainMarketId} />}
       </section>
 
-      <nav className="page-section-tabs" aria-label="Market detail sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">
         <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>
         <button type="button" className={activeMarketDetailSection === "timeline" ? "active" : ""} aria-pressed={activeMarketDetailSection === "timeline"} onClick={() => setActiveMarketDetailSection("timeline")}>Timeline</button>
         <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Resolution rules</button>
-      </nav>
+        {validOnchainMarketId && <button type="button" className={activeMarketDetailSection === "discussion" ? "active" : ""} aria-pressed={activeMarketDetailSection === "discussion"} onClick={() => setActiveMarketDetailSection("discussion")}>Discussion</button>}
+      </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
+      <MarketInsights
+        onchainMarketId={validOnchainMarketId}
+        closeTimeMs={validCloseTime !== undefined ? validCloseTime * 1000 : NaN}
+        rule={resolutionRule}
+        marketClosed={marketClosed}
+      />
       <div className="market-detail-onchain">
         {validOnchainMarketId && validCloseTime !== undefined && (
           <OnchainMarketActions
@@ -164,6 +186,13 @@ function MarketDetailPage({
         )}
         <OnchainMarketStatus />
       </div>
+      {/* Mainnet only (Markets V6): cash out early, limit orders and rolling parlays, on the V6 manager's markets. */}
+      {validOnchainMarketId && validCloseTime !== undefined && onchainManagerAddress && NETWORK.marketManagerAddress
+        && onchainManagerAddress.toLowerCase() === NETWORK.marketManagerAddress.toLowerCase() && <>
+        <PositionTrade marketId={BigInt(validOnchainMarketId)} managerAddress={NETWORK.marketManagerAddress} closeTime={validCloseTime} />
+        <AddToParlay marketId={validOnchainMarketId} question={question} closeTime={validCloseTime} />
+      </>}
+      {validOnchainMarketId && <PracticePanel marketId={validOnchainMarketId} closed={marketClosed} />}
 
       {!validOnchainMarketId && (
         <div className="market-detail-status market-detail-status-setup">
@@ -182,10 +211,10 @@ function MarketDetailPage({
           <h2 id="results-explainer-title">How the result is decided</h2>
         </div>
         <ol className="results-explainer-steps">
-          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}.{NETWORK.isTestnet ? "" : " If either YES or NO has no stakes, nobody wins: everyone is refunded in full, fees included."}</span></li>
+          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}. If YES or NO is short of stakes, nobody wins: everyone is refunded in full, fees included.</span></li>
           <li><strong>The bot reads the source</strong><span>It fetches the result from the source named in the rules and saves a copy as evidence.</span></li>
-          <li><strong>Validators confirm</strong><span>Independent validators check the evidence and vote: {NETWORK.name === "mainnet" ? "two matching votes are needed on every market" : "one vote for automated markets, two matching votes for others"}. Validators can never stake.</span></li>
-          <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. Two validators then review it; if they can't agree in 7 days, everyone is refunded.</span></li>
+          <li><strong>Validators confirm</strong><span>Five independent validators check the evidence and vote on Asset Oracle Verify: three matching votes decide. Validators can never stake.</span></li>
+          <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. The validators vote again; if they can't decide in 7 days, everyone gets their stake back.</span></li>
           <li><strong>Final and paid</strong><span>The result is locked on-chain and winners are paid automatically.</span></li>
         </ol>
         {onchainManagerAddress && <p className="results-explainer-links">
@@ -211,6 +240,7 @@ function MarketDetailPage({
           </article>
         </div>
       </section>}
+      {activeMarketDetailSection === "discussion" && validOnchainMarketId && <MarketComments marketId={validOnchainMarketId} />}
       {activeMarketDetailSection === "rules" && <section className="resolution-preview">
         <div className="market-detail-section-heading">
           <span className="eyebrow">RESOLUTION CRITERIA</span>

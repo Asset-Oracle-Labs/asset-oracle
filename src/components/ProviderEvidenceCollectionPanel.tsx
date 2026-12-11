@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, Download } from "lucide-react";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { collectProviderEvidence, ensureWalletSession, listProviderEvidence, type ProviderMarketEvidence, type StoredMarketProposal } from "../markets/marketApi";
 import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
@@ -286,13 +287,13 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
             const active = tabs.find((item) => item.key === tab) ?? tabs[0]!;
             return (
               <>
-                <nav className="page-section-tabs evidence-tabs" aria-label="Provider evidence">
+                <ResponsiveSectionTabs as="nav" className="page-section-tabs evidence-tabs" ariaLabel="Provider evidence">
                   {tabs.map((item) => (
                     <button key={item.key} type="button" className={tab === item.key ? "active" : ""} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>
                       {item.label} ({item.items.length})
                     </button>
                   ))}
-                </nav>
+                </ResponsiveSectionTabs>
                 <p className="market-description">{active.note}</p>
                 {active.items.length === 0
                   ? <div className="empty-state"><p>{active.empty}</p></div>

@@ -36,3 +36,37 @@ export function categoryLine(label: string, sport: string | null): string {
   const base = label.trim().toUpperCase();
   return sport ? `${base} · ${sport.toUpperCase()}` : base;
 }
+
+const DECIDED_BY_NAMES: Record<string, string> = {
+  coingecko: "CoinGecko", exchangerate: "ExchangeRate-API", fred: "FRED", bls: "US Bureau of Labor Statistics",
+  assetclaw: "AssetClaw", assetchain: "Asset Chain (on-chain)", "open-meteo": "Open-Meteo", defillama: "DeFiLlama",
+  "coinmarketcap-rwa": "CoinMarketCap", rwapipe: "RWA Pipe", "football-data": "football-data.org", "api-nba": "API-Sports",
+  "api-american-football": "API-Sports", livetennisapi: "Live Tennis API", "world-bank": "World Bank", dexscreener: "DEX Screener",
+};
+
+/**
+ * One line on a market card saying how its result is decided: "Official release · decided by validators" for markets
+ * read from a publisher's own statement, "Source: CoinGecko · confirmed by validators" otherwise.
+ */
+export function decidedByLine(sourceId: string | null | undefined): string {
+  const source = (sourceId ?? "").trim().toLowerCase();
+  if (source === "official-release") return "Official release · decided by validators";
+  const name = DECIDED_BY_NAMES[source];
+  return name ? `Source: ${name} · confirmed by validators` : "Decided by validators";
+}
+
+/** Settled markets leave the site this many days after they are decided (matches the backend's default). */
+export const SETTLED_MARKET_REMOVAL_DAYS = 30;
+
+/**
+ * The line under a final market: when it leaves the site. Null for markets still running.
+ * Positions and winnings stay in the portfolio after that, read from the chain.
+ */
+export function removalLine(decidedAt: number | null | undefined, now = Date.now()): string | null {
+  if (!decidedAt || !Number.isFinite(decidedAt)) return null;
+  const removeAt = decidedAt + SETTLED_MARKET_REMOVAL_DAYS * 86_400_000;
+  const days = Math.ceil((removeAt - now) / 86_400_000);
+  if (days <= 0) return "Leaving the site today";
+  const date = new Date(removeAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return days === 1 ? `Leaves the site tomorrow (${date})` : `Leaves the site in ${days} days (${date})`;
+}

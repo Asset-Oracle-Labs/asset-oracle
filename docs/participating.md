@@ -18,11 +18,14 @@
 6. Confirm the transaction in your wallet.
 7. Verify the transaction and position after it confirms.
 
-On Mainnet Market Manager V4, the 1% trading fee is charged **in addition to** the stake and rounded up. The approval and stake transaction must cover the stake plus fee. The trading fee is held while the market is open; if the market becomes refundable because both sides do not meet the configured minimum conditions, or is cancelled while open, the stake and trading fee are refunded. See [Fees](fees.md) for other refund cases.
+On Markets V5, the 1% trading fee is charged **in addition to** the stake and rounded up, so the approval and stake
+transaction must cover the stake plus fee. The fee is held while the market is open; if the market closes without
+enough stakes on both sides, or is cancelled while open, the stake and the trading fee are refunded. See
+[Fees](fees.md) for other cases.
 
-On the Enugu testnet (Market Manager V3), the trading fee goes to the treasury when you stake and is not refunded. See [Testnet market rules](testnet-setup.md#testnet-market-rules-market-manager-v3).
+For 5-minute BTC rounds, see [Quick Rounds](quick-rounds.md).
 
-The minimum stake, minimum required on each side and other market settings may vary. Validator wallets cannot stake on any market. Contract versions and network rules may differ.
+The minimum stake (testnet: 2 USDC), the minimum on each side (testnet: 5 USDC) and other settings are fixed per market. Validator wallets cannot stake on any market.
 
 A transaction may require token approval before staking. Approval and staking are separate wallet transactions in many cases.
 

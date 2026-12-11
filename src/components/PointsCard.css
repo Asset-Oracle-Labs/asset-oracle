@@ -1,0 +1,45 @@
+/* Points card (Portfolio → Overview): roomy, clearly separated blocks, in the site's own colours. */
+.points-card { margin-top: 24px; padding: 22px 20px; }
+.points-card-title { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
+.points-card-note { margin: 0; color: var(--ao-muted, inherit); line-height: 1.6; }
+.points-card-body { display: grid; gap: 20px; }
+
+.points-card-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.points-card-stat {
+  display: grid; gap: 8px; min-width: 0; padding: 16px 14px;
+  border: 1px solid var(--ao-border, rgba(127, 127, 127, 0.25));
+  border-radius: var(--ao-radius-md, 12px);
+  background: var(--ao-surface-2, rgba(127, 127, 127, 0.06));
+}
+.points-card-stat span { font-size: 0.82rem; color: var(--ao-muted, inherit); }
+.points-card-stat strong { font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
+
+.points-card-progress { display: grid; gap: 10px; }
+.points-card-progress > span { font-size: 0.88rem; color: var(--ao-muted, inherit); }
+.points-card-bar { height: 10px; border-radius: 10px; background: rgba(127, 127, 127, 0.22); overflow: hidden; }
+.points-card-bar > div { height: 100%; border-radius: 10px; background: var(--ao-accent, #12d9f5); }
+
+.points-card-booster {
+  display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; line-height: 1.5;
+  border: 1px dashed var(--ao-border, rgba(127, 127, 127, 0.3));
+  border-radius: var(--ao-radius-md, 12px);
+}
+.points-card-booster svg { flex: none; margin-top: 3px; color: var(--ao-accent, #12d9f5); }
+.points-card-booster.active { border-style: solid; border-color: var(--ao-accent, #12d9f5); }
+
+.points-card-breakdown h3 { margin: 0 0 10px; font-size: 0.95rem; }
+.points-card-breakdown ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.points-card-breakdown li {
+  display: flex; justify-content: space-between; gap: 16px; padding: 12px 2px;
+  border-bottom: 1px solid var(--ao-border, rgba(127, 127, 127, 0.2));
+}
+.points-card-breakdown li:last-child { border-bottom: 0; }
+
+.points-card-footnote { margin: 0; font-size: 0.82rem; line-height: 1.6; color: var(--ao-muted, inherit); }
+
+@media (max-width: 560px) {
+  .points-card { padding: 18px 16px; }
+  .points-card-stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .points-card-stat:last-child { grid-column: 1 / -1; }
+  .points-card-stat strong { font-size: 1.3rem; }
+}

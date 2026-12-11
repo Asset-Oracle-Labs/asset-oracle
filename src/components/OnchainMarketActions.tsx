@@ -1,8 +1,11 @@
 import { friendlyError } from "../utils/friendlyError";
+import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
+import { TestUsdcClaim } from "./TestUsdcClaim";
 import { API_BASE_URL } from "../config/env";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits, isAddress, keccak256, parseUnits, toBytes, type Address } from "viem";
-import { useSignMessage } from "wagmi";
+import {
+  useBalance, useSignMessage } from "wagmi";
 import {
   useAccount,
   useChainId,
@@ -25,22 +28,31 @@ import {
   feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
+import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
-import { ensureWalletSession } from "../markets/marketApi";
+import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
-import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance } from "../utils/stakeFee";
+import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
+import LocalAmount from "./LocalAmount";
+import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
+import { useSettings } from "../settings/SettingsContext";
+import { oddsLabel } from "../settings/settingsStore";
+import { t } from "../i18n/t";
 
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
 const minimumStake = () => wholeTokens(2n);
 /** How much to approve when the person opts into one-tap stakes: 50 tokens, never unlimited. */
-const ONE_TAP_ALLOWANCE = () => wholeTokens(50n);
+const ONE_TAP_ALLOWANCE = () => wholeTokens(100n);
 
 export { getStakeTotalWithFee };
 
+
+/** Shown when a wallet's own limit or break stops a stake. */
+const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this stake can't be placed now. See Portfolio → Responsible play.";
 
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
   const chainId = useChainId();
@@ -53,7 +65,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [stakeSuccessHandled, setStakeSuccessHandled] = useState<string | null>(null);
   const [pendingStakeAmount, setPendingStakeAmount] = useState<bigint | null>(null);
   const [pendingStakeSide, setPendingStakeSide] = useState<"YES" | "NO">("YES");
-  const [yesSide, setYesSide] = useState(true);
+  // A YES / NO tap on a market card arrives as ?side=yes|no: that side is picked.
+  const [yesSide, setYesSide] = useState(() => new URLSearchParams(window.location.search).get("side") !== "no");
   const [codeVerified, setCodeVerified] = useState(false);
   const [managerCompatible, setManagerCompatible] = useState(false);
   // Markets V5: the Asset Oracle Verify contract that decides this market (null on V3/V4).
@@ -207,6 +220,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     functionName: "paused",
     query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000, retry: false },
   });
+  // The contract owner settles disputes and fees, so it does not play either.
+  const contractOwner = useReadContract({
+    address: manager,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "owner",
+    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000, retry: false },
+  });
   const walletIsValidator = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
@@ -257,9 +277,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
   const poolYes = market.data?.totalYes ?? 0n;
   const poolNo = market.data?.totalNo ?? 0n;
+  const { settings: viewSettings } = useSettings();
+  const masked = (text: string) => (viewSettings.hideBalances ? "••••" : text);
   const oddsYes = poolYes + poolNo > 0n ? Number((poolYes * 100n) / (poolYes + poolNo)) : null;
   const payoutIfRight = market.data && parsedAmount > 0n
-    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.name === "mainnet")
+    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.settlementFeeOnProfit)
     : null;
   const allowance = useReadContract({
     address: FEE_TOKEN_ADDRESS,
@@ -280,6 +302,17 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     tokenDecimals.data === feeTokenDecimals()
   );
   const marketData = market.data;
+  // After a YES / NO tap on a card, bring the amount box into view once the market is open for staking.
+  const [sideFocused, setSideFocused] = useState(false);
+  const stakingOpen = Number(marketData?.status) === MARKET_STATUS.OPEN;
+  useEffect(() => {
+    if (sideFocused || !stakingOpen || !new URLSearchParams(window.location.search).get("side")) return;
+    const input = document.getElementById(`onchain-amount-${marketId}`) as HTMLInputElement | null;
+    if (!input) return;
+    setSideFocused(true);
+    input.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.focus({ preventScroll: true });
+  });
   const marketVerified = Boolean(
     marketData &&
     marketData.id === marketId &&
@@ -296,7 +329,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     const data = market.data;
     if (!data || (positionYes === 0n && positionNo === 0n)) return null;
     const side: "YES" | "NO" = positionYes >= positionNo ? "YES" : "NO";
-    const fmt = (value: bigint) => Number(formatUnits(value, decimalsForShare)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    const toNumber = (value: bigint) => Number(formatUnits(value, decimalsForShare));
+    const fmt = (value: bigint) => toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
     const feeBps = settlementFeeBps.data ?? 1_000n;
     const status = Number(data.status);
     const outcome = Number(data.outcome);
@@ -304,20 +338,37 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       const won = outcome === MARKET_OUTCOME.YES ? positionYes : positionNo;
       const winPool = outcome === MARKET_OUTCOME.YES ? data.totalYes : data.totalNo;
       if (won === 0n || winPool === 0n) return null;
-      const paid = (won * (data.totalStaked - (data.totalStaked * feeBps) / 10_000n)) / winPool;
+      const paid = winnerPayout(won, winPool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit);
       return {
         kind: "win", marketId: marketId.toString(), question: data.question, side: outcome === MARKET_OUTCOME.YES ? "YES" : "NO",
-        staked: fmt(won), payout: fmt(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
+        staked: fmt(won), payout: fmt(paid), stakedValue: toNumber(won), payoutValue: toNumber(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
       };
     }
     if (status !== MARKET_STATUS.OPEN && status !== MARKET_STATUS.CLOSED && status !== MARKET_STATUS.DISPUTED) return null;
     const mine = side === "YES" ? positionYes : positionNo;
     const sidePool = side === "YES" ? data.totalYes : data.totalNo;
-    const payout = sidePool > 0n ? (mine * (data.totalStaked - (data.totalStaked * feeBps) / 10_000n)) / sidePool : mine;
+    // Same split as the contract; it is only a snapshot, since it moves until the market closes.
+    const payout = sidePool > 0n ? winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit) : mine;
     return {
       kind: "prediction", marketId: marketId.toString(), question: data.question, side,
-      staked: fmt(mine), payout: fmt(payout), oddsYes, pool: fmt(data.totalStaked), closesAt: Number(data.closeTime),
+      staked: fmt(mine), payout: fmt(payout), stakedValue: toNumber(mine), payoutValue: toNumber(payout),
+      firstIn: data.totalStaked - sidePool === 0n,
+      oddsYes, pool: fmt(data.totalStaked), closesAt: Number(data.closeTime),
     };
+  })();
+  // What this wallet's stakes would pay right now if each side won. Moves as others stake, fixed at close.
+  const livePayouts = (() => {
+    const data = market.data;
+    if (!data) return [] as Array<{ side: "YES" | "NO"; amount: bigint; firstIn: boolean }>;
+    const status = Number(data.status);
+    if (status !== MARKET_STATUS.OPEN && status !== MARKET_STATUS.CLOSED && status !== MARKET_STATUS.DISPUTED) return [];
+    const feeBps = settlementFeeBps.data ?? 1_000n;
+    const rows: Array<{ side: "YES" | "NO"; amount: bigint; firstIn: boolean }> = [];
+    for (const [side, mine, sidePool, otherPool] of [["YES", positionYes, data.totalYes, data.totalNo], ["NO", positionNo, data.totalNo, data.totalYes]] as const) {
+      if (mine <= 0n || sidePool <= 0n) continue;
+      rows.push({ side, amount: winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit), firstIn: otherPool === 0n });
+    }
+    return rows;
   })();
   const safe = Boolean(
     isCurrentManager && manager && chainId === CONFIGURED_CHAIN_ID && codeCheckDone && codeVerified &&
@@ -327,8 +378,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   );
   const isPaused = contractPaused.data === true;
   const isValidatorWallet = walletIsValidator.data === true;
+  const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
   const disputeBondAmount = disputeBond.data ?? 0n;
-  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet &&
+  const gasBalance = useBalance({ address, chainId: CONFIGURED_CHAIN_ID, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
+  const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
+  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
     balance.data !== undefined && totalRequired <= balance.data;
@@ -348,6 +402,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                 ? "Staking is blocked because this market's on-chain details do not match the listing."
                 : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError || balance.isError || allowance.isError
                   ? "A required on-chain read failed. Check your network connection and try again."
+                  : isOwnerWallet
+                    ? "This is the owner wallet. Use a personal wallet to play."
                   : isValidatorWallet
                     ? "Validator wallets cannot stake, because validators decide results. Use a different wallet to stake."
                   : isPaused
@@ -363,7 +419,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                           : parsedAmount < minimumStake()
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
-                            ? `You need ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} including the 1% trading fee.`
+                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, feeTokenDecimals()), have: formatUnits(balance.data, feeTokenDecimals()) })} (The amount includes the 1% trading fee.)`
+                            : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
+                            ? insufficientGasMessage()
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
   const canClose = safe && managerCompatible && isConnected && Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 >= closeTime;
@@ -414,6 +472,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if (receipt.isSuccess && receipt.data?.status === "success") {
       if (lastAction === "stake" && txHash && stakeSuccessHandled !== txHash) {
         setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
+        window.dispatchEvent(new Event(STAKE_SUCCESS_EVENT));
         setAmount("");
         setStakeSuccessHandled(txHash);
       } else if (lastAction === "dispute") {
@@ -464,6 +523,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         return;
       }
       setReferralPreparing(false);
+    }
+    // Responsible play: a wallet's own daily limit and breaks are respected before anything is sent.
+    if (address && !await stakeAllowedByPlaySettings(address, Number(formatUnits(parsedAmount, feeTokenDecimals())))) {
+      setMessage(PLAY_LIMIT_MESSAGE);
+      return;
     }
     reset();
     if ((allowance.data ?? 0n) < totalRequired) {
@@ -601,7 +665,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}`}</strong></article>
             <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
             <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
-            <article className="detail-info-card"><span>{FEE_TOKEN_SYMBOL} balance</span><strong>{balance.data === undefined ? "Unavailable" : formatUnits(balance.data, feeTokenDecimals())}</strong></article>
+            {livePayouts.map(({ side, amount, firstIn }) => (
+              <article className="detail-info-card" key={side}>
+                <span>{t("stake.ifWins", { side })}</span>
+                <strong>{masked(`${Number(formatUnits(amount, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL}`)}<LocalAmount usdt={Number(formatUnits(amount, feeTokenDecimals()))} /></strong>
+                <small>{firstIn ? "Grows as others take the other side." : "Right now. Changes until the market closes."}</small>
+              </article>
+            ))}
+            <article className="detail-info-card"><span>{t("stake.balance", { symbol: FEE_TOKEN_SYMBOL })}</span><strong>{balance.data === undefined ? "Unavailable" : masked(formatUnits(balance.data, feeTokenDecimals()))}{balance.data !== undefined && <LocalAmount usdt={Number(formatUnits(balance.data, feeTokenDecimals()))} />}</strong></article>
             <article className="detail-info-card"><span>Position status</span><strong>{claimed ? (hasPosition ? "Already claimed" : "No active position") : hasPosition ? "Unclaimed" : "No position"}</strong></article>
           </div>
           {hasPosition && marketData && shareCard && (
@@ -613,22 +684,24 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
-            <div className="stake-quick-amounts" role="group" aria-label="Quick amounts">
-              {["2", "5", "10"].map((value) => (
+            <div className="stake-quick-amounts" role="group" aria-label={t("stake.quick")}>
+              {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>
               ))}
               <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake()}
-                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), feeTokenDecimals()))}>Max</button>
+                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), feeTokenDecimals()))}>{t("stake.max")}</button>
             </div>
             <div className="outcome-preview">
-              <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsYes}%` : ""}</button>
-              <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${100 - oddsYes}%` : ""}</button>
+              <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsLabel(oddsYes, viewSettings.oddsFormat)}` : ""}</button>
+              <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${oddsLabel(100 - oddsYes, viewSettings.oddsFormat)}` : ""}</button>
             </div>
             {parsedAmount >= minimumStake() && payoutIfRight !== null && (
               <div className="stake-payout-preview" role="status">
-                <span>If {yesSide ? "YES" : "NO"} wins you get about</span>
-                <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}</strong>
-                <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</small>
+                <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
+                <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, feeTokenDecimals()))} /></strong>
+                <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
+                  ? <>winners get their stake back plus their share of the other side, after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</>
+                  : <>winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</>}</small>
               </div>
             )}
             {(allowance.data ?? 0n) < totalRequired && parsedAmount > 0n && (
@@ -648,7 +721,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
             </button>
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
-            {balance.data !== undefined && totalRequired > balance.data && <p role="alert">Insufficient {FEE_TOKEN_SYMBOL} balance for the stake plus trading fee.</p>}
+            {balance.data !== undefined && totalRequired > balance.data && <TestUsdcClaim compact />}
           </>}
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && (canManageMarkets
             ? <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>
@@ -657,9 +730,19 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.VOTING && question && <p className="disabled-note">This market is closed. Asset Oracle Verify's validators are deciding the result (3 of 5 must agree) until {new Date((Number(question.askedAt) + 48 * 3600) * 1000).toLocaleString()}. Without a majority by then, the result is INVALID and stakes are refunded.</p>}
           {verifyAddress && v5Stage === VERIFY_QUESTION_STATUS.FINAL && <p className="disabled-note">The result is final on Asset Oracle Verify. The market is settled automatically within a few minutes, then payouts follow.</p>}
           {Number(marketData?.status) === MARKET_STATUS.SETTLED && <button className="primary-button" type="button" disabled={!canClaim || isWalletPending || receipt.isLoading} onClick={() => submitAction("claim")}>Claim settlement</button>}
+          {/* Milestone 4: every market shows its dispute window, whatever stage it is in. */}
+          {!inChallengeStage && marketData && <div className="dispute-window-note">
+            <strong>Dispute window</strong>
+            <p>{disputeWindowText({
+              stage: v5Stage, status: marketStatus, disputed: Boolean(question?.disputed) || disputeConsensus.data === true,
+              windowSeconds: Number(question?.challengePeriod ?? marketData.challengePeriod ?? 0n),
+              deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}` : null,
+            })}</p>
+            <a href="/markets/track-record?disputes=1">See every past dispute and how it ended</a>
+          </div>}
           {inChallengeStage && <div className="dispute-panel">
             <p>The validators decided <strong>{resultLabel}</strong>. {challengeOpen
-              ? `The challenge window ends ${new Date(challengeEndsAt * 1000).toLocaleString()}.`
+              ? `The dispute window is open: it ends ${new Date(challengeEndsAt * 1000).toLocaleString()} (${durationLeft(challengeEndsAt * 1000 - Date.now())} left).`
               : "The challenge window has ended. The result is finalized automatically within about 10 minutes, then payouts follow."}</p>
             {disputeAlreadyDecided && <p className="disabled-note">The validators have already re-reviewed this result, so it cannot be disputed again.</p>}
             {challengeOpen && !disputeAlreadyDecided && !hasPosition && <p className="disabled-note">Only people who staked in this market can dispute its result.</p>}

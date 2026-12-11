@@ -61,12 +61,17 @@ import { injected } from "wagmi/connectors";
 import type { EIP1193Provider } from "viem";
 import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
+import { bnbSmartChain, baseMainnet } from "./config/mainnetChains";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
 
 const projectId =
   import.meta.env.VITE_REOWN_PROJECT_ID || "31b59192af5764277976dd36db7754ba";
 
-const chains = [assetChain] as const;
+// Keep Enugu testnet and custom-chain builds isolated. The Asset Chain mainnet
+// wallet client recognises the three supported EVM mainnets.
+const chains = NETWORK.isTestnet || NETWORK.customChain
+  ? [assetChain] as const
+  : [assetChain, bnbSmartChain, baseMainnet] as const;
 
 /** Play Store page of Owllet. */
 export const OWLLET_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.fomowl.owllet";
@@ -85,16 +90,10 @@ if (typeof window !== "undefined") {
   window.dispatchEvent(new Event("eip6963:requestProvider"));
 }
 
-/** Flags other wallets set on window.ethereum; when one is present, the page is not inside Owllet. */
-const OTHER_WALLET_FLAGS = [
-  "isMetaMask", "isTrust", "isTrustWallet", "isOkxWallet", "isOKExWallet", "isBitKeep", "isBitgetWallet", "isCoinbaseWallet",
-  "isBinance", "isRabby", "isTokenPocket", "isSafePal", "isPhantom", "isRainbow", "isZerion", "isOneKey", "isBybit",
-];
-
 /**
- * The provider of Owllet's in-app browser, or undefined outside it. Owllet is recognised by its EIP-6963
- * announcement, an Owllet flag, or its name in the browser's user agent; failing those, an injected provider on a
- * phone that is not one of the other known wallets is taken to be Owllet's.
+ * The provider of Owllet's in-app browser, or undefined outside it. Owllet is recognised only when it says so: its
+ * EIP-6963 announcement, an Owllet flag, or its name in the browser's user agent. An unknown wallet is never
+ * labelled Owllet (it still connects through "Installed wallet").
  */
 function owlletInjectedProvider(): InjectedProvider | undefined {
   if (typeof window === "undefined") return undefined;
@@ -102,8 +101,6 @@ function owlletInjectedProvider(): InjectedProvider | undefined {
   const ethereum = (window as Window & { ethereum?: InjectedProvider }).ethereum;
   if (!ethereum) return undefined;
   if (ethereum.isOwllet || ethereum.isOwlletWallet || looksLikeOwllet(navigator.userAgent)) return ethereum;
-  const phone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (phone && !OTHER_WALLET_FLAGS.some((flag) => Boolean(ethereum[flag]))) return ethereum;
   return undefined;
 }
 
@@ -120,7 +117,7 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
     id: "owllet",
     name: "Owllet",
     iconUrl: owlletLogo,
-    iconBackground: "#FFFFFF",
+    iconBackground: "#000000",
     // Only "true" inside Owllet. Outside it stays unset (like MetaMask and the others), never false, so the
     // wallet list always shows Owllet and connects it through WalletConnect.
     installed: insideOwllet ? true : undefined,
@@ -149,7 +146,9 @@ const connectors = connectorsForWallets(
       groupName: "Popular",
       wallets: [owlletWallet, metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],
     },
-    {
+    // Testnet: only wallets that sign Asset Chain testnet transactions; any other wallet still connects through
+    // WalletConnect. Mainnet keeps the full list.
+    ...(NETWORK.isTestnet ? [{ groupName: "Other wallets", wallets: [walletConnectWallet] }] : [{
       groupName: "More wallets",
       wallets: [
         safepalWallet, tokenPocketWallet, bybitWallet, rainbowWallet, zerionWallet, phantomWallet, uniswapWallet, oneKeyWallet,
@@ -160,7 +159,7 @@ const connectors = connectorsForWallets(
         desigWallet, frameWallet, subWallet, tokenaryWallet,
         walletConnectWallet,
       ],
-    },
+    }]),
   ],
   {
     appName: "Asset Oracle",
@@ -185,18 +184,22 @@ const connectors = connectorsForWallets(
 export const wagmiConfig = createConfig({
   chains,
   connectors,
-  transports: {
-    // The app reads every market's status every 30 seconds. On testnet (about 200 markets) sending each read on
-    // its own made the public RPC refuse them, so testnet reads go out in batches, with a plain fallback.
-    // Mainnet's RPC has not been checked for batch support, so mainnet reads are never batched: slower at worst,
-    // never broken. Failed requests are retried with backoff either way.
-    [assetChain.id]: NETWORK.isTestnet
-      ? fallback([
-          http(ASSET_CHAIN_RPC_URL, { batch: { batchSize: 50, wait: 50 }, retryCount: 2, retryDelay: 400 }),
-          http(ASSET_CHAIN_RPC_URL, { retryCount: 3, retryDelay: 400 }),
-        ])
-      : http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
-  },
+  transports: NETWORK.isTestnet || NETWORK.customChain
+    ? {
+        // Preserve existing Enugu testnet and custom-chain RPC behavior.
+        [assetChain.id]: NETWORK.isTestnet
+          ? fallback([
+              http(ASSET_CHAIN_RPC_URL, { batch: { batchSize: 50, wait: 50 }, retryCount: 2, retryDelay: 400 }),
+              http(ASSET_CHAIN_RPC_URL, { retryCount: 3, retryDelay: 400 }),
+            ])
+          : http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
+      }
+    : {
+        // Independent mainnet RPC transports; app contract activation is handled separately.
+        [assetChain.id]: http(ASSET_CHAIN_RPC_URL, { retryCount: 4, retryDelay: 400 }),
+        [bnbSmartChain.id]: http("https://bsc-dataseed.binance.org", { retryCount: 4, retryDelay: 400 }),
+        [baseMainnet.id]: http("https://mainnet.base.org", { retryCount: 4, retryDelay: 400 }),
+      },
   ssr: false,
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import "./MarketDataPanel.css";
+import { API_BASE_URL } from "../config/env";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -27,8 +28,8 @@ export type DataPanelModel = {
   headline: { label: string; value: string };
   changePercent?: number;
   trend?: number[];
-  /** Set for a coin price market, so the card can draw a chart even when none was saved with the market. */
-  coinId?: string;
+  /** Where to get the last day's chart when none was saved with the market (our server, cached). */
+  trendQuery?: string;
   gauge?: {
     nowPos: number;
     targetPos: number;
@@ -70,8 +71,11 @@ const WORLD_BANK_INDICATORS: Record<string, { title: string; subtitle: string; k
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
 };
+
+/** Display names for Asset Chain tokens read from AssetClaw. */
+const ASSET_CHAIN_TOKEN_NAMES: Record<string, string> = { SHALOM: "Shalom", WNT: "Wicrypt" };
 
 const COMPARISON_TEXT: Record<string, string> = {
   ABOVE: "above", AT_LEAST: "at least", BELOW: "below", EQUALS: "equal to",
@@ -166,6 +170,23 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       tag = "TRANSFERS";
       subtitle = "Token transfers in 24 hours · Asset Chain";
     }
+  } else if (source === "assetclaw") {
+    const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
+    title ||= metric === "nft_sales_7d" ? "AssetClaw Genesis 625" : ASSET_CHAIN_TOKEN_NAMES[symbol.toUpperCase()] ?? (symbol || "Asset Chain token");
+    if (metric === "nft_sales_7d") {
+      // NFT sales are a count of sales, not a price.
+      tag = "NFT SALES";
+      subtitle = "NFTs sold in 7 days · AssetClaw";
+      format = (value) => Math.round(value).toLocaleString();
+    } else if (metric === "median_price_change_24h_pct") {
+      tag = "MEDIAN PRICE";
+      subtitle = "24-hour median price · Asset Chain Swap";
+      format = (value) => usd(value, false);
+    } else {
+      tag = metric === "holders" ? "HOLDERS" : metric === "liquidity_usd" ? "LIQUIDITY" : metric === "volume_24h_usd" ? "24H VOLUME" : metric === "market_cap_usd" ? "MARKET CAP" : "PRICE";
+      subtitle = "Live figure · Asset Chain Swap";
+      if (metric !== "holders") format = (value) => usd(value, metric !== "price_usd");
+    }
   } else if (source === "defillama") {
     const protocol = typeof query.protocol === "string" ? query.protocol : "";
     if (metric === "price") {
@@ -174,14 +195,14 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       format = (value) => usd(value, false);
     } else if (metric === "rwa_total_tvl") {
       tag = "TOTAL TVL";
-      subtitle = "All tracked real world assets";
+      subtitle = "All tracked RWA";
       format = (value) => usd(value, true);
     } else {
       tag = "TVL";
       subtitle = "Total value locked";
       format = (value) => usd(value, true);
     }
-    title ||= protocol ? titleFromSlug(protocol) : "Real world assets";
+    title ||= protocol ? titleFromSlug(protocol) : "RWA";
   } else if (source === "exchangerate") {
     const base = typeof query.base === "string" ? query.base : "";
     const quote = typeof query.quote === "string" ? query.quote : "";
@@ -211,17 +232,27 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     title ||= "Market data";
   }
 
-  const target = rule.targetValue;
+  // A median-price market's target is a percentage move from the listing median; on the card it becomes a price.
+  const medianMove = source === "assetclaw" && metric === "median_price_change_24h_pct";
+  const target = medianMove && snapshot ? snapshot.value * (1 + rule.targetValue / 100) : rule.targetValue;
   const comparison = COMPARISON_TEXT[rule.comparison ?? ""] ?? "";
-  const targetText = format(target);
+  const targetText = medianMove && !snapshot
+    ? `${rule.targetValue > 0 ? "+" : ""}${rule.targetValue}% vs last 24h median`
+    : format(target);
   const model: DataPanelModel = {
     tag,
     source: SOURCE_LABELS[source] ?? source.toUpperCase(),
     title,
     subtitle,
     accent: ACCENTS[kind],
-    ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId && !/market_cap|total_volume/.test(metric) ? { coinId: query.coinId } : {}),
-    headline: snapshot ? { label: "At listing", value: format(snapshot.value) } : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
+    ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId
+      ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
+      : source === "assetclaw" && typeof query.tokenAddress === "string" && query.tokenAddress
+        ? { trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString() }
+        : {}),
+    headline: snapshot
+      ? { label: medianMove ? "Median at listing" : "At listing", value: format(snapshot.value) }
+      : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
     targetText,
   };
 
@@ -244,28 +275,27 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   return model;
 }
 
-const coinTrendRequests = new Map<string, Promise<number[] | null>>();
+const trendRequests = new Map<string, Promise<number[] | null>>();
 
-/** The last day of prices for a coin, thinned to about 48 points. Asked for once per coin per visit; null when CoinGecko does not answer. */
-function fetchCoinTrend(coinId: string): Promise<number[] | null> {
-  const known = coinTrendRequests.get(coinId);
+/**
+ * The last day of a market's data from our server (CoinGecko with our key, or AssetClaw), cached there and asked for
+ * once per series per visit. Null when there is none.
+ */
+function fetchTrend(trendQuery: string): Promise<number[] | null> {
+  const known = trendRequests.get(trendQuery);
   if (known) return known;
-  const request = fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}/market_chart?vs_currency=usd&days=1`)
+  const request = fetch(`${API_BASE_URL}/api/markets/public/trend?${trendQuery}`)
     .then((response) => (response.ok ? response.json() : null))
-    .then((data: { prices?: unknown } | null) => {
-      const prices = Array.isArray(data?.prices)
-        ? (data.prices as unknown[]).map((row) => (Array.isArray(row) ? row[1] : null)).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+    .then((data: { trend?: unknown } | null) => {
+      const values = Array.isArray(data?.trend)
+        ? (data.trend as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
         : [];
-      if (prices.length < 2) return null;
-      const stride = Math.max(1, Math.floor(prices.length / 48));
-      const thinned = prices.filter((_value, index) => index % stride === 0);
-      thinned.push(prices[prices.length - 1]);
-      return thinned;
+      return values.length >= 2 ? values : null;
     })
     .catch(() => null);
-  coinTrendRequests.set(coinId, request);
+  trendRequests.set(trendQuery, request);
   // A failed request may be tried again by the next card.
-  void request.then((result) => { if (!result) coinTrendRequests.delete(coinId); });
+  void request.then((result) => { if (!result) trendRequests.delete(trendQuery); });
   return request;
 }
 
@@ -313,11 +343,11 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const [imageFailed, setImageFailed] = useState(false);
   const [fetchedTrend, setFetchedTrend] = useState<number[] | null>(null);
   useEffect(() => {
-    if (model.trend || !model.coinId) return;
+    if (model.trend || !model.trendQuery) return;
     let cancelled = false;
-    void fetchCoinTrend(model.coinId).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
+    void fetchTrend(model.trendQuery).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
     return () => { cancelled = true; };
-  }, [model.trend, model.coinId]);
+  }, [model.trend, model.trendQuery]);
   const trend = model.trend ?? fetchedTrend ?? undefined;
   // With a fetched chart the sign comes from the same day of prices.
   const change = model.changePercent ?? (fetchedTrend && fetchedTrend[0] ? ((fetchedTrend[fetchedTrend.length - 1] - fetchedTrend[0]) / fetchedTrend[0]) * 100 : undefined);

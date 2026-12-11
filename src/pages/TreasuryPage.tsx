@@ -1,0 +1,58 @@
+import { useQuery } from "@tanstack/react-query";
+import { ExternalLink, Landmark } from "lucide-react";
+import { NETWORK } from "../config/network";
+import { getFeeRules } from "../markets/marketApi";
+import "./sitePages.css";
+import "./milestone4Pages.css";
+
+const explorer = (path: string) => `${NETWORK.explorerUrl.replace(/\/$/, "")}/${path}`;
+const short = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
+
+/** Milestone 4 (owner's choice B): how fees work and where they go, with no amounts. Amounts are on the Admin page. */
+export default function TreasuryPage() {
+  const rules = useQuery({ queryKey: ["fee-rules"], queryFn: getFeeRules, staleTime: 300_000 });
+  const data = rules.data;
+  const trading = data?.tradingFeePercent ?? 1;
+  const settlement = data?.settlementFeePercent ?? 10;
+  const link = (address: string | null | undefined) => address
+    ? <a href={explorer(`address/${address}`)} target="_blank" rel="noreferrer">{short(address)} <ExternalLink size={12} aria-hidden="true" /></a>
+    : <span>–</span>;
+  return (
+    <section className="page-section terms-page m4-page">
+      <div className="terms-hero">
+        <div className="terms-hero-icon"><Landmark size={25} aria-hidden="true" /></div>
+        <span className="eyebrow">ASSET ORACLE · FEES</span>
+        <h1>How fees work.</h1>
+        <p>The fees are fixed in the Markets contract, and the contract pays them out by itself. Nobody can take other people's stakes or winnings.</p>
+      </div>
+
+      <div className="m4-cards">
+        <article className="m4-card">
+          <span className="m4-label">Trading fee</span>
+          <strong>{trading}%</strong>
+          <p>Added on top of every stake. It goes to the treasury once the market closes with people on both sides. If the market is refunded, you get it back.</p>
+        </article>
+        <article className="m4-card">
+          <span className="m4-label">Settlement fee</span>
+          <strong>{settlement}% of profit</strong>
+          <p>Taken only from winners' profit, never from their stake. It is split between the validators whose votes decided the result and the treasury.</p>
+        </article>
+        <article className="m4-card">
+          <span className="m4-label">Losers and refunds</span>
+          <strong>No extra fee</strong>
+          <p>If you lose, you pay nothing more. If a market is refunded, you get your stake and the trading fee back.</p>
+        </article>
+      </div>
+
+      <section className="m4-list" aria-label="Where fees go">
+        <h2>Where fees go</h2>
+        <ul>
+          <li><span>Markets contract</span>{link(data?.manager)}</li>
+          <li><span>Treasury</span>{link(data?.treasury)}</li>
+          <li><span>Validator pool (results with no deciding validators)</span>{link(data?.validatorRewardPool)}</li>
+        </ul>
+        <p className="m4-note">Every fee payment is a public transaction on {NETWORK.chainName}.</p>
+      </section>
+    </section>
+  );
+}

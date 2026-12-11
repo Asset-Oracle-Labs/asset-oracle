@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { NETWORK } from "../config/network";
 import BrandedSelect from "./BrandedSelect";
+import { accessLine, planTotal, type Plan } from "../utils/apiPlans";
 
 /**
  * Developer API plans. A paid plan is bought from the developer's own wallet: an exact stablecoin transfer to the
  * Treasury, then the transaction hash is sent to the backend, which checks it on-chain before switching the plan on.
  * The plan covers every key of the wallet.
  */
-type Plan = { name: string; label: string; monthlyPrice: number; dailyLimit: number; perMinute: number; maxKeysPerWallet: number };
 export type PlansInfo = {
   enabled: boolean;
   chainId: number;
@@ -17,6 +17,9 @@ export type PlansInfo = {
   months: number[];
   plans: Plan[];
   note: string;
+  yearly?: { months: number; charged: number; note: string };
+  launchOffer?: { percent: number; until: string; plans: string[] } | null;
+  enterprise?: { label: string; contact: string; note: string };
 };
 
 const transferAbi = [{
@@ -80,7 +83,8 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
     setStatus("Confirm the payment in your wallet…");
     setBuying(plan.name);
     try {
-      const amount = BigInt(plan.monthlyPrice * months) * 10n ** BigInt(info.token.decimals);
+      const amount = planTotal(plan, months, info.token.decimals).atomic;
+      if (amount === null || amount <= 0n) throw new Error("price unavailable");
       const hash = await writeContractAsync({
         address: info.token.address, abi: transferAbi, functionName: "transfer",
         args: [info.treasury, amount], chainId: info.chainId,
@@ -114,10 +118,20 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
             disabled={!!buying}
             ariaLabel="Plan length"
             dropDown
-            options={info.months.map((value) => ({ value: String(value), label: value === 1 ? "30 days" : `${value * 30} days (${value} × 30 days)` }))}
+            options={info.months.map((value) => ({
+              value: String(value),
+              label: value === 1 ? "30 days" : value === (info.yearly?.months ?? 0)
+                ? `${value * 30} days (pay for ${info.yearly?.charged})`
+                : `${value * 30} days (${value} × 30 days)`,
+            }))}
           />
           <span className="api-plans-months-hint">The Pay buttons below show the total for the length you choose.</span>
         </div>
+      )}
+      {info.launchOffer && (
+        <p className="api-plans-offer" role="note">
+          Launch offer: {info.launchOffer.percent}% off {info.launchOffer.plans.map((name) => info.plans.find((p) => p.name === name)?.label ?? name).join(" and ")} until {new Date(info.launchOffer.until).toLocaleDateString()}.
+        </p>
       )}
       <div className="api-plans-grid">
         {info.plans.map((plan) => (
@@ -126,13 +140,22 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
             <span className="api-plan-price">{plan.monthlyPrice === 0 ? "Free" : `${plan.monthlyPrice} ${symbol} / 30 days`}</span>
             <span>{plan.dailyLimit.toLocaleString()} requests a day</span>
             <span>{plan.perMinute.toLocaleString()} a minute · up to {plan.maxKeysPerWallet} keys</span>
+            {plan.access && <span className="api-plan-access">{accessLine(plan.access)}</span>}
             {plan.monthlyPrice > 0 && (info.enabled
               ? <button className="primary-button" type="button" disabled={!!buying} onClick={() => void buy(plan)}>
-                  {buying === plan.name ? "Working…" : `Pay ${plan.monthlyPrice * months} ${symbol}`}
+                  {buying === plan.name ? "Working…" : `Pay ${planTotal(plan, months, info.token.decimals).amount} ${symbol}`}
                 </button>
               : <span className="site-note">Available on mainnet</span>)}
           </article>
         ))}
+        {info.enterprise && (
+          <article className="api-plan-card">
+            <strong>{info.enterprise.label}</strong>
+            <span className="api-plan-price">Custom</span>
+            <span>{info.enterprise.note}</span>
+            <a className="secondary-button" href={`mailto:${info.enterprise.contact}?subject=${encodeURIComponent("Asset Oracle Data: Enterprise")}`}>Contact us</a>
+          </article>
+        )}
       </div>
       {info.enabled && (
         <p className="site-note">

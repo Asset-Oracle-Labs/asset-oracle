@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
-import { useAccount, useChainId, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useChainId, useReadContract, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
-import { useValidatorAccess } from "../hooks/useValidatorAccess";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { CONFIGURED_CHAIN_ID, MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
@@ -15,6 +15,7 @@ import {
 import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
 import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { checkVerifyValidator } from "../verify/verifyValidatorApi";
 
 /**
  * Validator dashboard for Markets V5: results are decided on Asset Oracle Verify (5 validators, 3 matching votes),
@@ -55,22 +56,35 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
   const { signMessageAsync } = useSignMessage();
-  const access = useValidatorAccess(address, chainId === CONFIGURED_CHAIN_ID);
-  const allowed = Boolean(address && access.status === "allowed" && chainId === CONFIGURED_CHAIN_ID);
-  const manager = assetOracleMarketManagerAddress;
-  const [section, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
-
-  // Markets, then each closed market's question on Verify.
-  const countRead = useReadContracts({
-    contracts: [{ address: manager, abi: assetOracleMarketManagerAbi, functionName: "marketCount" as const }],
-    query: { enabled: allowed, refetchInterval: 30_000 },
+  // Verify's five-wallet roster is the dashboard access list; the contract remains authoritative for each vote.
+  const verifyPilot = useQuery({
+    queryKey: ["verify-validator-check", address?.toLowerCase()],
+    queryFn: () => checkVerifyValidator(address!),
+    enabled: Boolean(address),
+    staleTime: 5 * 60_000,
   });
-  const count = Number(countRead.data?.[0]?.status === "success" ? countRead.data[0].result ?? 0n : 0n);
+  const allowed = Boolean(address && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
+  const manager = assetOracleMarketManagerAddress;
+  const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
+  const partnerTab = verifyPilot.data?.enabled === true;
+  const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
+
+  // Discover markets from the configured on-chain manager, not the generic backend settlement queue.
+  // That queue applies unrelated visibility, age and lifecycle filters and can hide live Verify questions.
+  const marketCount = useReadContract({
+    address: manager, abi: assetOracleMarketManagerAbi, functionName: "marketCount",
+    query: { enabled: allowed, refetchInterval: 30_000, retry: 2 },
+  });
+  const marketIds = useMemo(() => {
+    const count = marketCount.data;
+    if (typeof count !== "bigint" || count <= 0n) return [];
+    return Array.from({ length: Number(count) }, (_, index) => BigInt(index + 1));
+  }, [marketCount.data]);
   const marketReads = useReadContracts({
-    contracts: Array.from({ length: Math.min(count, 500) }, (_, index) => ({
-      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(index + 1)] as const,
+    contracts: marketIds.map((id) => ({
+      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [id] as const,
     })),
-    query: { enabled: allowed && count > 0, refetchInterval: 30_000 },
+    query: { enabled: allowed && marketIds.length > 0, refetchInterval: 30_000 },
   });
   const closed = useMemo(() => (marketReads.data ?? [])
     .map((read) => (read.status === "success" ? (read.result as unknown as ChainMarket) : null))
@@ -106,23 +120,27 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       const found: Record<string, MarketResolutionVerification> = {};
       await Promise.all(rows.map(async (row) => {
         try {
-          const result = await getMarketResolutionVerification(row.market.id.toString(), manager);
+          const result = await getMarketResolutionVerification(row.market.id.toString(), manager, chainId);
           if (result.verification) found[row.market.id.toString()] = result.verification;
         } catch { /* none yet */ }
       }));
       return found;
     },
     enabled: rows.length > 0,
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    retry: 2,
   });
   const recommendationFor = (row: Row) => recommendations.data?.[row.market.id.toString()];
 
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
   const [sources, setSources] = useState<Record<string, string>>({});
+  // Official-figure markets: the number the validator read on the publisher's page (optional).
+  const [figures, setFigures] = useState<Record<string, string>>({});
   const [confirmAgainst, setConfirmAgainst] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [pendingSource, setPendingSource] = useState<{ marketId: bigint; outcome: number; sourceUrl: string } | null>(null);
+  const [pendingSource, setPendingSource] = useState<{ marketId: bigint; outcome: number; sourceUrl: string; figure?: number } | null>(null);
   const handledHash = useRef<string | null>(null);
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
@@ -147,8 +165,9 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     if (!receipt.isSuccess || !pendingSource || !address || !txHash || handledHash.current === txHash) return;
     handledHash.current = txHash;
     void recordValidatorSourceLink({
+      chainId,
       address, marketId: pendingSource.marketId.toString(), managerAddress: manager, outcome: pendingSource.outcome,
-      sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, signMessage: async (message) => await signMessageAsync({ message }),
+      sourceUrl: pendingSource.sourceUrl, transactionHash: txHash, figure: pendingSource.figure, signMessage: async (message) => await signMessageAsync({ message }),
     }).then(() => setNotice("Vote confirmed on Verify and source link saved."))
       .catch(() => setNotice("Vote confirmed on Verify. The source link could not be saved; the vote itself stands."))
       .finally(() => setPendingSource(null));
@@ -198,18 +217,56 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     setNotice("");
     reset();
     const dispute = row.question.status === VERIFY_QUESTION_STATUS.DISPUTED;
-    setPendingSource(dispute ? null : { marketId: row.market.id, outcome, sourceUrl });
+    const figureText = (figures[id] ?? "").replace(/[,\s]/g, "");
+    const figure = figureText ? Number(figureText) : undefined;
+    if (figure !== undefined && !Number.isFinite(figure)) {
+      setNotice("The official figure must be a number, such as 45.21 or 105432.7.");
+      return;
+    }
+    setPendingSource(dispute ? null : { marketId: row.market.id, outcome, sourceUrl, ...(figure !== undefined ? { figure } : {}) });
     writeContract({
       address: verifyAddress, abi: assetOracleVerifyAbi, functionName: dispute ? "voteOnDispute" : "vote",
       args: [row.questionId, outcome, fingerprint(row, sourceUrl)],
     });
   }
 
+  // Option C, "Vote on all": every market still voting, not yet voted by this validator, with the bot's complete
+  // evidence (a YES or NO answer and its fingerprint). One transaction, at most the contract's batch size. Markets
+  // without evidence, or where the sources disagreed (no evidence is recorded then), never appear here.
+  const batchSupport = useReadContract({
+    address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "MAX_BATCH_VOTES",
+    query: { enabled: allowed, retry: false, staleTime: 300_000 },
+  });
+  const batchSize = batchSupport.data ? Math.min(25, Number(batchSupport.data)) : 0;
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const voteAllRows = batchSize > 0 ? rows.map((row, index) => ({ row, index })).filter(({ row, index }) => {
+    const rec = recommendationFor(row);
+    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !hasVoted(index) && rec
+      && (rec.proposedOutcome === "YES" || rec.proposedOutcome === "NO") && /^0x[0-9a-f]{64}$/i.test(rec.evidenceHash);
+  }).slice(0, batchSize) : [];
+  const voteAllChosen = voteAllRows.filter(({ row }) => !excluded.has(row.market.id.toString()));
+
+  function voteOnAll() {
+    if (!allowed || voteAllChosen.length === 0) return;
+    setNotice("");
+    reset();
+    setPendingSource(null); // the batch uses the bot's sources; no per-market link to save
+    writeContract({
+      address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "voteMany",
+      args: [
+        voteAllChosen.map(({ row }) => row.questionId),
+        voteAllChosen.map(({ row }) => (recommendationFor(row)!.proposedOutcome === "YES" ? 1 : 2)),
+        voteAllChosen.map(({ row }) => recommendationFor(row)!.evidenceHash as `0x${string}`),
+      ],
+    });
+  }
+
   async function refresh() {
     setRefreshing(true);
     try {
-      await countRead.refetch();
-      await marketReads.refetch();
+      await marketCount.refetch();
+      if (marketIds.length > 0) await marketReads.refetch();
+      await idReads.refetch();
       await questionReads.refetch();
     } finally {
       setRefreshing(false);
@@ -218,9 +275,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
   if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
-  if (access.status === "checking") return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking validator access…</p></section>;
-  if (access.status === "unavailable") return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The network did not answer. Check your connection, then retry.</p><button className="secondary-button" type="button" onClick={access.retry}>Retry check</button></section>;
-  if (access.status === "denied") return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>Only Asset Oracle Verify's validator wallets can use this dashboard.</p></section>;
+  if (verifyPilot.isLoading) return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking Verify validator access…</p></section>;
+  if (!allowed) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not on Asset Oracle Verify's configured five-validator roster.</p></section>;
 
   const now = Date.now();
   const shown = rows
@@ -250,18 +306,47 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         <strong>{address}</strong>
         <span>3 of 5 on Asset Oracle Verify · {NETWORK.chainName}</span>
       </div>
-      <nav className="page-section-tabs" aria-label="Validator sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validator sections">
         <button type="button" className={section === "voting" ? "active" : ""} aria-pressed={section === "voting"} onClick={() => setSection("voting")}>Review & vote</button>
         <button type="button" className={section === "disputed" ? "active" : ""} aria-pressed={section === "disputed"} onClick={() => setSection("disputed")}>Disputed</button>
-        <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>
-      </nav>
+        {partnerTab && <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>}
+      </ResponsiveSectionTabs>
       {section === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">The vote was not submitted: the wallet rejected it or Verify refused it. Refresh and try again.</p>}
         {receipt.isSuccess && txHash && <p className="wallet-message" role="status">Vote confirmed. <a href={explorerTxUrl(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a></p>}
-        {countRead.isPending || marketReads.isPending ? <p>Loading markets…</p>
+        {marketCount.isError || (marketReads.isError && !marketReads.data) ? <div className="empty-state" role="alert">
+            <h3>Could not load the markets</h3>
+            <p>The configured market contract or network did not answer. Check the connection, then retry.</p>
+            <button className="secondary-button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry"}</button>
+          </div>
+          : marketCount.isLoading || marketReads.isLoading || idReads.isLoading || questionReads.isLoading ? <p role="status">Loading markets directly from Asset Chain…</p>
           : shown.length === 0 ? <div className="empty-state"><h3>{section === "disputed" ? "No disputed markets" : "Nothing to vote on"}</h3><p>{section === "disputed" ? "A market appears here when a participant disputes its proposed result and validators must vote again." : "Closed markets waiting for your vote appear here, with the bot's prepared result."}</p></div>
           : <div className="validator-market-list">
+            {section === "voting" && voteAllRows.length > 0 && <article className="validator-market-card validator-vote-all">
+              <div className="validator-market-card-header"><span className="eyebrow">VOTE ON ALL</span><strong>{voteAllChosen.length} of {voteAllRows.length}</strong><span className="validator-status-pill">One confirmation</span></div>
+              <h2>Agree with the evidence on these markets</h2>
+              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; they stay in the list below.</p>
+              <ul className="validator-vote-all-list">
+                {voteAllRows.map(({ row }) => {
+                  const id = row.market.id.toString();
+                  const rec = recommendationFor(row)!;
+                  return <li key={id}>
+                    <label>
+                      <input type="checkbox" checked={!excluded.has(id)} onChange={() => setExcluded((current) => {
+                        const next = new Set(current);
+                        if (next.has(id)) next.delete(id); else next.add(id);
+                        return next;
+                      })} />
+                      <span><strong>{rec.proposedOutcome}</strong> · #{id} {row.market.question} <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{rec.provider} <ArrowUpRight size={12} /></a></span>
+                    </label>
+                  </li>;
+                })}
+              </ul>
+              <button className="primary-button" type="button" disabled={isPending || receipt.isLoading || voteAllChosen.length === 0} onClick={voteOnAll}>
+                {isPending ? "Confirm in your wallet…" : receipt.isLoading ? "Voting…" : `Vote on ${voteAllChosen.length} ${voteAllChosen.length === 1 ? "market" : "markets"}`}
+              </button>
+            </article>}
             {shown.map(({ row, index }) => {
               const id = row.market.id.toString();
               const dispute = row.question.status === VERIFY_QUESTION_STATUS.DISPUTED;
@@ -310,6 +395,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 <label htmlFor={`v5-source-${id}`}>Source URL used to verify this outcome</label>
                 <input id={`v5-source-${id}`} type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/source"
                   value={sources[id] ?? ""} onChange={(event) => setSources((current) => ({ ...current, [id]: event.target.value }))} disabled={busy} required />
+                {row.market.evidenceSource.trim().toLowerCase() === "official-release" && !dispute && <>
+                  <label htmlFor={`v5-figure-${id}`}>Official figure you read (number only, optional)</label>
+                  <input id={`v5-figure-${id}`} inputMode="decimal" placeholder="e.g. 45.21"
+                    value={figures[id] ?? ""} onChange={(event) => setFigures((current) => ({ ...current, [id]: event.target.value }))} disabled={busy} />
+                  <p className="disabled-note">Type the number exactly as the publisher shows it (reserves in billions of dollars, rates and inflation in percent, the index or the price as printed). When three validators enter the same number, it joins Verified African Indicators.</p>
+                </>}
                 <p className="validator-vote-count">Matching votes for this choice: {matching}/3</p>
                 <button className="primary-button" type="button" disabled={busy || !(sources[id] ?? "").trim()} onClick={() => submit(row, index)}>
                   {isPending ? "Confirm vote in wallet…" : receipt.isLoading ? "Recording vote…" : `${dispute ? "Re-review vote" : "Vote"} ${OUTCOME_LABEL[selected]}`}

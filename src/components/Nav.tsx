@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ChevronDown } from "lucide-react";
+import { navLabel } from "../i18n/t";
 
 export type Page =
   | "Home"
@@ -12,12 +13,20 @@ export type Page =
   | "Referrals"
   | "Admin"
   | "Market Creators"
+  | "Support Admin"
   | "Validators"
   | "Verify"
+  | "Guide"
+  | "Settings"
   | "Terms of Service"
   | "Developers"
   | "Privacy"
-  | "Contact";
+  | "Contact"
+  | "FAQ"
+  | "Status"
+  | "Treasury"
+  | "Stats"
+  | "Not Found";
 
 export type NavItem = {
   label: Page;
@@ -30,19 +39,24 @@ type NavProps = {
   onNavigate: (page: Page) => void;
 };
 
+/** Claims and History are tabs of Portfolio, so the Portfolio item stays highlighted on them. */
+export function isNavActive(page: Page, label: Page): boolean {
+  return page === label || (label === "Portfolio" && (page === "Claims" || page === "History"));
+}
+
 export function DesktopNav({ items, page, onNavigate }: NavProps) {
   return (
     <nav className="desktop-navigation" aria-label="Main navigation">
       {items.map(({ label, icon: Icon }) => (
         <button
-          className={page === label ? "nav-link active" : "nav-link"}
+          className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
-          aria-current={page === label ? "page" : undefined}
+          aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={17} />
-          {label}
+          {navLabel(label)}
         </button>
       ))}
     </nav>
@@ -54,14 +68,14 @@ export function MobileNav({ items, page, onNavigate }: NavProps) {
     <nav className="mobile-navigation" aria-label="Mobile navigation">
       {items.map(({ label, icon: Icon }) => (
         <button
-          className={page === label ? "nav-link active" : "nav-link"}
+          className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
           key={label}
           type="button"
           onClick={() => onNavigate(label)}
-          aria-current={page === label ? "page" : undefined}
+          aria-current={isNavActive(page, label) ? "page" : undefined}
         >
           <Icon size={19} />
-          {label === "Referrals" ? "Referral leaderboard" : label}
+          {navLabel(label)}
         </button>
       ))}
     </nav>
@@ -79,13 +93,15 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
     "Portfolio",
   ];
 
-  const primaryItems = items.filter((item) =>
-    primaryLabels.includes(item.label),
-  );
+  // A role workspace (validator or creator wallet) has no public destinations: its own pages go up front.
+  const workspaceOnly = !items.some((item) => primaryLabels.includes(item.label));
+  const primaryItems = workspaceOnly
+    ? items
+    : items.filter((item) => primaryLabels.includes(item.label));
 
-  const moreItems = items.filter(
-    (item) => !primaryLabels.includes(item.label),
-  );
+  const moreItems = workspaceOnly
+    ? []
+    : items.filter((item) => !primaryLabels.includes(item.label));
 
   function selectPage(nextPage: Page) {
     setMoreOpen(false);
@@ -98,19 +114,19 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
         {primaryItems.map(({ label, icon: Icon }) => (
           <button
             className={
-              page === label ? "bottom-nav-link active" : "bottom-nav-link"
+              isNavActive(page, label) ? "bottom-nav-link active" : "bottom-nav-link"
             }
             key={label}
             type="button"
             onClick={() => selectPage(label)}
-            aria-current={page === label ? "page" : undefined}
+            aria-current={isNavActive(page, label) ? "page" : undefined}
           >
             <Icon size={19} />
-            <span>{label}</span>
+            <span>{navLabel(label)}</span>
           </button>
         ))}
 
-        <button
+        {moreItems.length > 0 && <button
           className={
             moreOpen || moreItems.some((item) => item.label === page)
               ? "bottom-nav-link active"
@@ -122,11 +138,11 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
           aria-label="More navigation options"
         >
           <ChevronDown size={19} />
-          <span>More</span>
-        </button>
+          <span>{navLabel("More")}</span>
+        </button>}
       </nav>
 
-      {moreOpen && (
+      {moreOpen && moreItems.length > 0 && (
         <>
           <button
             className="more-sheet-backdrop"
@@ -151,13 +167,13 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
 
             {moreItems.map(({ label, icon: Icon }) => (
               <button
-                className={page === label ? "nav-link active" : "nav-link"}
+                className={isNavActive(page, label) ? "nav-link active" : "nav-link"}
                 key={label}
                 type="button"
                 onClick={() => selectPage(label)}
               >
                 <Icon size={19} />
-                {label === "Referrals" ? "Referral leaderboard" : label}
+                {navLabel(label)}
               </button>
             ))}
           </section>

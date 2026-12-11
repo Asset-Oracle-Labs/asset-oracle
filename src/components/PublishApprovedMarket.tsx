@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { challengePeriodSecondsFor } from "../utils/nightRule";
 import { ShieldCheck } from "lucide-react";
 import {
   isAddress,
@@ -411,7 +412,8 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
           rules,
           proposal.resolutionRule.sourceId,
           BigInt(closeTimestamp),
-          10800n, // 3-hour challenge period (validator voting window and dispute window). The backend requires 10800 for new markets.
+          // Voting and dispute window: 3 hours (sports 4), moved to 11:00 Lagos time when it would end at night.
+          BigInt(challengePeriodSecondsFor(proposal.resolutionRule.sourceId, closeTimestamp)),
         ],
       });
       setTxHash(hash);

@@ -1,0 +1,51 @@
+/* Milestone 3 match card (outside) and match picks (inside), in the site's own colours. */
+.match-card-favourite { display: flex; align-items: center; gap: 10px; margin-top: 16px; color: var(--accent, #12D9F5); }
+.match-card-favourite div { display: grid; gap: 2px; min-width: 0; }
+.match-card-label { color: var(--muted, #8DA9B3); font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.match-card-favourite strong { color: var(--text, #F2FCFF); font-size: 16px; }
+.match-card-favourite em { color: var(--highlight, #63F3FF); font-style: normal; }
+.match-card-bar { height: 6px; margin-top: 10px; overflow: hidden; border-radius: 999px; background: var(--secondary, #0B2A35); }
+.match-card-bar span { display: block; height: 100%; background: var(--accent, #12D9F5); }
+.match-card-countdown { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; color: var(--muted, #8DA9B3); font-size: 13px; }
+.match-card-countdown strong { color: var(--text, #F2FCFF); }
+.match-card-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(29, 102, 117, .55); color: var(--muted, #8DA9B3); font-size: 12px; }
+.match-card-open { display: inline-flex; align-items: center; gap: 4px; color: var(--accent, #12D9F5); white-space: nowrap; }
+
+/* Opened match card: covers the whole page (above the header and bottom bar), the page behind stays still, and the
+   card itself scrolls on its own without dragging the page. */
+.match-picks-backdrop { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: flex-end; justify-content: center; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); background: rgba(2, 10, 14, .82); overscroll-behavior: contain; touch-action: none; }
+@media (min-width: 720px) { .match-picks-backdrop { align-items: center; } }
+.match-picks { position: relative; width: min(560px, 100%); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-gutter: stable; padding: 18px; border: 1px solid var(--border, #1D6675); border-radius: 18px; background: var(--background, #071A24); color: var(--text, #F2FCFF); }
+.match-picks .match-banner { margin-top: 0; }
+.match-picks-close { position: sticky; top: 0; z-index: 3; margin: -8px -8px -26px auto; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 999px; background: var(--secondary, #0B2A35); color: var(--text, #F2FCFF); cursor: pointer; }
+.match-picks-countdown { margin: 10px 0 2px; color: var(--muted, #8DA9B3); font-size: 12px; letter-spacing: .5px; }
+.match-picks-row { margin-top: 10px; padding: 12px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); }
+.match-picks-question { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+.match-picks-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.match-picks-option { display: grid; gap: 2px; padding: 10px 8px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--surface, #102F3A); color: var(--text, #F2FCFF); font: inherit; font-size: 13px; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.match-picks-option small { color: var(--muted, #8DA9B3); font-size: 11px; }
+.match-picks-option.active { border-color: var(--accent, #12D9F5); background: rgba(18, 217, 245, .12); color: var(--highlight, #63F3FF); }
+.match-picks-option.active small { color: var(--highlight, #63F3FF); }
+.match-picks-option:disabled { cursor: not-allowed; opacity: .6; }
+.match-picks-note { margin: 12px 0 0; color: var(--muted, #8DA9B3); font-size: 12px; }
+.match-picks-amount-label { display: block; margin-top: 16px; color: var(--muted, #8DA9B3); font-size: 12px; letter-spacing: 1px; }
+.match-picks-amount { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--background, #071A24); }
+.match-picks-amount input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--text, #F2FCFF); font: inherit; font-size: 16px; outline: none; }
+.match-picks-amount span { color: var(--muted, #8DA9B3); font-size: 13px; }
+.match-picks-total { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; color: var(--muted, #8DA9B3); font-size: 13px; }
+.match-picks-total strong { color: var(--text, #F2FCFF); }
+.match-picks-fee { margin: 6px 0 0; color: var(--muted, #8DA9B3); font-size: 12px; text-align: center; }
+.match-picks-place { width: 100%; margin-top: 12px; }
+.match-picks-message { margin: 10px 0 0; color: var(--highlight, #63F3FF); font-size: 13px; text-align: center; }
+
+/* Market page overview (Milestone 3). */
+.market-insights { display: grid; gap: 12px; margin: 14px 0; }
+.market-insights-settles { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); color: var(--accent, #12D9F5); }
+.market-insights-settles strong { color: var(--text, #F2FCFF); }
+.market-insights-settles p { margin: 4px 0 0; color: var(--muted, #8DA9B3); font-size: 13px; line-height: 1.6; }
+.market-insights-chart { margin: 0; padding: 12px 14px; border: 1px solid rgba(29, 102, 117, .7); border-radius: 14px; background: var(--secondary, #0B2A35); }
+.market-insights-chart figcaption { margin-bottom: 8px; color: var(--muted, #8DA9B3); font-size: 12px; }
+.market-insights-chart svg { display: block; width: 100%; height: 80px; }
+.market-insights-line { fill: none; stroke: var(--accent, #12D9F5); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.market-insights-mid { stroke: rgba(141, 169, 179, .35); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.market-of-the-day { margin-top: 18px; }

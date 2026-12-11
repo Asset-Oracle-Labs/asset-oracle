@@ -195,3 +195,94 @@
   color: #63F3FF;
 }
 .market-sub-tab-count { font-size: 11px; font-weight: 800; opacity: .8; }
+
+/* Subcategory controls stay inline; they never become a nested dropdown. Desktop wraps. */
+.market-sub-tabs { display: flex; flex-wrap: wrap; width: 100%; }
+.market-sub-tabs .market-sub-tab { flex: 0 1 auto; min-width: 0; }
+
+/* Phones: one row that swipes left and right, like the market cards, when the tabs are wider than the screen. */
+@media (max-width: 600px) {
+  .market-sub-tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .market-sub-tabs::-webkit-scrollbar { display: none; }
+  .market-sub-tabs .market-sub-tab { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; padding: 0 11px; min-height: 34px; font-size: 12px; gap: 5px; }
+  .market-sub-tab-count { font-size: 10px; }
+}
+
+/* Milestone 3: "Soon" on tabs waiting for a paid data source, and the When row (Today, This week...). */
+.market-sub-tab-soon { padding: 1px 6px; border-radius: 999px; background: rgba(0, 184, 169, .14); color: #00B8A9; opacity: 1; }
+.market-duration-filters { margin-top: 10px; }
+@media (max-width: 600px) {
+  .market-duration-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .market-duration-filters::-webkit-scrollbar { display: none; }
+  .market-duration-filters .status-filter-button { flex: 0 0 auto; white-space: nowrap; }
+}
+
+/* Milestone 4: the dispute window note on every market. */
+.dispute-window-note { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; border: 1px dashed var(--ao-border, #1D6675); border-radius: 12px; }
+.dispute-window-note p { margin: 0; color: var(--ao-muted, #8DA9B3); line-height: 1.5; font-size: .9rem; }
+.dispute-window-note a { font-size: .85rem; color: var(--ao-accent, #12D9F5); }
+
+/* Regional market cards: a drawn banner of what the market is about (owner-approved, 5 Dec 2026). */
+.regional-banner { position: relative; margin: 10px 0 12px; border-radius: 12px; overflow: hidden; border: 1px solid var(--ao-border, #1D6675); }
+.regional-banner svg { display: block; width: 100%; height: 92px; }
+.regional-banner-label { position: absolute; left: 10px; bottom: 8px; padding: 3px 10px; border-radius: 999px; background: rgba(7, 26, 36, .82); color: var(--ao-text, #F2FCFF); font-size: .78rem; font-weight: 700; letter-spacing: .2px; }
+.market-card-mini .regional-banner { display: none; }
+
+/* Regional cards (owner-approved samples, 5 Dec 2026). */
+.regional-card { background: #0F2A33; border: 1px solid rgba(46, 230, 200, 0.3); border-radius: 14px; padding: 14px; color: #E8F6F8; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+.regional-card:focus-visible { outline: 2px solid #2EE6C8; outline-offset: 2px; }
+.rc-type { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #2EE6C8; letter-spacing: 0.04em; }
+.rc-q { font-size: 15px; font-weight: 600; margin: 8px 0 12px; line-height: 1.4; }
+.rc-sub { font-size: 12px; color: #8DA9B3; }
+.rc-ends { display: flex; justify-content: space-between; }
+.rc-track { position: relative; height: 12px; border-radius: 6px; background: #173B46; margin: 8px 0 4px; }
+.rc-fill { height: 100%; border-radius: 6px; }
+.rc-line { position: absolute; top: -5px; width: 2px; height: 22px; background: #fff; }
+.rc-air { background: linear-gradient(90deg, #2EE6C8, #F5C542, #FF5C5C); }
+.rc-dot { position: absolute; top: -3px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; border: 3px solid #0F2A33; }
+.rc-heat { display: flex; align-items: flex-end; gap: 14px; }
+.rc-thermo { position: relative; width: 16px; height: 90px; border-radius: 8px; background: #173B46; }
+.rc-thermo div { position: absolute; bottom: 0; width: 100%; border-radius: 8px; background: #FF8A3D; }
+.rc-thermo span { position: absolute; left: -6px; width: 28px; height: 2px; background: #fff; }
+.rc-big { font-size: 26px; font-weight: 600; }
+.rc-count { display: flex; align-items: baseline; gap: 8px; }
+.rc-dots { display: flex; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.rc-dots span { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #3A5C66; box-sizing: border-box; }
+.rc-dots span.is-hit { background: #FF5C5C; border: 0; }
+.rc-dots span.is-goal { border-color: #fff; }
+.rc-yn { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.rc-yn span { flex: 1; text-align: center; padding: 8px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.rc-yes { background: #2EE6C8; color: #04181D; }
+.rc-no { border: 1px solid #3A5C66; color: #E8F6F8; }
+.rc-type-name { flex: 1; min-width: 0; }
+.rc-closes { margin-top: 8px; text-align: center; }
+.rc-yn button { flex: 1; text-align: center; padding: 8px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.rc-yn button.rc-no { background: transparent; }
+.rc-yn button:active { transform: scale(0.97); }
+.rc-yn button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Regional cards: each type in its own colour with its own picture (owner's request, 5 Dec 2026). Same layout. */
+.regional-card { --rc: #2EE6C8; --rc-soft: #7FF0DD; position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--rc) 70%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 22%, #0F2A33) 0%, #0F2A33 48%); }
+.regional-card[data-scene="rain"] { --rc: #3BA7FF; --rc-soft: #7CC4FF; }
+.regional-card[data-scene="heat"] { --rc: #FF8A3D; --rc-soft: #FFB27A; }
+.regional-card[data-scene="air"] { --rc: #2EE6C8; --rc-soft: #7FF0DD; }
+.regional-card[data-scene="waves"] { --rc: #22B8E6; --rc-soft: #7AD8F5; }
+.regional-card[data-scene="river"] { --rc: #1FC9A0; --rc-soft: #74E3C6; }
+.regional-card[data-scene="quake"] { --rc: #FF5C5C; --rc-soft: #FF9A9A; }
+.regional-card[data-scene="fire"] { --rc: #FF6A2B; --rc-soft: #FFA463; }
+.regional-card[data-scene="wiki"] { --rc: #8E7CFF; --rc-soft: #B9AEFF; }
+.regional-card > *:not(.rc-art) { position: relative; z-index: 1; }
+.rc-art { position: absolute; right: -16px; bottom: 58px; width: 120px; height: 106px; color: var(--rc-soft); opacity: 0.16; pointer-events: none; z-index: 0; }
+.rc-waiting { padding: 10px 0; }
+.regional-card .rc-type { color: var(--rc-soft); }
+.rc-icon { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--rc) 22%, transparent); color: var(--rc-soft); flex: none; }
+.regional-card .rc-track:not(.rc-air) { background: color-mix(in srgb, var(--rc) 14%, #173B46); }

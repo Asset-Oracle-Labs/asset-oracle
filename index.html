@@ -31,11 +31,11 @@
     <meta property="og:url" content="%SITE_URL%/" />
     <meta
       property="og:image"
-      content="%SITE_URL%/social-preview.jpg?v=20261119"
+      content="%SITE_URL%/social-preview.jpg?v=20261207"
     />
     <meta
       property="og:image:secure_url"
-      content="%SITE_URL%/social-preview.jpg?v=20261119"
+      content="%SITE_URL%/social-preview.jpg?v=20261207"
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -51,30 +51,50 @@
     />
     <meta
       name="twitter:image"
-      content="%SITE_URL%/social-preview.jpg?v=20261119"
+      content="%SITE_URL%/social-preview.jpg?v=20261207"
     />
     <meta name="twitter:image:alt" content="Asset Oracle: predict the real world, settled on-chain." />
     <style>
-      /* Opening animation: about 2 s, once per visit, until the app is ready. Plain CSS so it shows before any script. */
-      #ao-splash{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;
-        background:radial-gradient(circle at 50% 42%,#0f4a61 0%,#0a2f40 30%,#071A24 62%,#040e15 100%);
-        font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;transition:opacity .45s ease,visibility .45s ease}
+      /* Opening animation (owner's choice, 6 Dec 2026): Light theme "Ink draw", Dark theme "Price pulse". About 2 s, once
+         per visit, until the app is ready. Plain CSS so it shows before any script; splash.js sets the theme first. */
+      #ao-splash{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;
+        font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;transition:opacity .45s ease,visibility .45s ease;
+        background:radial-gradient(circle at 50% 42%,#0f4a61 0%,#0a2f40 32%,#071A24 66%,#040e15 100%)}
+      html[data-theme="light"] #ao-splash{background:#F7F5F0}
       #ao-splash{animation:ao-failsafe .4s 10s forwards}
       #ao-splash.ao-done{opacity:0;visibility:hidden}
       @keyframes ao-failsafe{to{opacity:0;visibility:hidden}}
-      .ao-stage{position:relative;width:180px;height:180px;perspective:700px}
-      .ao-glow{position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,rgba(18,217,245,.45),rgba(18,217,245,.08) 55%,transparent 70%);animation:ao-pulse 1s ease-in-out infinite}
-      .ao-ring{position:absolute;inset:-14px;border-radius:50%;border:3px solid rgba(99,243,255,.25);border-top-color:#12D9F5;border-right-color:#2FD98A;animation:ao-spin 1s linear infinite;box-shadow:0 0 24px rgba(18,217,245,.35)}
-      .ao-mark{position:absolute;inset:16px;background:url(/splash-mark.webp) center/contain no-repeat;animation:ao-turn 1s cubic-bezier(.6,0,.4,1) infinite;filter:brightness(1.25) saturate(1.2) drop-shadow(0 0 18px rgba(18,217,245,.8))}
-      .ao-word{color:#F2FCFF;font-weight:800;font-size:19px;letter-spacing:.32em;opacity:0;animation:ao-in .6s .25s ease forwards}
-      .ao-bar{width:150px;height:3px;border-radius:3px;background:rgba(18,217,245,.15);overflow:hidden;margin-top:-18px}
-      .ao-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#12D9F5,#2FD98A);animation:ao-fill 2s ease-in-out forwards}
-      @keyframes ao-turn{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(180deg) scale(1.08)}100%{transform:rotateY(360deg) scale(1)}}
-      @keyframes ao-spin{to{transform:rotate(360deg)}}
-      @keyframes ao-pulse{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.08);opacity:1}}
-      @keyframes ao-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-      @keyframes ao-fill{to{width:100%}}
-      @media (prefers-reduced-motion: reduce){.ao-glow,.ao-ring,.ao-mark,.ao-word,.ao-bar i{animation:none}.ao-word{opacity:1}.ao-bar i{width:100%}}
+      .ao-scene{display:none;flex-direction:column;align-items:center}
+      html:not([data-theme="light"]) .ao-pulse, html[data-theme="light"] .ao-ink{display:flex}
+      .ao-word{font-weight:800;font-size:17px;letter-spacing:.32em;margin-top:22px;opacity:0;animation:ao-in .6s 1.1s ease forwards}
+      .ao-sub{font-size:13px;margin-top:8px;opacity:0;animation:ao-in .6s 1.3s ease forwards}
+      /* Light: a teal circle is drawn like a pen stroke and the logo appears inside it from the centre. */
+      .ao-ink .ao-word{color:#0B1F2A}
+      .ao-ink-stage{position:relative;width:150px;height:150px}
+      .ao-ink svg{position:absolute;inset:0;transform:rotate(-90deg)}
+      .ao-ink circle{fill:none;stroke:#0E9F8A;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;animation:ao-draw 1.1s cubic-bezier(.6,0,.3,1) forwards}
+      :root{--ao-mark:url(data:image/png;base64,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)}
+      /* The logo is built in (not a separate file): some in-app browsers showed the file broken. */
+      .ao-ink-logo{position:absolute;inset:24px;background:var(--ao-mark) center/contain no-repeat;opacity:0;animation:ao-reveal .7s .55s ease-out forwards}
+      /* Dark: the logo glows while a market line is drawn underneath and ends in a pulsing dot. */
+      .ao-pulse .ao-word{color:#F2FCFF}
+      .ao-pulse .ao-sub{color:#8DA9B3}
+      .ao-pulse-logo{width:96px;height:96px;background:var(--ao-mark) center/contain no-repeat;animation:ao-breathe 2s ease-in-out infinite}
+      .ao-pulse svg{width:220px;height:90px;margin-top:6px;overflow:visible}
+      .ao-pulse .ao-base{stroke:#12D9F5;stroke-opacity:.14;stroke-width:1}
+      .ao-pulse .ao-line{fill:none;stroke:#2EE6C8;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:330;stroke-dashoffset:330;animation:ao-line 2s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(46,230,200,.6))}
+      .ao-pulse .ao-dot{fill:#12D9F5;opacity:0;animation:ao-dot 2s ease-in-out infinite}
+      @keyframes ao-draw{to{stroke-dashoffset:0}}
+      @keyframes ao-reveal{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+      @keyframes ao-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+      @keyframes ao-line{0%{stroke-dashoffset:330}60%,100%{stroke-dashoffset:0}}
+      @keyframes ao-dot{0%,55%{opacity:0;r:0}70%,90%{opacity:1;r:6}100%{opacity:0;r:6}}
+      @keyframes ao-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion: reduce){
+        .ao-ink circle{animation:none;stroke-dashoffset:0}.ao-ink-logo{animation:none;opacity:1}
+        .ao-pulse .ao-line{animation:none;stroke-dashoffset:0}.ao-pulse .ao-dot,.ao-pulse-logo{animation:none;opacity:1}
+        .ao-word,.ao-sub{animation:none;opacity:1}
+      }
     </style>
     <title>Asset Oracle | Predict real-world outcomes, settled on-chain</title>
     <!-- Structured data for search engines (Asset Oracle, its founder, the FAQ). Filled at build time; not shown. -->
@@ -84,9 +104,16 @@
   </head>
   <body>
     <div id="ao-splash" aria-hidden="true">
-      <div class="ao-stage"><div class="ao-glow"></div><div class="ao-ring"></div><div class="ao-mark"></div></div>
-      <div class="ao-word">ASSET ORACLE</div>
-      <div class="ao-bar"><i></i></div>
+      <div class="ao-scene ao-ink">
+        <div class="ao-ink-stage"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="70"/></svg><div class="ao-ink-logo"></div></div>
+        <div class="ao-word">ASSET ORACLE</div>
+      </div>
+      <div class="ao-scene ao-pulse">
+        <div class="ao-pulse-logo"></div>
+        <svg viewBox="0 0 220 90"><line class="ao-base" x1="0" y1="50" x2="220" y2="50"/><path class="ao-line" d="M0 56 L46 56 L62 26 L80 80 L100 16 L118 64 L138 42 L156 50 L214 50"/><circle class="ao-dot" cx="214" cy="50" r="0"/></svg>
+        <div class="ao-word">ASSET ORACLE</div>
+        <div class="ao-sub">Reading the world…</div>
+      </div>
     </div>
     <script src="/splash.js"></script>
     <div id="root"></div>

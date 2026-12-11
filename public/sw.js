@@ -3,8 +3,8 @@
  * app shell when the phone is offline. It never caches API or blockchain responses, so prices,
  * markets and balances always come live from the network.
  */
-const SHELL_CACHE = "asset-oracle-shell-v2";
-const SHELL = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/brand-mark.png", "/splash-mark.webp"];
+const SHELL_CACHE = "asset-oracle-shell-v3";
+const SHELL = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/brand-mark.png", "/splash-mark.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL)).catch(() => undefined));

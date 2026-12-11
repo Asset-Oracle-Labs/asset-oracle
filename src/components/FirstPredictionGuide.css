@@ -1,0 +1,6 @@
+.first-guide { margin: 12px auto; max-width: 720px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--accent, #4f8cff); background: var(--surface, rgba(79, 140, 255, 0.06)); }
+.first-guide h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.first-guide ol { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 4px; }
+.first-guide-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.first-guide--done { border-color: var(--success, #2fb67c); }
+.first-guide--done p { margin: 0; }

@@ -1,5 +1,8 @@
 # Asset Oracle Enugu Testnet Rehearsal
 
+> **Historical.** This runbook was written for the retired Market Manager V3. For the current contracts see
+> [Verified Contracts](verified-contracts.md); for testing see the [Testnet Tester Guide](TESTNET-TESTER-GUIDE.md).
+
 Status: **Prepared — execution evidence not yet recorded**  
 Scope: end-to-end testnet rehearsal only. This runbook does not authorize mainnet use, real funds, contract upgrades, or production market publication.
 

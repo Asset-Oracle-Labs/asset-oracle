@@ -4,13 +4,13 @@ import { NETWORK } from "./network";
 
 export const ASSET_CHAIN_ID = NETWORK.chainId;
 
-/** The Asset Chain network this build targets (testnet 42421 or mainnet 42420). */
+/** The chain this build targets: Asset Chain testnet 42421 or mainnet 42420 (or a VITE_CUSTOM_CHAIN_* chain). */
 export const assetChain = defineChain({
   id: NETWORK.chainId,
   name: NETWORK.chainName,
   nativeCurrency: {
-    name: "Real World Asset",
-    symbol: "RWA",
+    name: NETWORK.customChain ? NETWORK.nativeSymbol : "RWA",
+    symbol: NETWORK.nativeSymbol,
     decimals: 18,
   },
   rpcUrls: {

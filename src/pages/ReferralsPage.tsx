@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
+import PredictorBoards from "../components/engagement/PredictorBoards";
 import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
@@ -13,8 +15,8 @@ import {
   Users,
 } from "lucide-react";
 
-const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards"] as const;
-const LEADERBOARDS = ["referral", "points", "total"] as const;
+const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards", "predictors"] as const;
+const LEADERBOARDS = ["season", "referral", "points", "total"] as const;
 
 type ReferralLeaderboardEntry = {
   rank: number;
@@ -48,6 +50,8 @@ type ReferralsPageProps = {
   referralCode: string;
   leaderboard: ReferralLeaderboardEntry[];
   pointsLeaderboard: PointsLeaderboardEntry[];
+  /** This month's season board (Lagos time). */
+  seasonLeaderboard?: PointsLeaderboardEntry[];
   totalLeaderboard: TotalLeaderboardEntry[];
   leaderboardLoading: boolean;
   leaderboardError: string;
@@ -66,6 +70,7 @@ export default function ReferralsPage({
   referralCode,
   leaderboard,
   pointsLeaderboard,
+  seasonLeaderboard = [],
   totalLeaderboard,
   leaderboardLoading,
   leaderboardError,
@@ -75,13 +80,13 @@ export default function ReferralsPage({
   onRetryLeaderboard,
 }: ReferralsPageProps) {
   // The chosen board is part of the address: /referrals/leaderboards?board=points.
-  const [activeLeaderboard, setActiveLeaderboard] = useQueryTab("referrals-board", "board", LEADERBOARDS, "referral");
+  const [activeLeaderboard, setActiveLeaderboard] = useQueryTab("referrals-board", "board", LEADERBOARDS, "season");
   const [walletSearch, setWalletSearch] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
   // Each tab has its own address: /referrals/my-link and /referrals/leaderboards.
   const [referralSlug, setReferralSlug] = useRouteTab("referrals-section", REFERRAL_SECTION_SLUGS, "my-link");
-  const activeReferralSection: "my-referrals" | "leaderboards" = referralSlug === "leaderboards" ? "leaderboards" : "my-referrals";
-  const setActiveReferralSection = (section: "my-referrals" | "leaderboards") => setReferralSlug(section === "leaderboards" ? "leaderboards" : "my-link");
+  const activeReferralSection: "my-referrals" | "leaderboards" | "predictors" = referralSlug === "leaderboards" ? "leaderboards" : referralSlug === "predictors" ? "predictors" : "my-referrals";
+  const setActiveReferralSection = (section: "my-referrals" | "leaderboards" | "predictors") => setReferralSlug(section === "my-referrals" ? "my-link" : section);
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -96,6 +101,8 @@ export default function ReferralsPage({
   const searchTerm = walletSearch.trim().toLowerCase();
   const filteredReferrals = leaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
   const filteredPoints = pointsLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
+  const filteredSeason = seasonLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
+  const seasonName = new Date(Date.now() + 3_600_000).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
   const filteredTotals = totalLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
   const walletEntry = totalLeaderboard.find(
     (entry) => entry.wallet.toLowerCase() === address?.toLowerCase(),
@@ -106,15 +113,17 @@ export default function ReferralsPage({
         <div>
           <span className="eyebrow">COMMUNITY REWARDS</span>
           <h1>Points leaderboard</h1>
-          <p>Earn points by proposing markets, participating in markets, and referring qualified participants.</p>
+          <p>Earn points when your predictions settle, for being right, for daily streaks, for referrals and for published market proposals. SHALOM and AssetClaw Genesis 625 holders earn double.</p>
         </div>
         <div className="referral-heading-icon"><Trophy size={28} /></div>
       </div>
 
-      <nav className="page-section-tabs" aria-label="Referral sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Referral sections">
         <button type="button" className={activeReferralSection === "my-referrals" ? "active" : ""} aria-pressed={activeReferralSection === "my-referrals"} onClick={() => setActiveReferralSection("my-referrals")}>My referral link</button>
         <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
-      </nav>
+        <button type="button" className={activeReferralSection === "predictors" ? "active" : ""} aria-pressed={activeReferralSection === "predictors"} onClick={() => setActiveReferralSection("predictors")}>Top predictors</button>
+      </ResponsiveSectionTabs>
+      {activeReferralSection === "predictors" && <PredictorBoards address={address} />}
       {activeReferralSection === "my-referrals" && <>
       {teamRole && (
         <p className="wallet-message" role="status">
@@ -138,7 +147,7 @@ export default function ReferralsPage({
           <span className="referral-stat-icon"><Gift size={19} /></span>
           <span>Referral points earned</span>
           <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : address ? "0" : "—"}</strong>
-          <small>{personalStats ? "5 points for each verified referral." : teamRole ? "Not available for team wallets." : address ? "5 points for each verified referral." : "Connect your wallet to see your points."}</small>
+          <small>{personalStats ? "20 points when a referral's first prediction settles." : teamRole ? "Not available for team wallets." : address ? "20 points when a referral's first prediction settles." : "Connect your wallet to see your points."}</small>
         </article>
       </div>
 
@@ -185,11 +194,12 @@ export default function ReferralsPage({
           <div><span className="eyebrow">COMMUNITY RANKINGS</span><h2>Leaderboard</h2></div>
           <span className="network-label">All time</span>
         </div>
-        <div className="referral-view-tabs" role="tablist" aria-label="Leaderboard view">
+        <ResponsiveSectionTabs as="div" className="referral-view-tabs" ariaLabel="Leaderboard view" role="tablist">
+          <button type="button" role="tab" aria-selected={activeLeaderboard === "season"} className={activeLeaderboard === "season" ? "active" : ""} onClick={() => setActiveLeaderboard("season")}>This season</button>
           <button type="button" role="tab" aria-selected={activeLeaderboard === "referral"} className={activeLeaderboard === "referral" ? "active" : ""} onClick={() => setActiveLeaderboard("referral")}>Referral</button>
           <button type="button" role="tab" aria-selected={activeLeaderboard === "points"} className={activeLeaderboard === "points" ? "active" : ""} onClick={() => setActiveLeaderboard("points")}>Points</button>
           <button type="button" role="tab" aria-selected={activeLeaderboard === "total"} className={activeLeaderboard === "total" ? "active" : ""} onClick={() => setActiveLeaderboard("total")}>Total</button>
-        </div>
+        </ResponsiveSectionTabs>
         <label className="leaderboard-search">
           <Search size={17} aria-hidden="true" />
           <span className="leaderboard-search-label">Find a wallet</span>
@@ -211,7 +221,12 @@ export default function ReferralsPage({
           <div className="referral-table-empty" role="alert"><Trophy size={30} /><h3>Leaderboard unavailable</h3><p>{leaderboardError}</p><button className="text-action" type="button" onClick={onRetryLeaderboard}>Retry</button></div>
         ) : (
           <div className="referral-table-wrap">
-            {activeLeaderboard === "referral" ? (
+            {activeLeaderboard === "season" ? (
+              filteredSeason.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : `No points yet in ${seasonName}`}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "The season board starts at zero on the 1st of each month (Lagos time). All-time totals never reset."}</p></div> :
+              <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Points in {seasonName}</th></tr></thead><tbody>
+                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.points}</td></tr>)}
+              </tbody></table>
+            ) : activeLeaderboard === "referral" ? (
               filteredReferrals.length === 0 ? <div className="referral-table-empty"><Users size={30} /><h3>{searchTerm ? "No matching wallet" : "No qualified referrals yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Qualified referrers will appear here after an invited wallet completes a qualifying prediction."}</p></div> :
               <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Total referrals</th><th>Points earned</th></tr></thead><tbody>
                 {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
@@ -233,18 +248,23 @@ export default function ReferralsPage({
       </section>
       <section className="referral-rules-card">
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>Points schedule</h2></div>
-        <div className="referral-rule">
-          <span>50</span>
-          <div><strong>Propose a market</strong><p>Earn 50 points when a market proposal is successfully submitted and recorded.</p></div>
-        </div>
-        <div className="referral-rule">
-          <span>10</span>
-          <div><strong>Participate in a market</strong><p>Earn 10 points for qualifying market participation confirmed by an on-chain trade.</p></div>
-        </div>
-        <div className="referral-rule">
-          <span>05</span>
-          <div><strong>Refer a participant</strong><p>5 points per referral.</p></div>
-        </div>
+        {[
+          ["10", "A prediction settles", "When the market settles with a result. Refunded markets earn nothing. Stake at least 1 unit."],
+          ["+50", "Stake size", "Plus 1 point per whole unit staked, up to 50 per market."],
+          ["+10", "Being right", "Plus 10 when your side wins."],
+          ["+35", "Daily streak", "5 points for each day in a row you predict, up to 35 (7 days)."],
+          ["2 + 3", "Quick Rounds", "2 for each round that ends UP or DOWN, plus 3 when you called it right. Stake at least 1 unit. At most 100 a day."],
+          ["20", "Refer a participant", "When the invited wallet's first prediction settles."],
+          ["50", "Paid market proposal published", "When your proposal goes live on-chain."],
+          ["15", "Validator vote", "For each vote that matches the final result."],
+          ["×2", "Holder booster", "Hold 100,000+ SHALOM or an AssetClaw Genesis 625 NFT and every point above counts double."],
+        ].map(([value, title, text]) => (
+          <div className="referral-rule" key={title}>
+            <span>{value}</span>
+            <div><strong>{title}</strong><p>{text}</p></div>
+          </div>
+        ))}
+        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>When a referral counts</h2></div>
         <div className="referral-rule">
           <span>01</span>

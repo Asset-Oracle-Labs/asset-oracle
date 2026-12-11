@@ -1,13 +1,14 @@
 import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
-import { encodeFunctionData, getAddress } from "viem";
+import { encodeFunctionData, formatUnits, getAddress } from "viem";
+import { insufficientFundsMessage } from "../utils/funds";
 
 export type MarketProposalInput = {
   question: string;
   description: string;
-  category: "Crypto" | "Sports" | "Economics" | "RWA" | "Regional";
-  sport?: "football" | "basketball" | "tennis";
+  category: "Digital Assets" | "Sports" | "Economics" | "RWA" | "Regional";
+  sport?: "football" | "basketball" | "tennis" | "american-football";
   closesAt: string;
   resolvesAt: string;
   resolutionRule: {
@@ -41,6 +42,10 @@ export type StoredMarketProposal = MarketProposalInput & {
   reviewNote?: string | null;
   /** When changes were requested. The proposer has a limited time from this moment to resubmit. */
   changesRequestedAt?: string | null;
+  /** BOT: a Regional creator proposal, pre-checked by the bot and approved only by the owner; OWNER: reviewed by people. */
+  reviewPath?: "OWNER" | "BOT";
+  /** When the bot's pre-check passed; the proposal then waits for the owner. */
+  botCheckedAt?: string | null;
 };
 
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
@@ -232,7 +237,7 @@ export async function ensureWalletSession(
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
-      body: JSON.stringify({ address, message, signature }),
+      body: JSON.stringify({ address, message, signature, chainId: NETWORK.chainId }),
     });
     const session: WalletSession = {
       address: created.address,
@@ -407,7 +412,7 @@ export async function requestWalletNonce(address: string) {
     "/api/markets/auth/nonce",
     {
       method: "POST",
-      body: JSON.stringify({ address }),
+      body: JSON.stringify({ address, chainId: NETWORK.chainId }),
     },
   );
 }
@@ -424,6 +429,139 @@ export async function createMarketProposal(
   }>("/api/markets/proposals/session", {
     method: "POST",
     body: JSON.stringify({ proposal, address }),
+  });
+}
+
+/** Regional creators: a free Regional proposal. The bot pre-checks it, the owner approves it, validators settle it. */
+export async function createRegionalProposal(
+  proposal: MarketProposalInput,
+  address: string,
+  signMessage: (message: string) => Promise<string>,
+) {
+  await ensureWalletSession(address, signMessage);
+  return request<{
+    message: string;
+    proposal: StoredMarketProposal;
+  }>("/api/markets/proposals/regional/session", {
+    method: "POST",
+    body: JSON.stringify({ proposal, address }),
+  });
+}
+
+/** Owner only: pin or unpin a live market as a headline (at most five; pinning a sixth unpins the oldest). */
+export async function setHeadlineMarket(proposalId: string, pinned: boolean, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string }>(`/api/markets/admin/proposals/${encodeURIComponent(proposalId)}/headline/session`, {
+    method: "POST", body: JSON.stringify({ address, pinned }),
+  });
+}
+
+// ------------------------------------------------------------------ Release dates (official calendar)
+
+export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean; canRepeat?: boolean };
+
+export type ReleaseSubmission = {
+  id: string;
+  event: string;
+  at: string;
+  period: string;
+  observationDate: string;
+  source: string;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  submittedBy: string;
+  submittedAt: string;
+  decidedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type ReleaseSubmissionInput = { event: string; at: string; period: string; source: string; note?: string; observationDate?: string };
+
+/** The events this wallet may submit dates for (Regional creators: Regional events; the owner: all). */
+export async function getReleaseEvents(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ events: ReleaseEventOption[] }>("/api/release-calendar/events/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function submitReleaseDate(entry: ReleaseSubmissionInput, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; submission: ReleaseSubmission }>("/api/release-calendar/submissions/session", {
+    method: "POST", body: JSON.stringify({ address, entry }),
+  });
+}
+
+export async function getMyReleaseDates(address: string, signMessage: (message: string) => Promise<string>) {
+  // Signed in first: without a session this request is refused (it used to race the events request).
+  await ensureWalletSession(address, signMessage);
+  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/mine/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+/** Owner only: every waiting date, then recent decisions. */
+export async function getReleaseDatesForReview(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/review/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function decideReleaseDate(id: string, status: "APPROVED" | "REJECTED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; submission: ReleaseSubmission }>(`/api/release-calendar/submissions/${encodeURIComponent(id)}/decision/session`, {
+    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
+  });
+}
+
+// ------------------------------------------------------------------ Repeating release schedules
+
+export type ReleaseSchedule = {
+  id: string;
+  event: string;
+  kind: "WEEKLY" | "MONTHLY";
+  weekday: number | null;
+  monthDay: number | null;
+  timeLagos: string;
+  source: string;
+  note: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED" | "STOPPED";
+  submittedBy: string;
+  submittedAt: string;
+  decidedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type ReleaseScheduleInput = { event: string; kind: "WEEKLY" | "MONTHLY"; weekday?: number; monthDay?: number; timeLagos: string; source: string; note?: string };
+
+export async function submitReleaseSchedule(schedule: ReleaseScheduleInput, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; schedule: ReleaseSchedule }>("/api/release-calendar/schedules/session", {
+    method: "POST", body: JSON.stringify({ address, schedule }),
+  });
+}
+
+export async function getMyReleaseSchedules(address: string, signMessage: (message: string) => Promise<string>) {
+  // Signed in first: without a session this request is refused (it used to race the events request).
+  await ensureWalletSession(address, signMessage);
+  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/mine/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+/** Owner only: waiting schedules first, then approved, then the rest. */
+export async function getReleaseSchedulesForReview(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/review/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function decideReleaseSchedule(id: string, status: "APPROVED" | "REJECTED" | "STOPPED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; schedule: ReleaseSchedule }>(`/api/release-calendar/schedules/${encodeURIComponent(id)}/decision/session`, {
+    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
   });
 }
 
@@ -455,6 +593,10 @@ const proposalEscrowAbi = [
   { type: "function", name: "approveAndRelease", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
   { type: "function", name: "rejectAndRefund", stateMutability: "nonpayable", inputs: [{ name: "proposalId", type: "bytes32" }], outputs: [] },
 ] as const;
+const feeTokenBalanceAbi = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
+] as const;
+
 const feeTokenApprovalAbi = [
   { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ name: "", type: "bool" }] },
 ] as const;
@@ -520,6 +662,19 @@ export async function createPaidMarketProposal(
   if (currentChainId !== NETWORK.chainId || !Array.isArray(currentAccounts) ||
       !currentAccounts.some((account) => typeof account === "string" && account.toLowerCase() === address.toLowerCase())) {
     throw new Error(`Wallet account or network changed. Reconnect to the proposal wallet on ${NETWORK.chainName} and try again.`);
+  }
+
+  // Insufficient funds: say so plainly before the wallet opens (owner's rule, 7 Dec 2026).
+  const balanceHex = await provider.request({
+    method: "eth_call",
+    params: [{ to: tokenAddress, data: encodeFunctionData({ abi: feeTokenBalanceAbi, functionName: "balanceOf", args: [getAddress(address)] }) }, "latest"],
+  }).catch(() => null);
+  if (typeof balanceHex === "string" && /^0x[0-9a-fA-F]+$/.test(balanceHex)) {
+    const have = BigInt(balanceHex);
+    if (have < amount) {
+      const decimals = NETWORK.feeToken.decimals ?? 6;
+      throw new Error(insufficientFundsMessage({ need: formatUnits(amount, decimals), have: formatUnits(have, decimals) }));
+    }
   }
 
   const approvalData = encodeFunctionData({
@@ -686,11 +841,23 @@ export async function getMarketProposal(id: string, address: string) {
   );
 }
 
-export async function listPublishedMarkets() {
+export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
     count: number;
-  }>("/api/markets/public");
+  }>("/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
+}
+
+/** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */
+export async function getMarketOfTheDay() {
+  return request<{ market: { id: string; question: string; reason: string; seed: number } | null }>("/api/markets/market-of-the-day");
+}
+
+/** Milestone 3 market page: the crowd's YES share over the last 14 days. */
+export async function getOddsHistory(onchainMarketId: string) {
+  return request<{ points: Array<{ at: string; probabilityYes: number | null }> }>(
+    `/api/markets/onchain/${encodeURIComponent(onchainMarketId)}/odds-history`,
+  );
 }
 
 export async function getMyProposals(address: string) {
@@ -740,21 +907,32 @@ export async function decideGeneratedMarketCandidate(
   });
 }
 
-export type WalletRole = "OWNER" | "VALIDATOR_2" | "VALIDATOR_3" | "MARKET_CREATOR" | "USER";
+export type WalletRole =
+  | "OWNER"
+  | "VALIDATOR_1"
+  | "VALIDATOR_2"
+  | "VALIDATOR_3"
+  | "VALIDATOR_4"
+  | "VALIDATOR_5"
+  | "MARKET_CREATOR"
+  | "REGIONAL_CREATOR"
+  | "USER";
 
 export type WalletRoleResponse = {
   address: string;
   role: WalletRole;
   isOwner: boolean;
   humanValidator: boolean;
-  validatorNumber: 1 | 2 | 3 | null;
+  validatorNumber: 1 | 2 | 3 | 4 | 5 | null;
   permissions: {
     createMarketProposal: boolean;
+    /** Regional creators: free Regional proposals, pre-checked by the bot and approved by the owner. */
+    createRegionalProposal?: boolean;
     viewOwnProposals: boolean;
     reviewAllProposals: boolean;
     approveOrRejectProposals: boolean;
     isHumanValidator: boolean;
-    validatorNumber: 1 | 2 | 3 | null;
+    validatorNumber: 1 | 2 | 3 | 4 | 5 | null;
   };
 };
 
@@ -830,11 +1008,12 @@ export async function getReferralLeaderboard() {
   }>("/api/referrals/referral-leaderboard");
 }
 
-export async function getPointsLeaderboard() {
+export async function getPointsLeaderboard(season?: "current") {
   return request<{
-    period: "ALL_TIME";
+    period: "ALL_TIME" | "SEASON";
+    season?: string | null;
     leaderboard: PointsLeaderboardEntry[];
-  }>("/api/referrals/points-leaderboard");
+  }>(`/api/referrals/points-leaderboard${season ? `?season=${season}` : ""}`);
 }
 
 export async function getTotalLeaderboard() {
@@ -894,31 +1073,36 @@ export type ValidatorSourceLink = {
 };
 
 export async function recordValidatorSourceLink(input: {
+  chainId: number;
   address: string;
   marketId: string;
   managerAddress: string;
   outcome: number;
   sourceUrl: string;
   transactionHash: string;
+  /** Official-figure markets: the number read on the publisher's page (Verified African Indicators). */
+  figure?: number;
   signMessage: (message: string) => Promise<string>;
 }) {
   await ensureWalletSession(input.address, input.signMessage);
   return request<{ link: ValidatorSourceLink }>("/api/validator-evidence", {
     method: "POST",
     body: JSON.stringify({
+      chainId: input.chainId,
       address: input.address,
       marketId: input.marketId,
       managerAddress: input.managerAddress,
       outcome: input.outcome,
       sourceUrl: input.sourceUrl,
       transactionHash: input.transactionHash,
+      ...(input.figure !== undefined && Number.isFinite(input.figure) ? { figure: input.figure } : {}),
     }),
   });
 }
 
-export async function getValidatorSourceLinks(marketId: string, managerAddress: string) {
+export async function getValidatorSourceLinks(marketId: string, managerAddress: string, chainId: number) {
   return request<{ links: ValidatorSourceLink[] }>(
-    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}`,
+    `/api/validator-evidence/${encodeURIComponent(marketId)}?managerAddress=${encodeURIComponent(managerAddress)}&chainId=${chainId}`,
   );
 }
 
@@ -959,11 +1143,27 @@ export type MarketResolutionVerification = {
  * The API result for one market. Market numbers restart at 1 on every new market contract, so the contract the app
  * reads is sent too; otherwise an old contract's market with the same number could be returned.
  */
-export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress) {
-  const manager = managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress) ? `?manager=${managerAddress}` : "";
+/** Closed markets on the current contract with no result recorded yet (what validators may need to vote on). */
+export async function getMarketsAwaitingResult(
+  managerAddress: string | null = NETWORK.marketManagerAddress,
+  chainId = NETWORK.chainId,
+) {
+  // Both values are required: market IDs are scoped to a chain AND manager.
+  const params = new URLSearchParams({ chainId: String(chainId) });
+  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
+  return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(
+    `/api/markets/public/awaiting-result?${params.toString()}`,
+  );
+}
+
+export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress, chainId = NETWORK.chainId) {
+  const params = new URLSearchParams();
+  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
+  params.set("chainId", String(chainId));
+  const query = `?${params.toString()}`;
   // expectedResultBy: when the bot is due to prepare the API result (only sent while there is none yet).
   return request<{ verification: MarketResolutionVerification | null; expectedResultBy?: string | null }>(
-    `/api/markets/public/${encodeURIComponent(marketId)}/verification${manager}`,
+    `/api/markets/public/${encodeURIComponent(marketId)}/verification${query}`,
   );
 }
 
@@ -1045,22 +1245,6 @@ export async function reviewProviderEvidence(input: {
   );
 }
 
-// ------------------------------------------------------------------ test USDC faucet
-
-export type FaucetStatus = { enabled: boolean; amount: string; symbol: string; nextClaimAt: string | null };
-
-export async function getFaucetStatus(address?: string) {
-  return request<FaucetStatus>("/api/faucet/status" + (address ? "?address=" + encodeURIComponent(address) : ""));
-}
-
-/** Needs a wallet session: the server sends test tokens only to the signed-in wallet. */
-export async function claimTestUsdc(address: string) {
-  return requestWithServerMessage<{ ok: true; transactionHash: string; amount: string }>("/api/faucet/claim/session", {
-    method: "POST",
-    body: JSON.stringify({ address }),
-  });
-}
-
 // ------------------------------------------------------------- Telegram alerts
 
 /** botListening: the bot read Start messages in the last 2 minutes (missing on older servers). */
@@ -1076,4 +1260,254 @@ export async function createTelegramConnectLink(address: string) {
 
 export async function disconnectTelegram(address: string) {
   return request<{ linked: false }>("/api/telegram/unlink/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+/**
+ * Stores a share card on the server (signed-in wallets only) and returns its own page: a link that downloads or
+ * shares the picture, and that shows the card as its preview when posted. Cards are deleted after 10 days.
+ */
+export async function uploadShareCard(
+  image: Blob,
+  input: { marketId: string; kind: "prediction" | "win"; address: string },
+  signMessage: (message: string) => Promise<string>,
+): Promise<{ id: string; url: string; expiresAt: string }> {
+  const session = await ensureWalletSession(input.address, signMessage);
+  const query = new URLSearchParams({ marketId: input.marketId, kind: input.kind });
+  const response = await fetch(`${API_BASE_URL}/api/share-cards?${query}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png", Authorization: `Bearer ${session.token}`, "X-Wallet-Address": input.address },
+    body: image,
+  });
+  const body = await response.json().catch(() => ({})) as { id?: string; url?: string; expiresAt?: string; error?: string };
+  if (!response.ok || !body.url || !body.id) throw new Error(body.error || "The card could not be prepared. Try again.");
+  return { id: body.id, url: body.url, expiresAt: body.expiresAt ?? "" };
+}
+
+// ------------------------------------------------------------------ Responsible play and country check
+
+export type PlaySettings = {
+  dailyLimit: number | null;
+  pendingLimit: { value: number | null; from: string } | null;
+  coolOffUntil: string | null;
+  excludedUntil: string | null;
+};
+export type PlayStatus = {
+  settings: PlaySettings;
+  stakedToday: number | null;
+  check: { ok: boolean; remaining?: number | null; reason?: string; until?: string };
+  coolOffDays: number[];
+  exclusionDays: number[];
+  message?: string;
+};
+
+export async function getPlayStatus(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function setPlayLimit(address: string, limit: number | null, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/limit/session", { method: "POST", body: JSON.stringify({ address, limit }) });
+}
+
+export async function startPlayBreak(address: string, kind: "cool-off" | "exclusion", days: number, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<PlayStatus>("/api/responsible-play/break/session", { method: "POST", body: JSON.stringify({ address, kind, days }) });
+}
+
+/**
+ * Before a stake: may this wallet stake this amount (whole tokens)? Answers yes when the check cannot be made, so a
+ * backend hiccup never blocks staking.
+ */
+export async function stakeAllowedByPlaySettings(address: string, amount: number): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/responsible-play/check`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address, amount }),
+    });
+    if (!response.ok) return true;
+    const data = await response.json().catch(() => null) as { allowed?: boolean } | null;
+    return data?.allowed !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** Whether the site is offered in the visitor's country. Unknown means yes. */
+export async function siteBlockedHere(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/geo`, { headers: { Accept: "application/json" } });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => null) as { blocked?: boolean } | null;
+    return data?.blocked === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Points v2: one wallet's points (all-time, this season, tier, booster, by activity). */
+export type PointsSummary = {
+  wallet: string; allTime: number; season: string; seasonPoints: number;
+  tier: string | null; nextTier: string | null; pointsToNext: number | null;
+  byType: Record<string, number>; boosted: boolean | null; dailyCap: number;
+  /** Owner, validator, market creator or Support admin wallet: never earns points. */
+  teamWallet?: boolean;
+  tiers: Array<{ name: string; min: number }>;
+};
+
+export async function getPointsSummary(address: string) {
+  return request<PointsSummary>(`/api/referrals/points/${address}`);
+}
+
+/** Owner only: add or remove points for a wallet, with a reason. */
+export async function adjustWalletPoints(address: string, signMessage: (message: string) => Promise<string>, input: { wallet: string; points: number; reason: string }) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true; summary: Omit<PointsSummary, "dailyCap" | "tiers"> }>("/api/referrals/points/adjust/session", {
+    method: "POST", body: JSON.stringify({ address, ...input }),
+  });
+}
+
+/** Milestone 4 track record: one validator's latest vote on a settled market. */
+export type TrackRecordVote = { seat: number | null; wallet: string; outcome: "YES" | "NO" | "INVALID" | "UNRESOLVED"; txHash: string };
+export type TrackRecordMarket = {
+  managerAddress: string; marketId: string; question: string; category: string;
+  outcome: "YES" | "NO" | "INVALID" | "UNRESOLVED"; settledAt: string; closesAt: string | null; txHash: string;
+  yesStake: string; noStake: string; wallets: number; favourite: "YES" | "NO" | null; crowdRight: boolean | null;
+  votes: TrackRecordVote[]; decidedBy: string | null; disputed: boolean; disputeChangedResult: boolean | null;
+};
+export type TrackRecord = {
+  summary: {
+    settled: number; scored: number; crowdRight: number; crowdRightPercent: number | null;
+    byCategory: Array<{ category: string; scored: number; crowdRight: number; percent: number | null }>;
+    disputes: number; disputesChanged: number; averageSettleSeconds: number | null;
+  };
+  markets: TrackRecordMarket[];
+};
+
+/** Every settled market, the crowd's score, votes and disputes (public). */
+export async function getTrackRecord(filter: { category?: string; month?: string; disputedOnly?: boolean } = {}) {
+  const params = new URLSearchParams();
+  if (filter.category) params.set("category", filter.category);
+  if (filter.month) params.set("month", filter.month);
+  if (filter.disputedOnly) params.set("disputes", "1");
+  const query = params.toString();
+  return request<TrackRecord>(`/api/markets/track-record${query ? `?${query}` : ""}`);
+}
+
+/** Milestone 4 public status page. */
+export type PublicStatus = {
+  network: string; checkedAt: string;
+  server: { ok: boolean; upSince?: string; uptimeSeconds?: number; database: boolean };
+  bot: { ok: boolean | null; lastActivityAt?: string | null; jobs: Array<{ job: string; ok: boolean; lastSuccessAt: string | null; late: boolean }> };
+  chain: { indexerUpdatedAt?: string | null; lastSettledAt?: string | null; lastSettledTx?: string | null; lastVoteAt?: string | null; lastVoteTx?: string | null };
+};
+export async function getPublicStatus() {
+  return request<PublicStatus>("/api/health/status");
+}
+
+/** Milestone 4 validator profiles. */
+export type ValidatorProfile = {
+  seat: number; wallet: string; votes: number; decidedSinceJoined: number; participationPercent: number | null;
+  agreed: number; agreementPercent: number | null; medianMinutesToVote: number | null; lastVoteAt: string | null;
+};
+export async function getValidatorProfiles() {
+  return request<{ validators: ValidatorProfile[]; updatedAt: string }>("/api/markets/validator-profiles");
+}
+
+/** Milestone 4 treasury and fees. Amounts are in the fee token's smallest unit. */
+export type FeeTotals = { trading: string; settlementToValidators: string; settlementToTreasury: string; toTreasury: string; total: string; markets: number };
+export type TreasuryReport = {
+  manager: string | null; treasury: string | null; validatorRewardPool: string | null;
+  tradingFeePercent: number; settlementFeePercent: number | null;
+  allTime: FeeTotals; last30Days: FeeTotals;
+  recent: Array<{ marketId: string; kind: "TRADING" | "SETTLEMENT"; toTreasury: string; toValidators: string; at: string; txHash: string }>;
+  scannedToBlock: string | null; upToDate: boolean;
+};
+/** Public: the fee rules and the contract, treasury and pool addresses (no amounts). */
+export type FeeRules = Pick<TreasuryReport, "manager" | "treasury" | "validatorRewardPool" | "tradingFeePercent" | "settlementFeePercent">;
+export async function getFeeRules() {
+  return request<FeeRules>("/api/markets/treasury");
+}
+
+// ---------------------------------------------------------------- Milestone 5 (engagement)
+
+export type WatchItem = { marketId: string; question: string; closesAt: string; yesPercent: number; followedAtYesPercent: number | null; people: number; outcome: number | null };
+export type MarketComment = { id: string; wallet: string; body: string; createdAt: string; team: boolean };
+export type ModerationComment = { id: string; marketId: string; question: string; wallet: string; body: string; createdAt: string; hidden: boolean; hiddenBy: string | null; reports: number };
+export type WalletStats = {
+  wallet: string; predictions: number; settled: number; wins: number; winRate: number | null; currentStreak: number; bestStreak: number;
+  bestCalls: Array<{ marketId: string; question: string; side: "YES" | "NO"; crowdWithYou: number }>;
+  categories: Array<{ category: string; settled: number; wins: number }>;
+  badges: Array<{ id: string; label: string; detail: string }>;
+  practice: { balance: number; picks: number; settled: number; wins: number };
+};
+export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number };
+export type PredictorBoard = { period: "week" | "all"; week: string; weekEndsAt: string; category: string | null; minimumSettled: number; leaderboard: PredictorRow[] };
+export type Competition = { week: string; endsAt: string; prizes: string | null; sponsor: string | null; top: PredictorRow[] };
+export type PracticeSummary = {
+  balance: number; picks: number; settled: number; wins: number; canTopUp: boolean;
+  recent: Array<{ marketId: string; question: string; side: "YES" | "NO"; amount: number; oddsPercent: number; outcome: number | null; payout: number | null; createdAt: string }>;
+};
+type Sign = (message: string) => Promise<string>;
+
+export async function getWatchlist(address: string, signMessage: Sign, options: { allowWithoutTap?: boolean } = {}) {
+  await ensureWalletSession(address, signMessage, () => true, options);
+  return request<{ watchlist: WatchItem[] }>("/api/engagement/watchlist/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function setWatching(address: string, marketId: string, watch: boolean, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>("/api/engagement/watchlist/toggle/session", { method: "POST", body: JSON.stringify({ address, marketId, watch }) });
+}
+export async function getComments(marketId: string) {
+  return request<{ comments: MarketComment[] }>(`/api/engagement/comments/${encodeURIComponent(marketId)}`);
+}
+export async function postComment(address: string, marketId: string, body: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ id: string }>("/api/engagement/comments/session", { method: "POST", body: JSON.stringify({ address, marketId, body }) });
+}
+export async function reportMarketComment(address: string, commentId: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>(`/api/engagement/comments/${commentId}/report/session`, { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function hideMarketComment(address: string, commentId: string, hidden: boolean, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>(`/api/engagement/comments/${commentId}/hide/session`, { method: "POST", body: JSON.stringify({ address, hidden }) });
+}
+export async function getModerationQueue(address: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ comments: ModerationComment[] }>("/api/engagement/moderation/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function getWalletStats(address: string) {
+  return request<WalletStats>(`/api/engagement/stats/${address}`);
+}
+export async function getPredictorBoard(period: "week" | "all", category?: string) {
+  const params = new URLSearchParams({ period });
+  if (category) params.set("category", category);
+  return request<PredictorBoard>(`/api/engagement/leaderboard?${params.toString()}`);
+}
+export async function getCompetition() {
+  return request<Competition>("/api/engagement/competition");
+}
+export async function setCompetitionPrizes(address: string, input: { prizes: string; sponsor: string; nextWeek: boolean }, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/engagement/competition/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+export async function getPractice(address: string) {
+  return request<PracticeSummary>(`/api/engagement/practice/${address}`);
+}
+export async function placePractice(address: string, marketId: string, yes: boolean, amount: number, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ odds: number; potentialPayout: number }>("/api/engagement/practice/pick/session", { method: "POST", body: JSON.stringify({ address, marketId, yes, amount }) });
+}
+export async function topUpPractice(address: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ balance: number }>("/api/engagement/practice/top-up/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+/** Regional cards: the latest reading for each Regional market (display only). */
+export type RegionalReading = {
+  value: number | null; line: number; comparison: string; chance?: number | null; endDate?: string;
+  article?: string; versusArticle?: string; versusValue?: number | null; readAt: string;
+};
+export async function getRegionalReadings(ids: string[]) {
+  return request<{ readings: Record<string, RegionalReading> }>(`/api/markets/public/regional-readings?ids=${ids.map(encodeURIComponent).join(",")}`);
 }

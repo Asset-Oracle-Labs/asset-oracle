@@ -4,11 +4,12 @@ import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
-import InstallAppButton from "./InstallAppButton";
 
 type FooterProps = {
   pathFor: (page: Page) => string;
   onNavigate: (page: Page) => void;
+  /** Milestone 4: the public track record (a section of Markets). */
+  onOpenTrackRecord?: () => void;
   onOpenHelp: () => void;
 };
 
@@ -32,7 +33,54 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
   },
 ];
 
+const partners = [
+  { name: "AssetClaw", title: "AssetClaw, official partner of Asset Oracle", href: "https://app.assetclaw.xyz", logo: "/partners/assetclaw.webp", logo2x: "/partners/assetclaw@2x.webp" },
+  { name: "Owllet Pay", title: "Owllet Pay, official partner of Asset Oracle", href: "https://owlletapp.com", logo: "/partners/owllet.webp", logo2x: "/partners/owllet@2x.webp" },
+  { name: "Shalom", title: "Shalom, official partner of Asset Oracle", href: "https://x.com/Shalom_Token", logo: "/partners/shalom.webp", logo2x: "/partners/shalom@2x.webp" },
+];
+
+/** Networks first, followed by the existing partner credits, all in one continuous moving strip. */
+type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string; separatorBefore?: string };
+const credits: Credit[] = [
+  {
+    key: "chain-assetchain", label: "Built on", name: "Asset Chain",
+    href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp",
+  },
+  {
+    key: "chain-bnb", label: "Supports", name: "BNB Smart Chain",
+    href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp",
+  },
+  {
+    key: "chain-base", label: "", name: "Base", separatorBefore: "•",
+    href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg",
+  },
+  ...partners.map((partner) => ({
+    key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
+  })),
+];
+/** Enough copies that one half of the strip is always wider than the screen. */
+const CREDIT_COPIES = Math.max(1, Math.ceil(8 / Math.max(1, credits.length)));
+/** About 4 seconds per logo on screen, so the speed feels the same as more partners join. */
+const CREDIT_SECONDS = Math.max(20, credits.length * CREDIT_COPIES * 4);
+
+function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
+  return (
+    <a className={`site-footer-credit${credit.key === "chain-bnb" ? " site-footer-credit-before-base" : ""}`} href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
+      tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}>
+      {credit.separatorBefore && <span className="site-footer-credit-separator" aria-hidden="true">{credit.separatorBefore}</span>}
+      {credit.label && <span className="site-footer-credit-label">{credit.label}</span>}
+      <img src={credit.logo} srcSet={credit.logo2x ? `${credit.logo} 1x, ${credit.logo2x} 2x` : undefined} alt="" height={18} loading="lazy" decoding="async" />
+      <strong>{credit.name}</strong>
+    </a>
+  );
+}
 const socials = [
+  {
+    label: "GitHub",
+    title: "Visit Asset Oracle Labs on GitHub",
+    href: "https://github.com/Asset-Oracle-Labs",
+    path: "M12 .5C5.65 .5.5 5.65.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.5 6.1 18.5 6.4 18.5 6.4c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z",
+  },
   {
     label: "X",
     title: "Follow Asset Oracle on X",
@@ -51,9 +99,10 @@ const socials = [
     href: SITE.social.discord,
     path: "M19.7 5.2A18 18 0 0 0 15.3 4l-.5 1a16 16 0 0 0-5.6 0l-.5-1a18 18 0 0 0-4.4 1.2C1.5 9.4.7 13.5 1.1 17.5a18 18 0 0 0 5.4 2.7l1.2-2a11 11 0 0 1-1.9-.9l.5-.4a13 13 0 0 0 11.4 0l.5.4a11 11 0 0 1-1.9.9l1.2 2a18 18 0 0 0 5.4-2.7c.5-4.6-.8-8.7-3.2-12.3ZM8.8 14.7c-1.1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.4 0c-1.1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z",
   },
+
 ];
 
-export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps) {
+export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRecord }: FooterProps) {
   function go(event: MouseEvent<HTMLAnchorElement>, page: Page) {
     // Let the browser handle new-tab and modified clicks; otherwise move within the app.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -69,7 +118,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
           <p>Real-world truth, on-chain.</p>
           <span className="site-footer-network">
             <span className="site-footer-dot" aria-hidden="true" />
-            {NETWORK.isTestnet ? "Testnet preview" : "Live"} · Building on Asset Chain
+            {NETWORK.isTestnet ? "Testnet preview" : "Live"}
           </span>
         </div>
 
@@ -83,6 +132,17 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
                     <a href={pathFor(link.page)} onClick={(event) => go(event, link.page)}>{link.label}</a>
                   </li>
                 ))}
+                {onOpenTrackRecord && (
+                  <li>
+                    <a href="/markets/track-record" onClick={(event) => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      onOpenTrackRecord();
+                    }}>Track record</a>
+                  </li>
+                )}
+                <li><a href={pathFor("Treasury")} onClick={(event) => go(event, "Treasury")}>How fees work</a></li>
+                <li><a href={pathFor("Status")} onClick={(event) => go(event, "Status")}>Status</a></li>
               </ul>
             </div>
           ))}
@@ -96,10 +156,10 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
                 <button type="button" onClick={onOpenHelp}><CircleHelp size={14} aria-hidden="true" /> Help</button>
               </li>
               <li>
-                <a href={pathFor("Contact")} onClick={(event) => go(event, "Contact")}>Contact</a>
+                <a href={pathFor("FAQ")} onClick={(event) => go(event, "FAQ")}>FAQ</a>
               </li>
               <li>
-                <InstallAppButton />
+                <a href={pathFor("Contact")} onClick={(event) => go(event, "Contact")}>Contact</a>
               </li>
             </ul>
           </div>
@@ -119,13 +179,16 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
       </div>
 
       <div className="site-footer-bottom">
-        <div>
+        <div className="site-footer-bottom-text">
+          {credits.length > 0 && (
+            <div className="site-footer-credits" aria-label="Supported networks and official partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
+              <div className="site-footer-credits-track">
+                {Array.from({ length: CREDIT_COPIES * 2 }, (_, copy) =>
+                  credits.map((credit) => <CreditChip key={`${copy}-${credit.key}`} credit={credit} hidden={copy > 0} />))}
+              </div>
+            </div>
+          )}
           <p>© {new Date().getFullYear()} {SITE.legalName}. Prediction markets carry risk. Nothing here is financial advice.</p>
-          {/* Attribution required by the CoinGecko API plan. */}
-          <p className="site-footer-credit">
-            Crypto prices and market data by{" "}
-            <a href="https://www.coingecko.com/?utm_source=assetoracle&utm_medium=referral" target="_blank" rel="noopener noreferrer">CoinGecko</a>.
-          </p>
         </div>
         <div className="site-footer-socials" aria-label="Official social channels">
           {socials.map((social) => (
