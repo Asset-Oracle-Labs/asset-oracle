@@ -130,8 +130,6 @@ export type DashboardStats = {
   totalTradingVolume: string | number | null;
 };
 
-const STATS_STORAGE = `dashboard-stats:${SCOPE}`;
-
 function finiteOrNull(value: unknown): number | null {
   return value !== null && value !== undefined && Number.isFinite(Number(value)) ? Number(value) : null;
 }
