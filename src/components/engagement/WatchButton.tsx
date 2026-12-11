@@ -5,13 +5,14 @@ import { Star } from "lucide-react";
 import { getWalletSession, getWatchlist, setWatching } from "../../markets/marketApi";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "./useWallet";
+import { readAgentAccount } from "../../utils/agentLink";
 
 /** Follow a market without staking: alerts on Telegram (if connected) and in the bell when odds move, it closes or settles. */
 export default function WatchButton({ marketId }: { marketId: string }) {
   const { address, signMessage } = useWalletSigner();
   const [watching, setWatchingState] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() => readAgentAccount(window.location.search).follow ? "Your AI assistant suggested following this market. Press Follow to get alerts." : "");
 
   useEffect(() => {
     setWatchingState(null);
