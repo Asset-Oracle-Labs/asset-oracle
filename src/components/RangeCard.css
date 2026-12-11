@@ -130,28 +130,20 @@
 .range-card-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 0.75rem; color: var(--muted); }
 .range-card-foot span:last-child { white-space: nowrap; }
 
-/* The asset filter above the cards. */
-.range-filter { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: thin; }
-.range-filter button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--secondary);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
+/* Range markets (owner, 11 Dec 2026): one row of cards that scrolls sideways, left to right, snapping card by card.
+   About 1.1 cards show on a phone, so the next card peeks in and shows the row moves; more show on wider screens. */
+.range-markets-row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  padding: 2px 2px 12px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  align-items: stretch;
 }
-.range-filter button.has-logo { padding-left: 6px; }
-.range-filter button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--background); }
-.range-filter-logo { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; }
-.range-filter-logo > * { width: 100%; height: 100%; }
-.range-filter-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-.range-markets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
+.range-markets-row:focus-visible { outline: 2px solid var(--primary, currentColor); outline-offset: 4px; border-radius: 12px; }
+.range-markets-slide { flex: 0 0 min(88%, 360px); scroll-snap-align: start; min-width: 0; }
+.range-markets-slide > .range-card { height: 100%; }
