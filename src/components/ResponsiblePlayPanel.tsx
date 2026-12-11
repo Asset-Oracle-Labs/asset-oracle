@@ -5,6 +5,7 @@ import { getPlayStatus, setPlayLimit, startPlayBreak, type PlayStatus } from "..
 import { friendlyError } from "../utils/friendlyError";
 import { FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
 import { breakLengthLabel } from "../utils/responsiblePlay";
+import { AGENT_PREFILL_NOTE, readAgentAccount } from "../utils/agentLink";
 
 /**
  * Responsible play for the connected wallet: a daily stake limit, a short break (cool-off) and a long break
@@ -18,7 +19,8 @@ export default function ResponsiblePlayPanel({ address }: { address: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [limit, setLimit] = useState("");
+  const [agent] = useState(() => readAgentAccount(window.location.search));
+  const [limit, setLimit] = useState(agent.limit && agent.limit !== "none" ? agent.limit : "");
   const [confirmBreak, setConfirmBreak] = useState<{ kind: "cool-off" | "exclusion"; days: number } | null>(null);
 
   async function run(action: () => Promise<PlayStatus>) {
@@ -48,6 +50,10 @@ export default function ResponsiblePlayPanel({ address }: { address: string }) {
   return (
     <section className="account-record-section responsible-play">
       <h2><HeartHandshake size={20} aria-hidden="true" /> Responsible play</h2>
+      {(agent.limit || agent.playBreak) && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE} {status ? "" : "Press Show my limits. "}{agent.limit === "none"
+        ? "Leave the new limit empty and press Remove limit."
+        : agent.limit ? "Check the new limit and press Save limit."
+          : agent.playBreak ? `Press ${breakLengthLabel(agent.playBreak.days)} under ${agent.playBreak.kind === "exclusion" ? "Self-exclusion" : "Take a break"} and confirm. A break can't be ended early.` : ""}</p>}
       <p>Set your own limits. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours; a break can't be ended early. These apply when you predict on this site.</p>
       {!status ? (
         <button className="secondary-button" type="button" disabled={busy} onClick={() => void load()}>

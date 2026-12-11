@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseParlayPicks, readAgentPrefill, readAgentProposal } from "../src/utils/agentLink.ts";
+import { parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal } from "../src/utils/agentLink.ts";
 
 test("an assistant's link fills in a plain amount, direction and tab", () => {
   const none = { trade: null, side: null, price: null, parlay: [] };
@@ -64,4 +64,18 @@ test("an assistant's proposal link fills the proposal form, within the form's li
   assert.equal(odd?.category, "Digital Assets");
   assert.equal(odd?.sport, null);
   assert.equal(odd?.closesAt, "");
+});
+
+test("an assistant's account links fill a comment, a practice pick, a limit or a break, and nothing else", () => {
+  const comment = readAgentAccount("?via=agent&comment=YES%2C%20%20rates%20%20rise&follow=1");
+  assert.equal(comment.comment, "YES, rates rise");
+  assert.equal(comment.follow, true);
+  assert.deepEqual(readAgentAccount("?via=agent&practice=no&points=250").practice, { yesSide: false, points: "250" });
+  assert.equal(readAgentAccount("?via=agent&practice=no&points=501").practice, null);
+  assert.equal(readAgentAccount("?via=agent&limit=50").limit, "50");
+  assert.equal(readAgentAccount("?via=agent&limit=none").limit, "none");
+  assert.equal(readAgentAccount("?via=agent&limit=0").limit, null);
+  assert.deepEqual(readAgentAccount("?via=agent&break=cool-off&days=7").playBreak, { kind: "cool-off", days: 7 });
+  assert.equal(readAgentAccount("?via=agent&break=forever&days=7").playBreak, null);
+  assert.deepEqual(readAgentAccount("?comment=hello&limit=50"), { comment: null, follow: false, practice: null, limit: null, playBreak: null });
 });

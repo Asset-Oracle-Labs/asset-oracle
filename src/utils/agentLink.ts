@@ -99,5 +99,37 @@ export function readAgentProposal(search: string): AgentProposalDraft | null {
   };
 }
 
+/** Account actions an assistant prepared: a comment, following a market, a practice pick, a limit or a break. */
+export type AgentAccountPrefill = {
+  /** Comment text, cut to the comment box's 280 characters. */
+  comment: string | null;
+  follow: boolean;
+  practice: { yesSide: boolean; points: string } | null;
+  /** A daily limit in whole tokens, or "none" to remove it. */
+  limit: string | null;
+  playBreak: { kind: "cool-off" | "exclusion"; days: number } | null;
+};
+
+export function readAgentAccount(search: string): AgentAccountPrefill {
+  const none: AgentAccountPrefill = { comment: null, follow: false, practice: null, limit: null, playBreak: null };
+  let params: URLSearchParams;
+  try { params = new URLSearchParams(search); } catch { return none; }
+  if (params.get("via") !== "agent") return none;
+  const comment = (params.get("comment") ?? "").replace(/\s+/g, " ").trim().slice(0, 280);
+  const practiceSide = params.get("practice")?.toLowerCase();
+  const points = params.get("points")?.trim() ?? "";
+  const limit = params.get("limit")?.trim() ?? "";
+  const kind = params.get("break");
+  const days = Number(params.get("days"));
+  return {
+    comment: comment.length >= 2 ? comment : null,
+    follow: params.get("follow") === "1",
+    practice: (practiceSide === "yes" || practiceSide === "no") && /^[1-9]\d{0,2}$/.test(points) && Number(points) <= 500
+      ? { yesSide: practiceSide === "yes", points } : null,
+    limit: limit === "none" || /^[1-9]\d{0,6}$/.test(limit) ? limit : null,
+    playBreak: (kind === "cool-off" || kind === "exclusion") && Number.isInteger(days) && days > 0 && days <= 3650 ? { kind, days } : null,
+  };
+}
+
 /** The line shown above fields an assistant filled in. */
 export const AGENT_PREFILL_NOTE = "Your AI assistant filled this in. Check it here, then confirm in your own wallet. Nothing is sent until you do.";
