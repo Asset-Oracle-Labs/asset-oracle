@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { API_BASE_URL } from "../config/env";
 import "./OwnerHealthPanel.css";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 type ChainDiagnostic = {
   key: string;
@@ -75,7 +76,7 @@ export default function ChainAdminPanel({
               <div className="owner-health-head">
                 <div>
                   <h3>{chain.name}</h3>
-                  <p className="site-note">Chain ID {chain.chainId} · {chain.nativeCurrency.symbol} · <a href={chain.explorerUrl} target="_blank" rel="noreferrer">Explorer</a></p>
+                  <p className="site-note">Chain ID {chain.chainId} · {chain.nativeCurrency.symbol} · <a href={safeHttpUrl(chain.explorerUrl) ?? undefined} target="_blank" rel="noopener noreferrer">Explorer</a></p>
                 </div>
                 <span className={`owner-health-pill is-${chain.readiness.minimumChecksPassed ? "ok" : "warn"}`}>
                   {chain.readiness.minimumChecksPassed ? "Minimum checks passed" : "Not ready"}

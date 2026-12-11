@@ -66,7 +66,7 @@ export default function BotRefundSetup() {
     if (!checked) { setError("Tick the box to confirm both addresses are correct."); return; }
     try {
       const hash = await writeContractAsync({
-        address: escrow, abi: escrowAbi, functionName: "setReviewer", args: [bot, true],
+        address: escrow, abi: escrowAbi, functionName: "setReviewer", args: [bot, true], chainId: NETWORK.chainId,
       });
       setTxHash(hash);
     } catch (err) {
