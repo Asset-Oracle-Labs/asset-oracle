@@ -19,17 +19,14 @@ import {
 } from "wagmi";
 import {
   EXPLORER_URL,
-  CONFIGURED_CHAIN_ID,
-  assetOracleMarketManagerAddress,
-  FEE_TOKEN_ADDRESS,
   FEE_TOKEN_STABLECOIN_INDEX,
   FEE_TOKEN_SYMBOL,
-  feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { recordMarketPublication, type StoredMarketProposal } from "../markets/marketApi";
 import { useQueryClient } from "@tanstack/react-query";
 import BotActivity from "./BotActivity";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 
 const marketPublisherAbi = [
   {
@@ -130,10 +127,12 @@ type Props = {
 
 export default function PublishApprovedMarket({ proposal, signMessage }: Props) {
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
   const { address, isConnected } = useAccount();
-  const client = usePublicClient();
+  const client = usePublicClient({ chainId: transaction.chainId });
   const queryClient = useQueryClient();
-  const manager = assetOracleMarketManagerAddress;
+  const manager = transaction.managerAddress as Address | undefined;
+  const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
   const [contractVerified, setContractVerified] = useState(false);
   const [checkingContract, setCheckingContract] = useState(false);
   const [error, setError] = useState("");
@@ -177,14 +176,14 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     abi: marketPublisherAbi,
     functionName: "stablecoins",
     args: [FEE_TOKEN_STABLECOIN_INDEX],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady },
   });
 
   const validatorRoster = useReadContract({
     address: manager,
     abi: marketPublisherAbi,
     functionName: "validatorRosterConfigured",
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady },
   });
 
   // Fail closed unless the configured manager exposes the expected audited-manager interface.
@@ -192,14 +191,14 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     address: manager,
     abi: marketPublisherAbi,
     functionName: "DISPUTE_RESOLUTION_TIMEOUT",
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady },
   });
   const disputeConsensusProbe = useReadContract({
     address: manager,
     abi: marketPublisherAbi,
     functionName: "disputeConsensusReached",
     args: [0n],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady },
   });
 
   // This role getter exists on the current manager and is absent from the retired interface.
@@ -207,7 +206,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     address: manager,
     abi: marketPublisherAbi,
     functionName: "AUTOMATED_MARKET_CREATOR_ROLE",
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady },
   });
 
   const marketCreatorRole = useReadContract({
@@ -218,7 +217,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       keccak256(toBytes("MARKET_CREATOR_ROLE")),
       (address ?? "0x0000000000000000000000000000000000000000") as Address,
     ],
-    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager && address) && chainId === transaction.chainId && transaction.isReady },
   });
 
   const automatedMarketCreatorRole = useReadContract({
@@ -229,7 +228,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       keccak256(toBytes("AUTOMATED_MARKET_CREATOR_ROLE")),
       (address ?? "0x0000000000000000000000000000000000000000") as Address,
     ],
-    query: { enabled: Boolean(manager && address && proposal.origin === "AUTOMATED") && chainId === CONFIGURED_CHAIN_ID },
+    query: { enabled: Boolean(manager && address && proposal.origin === "AUTOMATED") && chainId === transaction.chainId && transaction.isReady },
   });
   const requiredRole = proposal.origin === "AUTOMATED" ? automatedMarketCreatorRole : marketCreatorRole;
 
@@ -239,7 +238,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     async function verify() {
       setCheckingContract(true);
       setContractVerified(false);
-      if (!client || !manager || !isAddress(manager) || chainId !== CONFIGURED_CHAIN_ID) {
+      if (!client || !manager || !isAddress(manager) || chainId !== transaction.chainId || !transaction.isReady) {
         setCheckingContract(false);
         return;
       }
@@ -313,8 +312,8 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
     tokenConfig.data &&
     tokenConfig.data[2] &&
     isAddress(tokenConfig.data[0]) &&
-    tokenConfig.data[0].toLowerCase() === FEE_TOKEN_ADDRESS.toLowerCase() &&
-    Number(tokenConfig.data[1]) === feeTokenDecimals()
+    tokenConfig.data[0].toLowerCase() === feeTokenAddress!.toLowerCase() &&
+    Number(tokenConfig.data[1]) === transaction.feeTokenDecimals
   );
 
   const closeTimestamp = useMemo(
@@ -351,9 +350,9 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       setError("Connect the authorized market-creator wallet, then click Publish again.");
       return;
     }
-    if (chainId !== CONFIGURED_CHAIN_ID) {
+    if (chainId !== transaction.chainId || !transaction.isReady) {
       setPublishConfirmation(false);
-      setError(`Switch your wallet to ${NETWORK.label} (Chain ID ${CONFIGURED_CHAIN_ID}), then click Publish again.`);
+      setError(`Switch your wallet to ${NETWORK.label} (Chain ID ${transaction.chainId}), then click Publish again.`);
       return;
     }
     if (checkingContract || !contractVerified) {
@@ -448,7 +447,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
           <p className="disabled-note" role="status">
             {checkingContract ? `Checking the configured ${NETWORK.shortLabel.toLowerCase()} contract…` :
               !address || !isConnected ? "Connect the wallet authorized to publish markets." :
-              chainId !== CONFIGURED_CHAIN_ID ? `Switch your wallet to ${NETWORK.label} (Chain ID ${CONFIGURED_CHAIN_ID}).` :
+              chainId !== transaction.chainId || !transaction.isReady ? `Switch your wallet to ${NETWORK.label} (Chain ID ${transaction.chainId}).` :
               !manager ? "Unavailable: no market-manager address is configured." :
               !contractVerified ? "Blocked: contract bytecode has not been verified on this network." :
               tokenConfig.isLoading ? `Checking the manager's approved ${FEE_TOKEN_SYMBOL} configuration…` :
