@@ -841,7 +841,7 @@ export async function getMarketProposal(id: string, address: string) {
   );
 }
 
-export async function listPublishedMarkets() {
+export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
     count: number;
