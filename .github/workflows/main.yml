@@ -2,7 +2,7 @@ name: Asset Oracle Build Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/mainnet-multichain-transaction-context]
   pull_request:
   workflow_dispatch:
 
