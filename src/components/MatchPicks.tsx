@@ -39,7 +39,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
   const decimals = transaction.feeTokenDecimals;
   const activeManager = transaction.managerAddress as Address | undefined;
-  const ready = transaction.isReady && chainId === transaction.chainId && transaction.isReady && Boolean(activeManager && feeTokenAddress);
+  const ready = transaction.isReady && chainId === transaction.chainId && Boolean(activeManager && feeTokenAddress);
   const oneTransaction = NETWORK.settlementFeeOnProfit; // Markets V5 (mainnet, or the testnet V5 trial) has stakeMany.
   const countdown = useCountdown(Date.parse(group.closesAt));
   const groupManager = group.markets[0]?.onchainManagerAddress;
