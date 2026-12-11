@@ -39,8 +39,9 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for v2. |
 | `VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS` | Testnet Quick Rounds for Ethereum (`0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`), Gold (`0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`) and Solana (`0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b`). Each set adds that asset to the Quick Rounds picker. |
 | `VITE_TESTNET_QUICK_ROUNDS_ETH_START_BLOCK`, `_GOLD_START_BLOCK`, `_SOL_START_BLOCK` | Their deploy blocks: `4604563`, `4604567`, `4604570`. |
+| `VITE_TESTNET_QUICK_ROUNDS_BNB_ADDRESS` (+ `_BNB_START_BLOCK`) | Testnet Quick Rounds for BNB, once deployed. Set adds BNB to the picker. |
 | `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. |
-| `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets, once deployed. |
+| `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets, once deployed. Mainnet has no built-in addresses: an asset without one does not show. |
 
 All network values live in `src/config/network.ts`.
 

@@ -35,6 +35,12 @@ export function outcomeKeyOf(market: OutcomeMarket): string | null {
   return `${groupKey}|${minute}`;
 }
 
+/** A range market: one level of a range set, whose groupKey starts with "range:" (e.g. "range:BTC:2026-12-14").
+ *  Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets. */
+export function isRangeMarket(market: OutcomeMarket): boolean {
+  return text(market.resolutionRule?.query?.groupKey).toLowerCase().startsWith("range:");
+}
+
 const WORD: Record<string, string> = { ABOVE: "Above", AT_LEAST: "At least", BELOW: "Below", EQUALS: "Exactly" };
 
 /** "Above $108,000", "Above 1,520 NGN"; a market without a level keeps its question. */

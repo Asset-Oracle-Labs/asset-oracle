@@ -207,6 +207,14 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 }
 
 
+/* Markets sections (Quick Rounds, Range markets, Browse markets, Track record): owner's rule (11 Dec 2026), all four
+   fit side by side on every screen, never a dropdown or a sliding row. They share the width equally; on narrow
+   screens a long name takes two lines. */
+.markets-section-tabs.responsive-section-tabs-row { overflow-x: visible !important; }
+.markets-section-tabs.responsive-section-tabs-row > * { flex: 1 1 0 !important; min-width: 0 !important; white-space: normal !important; text-align: center !important; overflow-wrap: break-word; }
+.range-markets-heading { margin: 22px 0 10px; font-size: 16px; }
+
+
 /* Summary cards (owner page, health, evidence): pairs on phones, so 4 cards are 2 + 2 instead of 2 + 1 + a wide
    one. Only a final odd card spans the row. On computers they share one row. (22 Nov 2026) */
 @media (max-width: 760px) {

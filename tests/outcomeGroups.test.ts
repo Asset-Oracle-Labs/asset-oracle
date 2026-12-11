@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupByOutcome, optionLabel, outcomeKeyOf, type OutcomeMarket } from "../src/utils/outcomeGroups.ts";
+import { groupByOutcome, isRangeMarket, optionLabel, outcomeKeyOf, type OutcomeMarket } from "../src/utils/outcomeGroups.ts";
 
 const level = (id: string, targetValue: number, oddsYes: number | null, closesAt = "2026-12-14T05:00:10Z"): OutcomeMarket => ({
   id, question: `Will Bitcoin trade above ${targetValue} USD one week from now?`, closesAt, oddsYes,
@@ -27,4 +27,13 @@ test("each week's set is its own group, and a lone level stays a normal card", (
 test("currency levels name the currency", () => {
   const fx: OutcomeMarket = { id: "n", question: "Q", closesAt: "2026-12-14T23:30:00Z", resolutionRule: { comparison: "ABOVE", targetValue: 1520, currency: "NGN", query: { groupKey: "range:USD-NGN" } } };
   assert.equal(optionLabel(fx), "Above 1,520 NGN");
+});
+
+test("only sets whose groupKey starts with range: are range markets", () => {
+  const rule = (groupKey?: string) => ({ id: "1", question: "q", closesAt: "2026-12-14T00:00:00Z", resolutionRule: { query: groupKey === undefined ? {} : { groupKey } } });
+  assert.equal(isRangeMarket(rule("range:BTC:2026-12-14")), true);
+  assert.equal(isRangeMarket(rule("RANGE:ETH:2026-12-14")), true);
+  assert.equal(isRangeMarket(rule("election:2027")), false);
+  assert.equal(isRangeMarket(rule()), false);
+  assert.equal(isRangeMarket({ id: "2", question: "q", closesAt: "2026-12-14T00:00:00Z" }), false);
 });

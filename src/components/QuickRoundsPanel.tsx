@@ -1,5 +1,5 @@
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import { CONFIGURED_CHAIN_ID, EXPLORER_URL, FEE_TOKEN_ADDRESS, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
@@ -64,10 +64,21 @@ function startBlockFor(asset: QuickAsset): bigint {
   return asset.startBlock ?? KNOWN_START_BLOCKS[asset.address.toLowerCase()] ?? 0n;
 }
 
-/** Each asset's mark, drawn in a 48×48 box (Bitcoin and Ethereum marks are public domain; gold and Solana are simple drawings). */
+/** Each asset's mark, drawn in a 48×48 box (Bitcoin and Ethereum marks are public domain; gold, Solana and BNB are simple drawings). */
 function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolean; asset: QuickAsset["key"] }) {
-  const label = asset === "btc" ? "Bitcoin" : asset === "eth" ? "Ethereum" : asset === "gold" ? "Gold" : "Solana";
+  const label = asset === "btc" ? "Bitcoin" : asset === "eth" ? "Ethereum" : asset === "gold" ? "Gold" : asset === "bnb" ? "BNB" : "Solana";
   const a11y = inverse ? { role: "img", "aria-label": label } : { "aria-hidden": true as const, style: { flexShrink: 0 } };
+  if (asset === "bnb") {
+    // A simple drawing: a diamond in the middle and four small diamonds around it.
+    const mark = inverse ? "#F3BA2F" : "#FFFFFF";
+    return (
+      <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
+        <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#F3BA2F"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
+        <path d="M24 18.5 29.5 24 24 29.5 18.5 24Z" fill={mark} />
+        <path d="M24 9 28.5 13.5 24 18 19.5 13.5Z M24 30 28.5 34.5 24 39 19.5 34.5Z M13.5 19.5 18 24 13.5 28.5 9 24Z M34.5 19.5 39 24 34.5 28.5 30 24Z" fill={mark} />
+      </svg>
+    );
+  }
   if (asset === "eth") return (
     <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
       <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#627EEA"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
@@ -106,10 +117,11 @@ export default function QuickRoundsPanel() {
   const pick = (key: string) => { setPicked(key); try { window.localStorage.setItem(PICKED_KEY, key); } catch { /* storage blocked */ } };
   return (<>
     {assets.length > 1 && (
-      <div className="qr-assets" role="tablist" aria-label="Choose an asset">
+      // Owner's rule (11 Dec 2026): every asset button fits on screen side by side (no dropdown, no sliding row).
+      <div className="qr-assets" role="tablist" aria-label="Choose an asset" style={{ "--qr-count": assets.length } as CSSProperties}>
         {assets.map((item) => (
           <button key={item.key} type="button" role="tab" aria-selected={item.key === asset.key} className={item.key === asset.key ? "is-active" : ""} onClick={() => pick(item.key)}>
-            <Coin size={20} asset={item.key} />{item.label}
+            <Coin size={20} asset={item.key} /><span className="qr-asset-label">{item.label}</span>
           </button>
         ))}
       </div>
