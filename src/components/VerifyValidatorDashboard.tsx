@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
-import { encodeAbiParameters, keccak256, toBytes, type Address } from "viem";
+import { encodeAbiParameters, keccak256, type Address } from "viem";
+import { sharedVoteFingerprint } from "../utils/voteFingerprint";
 import { useAccount, useChainId, useReadContract, useReadContracts, useSignMessage, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import BrandedSelect from "./BrandedSelect";
@@ -175,21 +176,19 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       .finally(() => setPendingSource(null));
   }, [receipt.isSuccess, pendingSource, address, txHash, manager, signMessageAsync]);
 
-  // The fingerprint a vote commits: the prepared evidence's when its source is used, else a hash of the link.
-  const fingerprint = (row: Row, sourceUrl: string): `0x${string}` => {
-    const rec = recommendationFor(row);
-    if (rec && /^0x[0-9a-f]{64}$/i.test(rec.evidenceHash) && rec.sourceUrl.trim() === sourceUrl.trim()) return rec.evidenceHash as `0x${string}`;
-    return keccak256(toBytes(sourceUrl.trim()));
-  };
+  // The fingerprint a vote commits. Verify only counts votes as matching when the answer AND the fingerprint are the
+  // same, so every validator must commit the same one for a market: the bot's prepared evidence when there is one,
+  // else one fingerprint for the market itself. Each validator's own source link is still saved, off-chain.
+  const fingerprint = (row: Row): `0x${string}` =>
+    sharedVoteFingerprint(chainId, manager, row.market.id, recommendationFor(row)?.evidenceHash);
 
   const countReads = useReadContracts({
     contracts: rows.map((row) => {
       const id = row.market.id.toString();
       const outcome = outcomes[id] ?? 1;
-      const source = (sources[id] ?? "").trim() || row.market.evidenceSource.trim() || "-";
       return {
         address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "voteCount" as const,
-        args: [row.questionId, row.question.status === VERIFY_QUESTION_STATUS.DISPUTED ? 1 : 0, voteKey(outcome, fingerprint(row, source))] as const,
+        args: [row.questionId, row.question.status === VERIFY_QUESTION_STATUS.DISPUTED ? 1 : 0, voteKey(outcome, fingerprint(row))] as const,
       };
     }),
     query: { enabled: allowed && rows.length > 0, refetchInterval: 20_000 },
@@ -228,7 +227,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     setPendingSource(dispute ? null : { marketId: row.market.id, outcome, sourceUrl, ...(figure !== undefined ? { figure } : {}) });
     writeContract({
       address: verifyAddress, abi: assetOracleVerifyAbi, functionName: dispute ? "voteOnDispute" : "vote",
-      args: [row.questionId, outcome, fingerprint(row, sourceUrl)],
+      args: [row.questionId, outcome, fingerprint(row)],
       chainId: transaction.chainId,
     });
   }
