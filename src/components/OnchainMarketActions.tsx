@@ -21,10 +21,10 @@ import {
   MARKET_STATUS,
   FEE_TOKEN_STABLECOIN_INDEX,
   FEE_TOKEN_SYMBOL,
-  EXPLORER_URL,
 } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { productionChainById } from "../config/productionChainRegistry";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
@@ -54,6 +54,7 @@ const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, s
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
+  const explorerUrl = productionChainById(transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl;
   const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
   const decimals = transaction.feeTokenDecimals;
   const { address, isConnected } = useAccount();
@@ -772,7 +773,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
           {Number(marketData?.outcome) === MARKET_OUTCOME.INVALID && <p>Invalid outcome: the contract returns the net stake through the settlement claim path.</p>}
         </>}
-      {txHash && <p>Transaction: <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
+      {txHash && <p>Transaction: <a href={`${explorerUrl}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
       {message && <p role="status">{message}</p>}
       {writeError && <p role="alert">Wallet transaction failed or was rejected.</p>}
       <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}Approval covers the stake plus the 1% trading fee. Review the transaction in your wallet before confirming.</p>
