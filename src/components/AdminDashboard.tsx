@@ -26,7 +26,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points", "database"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points", "database", "owner-wallet"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -142,6 +142,8 @@ export default function AdminDashboard({
   // While the owner's fingerprint check is pending, the server refuses every owner tool, so the tools stay hidden
   // until the check is done (see AdminPasskeyPanel).
   const [passkeyGate, setPasskeyGate] = useState<PasskeyGate>("off");
+  // Changing the owner wallet (mainnet). It has its own section so it doesn't push the daily tools down the page.
+  const ownerWalletSection = role !== "MARKET_CREATOR" && !NETWORK.isTestnet && !NETWORK.customChain;
 
   const loadProposals = useCallback(async () => {
     if (!address) {
@@ -417,12 +419,8 @@ export default function AdminDashboard({
 
       <AdminPasskeyPanel address={address} authenticate={authenticate} onGateChange={setPasskeyGate} />
       <OwnershipHandoverPanel />
-      {/* Not gated on the backend's OWNER role: a new owner wallet must reach this panel before the backend's
-          ADMIN_WALLET_ADDRESS is switched to it. The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
-      {role !== "MARKET_CREATOR" && !NETWORK.isTestnet && !NETWORK.customChain && <OwnerWalletChangePanel />}
       <ContractOwnerPanel />
 
-      {passkeyGate !== "confirm" && <>
       <div className="admin-section-nav admin-section-select">
         <label htmlFor="admin-section-select">Section</label>
         <BrandedSelect
@@ -445,6 +443,7 @@ export default function AdminDashboard({
               { value: "points", label: "Points" },
               { value: "database", label: "Database (read only)" },
             ] : []),
+            ...(ownerWalletSection ? [{ value: "owner-wallet", label: "Owner wallet" }] : []),
           ]}
           onChange={(value) => {
             setActiveSection(value as typeof activeSection);
@@ -452,6 +451,13 @@ export default function AdminDashboard({
           }}
         />
       </div>
+
+      {/* On-chain only, so it stays open while the fingerprint check is pending. Not gated on the backend's OWNER role:
+          a new owner wallet must reach it before the backend's ADMIN_WALLET_ADDRESS is switched to it. The /admin page
+          itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
+      {ownerWalletSection && activeSection === "owner-wallet" && <OwnerWalletChangePanel />}
+
+      {passkeyGate !== "confirm" && <>
 
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "proposals" && <>
       <div className="account-summary-grid admin-summary-grid">
