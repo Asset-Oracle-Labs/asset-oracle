@@ -96,3 +96,20 @@ export function escrowRemoveSteps(connected: EscrowRoles, old: EscrowRoles): Arr
   if (old.admin === true) steps.push("admin");
   return steps;
 }
+
+export type FeeRow = OwnershipRead & { kind: string; treasury?: string; rewardPool?: string };
+
+/**
+ * Fee contracts whose future fees the connected owner can point at `feeWallet`.
+ * Skips contracts it doesn't own, ones already paying `feeWallet`, and Markets rows whose validator reward
+ * pool couldn't be read (their setter sets both, so the pool must be passed back unchanged).
+ */
+export function rowsToPointFees<T extends FeeRow>(rows: readonly T[], connected?: string | null, feeWallet?: string | null): T[] {
+  if (!isRealAddress(feeWallet) || !connected) return [];
+  return rows.filter((row) => row.kind !== "verify"
+    && row.readOk
+    && sameAddress(row.owner, connected)
+    && isRealAddress(row.treasury)
+    && !sameAddress(row.treasury, feeWallet)
+    && (row.kind !== "market" || isRealAddress(row.rewardPool)));
+}
