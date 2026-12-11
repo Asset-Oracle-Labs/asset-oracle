@@ -383,8 +383,6 @@ export default function App() {
   const initialRoute = getInitialRoute();
   const [page, setPage] = useState<Page>(initialRoute.page);
   const [navigationLoading, setNavigationLoading] = useState(false);
-  // True while the next page's data loads before the switch; keeps the progress bar running.
-  const [navigationPending, setNavigationPending] = useState(false);
   // After loading finishes the bar completes and fades, rather than vanishing mid-way.
   const [navigationDone, setNavigationDone] = useState(false);
   const wasNavigatingRef = useRef(false);
@@ -639,7 +637,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!navigationLoading || navigationPending) return;
+    if (!navigationLoading) return;
     const routeDataLoading =
       ((page === "Home" || page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
       (page === "My Proposals" && myProposalsLoading) ||
@@ -652,7 +650,6 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [
     navigationLoading,
-    navigationPending,
     page,
     selectedMarketId,
     verificationMarketId,
@@ -778,33 +775,22 @@ export default function App() {
     ? findMarketByRouteKey(publishedMarkets, selectedMarketId) ?? null
     : null;
 
-  // The latest tap wins: if the user taps another page while one is loading, the first is dropped.
-  const navigationTicketRef = useRef(0);
-
-  async function navigateTo(nextPage: Page) {
-    const ticket = ++navigationTicketRef.current;
+  function navigateTo(nextPage: Page) {
     returnHashRef.current = null;
     if (nextPage === "Home" || nextPage === "Markets") {
       void loadMarkets();
     }
     setMobileMenuOpen(false);
-    // Load the next page's data first and keep the current page on screen meanwhile, with the
-    // progress bar running, so the next page opens already filled. Cached data resolves at once;
-    // a slow network never holds the user for more than 1.5 seconds.
-    const ready = prefetchPageData(queryClient, nextPage, addressRef.current);
-    if (ready) {
-      window.dispatchEvent(new Event("asset-oracle:navigation-start"));
-      setNavigationPending(true);
-      try {
-        await Promise.race([ready, new Promise((resolve) => window.setTimeout(resolve, 1_500))]);
-      } finally {
-        if (ticket === navigationTicketRef.current) setNavigationPending(false);
-      }
-      if (ticket !== navigationTicketRef.current) return;
-    }
+
+    // Start prefetching in the background, but never make navigation wait for the network.
+    // The destination renders immediately and its query hooks show cached data or their own
+    // lightweight loading state while fresh data arrives.
+    void prefetchPageData(queryClient, nextPage, addressRef.current);
+
     setProposalMessage("");
     // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
+    window.dispatchEvent(new Event("asset-oracle:navigation-start"));
     navigatePath(pathForPage(nextPage), { scrollTop: true });
   }
 
@@ -901,9 +887,11 @@ export default function App() {
     return lifecycle?.status === MARKET_STATUS.OPEN &&
       lifecycle.closeTime > Math.floor(Date.now() / 1000);
   });
-  // Keep closed, disputed, arbitration, refundable and settled markets visible
-  // in All Markets; participation is restricted separately to verified live markets.
-  const activeMarkets = publishedMarkets;
+  // Settled markets belong only in the Settled Markets view, not the active catalogue.
+  // Unknown or temporarily unreadable lifecycle states remain visible until chain status is confirmed.
+  const activeMarkets = publishedMarkets.filter(
+    (market) => marketLifecycle.get(market.id)?.status !== MARKET_STATUS.SETTLED,
+  );
   const sourceMarkets =
     activeCategory === "Live" ? liveMarkets :
     activeCategory === "Settled Markets" ? settledMarkets :

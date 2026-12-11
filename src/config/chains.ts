@@ -1,33 +1,59 @@
 import { NETWORK } from "./network";
+import { PRODUCTION_CHAINS } from "./productionChainRegistry";
 
-/**
- * The chains Asset Oracle is live on, shown in the footer ("Supported chains"). One entry per chain: when Asset
- * Oracle goes multi-chain, adding a chain here adds it to the footer (and, later, the network switcher and the
- * Developers page). List only chains where the contracts are actually live.
- */
+/** Chains shown as supported by the production application. */
 export type SupportedChain = {
   name: string;
-  /** Round logo in public/logos (market cards). */
   logo: string;
-  /** The bare mark, transparent, for the footer strip. */
   mark: string;
   chainId: number;
   explorerUrl: string;
 };
 
-/** BNB Smart Chain mainnet: Markets V6 and the extras are live there (deployed 7 Dec 2026). */
-export const BNB_SMART_CHAIN: SupportedChain = {
-  name: "BNB Smart Chain", logo: "/logos/bnbchain.webp", mark: "/partners/bnbchain-mark.webp", chainId: 56, explorerUrl: "https://bscscan.com",
+const ASSET_CHAIN: SupportedChain = {
+  name: "Asset Chain",
+  logo: "/logos/assetchain.webp",
+  mark: "/partners/assetchain-mark.webp",
+  chainId: 42420,
+  explorerUrl: "https://scan.assetchain.org",
+};
+
+const MAINNET_CHAIN_PRESENTATION: Readonly<Record<number, SupportedChain>> = {
+  42420: ASSET_CHAIN,
+  56: {
+    name: "BNB Smart Chain",
+    logo: "/logos/bnbchain.webp",
+    mark: "/partners/bnbchain-mark.webp",
+    chainId: 56,
+    explorerUrl: "https://bscscan.com",
+  },
+  8453: {
+    name: "Base",
+    logo: "/partners/base-square-blue.svg",
+    mark: "/partners/base-square-blue.svg",
+    chainId: 8453,
+    explorerUrl: "https://basescan.org",
+  },
 };
 
 const PRIMARY_CHAIN: SupportedChain = NETWORK.customChain
-  ? { name: NETWORK.brandName, logo: NETWORK.brandLogo, mark: NETWORK.brandLogo, chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl }
-  : { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl };
+  ? {
+      name: NETWORK.brandName,
+      logo: NETWORK.brandLogo,
+      mark: NETWORK.brandLogo,
+      chainId: NETWORK.chainId,
+      explorerUrl: NETWORK.explorerUrl,
+    }
+  : NETWORK.isTestnet
+    ? { ...ASSET_CHAIN, name: "Asset Chain Testnet", chainId: NETWORK.chainId, explorerUrl: NETWORK.explorerUrl }
+    : (MAINNET_CHAIN_PRESENTATION[PRODUCTION_CHAINS.find((chain) => chain.chainId === NETWORK.chainId)?.chainId ?? -1] ?? ASSET_CHAIN);
 
-/** Pure: the chains to list. Mainnet adds BNB Smart Chain (once); testnet lists only its own chain. */
+/** Testnet/custom builds remain isolated; production lists only registered deployed networks. */
 export function supportedChainsFor(primary: SupportedChain, isTestnet: boolean): SupportedChain[] {
-  if (isTestnet || primary.chainId === BNB_SMART_CHAIN.chainId) return [primary];
-  return [primary, BNB_SMART_CHAIN];
+  if (isTestnet || NETWORK.customChain) return [primary];
+  return PRODUCTION_CHAINS
+    .map((chain) => MAINNET_CHAIN_PRESENTATION[chain.chainId])
+    .filter((chain): chain is SupportedChain => Boolean(chain));
 }
 
 export const SUPPORTED_CHAINS: readonly SupportedChain[] = supportedChainsFor(PRIMARY_CHAIN, NETWORK.isTestnet);

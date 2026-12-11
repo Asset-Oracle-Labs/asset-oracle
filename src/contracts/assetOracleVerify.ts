@@ -1,6 +1,6 @@
 /**
- * Asset Oracle Verify and Markets V5 (the new mainnet pair). Markets V5 asks Verify for every result; validators vote
- * on Verify. Older market contracts (V3, V4) have no `verify()` and keep their own validators.
+ * Asset Oracle Verify and Markets V5. A V5 manager asks Verify for every result; validators vote on Verify.
+ * Older market contracts (V3, V4) have no `verify()` and keep their own validators.
  */
 
 /** Read from a market contract: a version 5 contract returns its Verify address; older ones revert. */

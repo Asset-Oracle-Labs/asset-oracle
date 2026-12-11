@@ -1,11 +1,10 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { useChainId } from "wagmi";
+import { useEvmChainContracts } from "../config/useEvmChainContracts";
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { createPublicClient, formatUnits, http, isAddress, type Address } from "viem";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
 import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
-import { useEvmChainContracts } from "../config/useEvmChainContracts";
 import {
   getMyProposals,
   getPersonalReferralStats,
@@ -57,7 +56,7 @@ function persistedStart<T>(storageKey: string, maxAgeMs: number, kind: "local" |
 // ---------- Published markets ----------
 
 /** Only markets whose publication is complete and on this network's manager are shown. */
-export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONFIGURED_CHAIN_ID, managerAddress: string = assetOracleMarketManagerAddress): DisplayMarket[] {
+export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONFIGURED_CHAIN_ID, managerAddress = assetOracleMarketManagerAddress): DisplayMarket[] {
   return markets
     .filter((market) =>
       market.status === "APPROVED" &&
@@ -93,36 +92,31 @@ export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONF
     })) as DisplayMarket[];
 }
 
-function publishedMarketsOptions(chainId = CONFIGURED_CHAIN_ID, managerAddress: string = assetOracleMarketManagerAddress) {
+function publishedMarketsOptions(chainId = CONFIGURED_CHAIN_ID, managerAddress = assetOracleMarketManagerAddress) {
   const scope = `${chainId}:${managerAddress.toLowerCase()}`;
-  const storage = `markets:${scope}`;
+  const storageKey = `markets:${scope}`;
   return queryOptions({
-    queryKey: ["markets", scope] as const,
+    queryKey: [...queryKeys.markets, scope],
     queryFn: async () => {
       const result = await listPublishedMarkets(NETWORK.isTestnet ? undefined : chainId);
       const markets = toDisplayMarkets(result.markets ?? [], chainId, managerAddress);
-      writePersisted(storage, markets);
+      writePersisted(storageKey, markets);
       return markets;
     },
-    ...persistedStart<DisplayMarket[]>(storage, DAY),
+    ...persistedStart<DisplayMarket[]>(storageKey, DAY),
     staleTime: 30_000,
   });
 }
 
 export function usePublishedMarkets() {
-  const walletChainId = useChainId();
-  const mainnetContracts = useEvmChainContracts("USDT");
-  const chainId = NETWORK.isTestnet ? NETWORK.chainId : walletChainId;
-  const managerAddress = NETWORK.isTestnet
-    ? assetOracleMarketManagerAddress
-    : mainnetContracts.deployment?.marketManagerAddress;
-  const ready = NETWORK.isTestnet || Boolean(
-    mainnetContracts.isVerified && managerAddress && mainnetContracts.deployment?.chain.chainId === chainId
-  );
+  const mainnet = useEvmChainContracts("USDT");
+  const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
+  const managerAddress = NETWORK.isTestnet ? assetOracleMarketManagerAddress : mainnet.deployment?.marketManagerAddress;
+  const canLoad = NETWORK.isTestnet || Boolean(mainnet.isVerified && managerAddress);
   return useQuery({
-    ...publishedMarketsOptions(chainId, managerAddress ?? "unconfigured"),
-    enabled: ready,
-    refetchInterval: 60_000,
+    ...publishedMarketsOptions(chainId, managerAddress ?? assetOracleMarketManagerAddress),
+    enabled: canLoad,
+    refetchInterval: canLoad ? 60_000 : false,
   });
 }
 
@@ -141,25 +135,16 @@ function finiteOrNull(value: unknown): number | null {
 }
 
 export function useDashboardStats() {
-  const walletChainId = useChainId();
-  const mainnetContracts = useEvmChainContracts("USDT");
-  const chainId = NETWORK.isTestnet ? NETWORK.chainId : walletChainId;
-  const managerAddress = NETWORK.isTestnet
-    ? assetOracleMarketManagerAddress
-    : mainnetContracts.deployment?.marketManagerAddress;
-  const ready = NETWORK.isTestnet || Boolean(
-    mainnetContracts.isVerified && managerAddress && mainnetContracts.deployment?.chain.chainId === chainId
-  );
-  const scope = `${chainId}:${managerAddress?.toLowerCase() ?? "unconfigured"}`;
-  const storage = `dashboard-stats:${scope}`;
+  const mainnet = useEvmChainContracts("USDT");
+  const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
+  const scope = NETWORK.isTestnet ? SCOPE : `${chainId}:${mainnet.deployment?.marketManagerAddress.toLowerCase() ?? "unconfigured"}`;
+  const storageKey = `dashboard-stats:${scope}`;
+  const canLoad = NETWORK.isTestnet || mainnet.isVerified;
   return useQuery({
-    queryKey: ["dashboard-stats", scope] as const,
-    enabled: ready,
+    queryKey: [...queryKeys.dashboardStats, scope],
+    enabled: canLoad,
     queryFn: async ({ signal }) => {
-      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, {
-        signal,
-        headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) },
-      });
+      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, { signal, headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) } });
       if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
       const data = await response.json();
       const stats: DashboardStats = {
@@ -169,10 +154,10 @@ export function useDashboardStats() {
         totalSettled: finiteOrNull(data.totalSettled),
         totalTradingVolume: data.totalTradingVolume ?? null,
       };
-      writePersisted(storage, stats);
+      writePersisted(storageKey, stats);
       return stats;
     },
-    ...persistedStart<DashboardStats>(storage, DAY),
+    ...persistedStart<DashboardStats>(storageKey, DAY),
     staleTime: 60_000,
     refetchInterval: 120_000,
   });
@@ -340,7 +325,7 @@ export type PrefetchablePage = "Home" | "Markets" | "Referrals" | "Claims" | "Hi
  */
 export function prefetchPageData(queryClient: QueryClient, page: PrefetchablePage, address: string | undefined): Promise<unknown> | null {
   const quiet = (promise: Promise<unknown>) => promise.catch(() => undefined);
-  if ((page === "Home" || page === "Markets") && NETWORK.isTestnet) return quiet(queryClient.ensureQueryData(publishedMarketsOptions(NETWORK.chainId, assetOracleMarketManagerAddress)));
+  if (page === "Home" || page === "Markets") return quiet(queryClient.ensureQueryData(publishedMarketsOptions()));
   if (page === "Referrals") return quiet(queryClient.ensureQueryData(leaderboardsOptions()));
   if ((page === "Claims" || page === "History") && address && isAddress(address)) {
     return quiet(queryClient.ensureQueryData(walletAccountOptions(address)));

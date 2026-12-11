@@ -1,12 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useChainId, usePublicClient } from "wagmi";
 import { API_BASE_URL } from "./env";
-import {
-  parseEvmChainCatalogue,
-  resolveChainContractConfiguration,
-  type ChainContractConfiguration,
-  type EvmChainCatalogue,
-} from "./evmChainRegistry";
+import { NETWORK } from "./network";
+import { productionChainById } from "./productionChainRegistry";
 
 const erc20MetadataAbi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
@@ -14,76 +10,68 @@ const erc20MetadataAbi = [
 ] as const;
 
 /**
- * Loads the server-owned public mainnet chain catalogue and resolves contracts for
- * the wallet's currently selected chain. Missing deployments fail closed; no
- * Asset Chain contract/token address is reused on BNB or Base.
+ * Resolves mainnet contracts strictly from the connected wallet chain.
+ * Testnet stays on its existing build-time configuration and never enters this path.
+ * A chain is usable only after the manager/token bytecode, token metadata and
+ * backend chain-readiness endpoint all agree.
  */
 export function useEvmChainContracts(feeTokenSymbol: string) {
-  const chainId = useChainId();
+  const walletChainId = useChainId();
+  const chainId = NETWORK.isTestnet ? NETWORK.chainId : walletChainId;
   const publicClient = usePublicClient({ chainId });
-  const catalogue = useQuery<EvmChainCatalogue>({
-    queryKey: ["evm-chain-catalogue", API_BASE_URL],
-    enabled: Boolean(API_BASE_URL),
-    queryFn: async ({ signal }) => {
-      const response = await fetch(`${API_BASE_URL}/api/health/chains`, {
-        signal,
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok) throw new Error(`Chain catalogue request failed (${response.status}).`);
-      return parseEvmChainCatalogue(await response.json());
-    },
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    retry: 1,
-  });
-
-  const chain = catalogue.data?.chains.find((item) => item.chainId === chainId);
-  const deployment: ChainContractConfiguration | null =
-    resolveChainContractConfiguration(chain, feeTokenSymbol);
+  const configured = NETWORK.isTestnet ? undefined : productionChainById(chainId);
+  const deployment = configured ? {
+    chain: configured,
+    marketManagerAddress: configured.contracts.marketManager,
+    feeToken: configured.feeToken,
+    verifyAddress: configured.contracts.verify,
+    positionExchangeAddress: configured.contracts.positionExchange,
+    parlayAddress: configured.contracts.parlay,
+    resultsAddress: configured.contracts.results,
+  } : null;
 
   const verification = useQuery({
-    queryKey: [
-      "evm-chain-contract-verification",
-      chainId,
-      deployment?.marketManagerAddress.toLowerCase() ?? null,
-      deployment?.feeToken.address.toLowerCase() ?? null,
-      deployment?.feeToken.decimals ?? null,
-      deployment?.feeToken.symbol ?? null,
-    ],
-    enabled: Boolean(publicClient && deployment && deployment.chain.chainId === chainId),
+    queryKey: ["evm-chain-contract-verification", chainId, deployment?.marketManagerAddress, deployment?.feeToken.address],
+    enabled: Boolean(!NETWORK.isTestnet && API_BASE_URL && publicClient && deployment && feeTokenSymbol.toUpperCase() === deployment.feeToken.symbol),
     queryFn: async () => {
       if (!publicClient || !deployment) throw new Error("Selected chain deployment is unavailable.");
       const actualChainId = await publicClient.getChainId();
       if (actualChainId !== chainId) throw new Error(`Wallet RPC returned chain ${actualChainId}; expected ${chainId}.`);
+      const readinessResponse = await fetch(`${API_BASE_URL}/api/health/chains/${chainId}/readiness`, {
+        headers: { Accept: "application/json" },
+      });
+      if (!readinessResponse.ok) throw new Error(`Backend chain readiness check failed (${readinessResponse.status}).`);
+      const readiness = await readinessResponse.json() as { ready?: boolean; status?: string; checks?: Record<string, unknown>; error?: string };
+      if (readiness.status !== "ready") {
+        throw new Error(typeof readiness.error === "string" ? readiness.error : "Backend has not marked this chain ready.");
+      }
       const [managerCode, tokenCode] = await Promise.all([
         publicClient.getBytecode({ address: deployment.marketManagerAddress }),
         publicClient.getBytecode({ address: deployment.feeToken.address }),
       ]);
-      if (!managerCode || managerCode === "0x") throw new Error("Configured market manager has no deployed bytecode on this chain.");
-      if (!tokenCode || tokenCode === "0x") throw new Error("Configured fee token has no deployed bytecode on this chain.");
+      if (!managerCode || managerCode === "0x") throw new Error("Configured market manager has no bytecode on this chain.");
+      if (!tokenCode || tokenCode === "0x") throw new Error("Configured USDT contract has no bytecode on this chain.");
       const [symbol, decimals] = await Promise.all([
         publicClient.readContract({ address: deployment.feeToken.address, abi: erc20MetadataAbi, functionName: "symbol" }),
         publicClient.readContract({ address: deployment.feeToken.address, abi: erc20MetadataAbi, functionName: "decimals" }),
       ]);
-      if (symbol.trim().toUpperCase() !== deployment.feeToken.symbol.toUpperCase()) {
-        throw new Error(`Fee-token symbol mismatch: registry says ${deployment.feeToken.symbol}, contract reports ${symbol}.`);
+      if (symbol.trim().toUpperCase() !== deployment.feeToken.symbol || symbol.trim().toUpperCase() !== feeTokenSymbol.toUpperCase()) {
+        throw new Error(`USDT symbol mismatch: expected ${deployment.feeToken.symbol}, contract reports ${symbol}.`);
       }
-      if (deployment.feeToken.decimals !== null && decimals !== deployment.feeToken.decimals) {
-        throw new Error(`Fee-token decimals mismatch: registry says ${deployment.feeToken.decimals}, contract reports ${decimals}.`);
+      if (decimals !== deployment.feeToken.decimals) {
+        throw new Error(`USDT decimals mismatch: expected ${deployment.feeToken.decimals}, contract reports ${decimals}.`);
       }
-      return { chainId: actualChainId, feeTokenSymbol: symbol, feeTokenDecimals: decimals };
+      return { chainId: actualChainId, feeTokenSymbol: symbol, feeTokenDecimals: decimals, readiness };
     },
-    staleTime: 5 * 60_000,
+    staleTime: 60_000,
     retry: 1,
   });
 
   return {
     chainId,
-    catalogue,
-    chain,
     deployment,
     verification,
-    isSupported: Boolean(chain),
+    isSupported: Boolean(deployment),
     isConfigured: Boolean(deployment),
     isVerified: Boolean(verification.data && !verification.error),
     verificationError: verification.error,
