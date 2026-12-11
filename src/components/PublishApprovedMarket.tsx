@@ -18,7 +18,6 @@ import {
   useWriteContract,
 } from "wagmi";
 import {
-  EXPLORER_URL,
   FEE_TOKEN_STABLECOIN_INDEX,
   FEE_TOKEN_SYMBOL,
 } from "../contracts/assetOracle";
@@ -27,6 +26,7 @@ import { recordMarketPublication, type StoredMarketProposal } from "../markets/m
 import { useQueryClient } from "@tanstack/react-query";
 import BotActivity from "./BotActivity";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { productionChainById } from "../config/productionChainRegistry";
 
 const marketPublisherAbi = [
   {
@@ -128,6 +128,7 @@ type Props = {
 export default function PublishApprovedMarket({ proposal, signMessage }: Props) {
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
+  const explorerUrl = productionChainById(transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl;
   const { address, isConnected } = useAccount();
   const client = usePublicClient({ chainId: transaction.chainId });
   const queryClient = useQueryClient();
@@ -436,7 +437,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
       {marketId ? (
         <>
           <p role="status">Market created on-chain. Market ID: <strong>{marketId}</strong></p>
-          {txHash && <p><a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">View confirmed transaction</a></p>}
+          {txHash && <p><a href={`${explorerUrl}/tx/${txHash}`} target="_blank" rel="noreferrer">View confirmed transaction</a></p>}
           <p className="disabled-note">{publicationSaved ? "Publication verified and saved to Asset Oracle." : "The chain transaction is confirmed, but backend publication tracking is not yet saved."}</p>
           {!publicationSaved && marketId && txHash && <button className="primary-button" type="button" disabled={savingPublication || !address} onClick={() => void savePublication(marketId, txHash)}>{savingPublication ? "Saving publication…" : "Retry saving publication"}</button>}
         </>
