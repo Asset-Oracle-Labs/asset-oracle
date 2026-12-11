@@ -31,7 +31,7 @@ export function useEvmChainContracts(feeTokenSymbol: string) {
   } : null;
 
   const verification = useQuery({
-    queryKey: ["evm-chain-contract-verification", chainId, deployment?.marketManagerAddress, deployment?.feeToken.address],
+    queryKey: ["evm-chain-contract-verification", chainId, deployment?.marketManagerAddress, deployment?.feeToken.address, deployment?.verifyAddress, deployment?.positionExchangeAddress, deployment?.parlayAddress, deployment?.resultsAddress],
     enabled: Boolean(!NETWORK.isTestnet && API_BASE_URL && publicClient && deployment && feeTokenSymbol.toUpperCase() === deployment.feeToken.symbol),
     queryFn: async () => {
       if (!publicClient || !deployment) throw new Error("Selected chain deployment is unavailable.");
@@ -45,12 +45,13 @@ export function useEvmChainContracts(feeTokenSymbol: string) {
       if (readiness.status !== "ready") {
         throw new Error(typeof readiness.error === "string" ? readiness.error : "Backend has not marked this chain ready.");
       }
-      const [managerCode, tokenCode] = await Promise.all([
-        publicClient.getBytecode({ address: deployment.marketManagerAddress }),
-        publicClient.getBytecode({ address: deployment.feeToken.address }),
+      const contractEntries = Object.entries(deployment.chain.contracts) as Array<[keyof typeof deployment.chain.contracts, `0x${string}`]>;
+      const contractCode = await Promise.all([
+        ...contractEntries.map(async ([name, address]) => [name, await publicClient.getBytecode({ address })] as const),
+        ["feeToken", await publicClient.getBytecode({ address: deployment.feeToken.address })] as const,
       ]);
-      if (!managerCode || managerCode === "0x") throw new Error("Configured market manager has no bytecode on this chain.");
-      if (!tokenCode || tokenCode === "0x") throw new Error("Configured USDT contract has no bytecode on this chain.");
+      const missingContracts = contractCode.filter(([, code]) => !code || code === "0x").map(([name]) => name);
+      if (missingContracts.length) throw new Error(`Configured ${missingContracts.join(", ")} contract(s) have no bytecode on chain ${chainId}.`);
       const [symbol, decimals] = await Promise.all([
         publicClient.readContract({ address: deployment.feeToken.address, abi: erc20MetadataAbi, functionName: "symbol" }),
         publicClient.readContract({ address: deployment.feeToken.address, abi: erc20MetadataAbi, functionName: "decimals" }),
