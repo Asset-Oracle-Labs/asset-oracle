@@ -414,6 +414,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
           // Voting and dispute window: 3 hours (sports 4), moved to 11:00 Lagos time when it would end at night.
           BigInt(challengePeriodSecondsFor(proposal.resolutionRule.sourceId, closeTimestamp)),
         ],
+        chainId: transaction.chainId,
       });
       setTxHash(hash);
       try {
