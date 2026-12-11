@@ -1,6 +1,10 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import "./MarketDataPanel.css";
 import { API_BASE_URL } from "../config/env";
+import {
+  binanceCandlesUrlFor, coinbaseCandlesUrlFor, exchangeMarketFor, parseBinanceCandles, parseCoinbaseCandles,
+  type ExchangeMarket, type FeedSource,
+} from "../utils/priceFeed";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -32,6 +36,15 @@ export type DataPanelModel = {
    * frozen or made-up chart. Without it (or when the server has no data) the card shows no chart.
    */
   trendQuery?: string;
+  /**
+   * Coins that trade on Coinbase and Binance: the chart is the last hour of 1-minute prices read live from the
+   * exchanges, the same feed as Quick Rounds, refreshed every minute. The server's chart is used only if both fail.
+   */
+  exchange?: ExchangeMarket;
+  /** Formats a live value (the price now) the same way as the rest of the card. */
+  formatValue: (value: number) => string;
+  /** The value at listing, when known: the card then shows the price now as its big number. */
+  listingValue?: number;
   gauge?: {
     nowPos: number;
     targetPos: number;
@@ -242,6 +255,11 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     title,
     subtitle,
     accent: ACCENTS[kind],
+    formatValue: format,
+    ...(snapshot ? { listingValue: snapshot.value } : {}),
+    ...(source === "coingecko" && typeof query.coinId === "string" && exchangeMarketFor(query.coinId, metric)
+      ? { exchange: exchangeMarketFor(query.coinId, metric)! }
+      : {}),
     ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId
       ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
       // The AssetClaw chart is the token's own price, so only its price markets draw it (not volume, trades or NFT sales).
@@ -271,15 +289,19 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   return model;
 }
 
-const trendRequests = new Map<string, Promise<number[] | null>>();
+const trendRequests = new Map<string, { at: number; value: Promise<number[] | null> }>();
+/** The server refreshes its charts every hour, so a card asks again after a few minutes, not once per visit. */
+const TREND_REFRESH_MS = 5 * 60_000;
+/** How often an exchange card reads its prices again, like the Quick Rounds chart's fallback. */
+export const LIVE_REFRESH_MS = 60_000;
 
 /**
- * The last day of a market's data from our server (CoinGecko with our key, or AssetClaw), cached there and asked for
- * once per series per visit. Null when there is none.
+ * The last day of a market's data from our server (CoinGecko with our key, or AssetClaw), cached there. Cards of the
+ * same series share one request. Null when there is none.
  */
 function fetchTrend(trendQuery: string): Promise<number[] | null> {
   const known = trendRequests.get(trendQuery);
-  if (known) return known;
+  if (known && Date.now() - known.at < TREND_REFRESH_MS) return known.value;
   const request = fetch(`${API_BASE_URL}/api/markets/public/trend?${trendQuery}`)
     .then((response) => (response.ok ? response.json() : null))
     .then((data: { trend?: unknown } | null) => {
@@ -289,9 +311,34 @@ function fetchTrend(trendQuery: string): Promise<number[] | null> {
       return values.length >= 2 ? values : null;
     })
     .catch(() => null);
-  trendRequests.set(trendQuery, request);
+  trendRequests.set(trendQuery, { at: Date.now(), value: request });
   // A failed request may be tried again by the next card.
   void request.then((result) => { if (!result) trendRequests.delete(trendQuery); });
+  return request;
+}
+
+const liveRequests = new Map<string, { at: number; value: Promise<LiveTrend | null> }>();
+type LiveTrend = { values: number[]; source: FeedSource };
+
+/**
+ * The last hour of 1-minute closing prices from Coinbase, or Binance if Coinbase can't be reached: the same public
+ * prices Quick Rounds shows. Cards of the same coin share one request a minute. Null when neither answers.
+ */
+function fetchLiveTrend(market: ExchangeMarket): Promise<LiveTrend | null> {
+  const key = market.coinbase;
+  const known = liveRequests.get(key);
+  if (known && Date.now() - known.at < LIVE_REFRESH_MS - 5_000) return known.value;
+  const read = async (from: FeedSource): Promise<LiveTrend | null> => {
+    const response = await fetch(from === "Coinbase" ? coinbaseCandlesUrlFor(market.coinbase) : binanceCandlesUrlFor(market.binance), { cache: "no-store" });
+    if (!response.ok) return null;
+    const body: unknown = await response.json();
+    const candles = from === "Coinbase" ? parseCoinbaseCandles(body) : parseBinanceCandles(body);
+    return candles.length >= 2 ? { values: candles.map((candle) => candle.close), source: from } : null;
+  };
+  const request = read("Coinbase").catch(() => null)
+    .then((result) => result ?? read("Binance").catch(() => null));
+  liveRequests.set(key, { at: Date.now(), value: request });
+  void request.then((result) => { if (!result) liveRequests.delete(key); });
   return request;
 }
 
@@ -343,23 +390,37 @@ type PanelProps = {
 /** The data panel for Digital Assets, RWA and Economics market cards. */
 export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind = "asset", icon, fallbackText }: PanelProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const [fetchedTrend, setFetchedTrend] = useState<number[] | null>(null);
+  const [fetchedTrend, setFetchedTrend] = useState<{ values: number[]; window: "1h" | "24h"; from: string } | null>(null);
+  const exchangeKey = model.exchange?.coinbase;
   useEffect(() => {
     setFetchedTrend(null);
-    if (!model.trendQuery) return;
+    if (!model.trendQuery && !model.exchange) return;
     let cancelled = false;
-    void fetchTrend(model.trendQuery).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
-    return () => { cancelled = true; };
-  }, [model.trendQuery]);
-  const trend = fetchedTrend ?? undefined;
-  // The 24h change comes from the same day of real data the chart draws.
+    const load = async () => {
+      // Live exchange prices first (as in Quick Rounds); the server's chart only when the exchanges don't answer.
+      const live = model.exchange ? await fetchLiveTrend(model.exchange) : null;
+      if (cancelled) return;
+      if (live) { setFetchedTrend({ values: live.values, window: "1h", from: live.source }); return; }
+      const day = model.trendQuery ? await fetchTrend(model.trendQuery) : null;
+      if (!cancelled && day) setFetchedTrend({ values: day, window: "24h", from: model.source });
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, model.exchange ? LIVE_REFRESH_MS : TREND_REFRESH_MS);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [model.trendQuery, exchangeKey]); // the exchange market is identified by its Coinbase pair
+  const trend = fetchedTrend?.values;
+  // The change comes from the same real data the chart draws, over the window it covers.
   const change = trend ? trendChangePercent(trend) : undefined;
   const up = (change ?? 0) >= 0;
+  const now = trend?.[trend.length - 1];
+  // With a listing value the gauge shows it, so the big number is the latest real value; otherwise the target stays.
+  const showNow = now !== undefined && model.listingValue !== undefined;
+  const headline = showNow ? { label: "Now", value: model.formatValue(now) } : model.headline;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
       <div className="data-panel-head">
         <span className="data-panel-tag">{model.tag}</span>
-        <span className="data-panel-source">{model.source}</span>
+        <span className="data-panel-source">{fetchedTrend?.window === "1h" ? `LIVE · ${fetchedTrend.from.toUpperCase()}` : model.source}</span>
       </div>
       <div className="data-panel-identity">
         <span className={`data-panel-disc${icon ? " is-icon" : ""}${imageKind === "flag" ? " is-flag" : ""}${imageKind === "badge" ? " is-badge" : ""}`}>
@@ -374,16 +435,22 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           {model.subtitle && <span>{model.subtitle}</span>}
         </span>
         <span className="data-panel-value">
-          <small>{model.headline.label}</small>
-          <strong>{model.headline.value}</strong>
+          <small>{headline.label}</small>
+          <strong>{headline.value}</strong>
           {change !== undefined && (
             <span className={`data-panel-change ${up ? "is-up" : "is-down"}`}>
-              {up ? "▲" : "▼"} {Math.abs(change).toFixed(1)}% 24h
+              {up ? "▲" : "▼"} {Math.abs(change).toFixed(fetchedTrend?.window === "1h" ? 2 : 1)}% {fetchedTrend?.window}
             </span>
           )}
         </span>
       </div>
-      {trend && <Sparkline values={trend} color={up ? "#46e39a" : "#ff7a8e"} label={`${model.title}: last 24 hours`} />}
+      {trend && (
+        <Sparkline
+          values={trend}
+          color={up ? "#46e39a" : "#ff7a8e"}
+          label={`${model.title}: last ${fetchedTrend?.window === "1h" ? "hour, live from" : "24 hours, from"} ${fetchedTrend?.from}`}
+        />
+      )}
       {model.gauge && (
         <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
           <div className="data-panel-track">

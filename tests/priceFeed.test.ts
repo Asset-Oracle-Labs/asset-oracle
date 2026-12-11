@@ -1,8 +1,8 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
-  applyTick, binanceCandlesUrl, binanceSocketUrl, CHART_MINUTES, coinbaseCandlesUrl, coinbaseSubscribe, contractPrice,
-  FEED_MARKETS, parseBinanceCandles, parseCoinbaseCandles, parseTick, priceMove,
+  applyTick, binanceCandlesUrl, binanceCandlesUrlFor, binanceSocketUrl, CHART_MINUTES, coinbaseCandlesUrl, coinbaseCandlesUrlFor,
+  coinbaseSubscribe, contractPrice, exchangeMarketFor, FEED_MARKETS, parseBinanceCandles, parseCoinbaseCandles, parseTick, priceMove,
 } from "../src/utils/priceFeed.ts";
 
 test("each coin reads its own market on each exchange", () => {
@@ -54,4 +54,21 @@ test("the move between two prices, for the stake cards", () => {
   assert.deepEqual(priceMove(700, 700.001), { text: "$0.00 (0.00%)", direction: "same" });
   assert.equal(priceMove(0, 700), null);
   assert.equal(contractPrice(9_725_012_000_000n), 97250.12);
+});
+
+test("Browse Markets coin cards read the same exchange markets as Quick Rounds", () => {
+  const usd = "market_data.current_price.usd";
+  assert.deepEqual(exchangeMarketFor("bitcoin", usd), FEED_MARKETS.btc);
+  assert.deepEqual(exchangeMarketFor("ethereum", usd), FEED_MARKETS.eth);
+  assert.deepEqual(exchangeMarketFor("solana", usd), FEED_MARKETS.sol);
+  assert.deepEqual(exchangeMarketFor("binancecoin", usd), FEED_MARKETS.bnb);
+  assert.deepEqual(exchangeMarketFor("pax-gold", usd), FEED_MARKETS.gold);
+  assert.deepEqual(exchangeMarketFor("ripple", usd), { coinbase: "XRP-USD", binance: "XRPUSDT" });
+  // Not traded on either exchange, or not a US dollar price: the card keeps the server's chart.
+  assert.equal(exchangeMarketFor("tesla-xstock", usd), null);
+  assert.equal(exchangeMarketFor("xend-finance", usd), null);
+  assert.equal(exchangeMarketFor("tether", "market_data.total_volume.usd"), null);
+  assert.equal(exchangeMarketFor("ethereum", "market_data.current_price.btc"), null);
+  assert.equal(coinbaseCandlesUrlFor("XRP-USD"), "https://api.exchange.coinbase.com/products/XRP-USD/candles?granularity=60");
+  assert.equal(binanceCandlesUrlFor("XRPUSDT"), `https://data-api.binance.vision/api/v3/klines?symbol=XRPUSDT&interval=1m&limit=${CHART_MINUTES}`);
 });
