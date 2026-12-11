@@ -20,6 +20,12 @@ const BY_COIN_ID: Record<string, BrandLogo> = {
   "crepe-2": logo("crepe", "CREPE"),
   tartswap: logo("tartswap", "TartSwap"),
   "pax-gold": logo("paxg", "PAX Gold"),
+  // Tokenised stocks priced from CoinGecko (xStocks): the owner's own stock logos, not the provider's.
+  "tesla-xstock": logo("tesla", "Tesla"),
+  "nvidia-xstock": logo("nvidia", "Nvidia"),
+  "apple-xstock": logo("apple", "Apple"),
+  "sp500-xstock": logo("spy", "S&P 500"),
+  "spacex-xstock": logo("spacex", "SpaceX"),
 };
 
 const BY_TOKEN_SYMBOL: Record<string, BrandLogo> = {
