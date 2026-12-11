@@ -5,7 +5,7 @@ import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
-import PublishApprovedMarket from "./PublishApprovedMarket";
+import BotActivity from "./BotActivity";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import MainnetOwnershipBatchPanel from "./MainnetOwnershipBatchPanel";
@@ -126,7 +126,6 @@ export default function AdminDashboard({
   const [activeSection, setActiveSection] = useRouteTab(`admin-section:${role}`, ADMIN_SECTIONS, "proposals");
   // Only the owner can press "Publish". The lifecycle bot publishes approved markets automatically;
   // the owner is the backup when the bot has not done it.
-  const canPublish = role === "OWNER";
 
   useEffect(() => {
     if (role === "MARKET_CREATOR") setActiveSection("proposals");
@@ -382,11 +381,20 @@ export default function AdminDashboard({
 
   function publishArea(proposal: StoredMarketProposal) {
     if (proposal.status !== "APPROVED") return null;
-    if (canPublish) return <PublishApprovedMarket proposal={proposal} signMessage={signMessage} />;
+    if (isOwner) {
+      // The bot publishes approved markets; the owner sees its progress and the market ID once it is live.
+      return (
+        <div className="resolution-preview" style={{ marginTop: 16 }}>
+          <h4>On-chain publication</h4>
+          <BotActivity proposal={proposal} address={address} />
+          {proposal.onchainMarketId && <p role="status">Market ID: <strong>{proposal.onchainMarketId}</strong></p>}
+        </div>
+      );
+    }
     if (proposal.onchainMarketId) return null;
     return (
       <p className="disabled-note" role="status">
-        Approved. The automation bot publishes approved markets on {NETWORK.label}. If it has not, the owner publishes it.
+        Approved. The automation bot publishes approved markets on {NETWORK.label}.
       </p>
     );
   }
