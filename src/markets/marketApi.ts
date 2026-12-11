@@ -1,4 +1,5 @@
 import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
+import { getWalletChainId, signInChainIdFor } from "../config/walletChainStore";
 import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
 import { encodeFunctionData, formatUnits, getAddress } from "viem";
@@ -225,7 +226,7 @@ export async function ensureWalletSession(
   if (!canOpenSignInRequest(signInGate, Date.now(), options)) throw new Error(SIGN_IN_NEEDED_MESSAGE);
 
   const creation = (async (): Promise<WalletSession> => {
-    const { message } = await requestWalletNonce(address);
+    const { message, chainId: signInChainId } = await requestWalletNonce(address);
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     let signature: string;
     try {
@@ -237,7 +238,7 @@ export async function ensureWalletSession(
     if (!isConnectionActive()) throw new Error("Wallet disconnected before verification completed.");
     const created = await request<{ address: string; token: string; expiresAt: string; role: WalletRole }>("/api/markets/auth/session", {
       method: "POST",
-      body: JSON.stringify({ address, message, signature, chainId: NETWORK.chainId }),
+      body: JSON.stringify({ address, message, signature, chainId: signInChainId }),
     });
     const session: WalletSession = {
       address: created.address,
@@ -367,8 +368,10 @@ export type WalletAccountData = {
   historyStatus: string;
 };
 
-export async function getWalletAccountData(address: string) {
-  return request<WalletAccountData>("/api/stats/wallet/" + encodeURIComponent(address));
+/** Positions, claims and history. With a chainId (mainnet), only that chain's markets. */
+export async function getWalletAccountData(address: string, chainId?: number) {
+  const query = chainId === undefined ? "" : `?chainId=${encodeURIComponent(String(chainId))}`;
+  return request<WalletAccountData>("/api/stats/wallet/" + encodeURIComponent(address) + query);
 }
 
 export async function validateMarketProposal(
@@ -407,14 +410,26 @@ export async function decideAutomatedMarket(
   );
 }
 
-export async function requestWalletNonce(address: string) {
-  return request<{ nonce: string; message: string }>(
+/**
+ * Asks for a sign-in message. On mainnet it names the chain the wallet is on (Asset Chain, BNB Smart Chain or Base).
+ * When the server does not accept that chain yet (it is not in the server's chain list), it asks again for this
+ * build's own chain, so signing in never breaks because a chain has not been switched on.
+ */
+export async function requestWalletNonce(address: string): Promise<{ nonce: string; message: string; chainId: number }> {
+  const ask = (chainId: number) => request<{ nonce: string; message: string }>(
     "/api/markets/auth/nonce",
     {
       method: "POST",
-      body: JSON.stringify({ address, chainId: NETWORK.chainId }),
+      body: JSON.stringify({ address, chainId }),
     },
-  );
+  ).then((result) => ({ ...result, chainId }));
+  const chainId = signInChainIdFor(getWalletChainId());
+  if (chainId === NETWORK.chainId) return ask(chainId);
+  try {
+    return await ask(chainId);
+  } catch {
+    return ask(NETWORK.chainId);
+  }
 }
 
 export async function createMarketProposal(

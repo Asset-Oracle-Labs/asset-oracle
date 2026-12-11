@@ -1,5 +1,6 @@
 
 import { ASSET_CHAIN_ID } from "../config/assetChain";
+import { SWITCHABLE_CHAINS } from "../config/switchableChains";
 export { ASSET_CHAIN_ID };
 
 export function normalizeChainId(
@@ -28,13 +29,24 @@ export function normalizeChainId(
   return normalized;
 }
 
-/** True when the wallet is on the chain this build targets (testnet or mainnet). */
-export function isConfiguredChain(chainId: string | null): boolean {
+/**
+ * True when the wallet is on a chain this build runs on: the Enugu testnet (or a custom chain) on testnet builds,
+ * and Asset Chain, BNB Smart Chain or Base on mainnet, where the whole site follows the wallet's chain.
+ */
+export function isConfiguredChain(chainId: string | null, allowedChainIds: readonly number[] = SWITCHABLE_CHAINS.map((chain) => chain.id)): boolean {
   if (chainId === null) {
     return false;
   }
 
-  return normalizeChainId(chainId) === `0x${ASSET_CHAIN_ID.toString(16)}`;
+  const normalized = normalizeChainId(chainId);
+  return allowedChainIds.some((id) => normalized === `0x${id.toString(16)}`);
+}
+
+/** The wallet's chain as a number, or null when it is unknown. */
+export function chainIdNumber(chainId: string | null | undefined): number | null {
+  if (chainId === null || chainId === undefined) return null;
+  const value = chainId.toLowerCase().startsWith("0x") ? Number.parseInt(chainId, 16) : Number(chainId);
+  return Number.isFinite(value) ? value : null;
 }
 
 export function displayChainId(

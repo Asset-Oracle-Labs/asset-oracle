@@ -123,3 +123,74 @@
   background: #071A24;
   border-color: #071A24;
 }
+
+/* Mainnet's chain picker: Asset Chain, BNB, Base. */
+.chain-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgba(18, 217, 245, 0.18);
+  border-radius: 999px;
+  background: rgba(7, 26, 36, 0.6);
+}
+
+.chain-picker-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted, #8DA9B3);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chain-picker-option img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.chain-picker-option.is-active {
+  color: var(--text, #F2FCFF);
+  border-color: rgba(47, 217, 138, 0.45);
+  background: rgba(47, 217, 138, 0.14);
+  cursor: default;
+}
+
+.chain-picker-option.is-switching {
+  color: var(--accent, #12D9F5);
+  border-color: rgba(18, 217, 245, 0.4);
+}
+
+.chain-picker-option.is-failed {
+  color: #FF6B7A;
+}
+
+.chain-picker-option:not(.is-active):hover,
+.chain-picker-option:focus-visible {
+  color: var(--text, #F2FCFF);
+}
+
+.chain-picker-option:focus-visible {
+  outline: 2px solid var(--accent, #12D9F5);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .network-status-line:has(.chain-picker) {
+    padding-left: 6px;
+  }
+  .chain-picker-option {
+    padding: 4px 9px 4px 5px;
+    font-size: 12px;
+  }
+}

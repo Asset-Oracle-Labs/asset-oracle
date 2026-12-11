@@ -16,10 +16,10 @@ import FilterSheet from "../components/FilterSheet";
 import { useAccount } from "wagmi";
 import { useWalletAccount } from "../data/queries";
 import { MARKET_STATUS } from "../contracts/assetOracle";
-import QuickRoundsPanel from "../components/QuickRoundsPanel";
+import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
-import { feeTokenDecimals } from "../contracts/assetOracle";
+import { useActiveFeeDecimals } from "../config/activeChain";
 import { categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
 import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type DurationTab } from "../utils/marketGroups";
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
@@ -260,6 +260,8 @@ export default function MarketsPage({
   onSectionChange: setActiveMarketSection,
   onOpenVerificationById,
 }: MarketsPageProps) {
+  // Pools are in the active chain's USDT: 18 decimals on Asset Chain and BNB Smart Chain, 6 on Base.
+  const feeDecimals = useActiveFeeDecimals();
   // Newest first is the default everywhere, so the most recent market is always at the top.
   // These choices are kept for the visit, so coming back to Markets shows the same view.
   // These views are part of the address (?sort=closing, ?status=disputed, ?sub=football), so a
@@ -383,7 +385,7 @@ export default function MarketsPage({
 
   function formatPool(market: DisplayMarket): string {
     const people = market.participantCount ?? 0;
-    const staked = market.totalStaked ? Number(formatUnits(BigInt(market.totalStaked), feeTokenDecimals())) : 0;
+    const staked = market.totalStaked ? Number(formatUnits(BigInt(market.totalStaked), feeDecimals)) : 0;
     return `${staked.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
   }
 
@@ -661,7 +663,7 @@ export default function MarketsPage({
         <button type="button" className={activeMarketSection === "browse" ? "active" : ""} aria-pressed={activeMarketSection === "browse"} onClick={() => setActiveMarketSection("browse")}>Browse markets</button>
         <button type="button" className={activeMarketSection === "track" ? "active" : ""} aria-pressed={activeMarketSection === "track"} onClick={() => setActiveMarketSection("track")}>Track record</button>
       </ResponsiveSectionTabs>
-      {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsPanel />}
+      {activeMarketSection === "quick" && NETWORK.quickRoundsAddress && <QuickRoundsOnAssetChain />}
       {activeMarketSection === "track" && <TrackRecordPanel onOpenVerification={onOpenVerificationById} />}
       {activeMarketSection === "browse" && <>
       {proposalMessage && (

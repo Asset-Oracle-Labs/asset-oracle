@@ -14,6 +14,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { NETWORK } from "../config/network";
+import { useActiveChainProfile } from "../config/activeChain";
 import { queryKeys, useTokenBalances, useWalletAccount } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
 import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
@@ -28,13 +29,8 @@ type PortfolioProps = {
   address?: Address;
   onConnect: () => void;
   networkState: "disconnected" | "detecting" | "correct" | "wrong";
-  onSwitchNetwork: () => Promise<boolean>;
+  onSwitchNetwork: (chainId?: number) => Promise<boolean>;
 };
-
-const CHAIN_ID = NETWORK.chainId;
-const EXPLORER = NETWORK.explorerUrl;
-const FEE_TOKEN_SYMBOL = NETWORK.feeToken.symbol;
-const FEE_TOKEN_ADDRESS: Address = NETWORK.feeToken.address;
 
 type PortfolioData = {
   balance: string;
@@ -64,6 +60,12 @@ export default function Portfolio({
   onSwitchNetwork,
 }: PortfolioProps) {
   const hide = useMaskedAmount();
+  // Mainnet: the chain the wallet is on (Asset Chain, BNB Smart Chain or Base), with that chain's USDT and explorer.
+  const chain = useActiveChainProfile();
+  const CHAIN_ID = chain.chainId;
+  const EXPLORER = chain.explorerUrl;
+  const FEE_TOKEN_SYMBOL = chain.feeToken.symbol;
+  const FEE_TOKEN_ADDRESS: Address = chain.feeToken.address;
   useFitCards();
   const queryClient = useQueryClient();
   const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
@@ -103,7 +105,7 @@ export default function Portfolio({
           <span className="eyebrow">YOUR ASSETS</span>
           <h1>Your portfolio</h1>
           <p>
-            View your {FEE_TOKEN_SYMBOL} and RWA {NETWORK.isTestnet ? "testnet " : ""}balances on Asset Chain.
+            View your {FEE_TOKEN_SYMBOL} and {chain.nativeSymbol} {NETWORK.isTestnet ? "testnet " : ""}balances on {NETWORK.isTestnet ? "Asset Chain" : chain.name}.
           </p>
         </div>
         <div className="account-page-icon">
@@ -114,7 +116,7 @@ export default function Portfolio({
       <div className="portfolio-network-banner">
         <span className="network-dot" />
         <div>
-          <strong>{NETWORK.chainName}</strong>
+          <strong>{chain.name}</strong>
           <p>Chain ID: {CHAIN_ID}</p>
         </div>
         <NetworkStatusPill networkState={networkState} onSwitch={onSwitchNetwork} />
@@ -122,7 +124,7 @@ export default function Portfolio({
           href={EXPLORER}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${NETWORK.chainName} explorer`}
+          aria-label={`Open ${chain.name} explorer`}
         >
           <ExternalLink size={17} />
         </a>
@@ -135,7 +137,7 @@ export default function Portfolio({
           </div>
           <h2>Sign in to continue</h2>
           <p>
-            Sign in to view your {FEE_TOKEN_SYMBOL} and {NETWORK.nativeSymbol} balances.
+            Sign in to view your {FEE_TOKEN_SYMBOL} and {chain.nativeSymbol} balances.
           </p>
           <button
             className="primary-button"
@@ -268,10 +270,10 @@ export default function Portfolio({
             <article className="portfolio-token-card portfolio-token-card-rwa" aria-busy={rwaData.loading}>
               <div className="portfolio-token-identity">
                 <div className="portfolio-token-icon portfolio-token-rwa">
-                  <img src={NETWORK.customChain ? NETWORK.brandLogo : "/rwa-logo.png"} alt={`${NETWORK.nativeSymbol} token logo`} width="42" height="42" />
+                  <img src={chain.logo} alt={`${chain.nativeSymbol} token logo`} width="42" height="42" />
                 </div>
                 <div>
-                  <strong>{NETWORK.nativeSymbol}</strong>
+                  <strong>{chain.nativeSymbol}</strong>
                   <p>Available Gas Fee</p>
                 </div>
               </div>
@@ -280,7 +282,7 @@ export default function Portfolio({
                 <strong>
                   {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : hide(formatBalance(rwaData.balance))}
                 </strong>
-                {!rwaData.loading && !rwaData.error && <small>{NETWORK.nativeSymbol}</small>}
+                {!rwaData.loading && !rwaData.error && <small>{chain.nativeSymbol}</small>}
               </div>
               {rwaData.error && (
                 <p className="portfolio-token-error" role="status">{rwaData.error}</p>
@@ -323,7 +325,7 @@ export default function Portfolio({
 
           </>}
           <p className="portfolio-disclaimer">
-            Balance is read from {NETWORK.chainName}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}
+            Balance is read from {chain.name}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}
           </p>
           {/* Points and Responsible play live on the Overview tab only (not Claims or History). */}
           {address && isAddress(address) && <PointsCard address={address} />}

@@ -123,7 +123,10 @@ export default function BotActivity({ proposal, address, onPublished }: Props) {
   }, [address, proposal.id]);
 
   const managerAddress = (proposal.onchainManagerAddress ?? assetOracleMarketManagerAddress) as `0x${string}`;
+  // The proposal's own record is its Asset Chain publication (the same contract address exists on BNB Smart Chain),
+  // so read Asset Chain whichever network the wallet is on.
   const marketRead = useReadContract({
+    chainId: CONFIGURED_CHAIN_ID,
     address: managerAddress,
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",

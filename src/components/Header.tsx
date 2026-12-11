@@ -5,6 +5,7 @@ import type { Page, NavItem } from "./Nav";
 import { DesktopNav, MobileNav } from "./Nav";
 import type { WalletConnection } from "../hooks/useWalletStatus";
 import NotificationBell from "./NotificationBell";
+import { MULTI_CHAIN } from "../config/switchableChains";
 
 type HeaderProps = {
   page: Page;
@@ -59,7 +60,8 @@ export default function Header({
         <div className="header-actions">
           <NotificationBell address={wallet?.address} onNavigate={onNavigate} onOpenMarket={(id) => onOpenMarketById ? onOpenMarketById(id) : onNavigate("Markets")} />
           <ConnectButton
-            chainStatus="none"
+            // Mainnet: a network button beside the wallet opens the list of Asset Chain, BNB Smart Chain and Base.
+            chainStatus={MULTI_CHAIN ? "icon" : "none"}
             accountStatus={{ smallScreen: "avatar", largeScreen: "full" }}
             showBalance={false}
           />
