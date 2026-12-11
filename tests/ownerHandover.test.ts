@@ -7,6 +7,7 @@ import {
   ownershipState,
   rowsToAccept,
   rowsToOffer,
+  rowsToPointFees,
   ZERO_ADDRESS,
 } from "../src/utils/ownerHandover.ts";
 
@@ -51,4 +52,21 @@ test("escrow roles: give only what is missing; remove the old wallet's only from
   assert.deepEqual(escrowRemoveSteps({ admin: true, reviewer: true }, { admin: true, reviewer: true }), ["reviewer", "admin"]);
   assert.deepEqual(escrowRemoveSteps({ admin: true, reviewer: false }, { admin: true, reviewer: true }), []);
   assert.deepEqual(escrowRemoveSteps({ admin: true, reviewer: true }, { admin: false, reviewer: false }), []);
+});
+
+test("fees are pointed only on contracts the connected wallet owns, and Markets keeps its reward pool", () => {
+  const POOL = "0x5555555555555555555555555555555555555555";
+  const rows = [
+    { kind: "market", owner: OLD, readOk: true, treasury: OTHER, rewardPool: POOL },
+    { kind: "market", owner: OLD, readOk: true, treasury: OTHER, rewardPool: undefined },
+    { kind: "exchange", owner: OLD, readOk: true, treasury: NEW },
+    { kind: "quick", owner: OLD, readOk: true, treasury: OTHER },
+    { kind: "quick", owner: OTHER, readOk: true, treasury: OTHER },
+    { kind: "verify", owner: OLD, readOk: true },
+    { kind: "exchange", owner: undefined, readOk: false, treasury: OTHER },
+  ];
+  const picked = rowsToPointFees(rows, OLD, NEW);
+  assert.deepEqual(picked, [rows[0], rows[3]]);
+  assert.deepEqual(rowsToPointFees(rows, OLD, ZERO_ADDRESS), []);
+  assert.deepEqual(rowsToPointFees(rows, undefined, NEW), []);
 });

@@ -6,17 +6,19 @@ import { GraduationCap } from "lucide-react";
 import { getPractice, placePractice, topUpPractice } from "../../markets/marketApi";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "./useWallet";
+import { AGENT_PREFILL_NOTE, readAgentAccount } from "../../utils/agentLink";
 
 /** Milestone 5 free-to-play: predict with practice points (no money) at the crowd's odds right now. */
 export default function PracticePanel({ marketId, closed }: { marketId: string; closed: boolean }) {
   const { address, signMessage } = useWalletSigner();
   const queryClient = useQueryClient();
   const practice = useQuery({ queryKey: ["practice", address?.toLowerCase()], queryFn: () => getPractice(address!), enabled: Boolean(address) });
-  const [yes, setYes] = useState(true);
-  const [amount, setAmount] = useState("100");
+  const [agentPick] = useState(() => readAgentAccount(window.location.search).practice);
+  const [yes, setYes] = useState(agentPick?.yesSide ?? true);
+  const [amount, setAmount] = useState(agentPick?.points ?? "100");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(agentPick !== null);
   if (!address) return null;
   const mine = practice.data?.recent.find((pick) => pick.marketId === marketId);
   const balance = practice.data?.balance ?? 0;
@@ -52,6 +54,7 @@ export default function PracticePanel({ marketId, closed }: { marketId: string; 
       </button>
       {open && (
         <div className="practice-body">
+          {agentPick && !mine && !closed && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE} Press Practice {yes ? "YES" : "NO"}.</p>}
           <p className="practice-note">Practice points aren't money and can't be withdrawn. Learn how it works, then predict for real when you're ready.</p>
           {mine ? (
             <p className="practice-note"><strong>Your practice pick:</strong> {mine.side} with {mine.amount} points at {mine.oddsPercent}% odds{mine.payout !== null ? ` · ${mine.payout > 0 ? `won ${mine.payout}` : "lost"}` : ""}.</p>

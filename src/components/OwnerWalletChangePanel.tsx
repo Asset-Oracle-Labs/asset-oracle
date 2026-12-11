@@ -15,7 +15,7 @@ import {
   ownershipState,
   rowsToAccept,
   rowsToOffer,
-  sameAddress,
+  rowsToPointFees,
   shortAddress,
   type EscrowRoles,
   type OwnershipRead,
@@ -30,7 +30,7 @@ import "./OwnerWalletChangePanel.css";
  *   the current owner offers ownership, the new wallet accepts. Nothing changes until the accept.
  * - The proposal fee escrow uses roles that move in one step, so the new address is typed twice, and the old
  *   wallet's roles can only be removed from a wallet that already holds both roles (the new one).
- * - Fee wallets are shown, and can optionally be pointed at the new wallet. The escrow's payout wallet is fixed.
+ * - Fee wallets are shown, and the owner can point future fees at a wallet typed twice in that section. The escrow's payout wallet is fixed.
  * Every step is signed in the owner's own wallet; the contracts reject anyone else.
  */
 
@@ -150,6 +150,8 @@ export default function OwnerWalletChangePanel() {
   const [newSecond, setNewSecond] = useState("");
   const [oldFirst, setOldFirst] = useState("");
   const [oldSecond, setOldSecond] = useState("");
+  const [feeFirst, setFeeFirst] = useState("");
+  const [feeSecond, setFeeSecond] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
@@ -178,6 +180,10 @@ export default function OwnerWalletChangePanel() {
     { address: NETWORK.automationWalletAddress, reason: "That is the bot's wallet. It keeps its reviewer role so it can refund proposers." },
   ]);
   const oldWallet = old.address;
+  const feeCheck = checkTypedTwice(feeFirst, feeSecond, [
+    { address: NETWORK.automationWalletAddress, reason: "That is the bot's wallet. Fees should go to your treasury." },
+  ]);
+  const feeWallet = feeCheck.address;
 
   const escrow = NETWORK.proposalEscrowAddress;
   const escrowChainId = PRODUCTION_CHAIN_REGISTRY.asset.chainId;
@@ -396,11 +402,21 @@ export default function OwnerWalletChangePanel() {
         <div className="owner-health-head"><h3>Where fees go (optional)</h3></div>
         <p className="site-note">
           Changing the owner doesn't change where fees go. Skip this to keep fees going to the same wallet as today.
-          Fees already waiting always go to the wallet they were earned for.
+          Fees already waiting always go to the wallet they were earned for. Only the wallet that owns a contract can
+          change its fee wallet. Markets V6 keeps its validator reward pool exactly as it is.
         </p>
+        <div className="owner-change-form">
+          <label htmlFor="owner-change-fee">Send future fees to</label>
+          <input id="owner-change-fee" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeFirst} onChange={(event) => setFeeFirst(event.target.value)} />
+          <label htmlFor="owner-change-fee-again">Type it again</label>
+          <input id="owner-change-fee-again" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeSecond} onChange={(event) => setFeeSecond(event.target.value)}
+            onPaste={(event) => event.preventDefault()} />
+          {(feeFirst || feeSecond) && feeCheck.problem && <p role="alert">{feeCheck.problem}</p>}
+          {feeWallet && <p role="status">Future fees will go to <code className="owner-change-strong">{feeWallet}</code>. This doesn't change the owner.</p>}
+        </div>
         {groups.map(({ chain, rows }) => {
           const feeRows = rows.filter((row) => row.kind !== "verify");
-          const toPoint = newWallet ? feeRows.filter((row) => sameAddress(row.owner, address) && row.treasury && !sameAddress(row.treasury, newWallet) && (row.kind !== "market" || row.rewardPool)) : [];
+          const toPoint = rowsToPointFees(feeRows, address, feeWallet);
           const onChain = activeChainId === chain.chainId;
           return (
             <div key={chain.key} className="owner-change-fees">
@@ -424,14 +440,14 @@ export default function OwnerWalletChangePanel() {
                   </div>
                 ))}
               </div>
-              {toPoint.length > 0 && newWallet && (onChain ? (
+              {toPoint.length > 0 && feeWallet && (onChain ? (
                 <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(chain.chainId, toPoint.map((row) => ({
-                  label: `point ${row.label}'s fees to the new wallet`,
+                  label: `point ${row.label}'s fees to ${shortAddress(feeWallet)}`,
                   send: () => row.kind === "market"
-                    ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setFeeRecipients", args: [newWallet, row.rewardPool!], chainId: chain.chainId })
-                    : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setTreasury", args: [newWallet], chainId: chain.chainId }),
-                })), `Future fees on ${chain.name} now go to the new wallet.`)}>
-                  {busy ? "Working…" : `Send future fees on ${chain.name} to ${shortAddress(newWallet)}`}
+                    ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setFeeRecipients", args: [feeWallet, row.rewardPool!], chainId: chain.chainId })
+                    : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setTreasury", args: [feeWallet], chainId: chain.chainId }),
+                })), `Future fees on ${chain.name} now go to ${shortAddress(feeWallet)}.`)}>
+                  {busy ? "Working…" : `Send future fees on ${chain.name} to ${shortAddress(feeWallet)}`}
                 </button>
               ) : switchButton(chain.chainId, chain.name))}
             </div>
