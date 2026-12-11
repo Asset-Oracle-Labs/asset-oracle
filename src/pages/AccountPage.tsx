@@ -72,7 +72,6 @@ function AccountPage({
   onConnect,
   onRetry,
 }: AccountPageProps) {
-  const { chainId: accountChainId } = useAccount();
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
   const publicClient = usePublicClient({ chainId: transaction.chainId });
@@ -213,7 +212,7 @@ function AccountPage({
         abi: assetOracleMarketManagerAbi,
         functionName,
         args: [BigInt(position.marketId)],
-        chainId: CONFIGURED_CHAIN_ID,
+        chainId: transaction.chainId,
       });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The claim transaction failed on-chain.");
