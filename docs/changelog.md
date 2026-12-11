@@ -2,6 +2,92 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 7, 2026 (free test USDC)
+- Testnet can switch to Asset Oracle Test USDC (tUSDC): testers tap "Get 100 test USDC" (once every 24 hours) in the
+  guide, Portfolio, Quick Rounds and when a stake is short. "Add tUSDC to wallet" shows it in the wallet app.
+
+## December 7, 2026 (testnet incentives)
+- Points: Quick Rounds now earn points (2 per round that ends UP or DOWN, plus 3 when right, at most 100 a day).
+- New Early Tester badge for testnet wallets with 5 or more settled predictions; it stays with them on mainnet.
+
+## December 6, 2026 (new Browse markets)
+- Markets: search and Filters come first; categories are chips; a "Right now" row shows markets closing soon, the
+  market of the day and your own open bets. Regional cards show a picture of their type. "Real World Assets" is now
+  written RWA everywhere.
+
+## December 5, 2026 (Quick Rounds for four assets, new cards)
+- Quick Rounds: Ethereum, Gold (PAX Gold) and Solana join Bitcoin, each with its own contract, colour and history;
+  testnet addresses and price sources listed. Track record shows a Quick Rounds card per asset.
+- Markets: Regional cards show the latest reading against the line (rain, heat, air quality, waves, river flow,
+  earthquakes, wildfires, Wikipedia views). Every market card is one size on phone and PC. YES / NO on open cards
+  opens the market with that side picked.
+- App: "Install app" bar slides down from the top 5 seconds after opening (not shown once installed); taps show a
+  ripple on the item tapped.
+
+## December 5, 2026 (Milestone 3: better markets)
+- FAQ: how many markets open each day (7 daily per category, sports and longer markets outside the limit), where the
+  data comes from, and why Tennis, Nigerian Stocks and Fuel Prices say "Not available yet".
+- Markets: Today / This week / This month / This year filters; new Regional tabs (Weather; Air, Sea & Rivers;
+  Earthquakes & Fires; Wikipedia); testnet shows normal markets again alongside Quick Rounds.
+
+## December 4, 2026 (points v2)
+- FAQ: how points work (settled predictions, stake size, being right, streaks, referrals, proposals, validator votes,
+  x2 holder booster, daily cap, seasons, tiers). Replaces the fee-refund holder bonus.
+
+## December 4, 2026 (Asset Chain markets)
+- FAQ: Asset Chain token markets (median price, volume, trades, Genesis 625 sales, automatic token discovery) and the
+  thin-pool guard ($1,000 minimum liquidity).
+
+## December 4, 2026 (validators' daily gas)
+- Validator and owner guides: each validator receives gas every day from the gas reserve: 0.2 RWA on testnet,
+  0.02 RWA on mainnet (`GAS_VALIDATOR_DAILY_RWA`, set separately per network).
+
+## December 4, 2026 (holder bonus)
+- FAQ: the holder bonus for SHALOM (50,000 or more) and AssetClaw Genesis 625 NFT holders: the 1% trading fee back on
+  the first 10 predictions of each bonus, refunded weekly.
+
+## December 3, 2026 (easy onboarding)
+- FAQ: Settings (display currency, language, odds format, times, quick stakes, data saver, hidden balances), on
+  testnet and mainnet.
+- Mainnet Setup: the `VITE_FEATURES_OFF` switch.
+
+## December 3, 2026 (launch-ready)
+- FAQ: responsible play (daily limit, breaks, self-exclusion) and the 18+ notice.
+
+## December 3, 2026 (API plans)
+- API Keys and Plans: Free, Starter (15 USDT), Builder (49 USDT) and Pro (199 USDT) on mainnet, plus Enterprise by
+  agreement; 12 months cost 10; what each plan sees (history window, delays); third-party price feeds stay off the
+  mainnet API. Testnet stays free.
+
+## December 3, 2026 (settled markets leave after 30 days)
+- Developer API and API Reference: crowd odds and results on markets, odds history, `/v1/outcomes`, the release
+  calendar and CSV downloads.
+- Market Lifecycle and the Testnet Tester Guide: settled markets leave the site 30 days after they are decided.
+- FAQ: settled, refunded and cancelled markets leave the Markets page 30 days after they are decided; each settled
+  card shows the date. Positions stay in the Portfolio and results stay in `/v1/outcomes`.
+
+## December 3, 2026 (Africa-first markets and data)
+- Market Categories rewritten around Africa: central banks, inflation, reserves, stocks and fuel, weather, African
+  currencies, head-to-heads and headline markets.
+- Data API: Verified African Indicators (`/indicators`) and the extra African currencies on mainnet.
+
+## December 3, 2026 (roadmap)
+- Added the Roadmap page: the eight milestones ahead, from a safe mainnet launch to an audit and more chains.
+
+## December 3, 2026 (mainnet contracts)
+- Verified Contracts, Mainnet Setup, Quick Rounds and Verify list the mainnet addresses of Asset Oracle Verify,
+  Markets V5, the proposal fee escrow and Quick Rounds, with explorer links. They open to the public at launch.
+- Contact email is now support@assetoracleapp.xyz.
+
+## December 2, 2026 (Markets V5, Verify and Quick Rounds)
+- Testnet now runs Asset Oracle Verify, Markets V5 and Quick Rounds v2; Market Manager V3 is retired. Rules pages
+  (fees, resolution, disputes, lifecycle, participating) describe V5: 3 of 5 validators through Verify, 48-hour voting,
+  settlement fee on profit only, full refunds for one-sided markets.
+- Added the Quick Rounds page (5-minute BTC rounds, prices, refunds, 5% price limit, 48-hour operator delay).
+- Verified Contracts and Mainnet Setup: mainnet contracts are not deployed yet; the unused V4 contract is noted.
+- Tester guide refocused on Quick Rounds; the old V3 rehearsal runbook is marked historical.
+- Testnet now runs all markets (about 40 new a day) alongside Quick Rounds. Asset Oracle Data is a pilot with live feeds through the API.
+
 ## November 22, 2026 (voting windows)
 - Documented the validators' voting window: 3 hours after close, 4 hours for football and NBA markets.
 - Added the night rule: a voting deadline that would fall between 22:00 and 11:00 Lagos time moves to 11:00 that morning.

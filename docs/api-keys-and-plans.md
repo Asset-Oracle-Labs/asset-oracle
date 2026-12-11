@@ -1,5 +1,7 @@
 # API Keys and Plans
 
+Creating a key means accepting the [API Terms of Use](api-terms.md) (version 1).
+
 API data keys are created and managed by signing in with an EVM wallet. Key management uses a wallet session; requests to the published-market data API use an API key.
 
 ## Wallet sign-in and key management
@@ -36,17 +38,29 @@ Creating a key when you already have your plan's maximum number of active keys r
 
 A plan belongs to a wallet and covers all of that wallet's keys. Deployments may gate purchases; check `GET /plans` for live configuration.
 
-| Plan | Price per 30 days | Requests/day | Requests/minute | Keys per wallet |
-|---|---:|---:|---:|---:|
-| Free | 0 | 5,000 | 60 | 5 |
-| Builder | 19 USDT | 25,000 | 300 | 10 |
-| Pro | 79 USDT | 250,000 | 1,200 | 25 |
+| Plan | Price per 30 days | Requests/day | Requests/minute | Keys per wallet | What you see |
+|---|---:|---:|---:|---:|---|
+| Free | 0 | 1,000 | 30 | 3 | 7 days of history; crowd odds 1 hour behind; Verified African Indicators 24 hours behind |
+| Starter | 15 USDT | 10,000 | 120 | 5 | Live data; 90 days of history |
+| Builder | 49 USDT | 50,000 | 300 | 10 | Live data; full history |
+| Pro | 199 USDT | 250,000 | 1,200 | 25 | Live data; full history |
+| Enterprise | By agreement | Custom | Custom | Custom | Bulk history, the right to republish our data, custom feeds. Contact support@assetoracleapp.xyz |
 
-Paid plans are sold on mainnet in USDT. The Enugu testnet API is free and uses the Free plan.
+Paid plans are sold on mainnet in USDT. **12 months cost the price of 10.** A launch offer may discount Starter and
+Builder for a limited time; `GET /plans` shows it and the exact total for each length.
+
+When a plan limits history, an earlier `from` or `since` is moved to the start of the window and the response carries
+an `X-API-History-Limited` header. Sports results by date older than the window return `403 PLAN_HISTORY_LIMIT`.
+
+On mainnet, feeds whose provider licence does not allow resale (CoinGecko, CoinMarketCap and ExchangeRate-API prices)
+are not served through the API. Everything Asset Oracle produces is: crowd odds, outcomes, Verified African Indicators,
+Asset Chain token data and official figures.
+
+The Enugu testnet API is free: its Free plan has 5,000 requests a day and 60 a minute, with every feed, live.
 
 ## Subscription duration and expiry
 
-Paid plan durations are 1, 3, 6 or 12 months, with each month equal to 30 days.
+Paid plan durations are 1, 3, 6 or 12 months, with each month equal to 30 days. 12 months are charged as 10.
 
 - Buying the same plan while active extends the existing expiry.
 - Switching to a different plan starts its new term immediately; the remaining time on the prior plan is not carried over.

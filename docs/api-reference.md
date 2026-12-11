@@ -2,6 +2,8 @@
 
 Asset Oracle's developer API exposes read-only data for published markets and their recorded resolution data. API-key authentication is required for the data endpoints.
 
+Machine-readable description: [`/openapi.json`](api-examples.md#openapi-postman-insomnia-client-generators) (OpenAPI 3.1). Examples in curl, JavaScript and Python: [API Examples](api-examples.md).
+
 ## Base URL
 
 | Network | Base URL |
@@ -43,7 +45,13 @@ curl -G "$ASSET_ORACLE_API/v1/markets" \
   --data-urlencode "limit=20"
 ```
 
-The response is `{ "count": number, "markets": [...] }`. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, and a `contract` object containing `chainId`, `manager`, and `transaction`.
+The response is `{ "count": number, "markets": [...] }`. Each market includes `id`, `question`, `description`, `category`, `closesAt`, `resolvesAt`, `createdAt`, a `contract` object containing `chainId`, `manager`, and `transaction`, and:
+
+- `crowd`: the crowd's view, read from the market's pools on Asset Chain: `probabilityYes` (0 to 1, or `null` before anyone stakes), `yesPool`, `noPool`, `totalStaked` (in the stablecoin's smallest unit, as strings).
+- `result`: `YES`, `NO`, `INVALID`, `REFUNDED` or `CANCELLED` once final; `null` while the market runs.
+
+On the free plan (mainnet), `crowd` for a running market is the odds as they were an hour earlier, and the response
+includes `"crowdDelayMinutes": 60`. A market opened in the last hour shows `crowd: null` until then.
 
 ### Get a market
 
@@ -74,6 +82,53 @@ curl "$ASSET_ORACLE_API/v1/markets/123/result" \
 # curl "$ASSET_ORACLE_API/v1/markets/123/result?manager=0x..." -H "X-API-Key: $ASSET_ORACLE_API_KEY"
 ```
 
+### Crowd odds history
+
+`GET /v1/markets/:id/odds/history`
+
+| Parameter | Type | Details |
+|---|---|---|
+| `from`, `to` | ISO 8601 date | Optional; defaults to the last 7 days. |
+| `limit` | integer | Optional; defaults to 500, at most 1,000. |
+| `format` | string | Optional; `csv` returns a CSV file. |
+
+Returns `{ "id", "question", "from", "to", "count", "points": [{ "at", "probabilityYes", "yesPool", "noPool" }] }`.
+Points are recorded hourly while the market is open, on mainnet. On the free plan the newest hour is left out and
+history starts 7 days back (Starter: 90 days).
+
+### Settled market outcomes
+
+`GET /v1/outcomes`
+
+| Parameter | Type | Details |
+|---|---|---|
+| `since` | ISO 8601 date | Optional; markets closed since then; defaults to the last 30 days. |
+| `limit` | integer | Optional; defaults to 50, at most 100. |
+
+Returns `{ "contract", "since", "count", "outcomes": [...] }`, newest first. Each outcome has `id`, `question`,
+`category`, `closedAt`, `settledAt`, `result`, `crowd` (the final pools) and `evidence` (provider, source URL,
+observed value, evidence hash) when recorded. Markets leave the website 30 days after they are decided, but their
+results stay available here.
+
+### Release calendar
+
+`GET /v1/calendar?days=90`
+
+Upcoming official releases (central-bank decisions, inflation, reserves and others), from 1 to 366 days ahead
+(default 90): `{ "days", "count", "releases": [{ "event", "at", "period", "source", "note"? }] }`.
+
+### Your key, plan and usage
+
+`GET /v1/me`
+
+Returns the calling key (prefix, label, wallet, creation time, the API Terms version it was created under), its plan
+(per-minute and per-day limits) and today's usage, this request included. Useful for a status line in your app or to
+check a key before going live.
+
+```bash
+curl "$ASSET_ORACLE_API/v1/me" -H "X-API-Key: $ASSET_ORACLE_API_KEY"
+```
+
 ### Service information
 
 `GET /v1`
@@ -91,10 +146,15 @@ Returns current network, plan availability, token details and treasury (when ena
 Rate limits apply per API key according to your wallet's plan (see [API Keys and Plans](api-keys-and-plans.md)). Successful data responses include:
 
 - `X-API-Plan`
-- `X-RateLimit-Daily-Limit`
-- `X-RateLimit-Daily-Remaining`
+- `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`: this minute's limit, what is left, and seconds until it resets
+- `X-RateLimit-Daily-Limit`, `X-RateLimit-Daily-Remaining`: today's allowance (UTC day)
 
-Minute limits apply as well. Daily allowances reset at midnight UTC. When a limit is reached, HTTP 429 is returned with a `Retry-After` header for minute limits. The error code may be `RATE_LIMITED` for minute limits or `DAILY_LIMIT` for daily limits.
+When a limit is reached, HTTP 429 is returned: `RATE_LIMITED` with a `Retry-After` header for the minute limit, or
+`DAILY_LIMIT` for the daily allowance (it resets at midnight UTC). A request refused for the minute limit does not count
+towards the day. Back off on 429 and 5xx: wait `Retry-After` seconds, then double the wait on each further failure.
+
+**Cache where you can.** Feed values change at most every few minutes and market results rarely; caching responses for
+15 to 60 seconds keeps you well inside your limits.
 
 ## Errors
 
@@ -107,7 +167,11 @@ Minute limits apply as well. Daily allowances reset at midnight UTC. When a limi
 | 429 | Rate limit reached |
 | 503 | A service or feature is temporarily unavailable or configuration-gated |
 
-JSON error responses include an `error` message and may include a `code` field. Handle status codes rather than assuming every request succeeds.
+Errors look like `{ "error": "…", "code": "…", "docs": "https://docs.assetoracleapp.xyz/api-reference" }`. Handle
+status codes rather than assuming every request succeeds.
+
+**Keys belong on your server.** Browser requests from other websites are not allowed (CORS), so a key is never exposed
+in a web page. Call the API from your backend and pass the results to your front end.
 
 ## Scope
 

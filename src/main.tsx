@@ -1,9 +1,11 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { installTapRipple } from "./utils/tapRipple";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import App from "./App";
+import { SettingsProvider } from "./settings/SettingsContext";
 import { rainbowKitTheme, wagmiConfig } from "./walletConnect";
 import { SITE_URL } from "./config/env";
 import { NETWORK, ensureFeeTokenDecimals } from "./config/network";
@@ -18,9 +20,19 @@ import "./polish.css";
 import "./features.css";
 import "./motion.css";
 import "./compactCards.css";
+import "./spacing.css";
 import { installDepthEffects } from "./ui/depth";
 import { isServerWaking } from "./markets/marketApi";
 import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
+import "./theme-light.css";
+import { SETTINGS_KEY, applyTheme, parseSettings } from "./settings/settingsStore";
+import { featureOn } from "./config/features";
+
+// "Propose a market" moved from Markets to My Proposals (6 Dec 2026): old links still land in the right place.
+if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.replaceState(null, "", "/my-proposals/propose");
+
+// The saved theme (Light unless the visitor picked Dark) goes on the page before anything is drawn.
+try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "light"); } catch { applyTheme("light"); }
 
 /** Shown under the wallet list: opens the "open Asset Oracle inside your wallet" sheet. */
 function WalletTroubleLink() {
@@ -66,6 +78,8 @@ installDepthEffects();
 if ("serviceWorker" in navigator && window.location.protocol === "https:") {
   window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js").catch(() => undefined); }, { once: true });
 }
+// Milestone 5: opened from the Telegram bot's menu button? Tell Telegram we are ready and use the full height.
+installTapRipple();
 const root = createRoot(rootElement);
 
 function renderApp() {
@@ -83,7 +97,9 @@ function renderApp() {
               disclaimer: WalletTroubleLink,
             }}
           >
-            <App />
+            <SettingsProvider>
+              <App />
+            </SettingsProvider>
           </RainbowKitProvider>
         </QueryClientProvider>
       </WagmiProvider>

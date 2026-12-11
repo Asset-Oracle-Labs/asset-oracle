@@ -7,9 +7,13 @@ import { categoryLabel, formatDate } from "../utils/format";
 import { NETWORK } from "../config/network";
 import { useRouteTab } from "../hooks/useRouteTab";
 
-const PROPOSAL_SECTIONS = ["submissions", "permissions"] as const;
+const PROPOSAL_SECTIONS = ["propose", "submissions", "permissions"] as const;
 
 type MyProposalsPageProps = {
+  /** Opens the proposal form ("Propose a market" moved here from Markets, 6 Dec 2026). */
+  onPropose: () => void;
+  /** "Proposal submitted…" after sending one, shown above the form button. */
+  proposalMessage?: string;
   walletConnected: boolean;
   proposals: StoredMarketProposal[];
   loading: boolean;
@@ -24,8 +28,8 @@ type MyProposalsPageProps = {
   onEdit: (proposal: StoredMarketProposal) => void;
   walletRole: WalletRoleResponse | null;
   roleError: string;
-  onchainValidatorStatus: boolean | null;
-  onchainValidatorRosterConfigured: boolean | null;
+  verifyRosterStatus: boolean | null;
+  verifyRosterEnabled: boolean | null;
 };
 
 const STATUS_LABELS: Record<StoredMarketProposal["status"], string> = {
@@ -58,19 +62,23 @@ export default function MyProposalsPage({
   error,
   serverWaking = false,
   hasSession = true,
+  onPropose,
+  proposalMessage = "",
   onConnect,
   onLoad,
   onEdit,
   walletRole,
   roleError,
-  onchainValidatorStatus,
-  onchainValidatorRosterConfigured,
+  verifyRosterStatus,
+  verifyRosterEnabled,
 }: MyProposalsPageProps) {
-  // Each section has its own address: /my-proposals/submissions and /my-proposals/permissions.
-  const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "submissions");
+  // Each section has its own address: /my-proposals/propose, /my-proposals/submissions and /my-proposals/permissions.
+  const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "propose");
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
   const canCreateFree = Boolean(walletRole?.permissions.createMarketProposal);
+  // Regional creators also propose for free, but cannot edit: the bot decides their proposals.
+  const noFee = canCreateFree || Boolean(walletRole?.permissions.createRegionalProposal);
 
   useEffect(() => {
     if (!hasOpenChangeRequest) return;
@@ -89,10 +97,23 @@ export default function MyProposalsPage({
       </div>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="My proposals sections">
+        <button type="button" className={activeProposalsSection === "propose" ? "active" : ""} aria-pressed={activeProposalsSection === "propose"} onClick={() => setActiveProposalsSection("propose")}>Propose a market</button>
         <button type="button" className={activeProposalsSection === "submissions" ? "active" : ""} aria-pressed={activeProposalsSection === "submissions"} onClick={() => setActiveProposalsSection("submissions")}>My submissions</button>
         <button type="button" className={activeProposalsSection === "permissions" ? "active" : ""} aria-pressed={activeProposalsSection === "permissions"} onClick={() => setActiveProposalsSection("permissions")}>Wallet permissions</button>
       </ResponsiveSectionTabs>
-      {!walletConnected ? (
+      {activeProposalsSection === "propose" ? (
+        <>
+        {proposalMessage && (
+          <div className="empty-state" role="status">
+            <h3>Proposal received</h3>
+            <p>{proposalMessage}</p>
+            <p>Your proposal is awaiting review. Submission does not guarantee approval or publication.</p>
+            {walletConnected && <button className="text-action" type="button" onClick={() => setActiveProposalsSection("submissions")}>Track my proposal →</button>}
+          </div>
+        )}
+        <section className="empty-state market-propose-section"><h2>Propose a market</h2><p>Submit a new market question with clear resolution rules and a verifiable evidence source. Your proposal must be reviewed before it can be published.</p><button className="primary-button" type="button" onClick={onPropose}>Open proposal form</button></section>
+        </>
+      ) : !walletConnected ? (
         <div className="empty-state">
           <h3>Sign in to continue</h3>
           <p>
@@ -127,15 +148,13 @@ export default function MyProposalsPage({
               </strong>
             </article>
             <article className="account-summary-card">
-              <span>On-chain validator status</span>
+              <span>Verify validator roster</span>
               <strong>
-                {onchainValidatorRosterConfigured === false
-                  ? "Roster not configured"
-                  : onchainValidatorStatus === true && onchainValidatorRosterConfigured === true
-                    ? "Authorized on active contract"
-                    : onchainValidatorStatus === false
-                      ? "Not authorized on active contract"
-                      : "Checking active contract"}
+                {verifyRosterEnabled === true && verifyRosterStatus === true
+                  ? "On the configured five-wallet roster"
+                  : verifyRosterStatus === false
+                    ? "Not on the configured five-wallet roster"
+                    : "Checking Verify roster"}
               </strong>
             </article>
           </div>
@@ -156,7 +175,7 @@ export default function MyProposalsPage({
           {walletRole && (
             <p className="wallet-message" role="status">
               {walletRole.humanValidator
-                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${onchainValidatorStatus === true && onchainValidatorRosterConfigured === true ? "The active contract confirms this wallet is authorized." : onchainValidatorStatus === false || onchainValidatorRosterConfigured === false ? "The active contract does not currently confirm this validator; settlement voting remains unavailable." : "Checking the active contract before confirming settlement-voting access."}`
+                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${verifyRosterStatus === true ? "The backend recognizes this wallet on the configured five-wallet Verify roster; the Verify contract enforces every vote." : verifyRosterStatus === false ? "This wallet is not on the configured five-wallet Verify roster." : "Checking the Verify validator roster."}`
                 : walletRole.isOwner
                   ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
                   : walletRole.role === "MARKET_CREATOR"
@@ -230,10 +249,10 @@ export default function MyProposalsPage({
                     {changeWindowOpen ? (
                       <p>
                         Edit and resubmit within <strong>{formatCountdown(timeLeft)}</strong>. If you do not, this proposal closes
-                        {canCreateFree ? "." : ` and your 10 ${NETWORK.feeToken.symbol} fee is refunded to your wallet.`}
+                        {noFee ? "." : ` and your 10 ${NETWORK.feeToken.symbol} fee is refunded to your wallet.`}
                       </p>
                     ) : (
-                      <p>The time to make changes has passed. This proposal is closed{canCreateFree ? "." : " and your fee is being refunded to your wallet."}</p>
+                      <p>The time to make changes has passed. This proposal is closed{noFee ? "." : " and your fee is being refunded to your wallet."}</p>
                     )}
                   </div>
                 )}
@@ -242,7 +261,7 @@ export default function MyProposalsPage({
                   <div className="proposal-review-note" role="status">
                     <strong>Rejected</strong>
                     {proposal.reviewNote ? <p>{proposal.reviewNote}</p> : <p>No reason was added by the reviewer.</p>}
-                    {!canCreateFree && <p>Any proposal fee you paid is refunded to your wallet. You can submit a new proposal at any time.</p>}
+                    {!noFee && <p>Any proposal fee you paid is refunded to your wallet. You can submit a new proposal at any time.</p>}
                   </div>
                 )}
 
@@ -273,7 +292,7 @@ export default function MyProposalsPage({
                   <span>{formatDate(proposal.submittedAt)}</span>
                 </div>
 
-                {proposal.status === "PENDING_APPROVAL" && !canCreateFree && <ReclaimProposalFee proposalId={proposal.id} />}
+                {proposal.status === "PENDING_APPROVAL" && !noFee && proposal.reviewPath !== "BOT" && <ReclaimProposalFee proposalId={proposal.id} />}
 
                 <div className="market-meta">
                   <span>Market closes</span>

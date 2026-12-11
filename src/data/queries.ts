@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { useEvmChainContracts } from "../config/useEvmChainContracts";
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { createPublicClient, formatUnits, http, isAddress, type Address } from "viem";
 import { API_BASE_URL } from "../config/env";
@@ -55,7 +56,7 @@ function persistedStart<T>(storageKey: string, maxAgeMs: number, kind: "local" |
 // ---------- Published markets ----------
 
 /** Only markets whose publication is complete and on this network's manager are shown. */
-export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket[] {
+export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONFIGURED_CHAIN_ID, managerAddress = assetOracleMarketManagerAddress): DisplayMarket[] {
   return markets
     .filter((market) =>
       market.status === "APPROVED" &&
@@ -65,8 +66,8 @@ export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket
       /^0x[0-9a-fA-F]{64}$/.test(market.onchainTxHash) &&
       typeof market.onchainManagerAddress === "string" &&
       isAddress(market.onchainManagerAddress) &&
-      market.onchainManagerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase() &&
-      market.onchainChainId === CONFIGURED_CHAIN_ID)
+      market.onchainManagerAddress.toLowerCase() === managerAddress.toLowerCase() &&
+      market.onchainChainId === chainId)
     .map((market) => ({
       id: market.id,
       question: market.question,
@@ -87,27 +88,36 @@ export function toDisplayMarkets(markets: StoredMarketProposal[]): DisplayMarket
       onchainManagerAddress: market.onchainManagerAddress ?? null,
       onchainChainId: market.onchainChainId ?? null,
       onchainLifecycleStatus: market.onchainLifecycleStatus ?? null,
+      headlineAt: (market as { headlineAt?: string | null }).headlineAt ?? null,
     })) as DisplayMarket[];
 }
 
-const MARKETS_STORAGE = `markets:${SCOPE}`;
-
-function publishedMarketsOptions() {
+function publishedMarketsOptions(chainId = CONFIGURED_CHAIN_ID, managerAddress = assetOracleMarketManagerAddress) {
+  const scope = `${chainId}:${managerAddress.toLowerCase()}`;
+  const storageKey = `markets:${scope}`;
   return queryOptions({
-    queryKey: queryKeys.markets,
+    queryKey: [...queryKeys.markets, scope],
     queryFn: async () => {
-      const result = await listPublishedMarkets();
-      const markets = toDisplayMarkets(result.markets ?? []);
-      writePersisted(MARKETS_STORAGE, markets);
+      const result = await listPublishedMarkets(NETWORK.isTestnet ? undefined : chainId);
+      const markets = toDisplayMarkets(result.markets ?? [], chainId, managerAddress);
+      writePersisted(storageKey, markets);
       return markets;
     },
-    ...persistedStart<DisplayMarket[]>(MARKETS_STORAGE, DAY),
+    ...persistedStart<DisplayMarket[]>(storageKey, DAY),
     staleTime: 30_000,
   });
 }
 
 export function usePublishedMarkets() {
-  return useQuery({ ...publishedMarketsOptions(), refetchInterval: 60_000 });
+  const mainnet = useEvmChainContracts("USDT");
+  const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
+  const managerAddress = NETWORK.isTestnet ? assetOracleMarketManagerAddress : mainnet.deployment?.marketManagerAddress;
+  const canLoad = NETWORK.isTestnet || Boolean(mainnet.isVerified && managerAddress);
+  return useQuery({
+    ...publishedMarketsOptions(chainId, managerAddress ?? assetOracleMarketManagerAddress),
+    enabled: canLoad,
+    refetchInterval: canLoad ? 60_000 : false,
+  });
 }
 
 // ---------- Platform statistics (home page) ----------
@@ -120,17 +130,21 @@ export type DashboardStats = {
   totalTradingVolume: string | number | null;
 };
 
-const STATS_STORAGE = `dashboard-stats:${SCOPE}`;
-
 function finiteOrNull(value: unknown): number | null {
   return value !== null && value !== undefined && Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
 export function useDashboardStats() {
+  const mainnet = useEvmChainContracts("USDT");
+  const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
+  const scope = NETWORK.isTestnet ? SCOPE : `${chainId}:${mainnet.deployment?.marketManagerAddress.toLowerCase() ?? "unconfigured"}`;
+  const storageKey = `dashboard-stats:${scope}`;
+  const canLoad = NETWORK.isTestnet || mainnet.isVerified;
   return useQuery({
-    queryKey: queryKeys.dashboardStats,
+    queryKey: [...queryKeys.dashboardStats, scope],
+    enabled: canLoad,
     queryFn: async ({ signal }) => {
-      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, { signal, headers: { Accept: "application/json" } });
+      const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, { signal, headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) } });
       if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
       const data = await response.json();
       const stats: DashboardStats = {
@@ -140,10 +154,10 @@ export function useDashboardStats() {
         totalSettled: finiteOrNull(data.totalSettled),
         totalTradingVolume: data.totalTradingVolume ?? null,
       };
-      writePersisted(STATS_STORAGE, stats);
+      writePersisted(storageKey, stats);
       return stats;
     },
-    ...persistedStart<DashboardStats>(STATS_STORAGE, DAY),
+    ...persistedStart<DashboardStats>(storageKey, DAY),
     staleTime: 60_000,
     refetchInterval: 120_000,
   });
@@ -154,6 +168,7 @@ export function useDashboardStats() {
 type Leaderboards = {
   referral: Awaited<ReturnType<typeof getReferralLeaderboard>>["leaderboard"];
   points: Awaited<ReturnType<typeof getPointsLeaderboard>>["leaderboard"];
+  season: Awaited<ReturnType<typeof getPointsLeaderboard>>["leaderboard"];
   total: Awaited<ReturnType<typeof getTotalLeaderboard>>["leaderboard"];
 };
 
@@ -163,18 +178,23 @@ function leaderboardsOptions() {
   return queryOptions({
     queryKey: queryKeys.leaderboards,
     queryFn: async (): Promise<Leaderboards> => {
-      const [referral, points, total] = await Promise.all([getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard()]);
-      const boards = { referral: referral.leaderboard, points: points.leaderboard, total: total.leaderboard };
+      const [referral, points, total, season] = await Promise.all([
+        getReferralLeaderboard(), getPointsLeaderboard(), getTotalLeaderboard(), getPointsLeaderboard("current").catch(() => ({ leaderboard: [] })),
+      ]);
+      const boards = { referral: referral.leaderboard, points: points.leaderboard, total: total.leaderboard, season: season.leaderboard };
       writePersisted(LEADERBOARDS_STORAGE, boards);
       return boards;
     },
     ...persistedStart<Leaderboards>(LEADERBOARDS_STORAGE, DAY),
-    staleTime: 60_000,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 }
 
 export function useLeaderboards(enabled: boolean) {
-  return useQuery({ ...leaderboardsOptions(), enabled });
+  return useQuery({ ...leaderboardsOptions(), enabled, refetchInterval: enabled ? 30_000 : false });
 }
 
 // ---------- Wallet data ----------
@@ -216,7 +236,8 @@ const erc20Abi = [
   { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
 ] as const;
 
-const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet ? ["usdc", "ausdc.e"] : [NETWORK.feeToken.symbol.toLowerCase()];
+// Testnet accepts Asset Chain's test USDC and our own Asset Oracle Test USDC (tUSDC).
+const ACCEPTED_FEE_SYMBOLS = NETWORK.isTestnet && !NETWORK.customChain ? ["usdc", "ausdc.e", "tusdc"] : [NETWORK.feeToken.symbol.toLowerCase()];
 
 /** The wallet's fee-token and RWA (gas) balances, read from the chain and refreshed every 15 seconds. */
 export function useTokenBalances(address: Address | undefined) {
@@ -241,7 +262,7 @@ export function useTokenBalances(address: Address | undefined) {
           : { balance: null, error: "Balance unavailable." },
         rwa: rwa.status === "fulfilled"
           ? { balance: formatUnits(rwa.value, 18), error: "" }
-          : { balance: null, error: "RWA balance unavailable." },
+          : { balance: null, error: `${NETWORK.nativeSymbol} balance unavailable.` },
       };
     },
     enabled: Boolean(address && isAddress(address)),

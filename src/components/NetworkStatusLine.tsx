@@ -16,7 +16,7 @@ const SWITCH_CONFIRM_MS = 10_000;
 
 /**
  * The network pill: "Testnet active" / "Mainnet active" when the wallet is on this site's network,
- * "Wrong network · Switch" when it is not, "Switching… check your wallet" while the wallet is asked,
+ * "Switch to Testnet" / "Switch to Mainnet" (one tap) when it is not, "Switching… check your wallet" while the wallet is asked,
  * and "Didn't switch · Try again" when the switch was rejected or never happened.
  */
 export function NetworkStatusPill({ networkState, onSwitch }: NetworkStatusPillProps) {
@@ -69,7 +69,7 @@ export function NetworkStatusPill({ networkState, onSwitch }: NetworkStatusPillP
   return (
     <button type="button" className={`network-pill is-wrong${phase === "failed" ? " is-failed" : ""}`} onClick={() => void switchNetwork()}>
       <span className="network-pill-dot" aria-hidden="true" />
-      {phase === "failed" ? "Didn't switch · Try again" : "Wrong network · Switch"}
+      {phase === "failed" ? "Didn't switch · Try again" : `Switch to ${NETWORK.isTestnet ? "Testnet" : "Mainnet"}`}
     </button>
   );
 }

@@ -1,15 +1,28 @@
 /**
- * Asset Oracle Verify and Markets V5 (the new mainnet pair). Markets V5 asks Verify for every result; validators vote
- * on Verify. Older market contracts (V3, V4) have no `verify()` and keep their own validators.
+ * Asset Oracle Verify and Markets V5. A V5 manager asks Verify for every result; validators vote on Verify.
+ * Older market contracts (V3, V4) have no `verify()` and keep their own validators.
  */
 
 /** Read from a market contract: a version 5 contract returns its Verify address; older ones revert. */
 export const marketManagerV5Abi = [
   { type: "function", name: "verify", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "verifyQuestionId", stateMutability: "view", inputs: [{ name: "marketId", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  // Milestone 3: several picks in one transaction (all or nothing, at most 10), used by the match card.
+  {
+    type: "function", name: "stakeMany", stateMutability: "nonpayable",
+    inputs: [{ name: "marketIds", type: "uint256[]" }, { name: "yesSides", type: "bool[]" }, { name: "stakeAmounts", type: "uint256[]" }],
+    outputs: [],
+  },
 ] as const;
 
 export const assetOracleVerifyAbi = [
+  // Option C: "Vote on all" (newer Verify only; MAX_BATCH_VOTES answers only on a Verify that has voteMany).
+  { type: "function", name: "MAX_BATCH_VOTES", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function", name: "voteMany", stateMutability: "nonpayable",
+    inputs: [{ name: "questionIds", type: "uint256[]" }, { name: "outcomes", type: "uint8[]" }, { name: "evidenceHashes", type: "bytes32[]" }],
+    outputs: [],
+  },
   {
     type: "function", name: "getQuestion", stateMutability: "view", inputs: [{ name: "questionId", type: "uint256" }],
     outputs: [{

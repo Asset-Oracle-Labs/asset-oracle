@@ -73,12 +73,10 @@
 /* ---------- Sections rise in as they scroll into view ---------- */
 .ao-depth .ao-reveal {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
 }
 .ao-depth .ao-reveal.ao-revealed {
   opacity: 1;
-  transform: none;
-  transition: opacity 520ms ease-out, transform 620ms cubic-bezier(.2, .7, .2, 1);
+  transition: opacity 360ms ease-out;
 }
 
 /* ---------- Buttons: soft depth ---------- */
@@ -86,18 +84,22 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
-/* ---------- Page changes: cross-fade with a slight slide (where supported) ---------- */
+/* ---------- Page changes: a calm cross-fade, nothing slides (where supported) ---------- */
+/* Moving the whole page sideways read as dragging; a fade alone feels like one screen becoming the next. */
+::view-transition-group(root) {
+  animation-duration: 220ms;
+}
 ::view-transition-old(root) {
-  animation: ao-view-out 180ms ease-in both;
+  animation: ao-view-out 140ms ease-out both;
 }
 ::view-transition-new(root) {
-  animation: ao-view-in 260ms cubic-bezier(.2, .7, .2, 1) both;
+  animation: ao-view-in 220ms cubic-bezier(.25, .1, .25, 1) both;
 }
 @keyframes ao-view-out {
-  to { opacity: 0; transform: translate3d(-10px, 0, 0); }
+  to { opacity: 0; }
 }
 @keyframes ao-view-in {
-  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  from { opacity: 0; }
 }
 /* The header and bottom menu stay still while the page changes. */
 .header { view-transition-name: ao-header; }
@@ -116,7 +118,7 @@
 
 /* Fallback for browsers without View Transitions: tabs and Back/Forward fade in the same way. */
 .page-content.ao-fade-in {
-  animation: ao-page-enter 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: ao-page-enter 220ms cubic-bezier(.25, .1, .25, 1) both;
 }
 
 /* Touch screens: cards stay still under the finger. No lift or tilt on tap or while scrolling

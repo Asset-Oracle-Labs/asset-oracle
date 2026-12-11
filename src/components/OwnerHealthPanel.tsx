@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
 import { formatLagosDeadline } from "../utils/timeSlots";
 import "./OwnerHealthPanel.css";
+import { gasDaysLabel } from "../utils/gasDays";
 
 type Health = {
   network: string;
@@ -13,7 +14,11 @@ type Health = {
   queues: { pendingApproval: number; changesRequested: number; awaitingPublication: number; generatedCandidates: number };
   developerApi: { requestsToday: number; activeKeys: number; paidWallets: number };
   botWallet: { address: string | null; balanceRwa: string | null; lowGas: boolean | null };
+  /** Every operating wallet's gas (newer backends). */
+  wallets?: { role: string; label: string; address: string; balanceRwa: string | null; lowGas: boolean | null; dailyUseRwa: string | null; daysLeft: number | null }[];
+  gasReserve?: { enabled: boolean; address: string | null; balanceRwa: string | null; targetRwa: string; dailyCapRwa: string; lowRwa: string };
 };
+
 
 const JOB_NAMES: Record<string, string> = {
   lifecycle: "Publish, close, settle",
@@ -105,13 +110,33 @@ export default function OwnerHealthPanel({ address, authenticate }: {
         </section>
 
         <section className="owner-health-block">
-          <h3>Bot wallet gas</h3>
-          {!health.botWallet.address ? <p className="site-note">The bot wallet address is not set on this backend.</p> : (
+          <h3>Gas</h3>
+          {health.wallets && health.wallets.length > 0 ? (
+            <div className="owner-health-table" role="table">
+              {health.wallets.map((wallet) => {
+                const days = gasDaysLabel(wallet.daysLeft, wallet.lowGas);
+                return (
+                  <div className="owner-health-row is-gas" role="row" key={wallet.address}>
+                    <span role="cell"><strong>{wallet.label}</strong><br /><code>{wallet.address.slice(0, 8)}…{wallet.address.slice(-6)}</code></span>
+                    <span role="cell">{wallet.balanceRwa === null ? "Could not read" : `${Number(wallet.balanceRwa).toFixed(3)} RWA`}{wallet.dailyUseRwa ? ` · uses ~${Number(wallet.dailyUseRwa).toFixed(3)}/day` : ""}</span>
+                    <span role="cell" className={`owner-health-pill is-${wallet.balanceRwa === null ? "warn" : days.tone}`}>{wallet.balanceRwa === null ? "Unknown" : days.text}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : !health.botWallet.address ? <p className="site-note">The bot wallet address is not set on this backend.</p> : (
             <p>
               <span className={`owner-health-pill is-${health.botWallet.lowGas === null ? "warn" : health.botWallet.lowGas ? "bad" : "ok"}`}>
                 {health.botWallet.balanceRwa === null ? "Could not read" : health.botWallet.lowGas ? "Low" : "OK"}
               </span>{" "}
               {health.botWallet.balanceRwa === null ? "" : `${Number(health.botWallet.balanceRwa).toFixed(4)} RWA`} · <code>{health.botWallet.address}</code>
+            </p>
+          )}
+          {health.gasReserve && (
+            <p className="site-note">
+              {health.gasReserve.enabled
+                ? <>Automatic top-ups are on: wallets below {health.gasReserve.lowRwa} RWA are filled to {health.gasReserve.targetRwa} RWA, at most {health.gasReserve.dailyCapRwa} RWA a day, from the gas reserve <code>{health.gasReserve.address}</code>{health.gasReserve.balanceRwa !== null ? ` (${Number(health.gasReserve.balanceRwa).toFixed(3)} RWA)` : ""}.</>
+                : <>Automatic top-ups are off. To switch them on, add a separate gas reserve wallet's key as GAS_TOPUP_PRIVATE_KEY in Render, never the Treasury's.</>}
             </p>
           )}
         </section>

@@ -1,11 +1,13 @@
 /** Sub-tabs under a category: Sports splits by game, Digital Assets by kind of token. Pure helpers, easy to test. */
 
-export type SubTab = { key: string; label: string };
+/** `unavailable`: a tab built ahead of a paid data source (Milestone 3); it shows "Not available yet" until switched on. */
+export type SubTab = { key: string; label: string; unavailable?: string; mainnetOnly?: boolean };
 
 export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
-  { key: "tennis", label: "Tennis" },
+  { key: "american-football", label: "NFL" },
+  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive after mainnet, when the tennis data plan is added." },
 ];
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
@@ -14,12 +16,54 @@ export const DIGITAL_ASSET_TABS: SubTab[] = [
   { key: "regional", label: "Regional Tokens" },
 ];
 
+export const REGIONAL_TABS: SubTab[] = [
+  { key: "weather", label: "Weather" },
+  { key: "environment", label: "Air, Sea & Rivers" },
+  { key: "earth", label: "Earthquakes & Fires" },
+  { key: "culture", label: "Wikipedia" },
+  // Mainnet only (AfriFlux, 8 Dec 2026): money in and wallets for African stablecoin apps. Hidden on testnet.
+  { key: "apps", label: "Stablecoin Apps", mainnetOnly: true },
+  { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive after mainnet, when the fuel price data plan is added." },
+  { key: "community", label: "Community" },
+];
+
+export const ECONOMICS_TABS: SubTab[] = [
+  { key: "african-fx", label: "African Currencies" },
+  { key: "global-fx", label: "Global Currencies" },
+  { key: "global-data", label: "US and Global Data" },
+  { key: "ngx", label: "Nigerian Stocks", unavailable: "Nigerian Exchange (NGX) share markets arrive after mainnet, when the NGX data plan is added." },
+];
+
 type Groupable = {
   question: string;
   description?: string | null;
   sport?: string | null;
-  resolutionRule?: { sourceId?: string | null; query?: { coinId?: string | null } | null } | null;
+  resolutionRule?: { sourceId?: string | null; query?: { coinId?: string | null; base?: string | null; quote?: string | null } | null } | null;
 };
+
+const AFRICAN_CURRENCIES = new Set(["NGN", "GHS", "KES", "ZAR", "EGP", "XOF", "XAF", "MAD", "UGX", "TZS", "ZMW", "ETB", "RWF"]);
+
+/** A Regional market's group (Milestone 3): weather, air/sea/rivers, earthquakes and fires, Wikipedia, or a creator's own market. */
+export function regionalGroupOf(market: Groupable): "weather" | "environment" | "earth" | "culture" | "apps" | "fuel" | "community" {
+  const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  const kind = String((market.resolutionRule?.query as { kind?: unknown } | null | undefined)?.kind ?? "");
+  if (source === "open-meteo") return ["pm2_5", "wave_height", "river_discharge"].includes(kind) ? "environment" : "weather";
+  if (source === "usgs" || source === "nasa-firms") return "earth";
+  if (source === "wikipedia") return "culture";
+  if (source === "afriflux") return "apps";
+  if (/\b(petrol|diesel|fuel|kerosene)\b/.test(text(market))) return "fuel";
+  return "community";
+}
+
+/** An Economics market's group: African exchange rates, other exchange rates, or US and global data. */
+export function economicsGroupOf(market: Groupable): "african-fx" | "global-fx" | "global-data" | "ngx" {
+  const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+  if (source === "ngx") return "ngx";
+  if (source !== "exchangerate") return "global-data";
+  const base = (market.resolutionRule?.query?.base ?? "").toUpperCase();
+  const quote = (market.resolutionRule?.query?.quote ?? "").toUpperCase();
+  return AFRICAN_CURRENCIES.has(base) || AFRICAN_CURRENCIES.has(quote) ? "african-fx" : "global-fx";
+}
 
 /** CoinGecko ids of the stablecoins we cover, so a naira or rand coin is found by id and not only by its wording. */
 const STABLECOIN_IDS = new Set([
@@ -28,15 +72,16 @@ const STABLECOIN_IDS = new Set([
 
 /** CoinGecko ids of the regional tokens we cover; they are priced by CoinGecko but belong under Regional Tokens. */
 const REGIONAL_COIN_IDS = new Set([
-  "phoenix-token-2", "wiki-cat", "ocicat-token", "water-rabbit", "giant-token", "crepe-2", "tartswap",
+  "phoenix-token-2", "wiki-cat", "ocicat-token", "water-rabbit", "giant-token", "crepe-2", "tartswap", "xend-finance",
 ]);
 
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
 /** The game a sports market belongs to. A stored sport wins; older markets fall back to their wording. */
-export function sportOf(market: Groupable): "football" | "basketball" | "tennis" {
-  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis") return market.sport;
+export function sportOf(market: Groupable): "football" | "basketball" | "tennis" | "american-football" {
+  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis" || market.sport === "american-football") return market.sport;
   const words = text(market);
+  if (/\b(nfl|american football|gridiron)\b/.test(words)) return "american-football";
   if (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(words)) return "basketball";
   if (/\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(words)) return "tennis";
   return "football";
@@ -45,7 +90,7 @@ export function sportOf(market: Groupable): "football" | "basketball" | "tennis"
 /** The kind of digital asset: regional tokens come from Asset Chain or the regional CoinGecko list, stablecoins by id or wording. */
 export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" | "regional" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
-  if (source === "dexscreener" || source === "assetchain") return "regional";
+  if (source === "dexscreener" || source === "assetchain" || source === "assetclaw") return "regional";
   const coinId = (market.resolutionRule?.query?.coinId ?? "").trim().toLowerCase();
   if (REGIONAL_COIN_IDS.has(coinId)) return "regional";
   if (STABLECOIN_IDS.has(coinId)) return "stablecoin";
@@ -54,14 +99,35 @@ export function digitalAssetGroupOf(market: Groupable): "major" | "stablecoin" |
 }
 
 /** The sub-tabs for a category, or none when the category has no sub-tabs. */
-export function subTabsFor(category: string): SubTab[] {
+export function subTabsFor(category: string, isTestnet = false): SubTab[] {
   if (category === "Sports") return SPORT_TABS;
   if (category === "Digital Assets") return DIGITAL_ASSET_TABS;
+  if (category === "Regional") return isTestnet ? REGIONAL_TABS.filter((tab) => !tab.mainnetOnly) : REGIONAL_TABS;
+  if (category === "Economics") return ECONOMICS_TABS;
   return [];
 }
 
 export function subTabKeyOf(category: string, market: Groupable): string {
   if (category === "Sports") return sportOf(market);
   if (category === "Digital Assets") return digitalAssetGroupOf(market);
+  if (category === "Regional") return regionalGroupOf(market);
+  if (category === "Economics") return economicsGroupOf(market);
   return "";
+}
+
+/** How long a market runs, for the Today / This week / This month / This year filter (Milestone 3). */
+export type DurationTab = "any" | "today" | "week" | "month" | "year";
+export const DURATION_TABS: ReadonlyArray<readonly [DurationTab, string]> = [
+  ["any", "Any time"], ["today", "Today"], ["week", "This week"], ["month", "This month"], ["year", "This year"],
+];
+
+/** Pure: which duration tab a market belongs to, from when it closes. Closed or unknown markets match only "any". */
+export function durationOf(closesAt: string | null | undefined, now: number = Date.now()): Exclude<DurationTab, "any"> | null {
+  const close = Date.parse(closesAt ?? "");
+  if (!Number.isFinite(close) || close <= now) return null;
+  const hours = (close - now) / 3_600_000;
+  if (hours <= 24) return "today";
+  if (hours <= 24 * 7) return "week";
+  if (hours <= 24 * 31) return "month";
+  return "year";
 }

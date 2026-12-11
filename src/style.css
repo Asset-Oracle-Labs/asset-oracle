@@ -3656,11 +3656,11 @@ button:disabled {
 }
 
 .hero h1 {
-  animation: oracle-rise-in 650ms cubic-bezier(.2,.75,.25,1) both;
+  animation: oracle-rise-in 420ms ease-out both;
 }
 
 .hero-description {
-  animation: oracle-rise-in 750ms cubic-bezier(.2,.75,.25,1) 90ms both;
+  animation: oracle-rise-in 420ms ease-out 90ms both;
 }
 
 .hero-motion-line {
@@ -3689,7 +3689,7 @@ button:disabled {
 }
 
 .hero-actions {
-  animation: oracle-rise-in 780ms cubic-bezier(.2,.75,.25,1) 160ms both;
+  animation: oracle-rise-in 420ms ease-out 160ms both;
 }
 
 .dashboard-stat-card,
@@ -3737,8 +3737,8 @@ button:disabled {
 }
 
 @keyframes oracle-rise-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes oracle-phrase-in {
@@ -3962,6 +3962,9 @@ button:disabled {
   -webkit-backdrop-filter: blur(9px);
   animation: approval-backdrop-in 160ms ease-out both;
 }
+
+/* Sports share preview opens above the Match Picks dialog (z-index 1300). */
+.share-card-backdrop { z-index: 1400; }
 .approval-modal {
   width: min(100%, 480px);
   padding: clamp(22px, 5vw, 32px);
@@ -6392,12 +6395,12 @@ body::before {
 .page-content {
   min-width: 0;
   min-height: 48vh;
-  animation: ao-page-enter 360ms var(--ao-ease) both;
+  animation: ao-page-enter 220ms var(--ao-ease) both;
 }
 
 @keyframes ao-page-enter {
-  from { opacity: 0.7; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .page-section {
@@ -6455,9 +6458,7 @@ body::before {
   backdrop-filter: blur(18px);
 }
 
-.brand-logo {
-  filter: drop-shadow(0 0 10px rgba(18, 217, 245, 0.15));
-}
+/* No CSS filter on the logo: some in-app browsers (Telegram, Instagram, wallets) draw filtered images blank. */
 
 .desktop-navigation {
   min-width: 0;
@@ -8943,9 +8944,10 @@ select.brand-select option,
 }
 
 /* Animated hero experience — cinematic, restrained, and accessible. */
+/* The hero fades in, softly staggered; text that rises and un-blurs on every visit read as rolling. */
 @keyframes ao-hero-enter {
-  from { opacity: 0; transform: translate3d(0, 22px, 0); filter: blur(5px); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes ao-hero-glow {
   0%, 100% { text-shadow: 0 0 0 rgba(18,217,245,0); }
@@ -8993,19 +8995,19 @@ select.brand-select option,
   border-radius: 999px;
   background: linear-gradient(105deg, rgba(18,217,245,.03) 20%, rgba(99,243,255,.18) 45%, rgba(18,217,245,.03) 70%);
   background-size: 240% 100%;
-  animation: ao-eyebrow-shimmer 7s ease-in-out infinite, ao-hero-enter 700ms cubic-bezier(.2,.7,.2,1) both;
+  animation: ao-eyebrow-shimmer 7s ease-in-out infinite, ao-hero-enter 420ms ease-out both;
 }
 .hero .hero-copy > .eyebrow span { flex: 0 0 auto; }
-.hero h1 { animation: ao-hero-enter 850ms 100ms cubic-bezier(.2,.7,.2,1) both; }
+.hero h1 { animation: ao-hero-enter 420ms 40ms ease-out both; }
 .hero h1 span {
   display: inline-block;
   animation: ao-hero-glow 5s ease-in-out 1.2s infinite;
 }
-.hero-description { animation: ao-hero-enter 800ms 240ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-motion-line { animation: ao-hero-enter 800ms 360ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-actions { animation: ao-hero-enter 800ms 470ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-footnote { animation: ao-hero-enter 800ms 560ms cubic-bezier(.2,.7,.2,1) both; }
-.hero-globe { animation: ao-hero-enter 1000ms 220ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-description { animation: ao-hero-enter 420ms 90ms ease-out both; }
+.hero-motion-line { animation: ao-hero-enter 420ms 130ms ease-out both; }
+.hero-actions { animation: ao-hero-enter 420ms 170ms ease-out both; }
+.hero-footnote { animation: ao-hero-enter 420ms 200ms ease-out both; }
+.hero-globe { animation: ao-hero-enter 600ms 80ms ease-out both; }
 .globe-stage { animation: ao-globe-drift 7s 1.2s ease-in-out infinite; }
 .globe-halo { animation: oracle-breathe 5s ease-in-out infinite; }
 .oracle-globe-svg { transform-origin: 50% 50%; animation: ao-orbit-turn 100s linear infinite; }
@@ -11710,6 +11712,74 @@ select.brand-select option,
   }
 }
 
+/* Portfolio (testnet): one link to the faucet for test gas and USDC. */
+.portfolio-faucet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 20px;
+  text-decoration: none;
+}
+
+/* Headline markets (pinned by the owner) and the "how it's decided" line on market cards. */
+.headline-markets { margin: 8px 0 20px; }
+.headline-markets .eyebrow { display: inline-block; margin-bottom: 10px; }
+.headline-markets-grid .market-card { border-color: rgba(18, 217, 245, 0.55); box-shadow: inset 0 0 0 1px rgba(18, 217, 245, 0.12); }
+.markets-section .market-card .market-card-decided { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.35; }
+.headline-pin { display: grid; gap: 6px; justify-items: start; margin-top: 12px; }
+
+/* Brand radio buttons: a teal ring until chosen, then the bright brand blue with a dot (never the browser's default colour). */
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--teal);
+  border-radius: 50%;
+  background: transparent;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+input[type="radio"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 140ms ease;
+}
+input[type="radio"]:checked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(18, 217, 245, .15);
+}
+input[type="radio"]:checked::before { transform: scale(1); }
+input[type="radio"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="radio"]:disabled { opacity: .5; cursor: not-allowed; }
+/* Tick boxes use the brand colour too. */
+input[type="checkbox"] { accent-color: var(--accent); }
+
+/* Owner: accept ownership of a new contract without the explorer. */
+.accept-ownership-panel { display: grid; gap: 10px; margin-top: 16px; }
+.accept-ownership-panel input { width: 100%; font-family: monospace; }
+.accept-ownership-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+.accept-ownership-facts dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
+
+/* Validators: Vote on all (option C). */
+.validator-vote-all { border-color: var(--accent, #12D9F5); }
+.validator-vote-all-list { display: grid; gap: 8px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.validator-vote-all-list label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.validator-vote-all-list input { margin-top: 3px; }
+.validator-vote-all-list a { white-space: nowrap; }
+
+/* Any open dialog or opened card (aria-modal): the page behind it doesn't scroll, and scrolling inside the dialog
+   never carries on into the page. MatchPicks also locks the page from script for older browsers. */
+html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hidden; }
+[aria-modal="true"], [aria-modal="true"] * { overscroll-behavior: contain; }
 
 /* Validator mobile cards v2: tighter task-first presentation */
 @media (max-width: 600px) {

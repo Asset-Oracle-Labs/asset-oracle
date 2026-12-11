@@ -4,7 +4,7 @@ import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { getValidatorSourceLinks, getMarketResolutionVerification, type ValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { useAccount, useReadContract } from "wagmi";
 import { formatUnits } from "viem";
-import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, feeTokenDecimals } from "../contracts/assetOracle";
+import { assetOracleMarketManagerAbi, MARKET_OUTCOME, EXPLORER_URL, CONFIGURED_CHAIN_ID, feeTokenDecimals } from "../contracts/assetOracle";
 import type { DisplayMarket } from "../pages/HomePage";
 import { NETWORK } from "../config/network";
 import { safeHttpUrl } from "../utils/safeUrl";
@@ -58,8 +58,8 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
     let cancelled = false;
     setValidatorLinksLoading(true);
     setResolutionVerificationLoading(true);
-    void getMarketResolutionVerification(marketId.toString()).then((result) => { if (!cancelled) setResolutionVerification(result.verification); }).catch(() => { if (!cancelled) setResolutionVerification(null); }).finally(() => { if (!cancelled) setResolutionVerificationLoading(false); });
-    void getValidatorSourceLinks(marketId.toString(), managerAddress)
+    void getMarketResolutionVerification(marketId.toString(), managerAddress, market.onchainChainId ?? CONFIGURED_CHAIN_ID).then((result) => { if (!cancelled) setResolutionVerification(result.verification); }).catch(() => { if (!cancelled) setResolutionVerification(null); }).finally(() => { if (!cancelled) setResolutionVerificationLoading(false); });
+    void getValidatorSourceLinks(marketId.toString(), managerAddress, market.onchainChainId ?? CONFIGURED_CHAIN_ID)
       .then((result) => { if (!cancelled) setValidatorLinks(result.links); })
       .catch(() => { if (!cancelled) setValidatorLinks([]); })
       .finally(() => { if (!cancelled) setValidatorLinksLoading(false); });

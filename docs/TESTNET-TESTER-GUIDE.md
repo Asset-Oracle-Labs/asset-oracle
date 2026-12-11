@@ -1,6 +1,9 @@
 # Asset Oracle Enugu Testnet Tester Guide
 
-Asset Oracle is open for **testnet-only** participation at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz). All staking in this phase uses the dedicated Enugu testnet USDC contract. Test tokens have no real-world value.
+Asset Oracle is open for **testnet-only** participation at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz).
+You can play every market type: YES/NO markets on crypto, sports, RWA, economics and regional events
+(about 40 new each day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold and Solana. All staking uses the Enugu testnet USDC
+contract. Test tokens have no real-world value.
 
 ## 1. Add Asset Chain Enugu testnet
 
@@ -13,30 +16,41 @@ Use these network settings in MetaMask or another EVM-compatible wallet:
 - Explorer: [scan-testnet.assetchain.org](https://scan-testnet.assetchain.org)
 
 Official network setup guide: [Asset Chain documentation](https://docs.assetchain.org/general-info/add-asset-chain).
+MetaMask and Rabby work well on testnet. Some wallets (for example Zerion) cannot sign on this testnet; the site
+shows "Wallet unsupported. Try MetaMask." if that happens.
 
 ## 2. Get test gas and test USDC
 
-1. Claim native test RWA from the [Asset Chain testnet faucet](https://faucet.assetchain.org/) to pay transaction gas.
-2. On Asset Oracle, open **Markets** and connect your test wallet.
-3. Use the **Get test USDC** panel if it confirms that public minting is available. Claiming requires an explicit wallet confirmation.
-4. If the faucet is disabled, do not use a different token address. Ask the testnet administrator to distribute the approved test USDC.
+1. Open [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) (or tap **Claim test gas and USDC here** on the
+   Portfolio page) and claim test RWA for gas and test USDC.
+2. On Asset Oracle, connect your test wallet.
+3. If the faucet is unavailable, ask the testnet administrator.
 
-Approved test USDC address for this deployment: `0xc33741fddEBeA854d265db6F9707900Efb0211a2` (6 decimals).
+Approved test USDC for this deployment: `0xc33741fddEBeA854d265db6F9707900Efb0211a2` (6 decimals). Never use a
+different token address.
 
-## 3. Test a published market
+## 3. Play a Quick Round
 
-1. Open **Markets** and choose a market marked as published on-chain.
-2. Open its details and wait for the app to verify the market manager, market ID, USDC configuration, and close time.
-3. Enter an amount and choose **YES** or **NO**.
-4. Confirm the exact USDC allowance in your wallet if prompted. Then press **Stake** and confirm the stake transaction.
-5. Check your USDC balance and position after the transaction confirms. Use the explorer links to verify transactions.
+1. Open **Markets → Quick Rounds**.
+2. On the **Live** tab, choose **UP** or **DOWN** and enter 1 to 100 USDC.
+3. Approve the exact USDC amount in your wallet if asked, then confirm the bet.
+4. Watch the round go live when it locks, and the result about 5 minutes later.
+5. On the **Settled** tab, tap **Collect all** to claim wins and refunds.
 
-If the app says the market is not listed on-chain, do not try to stake on that proposal. It has not been published as a usable on-chain market.
+How payouts, refunds and prices work: [Quick Rounds](quick-rounds.md).
+
+## 4. Take a YES/NO position
+
+1. Open **Markets → Browse** and pick a live market.
+2. Read its question, rules and closing time, then choose **YES** or **NO** and enter at least 2 USDC.
+3. Approve the USDC (stake plus the 1% trading fee) and confirm.
+4. After the result is final, claim from **Portfolio → Claims**.
 
 ## Safety and known limitations
 
-- Use a test wallet and testnet assets only. Never send mainnet assets to this testnet contract.
-- Only the configured test USDC is accepted by this Market Manager.
-- A submitted proposal is not a live market until an authorized publisher confirms the on-chain transaction and the backend records the market ID.
-- Market outcomes are not automatically settled by price monitors. Resolution remains an authorized, evidence-based process.
-- If a transaction confirms but the app does not refresh, check the explorer before retrying. Do not repeat a market-creation transaction solely because publication tracking failed.
+- Use a test wallet and testnet assets only. Never send mainnet assets to testnet contracts.
+- Only the configured test USDC is accepted.
+- YES/NO markets are decided by five validators (3 matching votes) after they close, then a short dispute window runs
+  before you can claim from **Portfolio → Claims**. See [Resolution and Evidence](resolution.md).
+- If a transaction confirms but the app does not refresh, check the explorer before retrying.
+- Settled markets leave the Markets page 30 days after they are decided; your positions stay in Portfolio.

@@ -2,6 +2,7 @@
 
 * [Welcome to Asset Oracle Labs](README.md)
 * [Our Products](products.md)
+* [Roadmap](roadmap.md)
 
 ## Getting Started
 
@@ -14,6 +15,7 @@
 ## Asset Oracle Markets
 
 * [How Asset Oracle Markets Works](how-it-works.md)
+* [Quick Rounds](quick-rounds.md)
 * [Market Categories](market-categories.md)
 * [Participating in a Market](participating.md)
 * [Fees](fees.md)
@@ -24,7 +26,7 @@
 
 ## Asset Oracle Verify
 
-* [Asset Oracle Verify (planned)](verify.md)
+* [Asset Oracle Verify](verify.md)
 * [Asset Oracle Verify API (pilot)](verify-api.md)
 
 ## Asset Oracle Data
@@ -37,7 +39,9 @@
 * [Developer API Overview](developer-api.md)
 * [API Reference](api-reference.md)
 * [API Keys and Plans](api-keys-and-plans.md)
+* [API Terms of Use](api-terms.md)
 * [JavaScript Quickstart](api-quickstart-javascript.md)
+* [API Examples and OpenAPI](api-examples.md)
 * [Protocol Architecture](protocol-architecture.md)
 
 ## Security & Resources

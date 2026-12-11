@@ -1,6 +1,11 @@
 import { useState } from "react";
+import { TestUsdcClaim } from "./TestUsdcClaim";
+import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
+
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
+import PointsCard from "./PointsCard";
+import ResponsiblePlayPanel from "./ResponsiblePlayPanel";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
 import {
@@ -13,6 +18,9 @@ import { queryKeys, useTokenBalances, useWalletAccount } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
 import { MarketGridSkeleton, ValueSkeleton } from "./Skeletons";
 import { useRouteTab } from "../hooks/useRouteTab";
+import LocalAmount from "./LocalAmount";
+import { useFitCards } from "../hooks/useFitCards";
+import { useMaskedAmount } from "../settings/SettingsContext";
 
 const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 
@@ -34,6 +42,7 @@ type PortfolioData = {
   error: string;
 };
 
+
 function formatBalance(value: string): string {
   const number = Number(value);
 
@@ -54,6 +63,8 @@ export default function Portfolio({
   networkState,
   onSwitchNetwork,
 }: PortfolioProps) {
+  const hide = useMaskedAmount();
+  useFitCards();
   const queryClient = useQueryClient();
   const [usdtLogoFailed, setUsdtLogoFailed] = useState(false);
   // Each section has its own address: /portfolio/balance and /portfolio/positions.
@@ -124,7 +135,7 @@ export default function Portfolio({
           </div>
           <h2>Sign in to continue</h2>
           <p>
-            Sign in to view your {FEE_TOKEN_SYMBOL} and RWA balances.
+            Sign in to view your {FEE_TOKEN_SYMBOL} and {NETWORK.nativeSymbol} balances.
           </p>
           <button
             className="primary-button"
@@ -148,6 +159,7 @@ export default function Portfolio({
             <button type="button" className={activePortfolioSection === "positions" ? "active" : ""} aria-pressed={activePortfolioSection === "positions"} onClick={() => setActivePortfolioSection("positions")}>Market positions</button>
           </ResponsiveSectionTabs>
           {activePortfolioSection === "balance" && <>
+          <TestUsdcClaim />
           <div className="portfolio-token-heading">
             <div>
               <h2>Token balance</h2>
@@ -221,7 +233,7 @@ export default function Portfolio({
 
                 <div>
                   <strong>{FEE_TOKEN_SYMBOL}</strong>
-                  <p>{FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
+                  <p>{NETWORK.feeToken.claimable ? "Asset Oracle Test USDC (tUSDC)" : FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
                 </div>
               </div>
 
@@ -232,9 +244,9 @@ export default function Portfolio({
                     ? <ValueSkeleton />
                     : data.error
                       ? "Unavailable"
-                      : formatBalance(data.balance)}
+                      : hide(formatBalance(data.balance))}
                 </strong>
-                {!data.loading && !data.error && <small>{FEE_TOKEN_SYMBOL}</small>}
+                {!data.loading && !data.error && <small>{FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(data.balance)} /></small>}
               </div>
 
               {data.error && (
@@ -256,19 +268,19 @@ export default function Portfolio({
             <article className="portfolio-token-card portfolio-token-card-rwa" aria-busy={rwaData.loading}>
               <div className="portfolio-token-identity">
                 <div className="portfolio-token-icon portfolio-token-rwa">
-                  <img src="/rwa-logo.png" alt="RWA token logo" width="42" height="42" />
+                  <img src={NETWORK.customChain ? NETWORK.brandLogo : "/rwa-logo.png"} alt={`${NETWORK.nativeSymbol} token logo`} width="42" height="42" />
                 </div>
                 <div>
-                  <strong>RWA</strong>
+                  <strong>{NETWORK.nativeSymbol}</strong>
                   <p>Available Gas Fee</p>
                 </div>
               </div>
               <div className="portfolio-token-balance">
                 <span>Wallet balance</span>
                 <strong>
-                  {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : formatBalance(rwaData.balance)}
+                  {rwaData.loading ? <ValueSkeleton /> : rwaData.error ? "Unavailable" : hide(formatBalance(rwaData.balance))}
                 </strong>
-                {!rwaData.loading && !rwaData.error && <small>RWA</small>}
+                {!rwaData.loading && !rwaData.error && <small>{NETWORK.nativeSymbol}</small>}
               </div>
               {rwaData.error && (
                 <p className="portfolio-token-error" role="status">{rwaData.error}</p>
@@ -313,6 +325,9 @@ export default function Portfolio({
           <p className="portfolio-disclaimer">
             Balance is read from {NETWORK.chainName}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}
           </p>
+          {/* Points and Responsible play live on the Overview tab only (not Claims or History). */}
+          {address && isAddress(address) && <PointsCard address={address} />}
+          {address && isAddress(address) && <ResponsiblePlayPanel address={address} />}
         </>
       )}
     </section>

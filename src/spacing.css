@@ -1,0 +1,22 @@
+/*
+ * Page rhythm: one consistent, tighter set of gaps for every page, loaded last so it wins over the older rules
+ * spread across style.css. Pages used to stack a section's top padding, its top margin and the heading's margins
+ * (about 70px before the first word on a phone).
+ */
+.app .page-section { margin-top: 0; padding-top: 22px; }
+.app .page-section + .page-section { margin-top: 0; padding-top: 18px; }
+.app .page-section > .section-heading,
+.app .page-section .section-heading { gap: 10px; margin-bottom: 16px; }
+.app .page-section .section-heading h1 { margin: 6px 0 4px; }
+.app .page-section .section-heading h2 { margin: 6px 0 4px; }
+.app .page-section .section-heading p { margin: 0; }
+.app .page-content > .empty-state { margin-top: 12px; }
+.app .site-footer { margin-top: 32px; }
+
+@media (max-width: 760px) {
+  .app .page-section { padding-top: 14px; }
+  .app .page-section + .page-section { padding-top: 12px; }
+  .app .page-section > .section-heading,
+  .app .page-section .section-heading { margin-bottom: 12px; }
+  .app .site-footer { margin-top: 24px; }
+}

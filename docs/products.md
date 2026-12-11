@@ -16,18 +16,26 @@ flowchart TD
 
 Our own prediction-market application. Participants take YES or NO positions on clearly defined questions; outcomes are resolved from evidence by validators and settled on-chain.
 
+It also offers [Quick Rounds](quick-rounds.md): 5-minute up/down rounds on Bitcoin, Ethereum, Gold and Solana settled from recorded prices, which is
+what testers can play on testnet now.
+
 - App: [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz)
 - Start with [How Asset Oracle Markets Works](how-it-works.md)
 
-## Asset Oracle Verify — planned
+## Asset Oracle Verify — contract live on testnet, partner service planned
 
 Outcome verification for other prediction markets and applications. A partner submits a question with its rules and deadline; Asset Oracle collects evidence, validators decide the outcome, and the verified result is returned to the partner.
 
+The Verify contract already decides results for Asset Oracle Markets V5 on testnet (five validators, 3 of 5 decide).
+Partner access is not open yet.
+
 - Details: [Asset Oracle Verify](verify.md)
 
-## Asset Oracle Data — planned
+## Asset Oracle Data — pilot
 
-Verified data for DeFi platforms, with a focus on Asset Chain tokens and real-world assets that general-purpose oracles serve less well.
+Verified data for DeFi platforms, with a focus on Asset Chain tokens and RWA that general-purpose oracles serve less well.
+
+About 100 checked feeds (crypto, stablecoins, regional tokens, exchange rates, RWA and economic figures) refresh automatically every 1 to 24 hours and are served through the [Data API](data-api.md) with a developer key. Signed on-chain feeds come later.
 
 - Details: [Asset Oracle Data](data.md)
 

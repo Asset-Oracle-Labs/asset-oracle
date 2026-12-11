@@ -1,0 +1,20 @@
+.trade-panel, .parlay-panel { margin-top: 16px; padding: 16px; border: 1px solid var(--border, #1D6675); border-radius: 16px; background: var(--secondary, #0B2A35); color: var(--text, #F2FCFF); }
+.trade-panel h3, .parlay-panel h3 { margin: 4px 0 6px; font-size: 18px; }
+.trade-note { margin: 6px 0; color: var(--muted, #8DA9B3); font-size: 13px; line-height: 1.45; }
+.trade-held { margin: 8px 0; font-size: 14px; }
+.trade-message { margin: 10px 0 0; color: var(--highlight, #63F3FF); font-size: 14px; }
+.trade-label { display: block; color: var(--muted, #8DA9B3); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.trade-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.trade-toggle button, .trade-panel button, .parlay-panel button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--surface, #102F3A); color: var(--text, #F2FCFF); font: inherit; font-size: 14px; cursor: pointer; }
+.trade-toggle button.active { border-color: var(--accent, #12D9F5); background: rgba(18, 217, 245, .12); color: var(--highlight, #63F3FF); }
+.trade-panel button:disabled, .parlay-panel button:disabled { opacity: .55; cursor: not-allowed; }
+.trade-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0; }
+.trade-quick > div { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--background, #071A24); }
+.trade-quick small { color: var(--muted, #8DA9B3); }
+.trade-order { display: grid; gap: 8px; margin-top: 12px; }
+.trade-order label, .parlay-panel label { display: grid; gap: 4px; font-size: 13px; color: var(--muted, #8DA9B3); }
+.trade-order input, .parlay-panel input { min-height: 44px; padding: 0 12px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--background, #071A24); color: var(--text, #F2FCFF); font: inherit; font-size: 16px; }
+.trade-mine ul, .parlay-panel ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.trade-mine li, .parlay-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border, #1D6675); border-radius: 10px; background: var(--background, #071A24); font-size: 14px; }
+.parlay-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.parlay-bar { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 1200; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--accent, #12D9F5); border-radius: 999px; background: var(--background, #071A24); color: var(--text, #F2FCFF); font: inherit; font-size: 14px; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }

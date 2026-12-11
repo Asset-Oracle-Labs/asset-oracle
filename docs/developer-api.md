@@ -16,6 +16,12 @@ Testnet and mainnet deployments are separate: keys, plans and market IDs do not 
 - `GET /v1/markets?category=&limit=` — list published markets.
 - `GET /v1/markets/:id` — retrieve a published market by on-chain ID.
 - `GET /v1/markets/:id/result` — retrieve resolution evidence, validator records and finalization details where available.
+- `GET /v1/markets/:id/odds/history?from=&to=&limit=` — the crowd's odds over time, recorded hourly while a market is open (mainnet).
+- `GET /v1/outcomes?since=&limit=` — final results of settled markets, newest first, with the crowd's last odds and the evidence.
+- `GET /v1/calendar?days=` — upcoming official releases Asset Oracle makes markets on.
+- Asset Oracle Data endpoints (feeds, sports results, Verified African Indicators): see the [Data API](data-api.md).
+
+History endpoints also return CSV with `?format=csv`.
 
 ## Authentication
 
@@ -25,6 +31,6 @@ Do not expose keys in browser bundles or public repositories.
 
 ## Plans and limits
 
-Free, Builder and Pro plans are available. Prices, limits and purchase availability can vary by deployment; paid plans are sold on mainnet, and the testnet API is free. Query `GET /plans` for current network, token, Treasury, plan, limits and duration details before purchasing.
+Free, Starter, Builder and Pro plans are available, plus Enterprise by agreement. The free plan sees crowd odds 1 hour behind, Verified African Indicators 24 hours behind and 7 days of history; paid plans see everything live. Paid plans are sold on mainnet, and the testnet API is free. Query `GET /plans` for current network, token, Treasury, plan, limits and duration details before purchasing.
 
 See the [API Reference](api-reference.md), [API Keys and Plans](api-keys-and-plans.md), and [JavaScript Quickstart](api-quickstart-javascript.md) for detailed instructions.

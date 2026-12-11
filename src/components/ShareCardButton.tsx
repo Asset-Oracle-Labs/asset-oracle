@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
+import { LOGO_MARK_SRC } from "../assets/logoData";
 import { createPortal } from "react-dom";
 import { Share2, Download, X } from "lucide-react";
 import { encodeQr } from "../utils/qr";
 import { SITE_URL } from "../config/env";
 import { FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
+import { useSignMessage } from "wagmi";
+import { uploadShareCard } from "../markets/marketApi";
 
 /**
- * Share cards: a 1080×1350 image of a prediction or a win, drawn in the browser on a canvas
- * (no upload, nothing leaves the device until the person shares it). It carries the person's
- * referral link as text and as a QR code.
+ * Share cards: a 1080×1350 image of a prediction or a win, drawn in the browser on a canvas. It carries the
+ * person's referral link as text and as a QR code. Save image and Share store it on the server (until a day after the market settles, at most 10 days) and
+ * open its own page, which downloads it or shares it anywhere, and shows the card as the preview of a posted link.
  */
 
 export type ShareCardData = {
@@ -20,6 +23,13 @@ export type ShareCardData = {
   staked: string;
   /** Prediction: estimated payout if right. Win: amount paid out. */
   payout: string;
+  /** Numeric amounts (the strings above are formatted for display). */
+  stakedValue?: number;
+  payoutValue?: number;
+  /** Prediction: nobody is on the other side yet, so there is no profit to show. */
+  firstIn?: boolean;
+  /** Prediction: the payout on the last card this wallet shared for this market, when the new one is higher. */
+  previousPayout?: number | null;
   oddsYes?: number | null;
   pool?: string | null;
   closesAt?: number | null;
@@ -116,7 +126,7 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   try { await Promise.all([document.fonts.load(`800 76px ${SANS}`), document.fonts.load(`600 40px ${SANS}`)]); } catch { /* fallback fonts */ }
-  const logo = await loadImage("/brand-mark.png");
+  const logo = await loadImage(LOGO_MARK_SRC);
 
   // Background and globe.
   const bg = ctx.createRadialGradient(W, 0, 0, W, 0, W * 1.25);
@@ -163,8 +173,19 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
     const sx = 84 + 300 + 56;
     ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("STAKED", sx, top + 74);
     ctx.fillStyle = C.text; ctx.font = `800 52px ${SANS}`; ctx.fillText(`${data.staked} ${FEE_TOKEN_SYMBOL}`, sx, top + 132);
-    ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("PAYOUT IF RIGHT", sx, top + 198);
-    ctx.fillStyle = C.highlight; ctx.font = `800 52px ${SANS}`; ctx.fillText(`≈ ${data.payout} ${FEE_TOKEN_SYMBOL}`, sx, top + 256);
+    // The payout is a snapshot: it moves as others stake until the market closes, so the card says so.
+    if (data.firstIn) {
+      ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("FIRST IN", sx, top + 198);
+      ctx.fillStyle = C.highlight; ctx.font = `800 44px ${SANS}`; ctx.fillText("Payout grows", sx, top + 252);
+      ctx.fillStyle = C.muted; ctx.font = `400 20px ${SANS}`; ctx.fillText("as others take the other side", sx, top + 290);
+    } else {
+      ctx.fillStyle = C.muted; ctx.font = `500 16px ${MONO}`; ctx.fillText("PAYOUT IF RIGHT · NOW", sx, top + 198);
+      ctx.fillStyle = C.highlight; ctx.font = `800 52px ${SANS}`; ctx.fillText(`≈ ${data.payout} ${FEE_TOKEN_SYMBOL}`, sx, top + 256);
+      const note = data.previousPayout
+        ? `Up from ${data.previousPayout.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL} · can change until close`
+        : "Can change until the market closes";
+      ctx.fillStyle = data.previousPayout ? C.accent : C.muted; ctx.font = `${data.previousPayout ? 600 : 400} 20px ${SANS}`; ctx.fillText(note, sx, top + 294);
+    }
 
     // Odds bar.
     const by = top + 360;
@@ -184,7 +205,7 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
     ctx.fillStyle = C.teal; ctx.font = `700 20px ${MONO}`; ctx.fillText("I  CALLED  IT", W / 2, 330);
     ctx.save(); ctx.shadowColor = "rgba(18,217,245,.45)"; ctx.shadowBlur = 60;
     ctx.fillStyle = C.accent; ctx.font = `800 190px ${SANS}`;
-    const profit = Math.max(0, Number(data.payout) - Number(data.staked));
+    const profit = Math.max(0, (data.payoutValue ?? Number(data.payout.replace(/,/g, ""))) - (data.stakedValue ?? Number(data.staked.replace(/,/g, ""))));
     ctx.fillText(`+${profit.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, W / 2, 510);
     ctx.restore();
     ctx.fillStyle = C.text; ctx.font = `600 44px ${SANS}`; ctx.fillText(`${FEE_TOKEN_SYMBOL} profit`, W / 2, 575);
@@ -219,13 +240,36 @@ export async function drawShareCard(canvas: HTMLCanvasElement, data: ShareCardDa
   drawQr(ctx, link, W - 84 - 34 - 132, fy + 32, 132);
 }
 
-export default function ShareCardButton({ data, address, label }: { data: ShareCardData; address?: string; label?: string }) {
+/** Where this browser remembers the payout on the last prediction card shared for a market (for "Up from"). */
+function sharedPayoutKey(address: string | undefined, data: ShareCardData) {
+  return `asset-oracle-shared-payout:${(address ?? "").toLowerCase()}:${data.marketId}:${data.side}`;
+}
+
+function readSharedPayout(address: string | undefined, data: ShareCardData): number | null {
+  try {
+    const value = Number(window.localStorage.getItem(sharedPayoutKey(address, data)));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+
+export default function ShareCardButton({ data: base, address, label }: { data: ShareCardData; address?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [image, setImage] = useState<{ url: string; blob: Blob } | null>(null);
   const [message, setMessage] = useState("");
+  // Read when the card opens, so a payout that grew since the last share says "Up from".
+  const [previousPayout, setPreviousPayout] = useState<number | null>(null);
+  const data: ShareCardData = base.kind === "prediction" && !base.firstIn && previousPayout !== null &&
+    base.payoutValue !== undefined && base.payoutValue > previousPayout + 0.005
+    ? { ...base, previousPayout }
+    : base;
   const link = referralLink(address, data.marketId);
   // Redraw only when the card's content changes, not on every refresh of the page around it.
   const dataKey = JSON.stringify(data);
+
+  function rememberShared() {
+    if (data.kind !== "prediction" || data.firstIn || data.payoutValue === undefined) return;
+    try { window.localStorage.setItem(sharedPayoutKey(address, data), String(data.payoutValue)); } catch { /* storage unavailable */ }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -233,19 +277,58 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
     let url = "";
     const canvas = document.createElement("canvas");
     void drawShareCard(canvas, data, link).then(() => {
+      if (cancelled) return;
       canvas.toBlob((blob) => {
-        if (!blob || cancelled) return;
+        if (cancelled) return;
+        if (!blob) {
+          setMessage("Your share card could not be rendered. Close it and try again.");
+          return;
+        }
         url = URL.createObjectURL(blob);
         setImage({ url, blob });
       }, "image/png");
+    }).catch(() => {
+      if (!cancelled) setMessage("Your share card could not be rendered. Close it and try again.");
     });
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); setImage(null); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, dataKey, link]);
 
+  const { signMessageAsync } = useSignMessage();
+  const [cardPage, setCardPage] = useState<{ key: string; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  /** The card's own page: stored once per card, then reused by both buttons. */
+  async function cardPageUrl(): Promise<string> {
+    if (cardPage && cardPage.key === dataKey) return cardPage.url;
+    if (!image || !address) throw new Error("Connect your wallet to save or share this card.");
+    const stored = await uploadShareCard(image.blob, { marketId: data.marketId, kind: data.kind, address }, (message) => signMessageAsync({ message }));
+    setCardPage({ key: dataKey, url: stored.url });
+    return stored.url;
+  }
+
+  /**
+   * Opens the card's page in this browser tab (wallet browsers often block new tabs). Save opens it with only Download
+   * and Copy link; Share opens it with the X, WhatsApp, Telegram and Facebook logos. Both have a way back.
+   */
+  async function openCardPage(mode: "save" | "share") {
+    if (!image || busy) return;
+    rememberShared();
+    setBusy(true);
+    setMessage("Preparing your image…");
+    try {
+      const url = await cardPageUrl();
+      window.location.assign(`${url}?mode=${mode}`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The card could not be prepared. Try again.");
+      setBusy(false);
+    }
+  }
+
   async function share() {
     if (!image) return;
     const file = new File([image.blob], `asset-oracle-market-${data.marketId}.png`, { type: "image/png" });
+    rememberShared();
     const text = data.kind === "win" ? `I called it on Asset Oracle! ${link}` : `I predicted ${data.side} on Asset Oracle. Think I'm wrong? ${link}`;
     try {
       if (navigator.canShare?.({ files: [file] })) {
@@ -257,11 +340,16 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
       if ((error as { name?: string })?.name === "AbortError") return;
     }
     download();
-    setMessage("Image saved. Attach it to your post.");
+    setMessage("Downloading. Check your gallery or Downloads, then attach it to your post.");
   }
 
   function download() {
-    if (!image) return;
+    if (!image || busy) return;
+    rememberShared();
+    // Lock the buttons for a while so repeat taps don't start several downloads.
+    setBusy(true);
+    setMessage("Downloading… check your Downloads or Gallery.");
+    window.setTimeout(() => setBusy(false), 10_000);
     const anchor = document.createElement("a");
     anchor.href = image.url;
     anchor.download = `asset-oracle-market-${data.marketId}.png`;
@@ -270,17 +358,17 @@ export default function ShareCardButton({ data, address, label }: { data: ShareC
 
   return (
     <>
-      <button type="button" className="secondary-button share-card-button" onClick={() => { setMessage(""); setOpen(true); }}>
+      <button type="button" className="secondary-button share-card-button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setImage(null); setMessage(""); setPreviousPayout(readSharedPayout(address, base)); setOpen(true); }}>
         <Share2 size={16} aria-hidden="true" /> {label ?? (data.kind === "win" ? "Share my win" : "Share my prediction")}
       </button>
       {open && createPortal(
-        <div className="approval-modal-backdrop" role="dialog" aria-modal="true" aria-label="Share card" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <div className="approval-modal-backdrop share-card-backdrop" role="dialog" aria-modal="true" aria-label="Share card" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div className="share-card-modal">
             <button type="button" className="share-card-close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
             {image ? <img className="share-card-preview" src={image.url} alt={`Share card for market ${data.marketId}`} /> : <div className="share-card-preview skeleton" aria-label="Drawing your card" />}
             <div className="share-card-actions">
-              <button type="button" className="primary-button" disabled={!image} onClick={() => void share()}><Share2 size={16} aria-hidden="true" /> Share</button>
-              <button type="button" className="secondary-button" disabled={!image} onClick={download}><Download size={16} aria-hidden="true" /> Save image</button>
+              <button type="button" className="primary-button" disabled={!image || busy} onClick={() => void (address ? openCardPage("share") : share())}><Share2 size={16} aria-hidden="true" /> Share</button>
+              <button type="button" className="secondary-button" disabled={!image || busy} onClick={() => (address ? void openCardPage("save") : download())}><Download size={16} aria-hidden="true" /> Save image</button>
             </div>
             {message && <p className="wallet-message" role="status">{message}</p>}
           </div>

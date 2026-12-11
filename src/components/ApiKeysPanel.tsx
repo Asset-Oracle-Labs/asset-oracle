@@ -6,6 +6,10 @@ import "./apiKeys.css";
 import { API_BASE_URL } from "../config/env";
 import { ensureWalletSession, getWalletSession } from "../markets/marketApi";
 import ApiPlanPanel, { type PlansInfo } from "./ApiPlanPanel";
+import { SITE } from "../config/site";
+
+/** Must match API_TERMS_VERSION on the server (docs/api-terms.md). */
+const API_TERMS_VERSION = "v1";
 
 /**
  * Key management goes through the main backend (/api/developer), so there is no second server to
@@ -86,6 +90,7 @@ export default function ApiKeysPanel() {
     return () => { cancelled = true; };
   }, []);
   const [label, setLabel] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -165,7 +170,7 @@ export default function ApiKeysPanel() {
     setError("");
     setCopied(false);
     try {
-      const made = await call<{ key: string }>("/keys", { method: "POST", session, body: JSON.stringify({ label: label.trim().slice(0, 60) }) });
+      const made = await call<{ key: string }>("/keys", { method: "POST", session, body: JSON.stringify({ label: label.trim().slice(0, 60), acceptedTerms: API_TERMS_VERSION }) });
       setNewKey(made.key);
       setLabel("");
       await loadKeys(session);
@@ -225,7 +230,7 @@ export default function ApiKeysPanel() {
   return (
     <div className="site-section api-keys-panel">
       <h2>Your API keys</h2>
-      <p>{plansInfo?.enabled ? "Start free, upgrade when you need more." : "Free while Asset Oracle is on testnet."} {plan ? `Your plan: ${plan.perMinute} requests a minute and ${plan.dailyLimit.toLocaleString()} a day.` : "Free plan: 60 requests a minute and 5,000 a day."}</p>
+      <p>{plansInfo?.enabled ? "Start free, upgrade when you need more." : "Free while Asset Oracle is on testnet."} {(() => { const shown = plan ?? plansInfo?.plans.find((item) => item.name === "free"); return shown ? `${plan ? "Your plan" : "Free plan"}: ${shown.perMinute} requests a minute and ${shown.dailyLimit.toLocaleString()} a day.` : ""; })()}</p>
 
       {!isConnected ? (
         <div className="api-keys-card">
@@ -253,7 +258,11 @@ export default function ApiKeysPanel() {
           <div className="api-keys-create">
             <label htmlFor="api-key-label">Name for the new key (optional)</label>
             <input id="api-key-label" type="text" maxLength={60} placeholder="For example: my app" value={label} onChange={(event) => setLabel(event.target.value)} disabled={busy || atLimit} />
-            <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit}>{busy ? "Working…" : "Create key"}</button>
+            <label className="api-terms-check">
+              <input type="checkbox" checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} disabled={busy || atLimit} />
+              <span>I accept the <a href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a> ({API_TERMS_VERSION}).</span>
+            </label>
+            <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit || !acceptTerms}>{busy ? "Working…" : "Create key"}</button>
             {atLimit && plan && <p className="site-note">You have {plan.maxKeysPerWallet} active keys, the most allowed. Revoke one to create another.</p>}
           </div>
 

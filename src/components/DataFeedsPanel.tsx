@@ -12,7 +12,11 @@ const DATA_API_URL = ((import.meta.env.VITE_DEVELOPER_API_URL as string | undefi
   || `${API_BASE_URL}/api/developer`) + "/v1/data";
 
 type Reading = { value: number; unit: string; observedAt: string; retrievedAt: string; provider: string; sourceUrl: string; fingerprint: string };
-type Feed = { id: string; name: string; group: string; unit: string; provider: string; latest: Reading | null };
+type Quality = { level: "ok" | "caution" | "stale" | "no_data"; notes?: string[] };
+type Feed = { id: string; name: string; group: string; unit: string; provider: string; latest: Reading | null; quality?: Quality };
+
+/** A short label for anything less than "ok" (older servers send no quality: nothing is shown). */
+const QUALITY_LABEL: Record<string, string> = { caution: "Thin market", stale: "Stale", no_data: "No data yet" };
 type SportResult = {
   matchId: number; competition: string; kickoff: string; homeTeam: string; awayTeam: string;
   homeScore: number; awayScore: number; finalHomeScore: number | null; finalAwayScore: number | null; decidedIn: string; fingerprint: string;
@@ -100,7 +104,7 @@ export default function DataFeedsPanel() {
   return (
     <div className="site-section api-keys-panel data-feeds-panel">
       <h2>Asset Oracle Data</h2>
-      <p>Checked data for your app: crypto prices, stablecoin and regional token figures, African exchange rates, real-world assets, US economic releases and final football and NBA results. Every value carries its provider, its source link and a fingerprint you can check.</p>
+      <p>Checked data for your app: crypto prices, stablecoin and regional token figures, African exchange rates, RWA, US economic releases and final football and NBA results. Every value carries its provider, its source link and a fingerprint you can check.</p>
 
       <div className="api-keys-create">
         <label htmlFor="data-api-key">Your API key</label>
@@ -132,6 +136,9 @@ export default function DataFeedsPanel() {
                     <span>{feed.group}</span>
                     <span>Provider: {feed.provider}</span>
                     {feed.latest && <span>Updated {when(feed.latest.retrievedAt)}</span>}
+                    {feed.quality && QUALITY_LABEL[feed.quality.level] && (
+                      <span className={`data-quality data-quality-${feed.quality.level}`} title={feed.quality.notes?.join(" ")}>{QUALITY_LABEL[feed.quality.level]}</span>
+                    )}
                   </div>
                 </li>
               ))}

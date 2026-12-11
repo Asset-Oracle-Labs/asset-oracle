@@ -19,15 +19,20 @@ const BY_COIN_ID: Record<string, BrandLogo> = {
   "giant-token": logo("giant", "Giant Token"),
   "crepe-2": logo("crepe", "CREPE"),
   tartswap: logo("tartswap", "TartSwap"),
+  "pax-gold": logo("paxg", "PAX Gold"),
 };
 
 const BY_TOKEN_SYMBOL: Record<string, BrandLogo> = {
   SHALOM: logo("shalom", "Shalom"),
+  WNT: logo("wnt", "Wicrypt"),
+  CLAW: logo("assetclaw", "AssetClaw"),
 };
 
 /** Lower-case token contract addresses. */
 const BY_TOKEN_ADDRESS: Record<string, BrandLogo> = {
   "0xf20f989caf263c513f9183b4fed88f14fc04c8db": logo("shalom", "Shalom"),
+  "0xec6943bb984aed25ec96986898721a7f8ab6212e": logo("wnt", "Wicrypt"),
+  "0x518673e084a25c0d2a186794f4da0f87543ac0e2": logo("assetclaw", "AssetClaw Genesis 625"),
   "0x45804880de22913dafe09f4980848ece6ecbaf78": logo("paxg", "PAX Gold"),
 };
 
@@ -49,6 +54,23 @@ const BY_FUND_SYMBOL: Record<string, BrandLogo> = {
   OUSG: logo("ondo", "Ondo OUSG"),
 };
 
+/**
+ * AfriFlux stablecoin apps (mainnet Regional, 8 Dec 2026): matched by the product name the market settles on
+ * (resolutionRule.query.venue). Each is the product's own mark, cut to our 256×256 circle.
+ */
+const BY_AFRIFLUX_VENUE: Record<string, BrandLogo> = {
+  azza: logo("azza", "Azza"),
+  busha: logo("busha", "Busha"),
+  monica: logo("monica", "Monica"),
+  luno: logo("luno", "Luno"),
+  roqqu: logo("roqqu", "Roqqu"),
+  raenest: logo("raenest", "Raenest"),
+  quidax: logo("quidax", "Quidax"),
+  spenda: logo("spenda", "Spenda"),
+  hyperfx: logo("hyperfx", "HyperFX"),
+  flutterwave: logo("flutterwave", "Flutterwave"),
+};
+
 /** CoinMarketCap coin slugs. */
 const BY_CMC_SLUG: Record<string, BrandLogo> = {
   "blackrock-usd-institutional-digital-liquidity-fund": logo("blackrock", "BlackRock BUIDL"),
@@ -64,10 +86,21 @@ const BY_PROTOCOL: Record<string, BrandLogo> = {
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+/** Asset Chain network markets: activity of tokens on the chain itself (transfers, supply), shown with Asset Chain's logo. */
+const ASSET_CHAIN_NETWORK_TOKENS = new Set([
+  "0x26e490d30e73c36800788dc6d6315946c4bbea24", // USDT on Asset Chain
+]);
+
 export function brandLogoFor(rule: LogoRule): BrandLogo | null {
   const query = rule?.query;
   if (rule?.metric?.trim() === "rwa_total_tvl") return logo("defillama", "DeFiLlama RWA");
   if (!query) return null;
+  if (text(rule?.sourceId).toLowerCase() === "assetchain" && ASSET_CHAIN_NETWORK_TOKENS.has(text(query.tokenAddress).toLowerCase())) {
+    return logo("assetchain", "Asset Chain");
+  }
+  if (text(rule?.sourceId).toLowerCase() === "afriflux") {
+    return BY_AFRIFLUX_VENUE[text(query.venue).toLowerCase().replace(/[^a-z0-9]/g, "")] ?? null;
+  }
   return (
     BY_FUND_SYMBOL[text(query.fundSymbol).toUpperCase()] ??
     BY_CMC_SLUG[text(query.cmcSlug).toLowerCase()] ??

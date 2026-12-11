@@ -1,19 +1,30 @@
 # Fees
 
-Asset Oracle fees depend on the network and the deployed contract version. Always check the network and transaction preview before staking or submitting a proposal.
+Always check the network and the transaction preview before staking or submitting a proposal.
 
-The sections below describe **Mainnet Market Manager V4**. The Enugu testnet runs V3, which handles trading fees and one-sided markets differently; see [Testnet market rules](testnet-setup.md#testnet-market-rules-market-manager-v3).
+The rules below are those of **Asset Oracle Markets V5**, which runs on testnet now (with test USDC) and will run on
+mainnet (with USDT). Quick Rounds have their own, simpler fee: see [Quick Rounds](quick-rounds.md#payouts).
 
-## Mainnet market fees (Market Manager V4)
+## Market fees (Markets V5)
 
-- **Trading fee:** 1% of the stake, charged in addition to the stake. The fee is rounded up and held while the market is open.
-- **Trading-fee refund:** If a market closes without qualifying stakes on both YES and NO sides, the market becomes refundable and participants receive their stake and trading fee back. The same applies if the market is cancelled while open.
-- **Trading-fee release:** When a market closes with both sides meeting any configured minimum, the held trading fees are credited to the treasury. From that point the trading fee is not refundable, even if the market later becomes refundable because validators did not resolve it or decide a dispute in time; in those cases only the stake is returned.
-- **Settlement fee:** The contract's configured settlement fee is snapshotted when the market is created. The deployed V4 default is 10%, which is also the contract's maximum. It is taken from the market pool during settlement and capped by the losing-side pool, so winners always receive at least their stake back.
-- **Settlement-fee allocation:** 15% of the settlement fee is allocated to the deciding validators; the remaining 85% goes to the treasury. Validator rewards are credited to the wallets that cast the deciding votes.
-- **INVALID outcome:** If a market is finalized as INVALID, each participant receives their stake back and no settlement fee is charged. The trading fee has already been released and is not refunded.
+- **Trading fee:** 1% of the stake, charged in addition to the stake and rounded up. It is held while the market is
+  open.
+- **Trading-fee refund:** if a market closes without enough stakes on both YES and NO (testnet: at least 5 USDC on
+  each side), it becomes refundable and everyone gets their stake **and** trading fee back. The same applies if the
+  market is cancelled while open.
+- **Trading-fee release:** when a market closes with both sides, the held trading fees go to the treasury. From then
+  on the trading fee is not refundable, even if the market later ends as INVALID or becomes refundable; only the stake
+  is returned in those cases.
+- **Settlement fee:** 10% of the winners' **profit** only (the losing side's pool), fixed when the market is created.
+  Every winner gets the full stake back plus 90% of their share of the losing pool. Example: you stake 2 USDT on YES,
+  YES wins, and your share of the NO pool is 1 USDT; you receive 2 + 0.9 = 2.9 USDT.
+- **Settlement-fee split:** 15% goes to the validators who decided the result, 85% to the treasury.
+- **INVALID result:** everyone gets their stake back and no settlement fee is charged. The trading fee has already
+  been released and is not refunded.
+- **Dispute deposit:** set per market (testnet: 5 USDC). Returned if the result changes or the dispute times out;
+  otherwise it goes to the treasury. See [Disputes](disputes.md).
 
-The market's contract version and on-chain configuration govern; these details should not be assumed to apply to older versions.
+The market's on-chain settings govern. Always check the amounts shown before you confirm.
 
 ## Manual proposal fees
 

@@ -28,6 +28,43 @@ Position changes depend on the market state and contract rules. Review the marke
 
 Claims depend on the market's closure, resolution, finalization and contract rules. Check the market status and your position.
 
+## Can I set limits on my predictions?
+
+Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take a break (24 hours, 7 days or 30 days) or exclude yourself (6 months, 1 year or 5 years). Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. The site checks them before every stake and Quick Round bet. Open predictions still settle and pay out as normal. You must be 18 or older to use Asset Oracle.
+
+## How long do settled markets stay on the site?
+
+30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays on Asset Chain for good. Developers still get the result from `/v1/outcomes`.
+
+## Can I see amounts in my own currency or language?
+
+Yes. Open **Settings** to choose a display currency (any of about 160, set from your country at first),
+a language (English, Español, Français, Português, Kiswahili or Naijá), how odds are shown (62% or 1.6×), whether
+times are in Lagos time or your own, your quick stake amounts, a data saver and hiding balances. You still pay in
+USDT: other currencies are shown with "≈" as a guide, at rates from ExchangeRate-API. Market questions stay in
+English for now. Settings are saved in your browser.
+
+## Which Asset Chain token markets are there, and how are thin pools handled?
+
+Asset Chain token markets are settled from AssetClaw Markets data: median price over 24 hours, trading volume and
+number of trades over 24 hours (from each pool's hourly candles), and AssetClaw Genesis 625 NFT sales over 7 days.
+The bot also opens markets on the deepest verified Asset Chain tokens automatically. No new market is opened on a token
+whose pools hold less than $1,000, or that AssetClaw flags as thin, hidden, revoked or low safety: a thin pool can be
+pushed for a moment, and markets settle on medians or full-day totals rather than one price.
+
+## How do points work?
+
+Points come when your predictions settle: 10 for each settled prediction, plus 1 per whole unit staked (up to 50),
+plus 10 when your side wins. Refunded markets earn nothing, and you need to stake at least 1 unit. You also earn 5 a
+day for each day in a row you predict (up to 35), 20 when someone you referred has their first prediction settle, 50
+when your paid market proposal is published, and 15 for each validator vote that matches the final result. Quick
+Rounds earn 2 for each round that ends UP or DOWN, plus 3 when you called it right (at most 100 a day).
+
+Holders of 100,000+ SHALOM or an AssetClaw Genesis 625 NFT earn double. A wallet earns at most 500 points a day. Each
+month is a season with its own leaderboard; all-time points set your tier (Bronze 100, Silver 1,000, Gold 5,000,
+Diamond 20,000). See yours in **Portfolio → Points**. On testnet, wallets with 5 or more settled predictions get the
+**Early Tester** badge, which stays with them on mainnet. Points are not a token or cash payout.
+
 ## Where can I check a transaction?
 
 Use the explorer for the network on which the transaction was made.

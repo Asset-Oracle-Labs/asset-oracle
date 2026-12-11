@@ -8,14 +8,19 @@ import type { FaqItem } from "../content/faq";
 export type PageMeta = { path: string; title: string; description: string; index: boolean };
 
 const DEFAULT_DESCRIPTION =
-  "Prediction markets on crypto, sports, real-world assets and the economy. Every result is resolved from verified data and settled on Asset Chain.";
+  "Prediction markets on crypto, sports, RWA and the economy. Every result is resolved from verified data and settled on Asset Chain.";
 
 export const PAGE_META: Record<string, PageMeta> = {
+  "Not Found": { path: "/", title: "Page not found | Asset Oracle", description: "This address does not exist on Asset Oracle.", index: false },
   Home: { path: "/", title: "Asset Oracle | Predict real-world outcomes, settled on-chain", description: DEFAULT_DESCRIPTION, index: true },
-  Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, real-world assets and economics", description: "Browse live prediction markets on crypto, sports, real-world assets and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
+  Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, RWA and economics", description: "Browse live prediction markets on crypto, sports, RWA and economic data. Each market names its data source, and every result is settled on Asset Chain.", index: true },
   Developers: { path: "/developers", title: "Developer API | Asset Oracle: verified real-world outcomes", description: "Read published markets, verified results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },
   "Terms of Service": { path: "/terms", title: "Terms of Service | Asset Oracle", description: "The terms for using Asset Oracle.", index: true },
   Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },
+  Status: { path: "/status", title: "Status | Asset Oracle", description: "Live health of the Asset Oracle server, bot and on-chain settlement.", index: true },
+  Treasury: { path: "/treasury", title: "How fees work | Asset Oracle", description: "Asset Oracle's fixed fees and where they go, set in the Markets contract.", index: true },
+  Stats: { path: "/stats", title: "Prediction stats | Asset Oracle", description: "Win rate, streaks, best calls and badges, read from the chain.", index: false },
+  FAQ: { path: "/faq", title: "FAQ | Asset Oracle", description: "Answers about predicting, results, data, wallets and Asset Chain.", index: true },
   Contact: { path: "/contact", title: "Contact | Asset Oracle", description: "Get in touch with the Asset Oracle team.", index: true },
   // Personal or restricted pages: shown with a title, never listed in search results.
   Portfolio: { path: "/portfolio", title: "Portfolio | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
@@ -25,7 +30,10 @@ export const PAGE_META: Record<string, PageMeta> = {
   Referrals: { path: "/referrals", title: "Referrals | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   Admin: { path: "/admin", title: "Admin | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   "Market Creators": { path: "/market-creators", title: "Market Creators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  "Support Admin": { path: "/support-admin", title: "Support Admin | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   Validators: { path: "/validators", title: "Validators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Guide: { path: "/guide", title: "Guide | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Settings: { path: "/settings", title: "Settings | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
 };
 
 export const FOUNDER = {
