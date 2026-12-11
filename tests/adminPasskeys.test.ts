@@ -76,7 +76,10 @@ test("short error messages point to the fingerprint check", () => {
 test("the admin page hides its tools until the fingerprint check is done", () => {
   const dashboard = readFileSync("src/components/AdminDashboard.tsx", "utf8");
   assert.match(dashboard, /<AdminPasskeyPanel /);
-  assert.match(dashboard, /\{passkeyGate !== "confirm" && <>\s*<div className="admin-section-nav/);
+  assert.match(dashboard, /\{passkeyGate !== "confirm" && <>\s*\{\(role === "OWNER" \|\| role === "MARKET_CREATOR"\) && activeSection === "proposals"/);
+  // The owner wallet change is on-chain, so it has its own section outside the fingerprint gate, not the top of the page.
+  assert.match(dashboard, /ownerWalletSection && activeSection === "owner-wallet" && <OwnerWalletChangePanel \/>/);
+  assert.equal((dashboard.match(/<OwnerWalletChangePanel/g) ?? []).length, 1);
   const api = readFileSync("src/markets/marketApi.ts", "utf8");
   assert.equal((api.match(/isPasskeyRequiredResponse\(data\)/g) ?? []).length, 2, "both request helpers tell the admin page");
 });
