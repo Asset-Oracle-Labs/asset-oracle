@@ -860,7 +860,9 @@ export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
     count: number;
-  }>("/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
+  // The server picks the chain from ?chainId= (it never read the X-Chain-ID header on this route), so BNB Smart Chain
+  // and Base wallets were sent Asset Chain's list, which the site then filtered down to nothing.
+  }>(chainId ? `/api/markets/public?chainId=${encodeURIComponent(String(chainId))}` : "/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
 }
 
 /** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */
