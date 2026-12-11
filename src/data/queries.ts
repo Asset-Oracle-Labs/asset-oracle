@@ -99,7 +99,7 @@ function publishedMarketsOptions(chainId = CONFIGURED_CHAIN_ID, managerAddress: 
   return queryOptions({
     queryKey: ["markets", scope] as const,
     queryFn: async () => {
-      const result = await listPublishedMarkets(chainId);
+      const result = await listPublishedMarkets(NETWORK.isTestnet ? undefined : chainId);
       const markets = toDisplayMarkets(result.markets ?? [], chainId, managerAddress);
       writePersisted(storage, markets);
       return markets;
@@ -158,7 +158,7 @@ export function useDashboardStats() {
     queryFn: async ({ signal }) => {
       const response = await fetch(`${API_BASE_URL}/api/stats/dashboard`, {
         signal,
-        headers: { Accept: "application/json", "X-Chain-ID": String(chainId) },
+        headers: NETWORK.isTestnet ? { Accept: "application/json" } : { Accept: "application/json", "X-Chain-ID": String(chainId) },
       });
       if (!response.ok) throw new Error("Dashboard statistics are unavailable.");
       const data = await response.json();
