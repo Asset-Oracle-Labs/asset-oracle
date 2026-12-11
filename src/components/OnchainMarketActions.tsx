@@ -70,7 +70,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const [yesSide, setYesSide] = useState(() => new URLSearchParams(window.location.search).get("side") !== "no");
   const [codeVerified, setCodeVerified] = useState(false);
   const [managerCompatible, setManagerCompatible] = useState(false);
-  // Markets V5: the Asset Oracle Verify contract that decides this market (null on V3/V4).
+  // The Asset Oracle Verify contract that decides this market (null until the contract check finishes).
   const [verifyAddress, setVerifyAddress] = useState<Address | null>(null);
   const [codeCheckDone, setCodeCheckDone] = useState(false);
   const [message, setMessage] = useState("");
@@ -111,54 +111,18 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       setCodeVerified(codeExists);
       setCodeCheckDone(true);
       if (!codeExists) return;
-      // Markets V5 has verify() and no validators of its own; V3/V4 are checked below as before.
+      // Markets V5 and V6 have verify(): the Asset Oracle Verify contract decides their results.
       const verifyOfManager = await client.readContract({ address: managerCode, abi: marketManagerV5Abi, functionName: "verify" })
         .then((value) => (/^0x0{40}$/i.test(value) ? null : value), () => null);
-      if (verifyOfManager) {
-        try {
-          const shape = await client.readContract({ address: managerCode, abi: assetOracleMarketManagerAbi, functionName: "getMarket", args: [marketId] });
-          if (!cancelled) {
-            setVerifyAddress(verifyOfManager);
-            setManagerCompatible(Boolean(shape && typeof shape === "object" && "marketType" in shape && "evidenceHash" in shape));
-          }
-        } catch {
-          if (!cancelled) setManagerCompatible(false);
-        }
+      if (!verifyOfManager) {
+        if (!cancelled) setManagerCompatible(false);
         return;
       }
       try {
-        const [disputeTimeout, disputeConsensusProbe, currentMarketShape] = await Promise.all([
-          client.readContract({
-            address: managerCode,
-            abi: assetOracleMarketManagerAbi,
-            functionName: "DISPUTE_RESOLUTION_TIMEOUT",
-          }),
-          client.readContract({
-            address: managerCode,
-            abi: assetOracleMarketManagerAbi,
-            functionName: "disputeConsensusReached",
-            args: [0n],
-          }),
-          client.readContract({
-            address: managerCode,
-            abi: assetOracleMarketManagerAbi,
-            functionName: "getMarket",
-            args: [marketId],
-          }),
-        ]);
-        const currentMarketTupleVerified = Boolean(
-          currentMarketShape &&
-          typeof currentMarketShape === "object" &&
-          "marketType" in currentMarketShape &&
-          "stablecoin" in currentMarketShape &&
-          "evidenceHash" in currentMarketShape
-        );
+        const shape = await client.readContract({ address: managerCode, abi: assetOracleMarketManagerAbi, functionName: "getMarket", args: [marketId] });
         if (!cancelled) {
-          setManagerCompatible(
-            disputeTimeout === 604800n &&
-            typeof disputeConsensusProbe === "boolean" &&
-            currentMarketTupleVerified
-          );
+          setVerifyAddress(verifyOfManager);
+          setManagerCompatible(Boolean(shape && typeof shape === "object" && "marketType" in shape && "evidenceHash" in shape));
         }
       } catch {
         if (!cancelled) setManagerCompatible(false);
@@ -200,13 +164,6 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     functionName: "getQuestion",
     args: [verifyQuestionId.data ?? 0n],
     query: { enabled: Boolean(verifyAddress && verifyQuestionId.data) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
-  });
-  const disputeConsensus = useReadContract({
-    address: manager,
-    abi: assetOracleMarketManagerAbi,
-    functionName: "disputeConsensusReached",
-    args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   // Version 3 contract reads. An older contract has none of these, so a failed read means "not set".
   const settlementFeeBps = useReadContract({
@@ -283,7 +240,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const masked = (text: string) => (viewSettings.hideBalances ? "••••" : text);
   const oddsYes = poolYes + poolNo > 0n ? Number((poolYes * 100n) / (poolYes + poolNo)) : null;
   const payoutIfRight = market.data && parsedAmount > 0n
-    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.settlementFeeOnProfit)
+    ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n)
     : null;
   const allowance = useReadContract({
     address: feeTokenAddress!,
@@ -340,7 +297,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       const won = outcome === MARKET_OUTCOME.YES ? positionYes : positionNo;
       const winPool = outcome === MARKET_OUTCOME.YES ? data.totalYes : data.totalNo;
       if (won === 0n || winPool === 0n) return null;
-      const paid = winnerPayout(won, winPool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit);
+      const paid = winnerPayout(won, winPool, data.totalStaked, feeBps);
       return {
         kind: "win", marketId: marketId.toString(), question: data.question, side: outcome === MARKET_OUTCOME.YES ? "YES" : "NO",
         staked: fmt(won), payout: fmt(paid), stakedValue: toNumber(won), payoutValue: toNumber(paid), evidenceSource: (() => { try { return new URL(data.evidenceSource).hostname.replace(/^www\./, ""); } catch { return null; } })(),
@@ -350,7 +307,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     const mine = side === "YES" ? positionYes : positionNo;
     const sidePool = side === "YES" ? data.totalYes : data.totalNo;
     // Same split as the contract; it is only a snapshot, since it moves until the market closes.
-    const payout = sidePool > 0n ? winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit) : mine;
+    const payout = sidePool > 0n ? winnerPayout(mine, sidePool, data.totalStaked, feeBps) : mine;
     return {
       kind: "prediction", marketId: marketId.toString(), question: data.question, side,
       staked: fmt(mine), payout: fmt(payout), stakedValue: toNumber(mine), payoutValue: toNumber(payout),
@@ -368,7 +325,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     const rows: Array<{ side: "YES" | "NO"; amount: bigint; firstIn: boolean }> = [];
     for (const [side, mine, sidePool, otherPool] of [["YES", positionYes, data.totalYes, data.totalNo], ["NO", positionNo, data.totalNo, data.totalYes]] as const) {
       if (mine <= 0n || sidePool <= 0n) continue;
-      rows.push({ side, amount: winnerPayout(mine, sidePool, data.totalStaked, feeBps, NETWORK.settlementFeeOnProfit), firstIn: otherPool === 0n });
+      rows.push({ side, amount: winnerPayout(mine, sidePool, data.totalStaked, feeBps), firstIn: otherPool === 0n });
     }
     return rows;
   })();
@@ -437,20 +394,18 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const v5Stage = question ? Number(question.status) : null;
   const canStartTimeoutRefund = safe && isConnected && hasPosition && !claimed &&
     Number(marketData?.status) === MARKET_STATUS.CLOSED &&
-    (verifyAddress
-      ? v5Stage !== VERIFY_QUESTION_STATUS.FINAL && Date.now() / 1000 >= closeTime + 30 * 24 * 3600
-      : Date.now() / 1000 >= closeTime + Number(marketData?.challengePeriod ?? 0n));
+    Boolean(verifyAddress) && v5Stage !== VERIFY_QUESTION_STATUS.FINAL && Date.now() / 1000 >= closeTime + 30 * 24 * 3600;
 
   // Dispute: a staker may challenge a validator result while its challenge window is open.
   // The contract allows one dispute per market; after the validators re-review it, the result cannot be disputed again.
   const marketStatus = Number(marketData?.status);
-  // V4: the challenge stage is the DISPUTED status. V5: Verify has proposed a result and its window is running.
-  const inChallengeStage = verifyAddress ? v5Stage === VERIFY_QUESTION_STATUS.PROPOSED : marketStatus === MARKET_STATUS.DISPUTED;
+  // The challenge stage: Verify has proposed a result and its window is running.
+  const inChallengeStage = v5Stage === VERIFY_QUESTION_STATUS.PROPOSED;
   const challengeEndsAt = question && v5Stage === VERIFY_QUESTION_STATUS.PROPOSED
     ? Number(question.proposedAt + question.challengePeriod)
     : marketData ? Number(marketData.resolvedAt + marketData.challengePeriod) : 0;
   const challengeOpen = Date.now() / 1000 < challengeEndsAt;
-  const disputeAlreadyDecided = verifyAddress ? Boolean(question?.disputed) : disputeConsensus.data === true;
+  const disputeAlreadyDecided = Boolean(question?.disputed);
   const disputeUrlValid = (() => {
     try {
       const parsed = new URL(disputeUrl.trim());
@@ -491,7 +446,6 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       void balance.refetch();
       void allowance.refetch();
       void tokenConfig.refetch();
-      void disputeConsensus.refetch();
     } else if (receipt.isError) {
       setMessage("Transaction receipt failed. Check the transaction in the explorer.");
     }
@@ -706,9 +660,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <div className="stake-payout-preview" role="status">
                 <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
                 <strong>{Number(formatUnits(payoutIfRight, decimals)).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, decimals))} /></strong>
-                <small>You pay {formatUnits(totalRequired, decimals)} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
-                  ? <>winners get their stake back plus their share of the other side, after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</>
-                  : <>winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</>}</small>
+                <small>You pay {formatUnits(totalRequired, decimals)} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; winners get their stake back plus their share of the other side,
+                  after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</small>
               </div>
             )}
             {(allowance.data ?? 0n) < totalRequired && parsedAmount > 0n && (
@@ -741,7 +694,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {!inChallengeStage && marketData && <div className="dispute-window-note">
             <strong>Dispute window</strong>
             <p>{disputeWindowText({
-              stage: v5Stage, status: marketStatus, disputed: Boolean(question?.disputed) || disputeConsensus.data === true,
+              stage: v5Stage, status: marketStatus, disputed: Boolean(question?.disputed),
               windowSeconds: Number(question?.challengePeriod ?? marketData.challengePeriod ?? 0n),
               deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, decimals)} ${FEE_TOKEN_SYMBOL}` : null,
             })}</p>
@@ -759,7 +712,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <button className="secondary-button" type="button" disabled={!canDispute || isWalletPending || receipt.isLoading} onClick={submitDispute}>
                 {isWalletPending && lastAction === "dispute" ? "Confirm dispute in wallet…" : receipt.isLoading && lastAction === "dispute" ? "Filing dispute…" : "Dispute this result"}
               </button>
-              <p className="disabled-note">Disputing sends the result to the validators for a second review; {verifyAddress ? "three of five" : "two"} must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
+              <p className="disabled-note">Disputing sends the result to the validators for a second review; three of five must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
               {disputeBondAmount > 0n && <p className="disabled-note">
                 A refundable deposit of {formatUnits(disputeBondAmount, decimals)} {FEE_TOKEN_SYMBOL} is needed. You get it back if the validators change the result or do not decide in time; it goes to the treasury if they confirm the original result.
                 {(allowance.data ?? 0n) < disputeBondAmount ? " Your wallet will first ask you to approve the deposit, then you press Dispute again." : ""}
@@ -768,8 +721,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             </>}
           </div>}
           {(marketStatus === MARKET_STATUS.ARBITRATION || v5Stage === VERIFY_QUESTION_STATUS.DISPUTED) && <p>This result was disputed and the validators are reviewing it again. If they cannot agree within 7 days, every stake becomes refundable.</p>}
-          {Number(marketData?.status) === MARKET_STATUS.CLOSED && (!verifyAddress || canStartTimeoutRefund) && <p>This market has closed but has not been resolved. After the contract timeout, an eligible participant can enable refunds.</p>}
-          {Number(marketData?.status) === MARKET_STATUS.CLOSED && (!verifyAddress || canStartTimeoutRefund) && <button className="primary-button" type="button" disabled={!canStartTimeoutRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("timeout")}>Enable timeout refunds</button>}
+          {Number(marketData?.status) === MARKET_STATUS.CLOSED && canStartTimeoutRefund && <p>This market has closed but has not been resolved. After the contract timeout, an eligible participant can enable refunds.</p>}
+          {Number(marketData?.status) === MARKET_STATUS.CLOSED && canStartTimeoutRefund && <button className="primary-button" type="button" disabled={!canStartTimeoutRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("timeout")}>Enable timeout refunds</button>}
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
           {Number(marketData?.outcome) === MARKET_OUTCOME.INVALID && <p>Invalid outcome: the contract returns the net stake through the settlement claim path.</p>}
         </>}

@@ -14,10 +14,10 @@ test("the fee rounds up like the contract, so the approval is never one unit sho
 
 
 test("payout preview matches the contract's split", () => {
-  // Empty market: you get your stake back minus the 10% settlement fee.
-  assert.equal(estimatePayout(10_000_000n, 0n, 0n, 1_000n), 9_000_000n);
-  // 10 on YES joining 30 YES / 70 NO: pool 110, fee 11, YES pool 40 → 10 * 99 / 40 = 24.75.
-  assert.equal(estimatePayout(10_000_000n, 30_000_000n, 100_000_000n, 1_000n), 24_750_000n);
+  // Empty market: no one on the other side, so no profit and no fee. You get your stake back.
+  assert.equal(estimatePayout(10_000_000n, 0n, 0n, 1_000n), 10_000_000n);
+  // 10 on YES joining 30 YES / 70 NO: pool 110, fee 10% of the 70 profit = 7, YES pool 40 → 10 * 103 / 40 = 25.75.
+  assert.equal(estimatePayout(10_000_000n, 30_000_000n, 100_000_000n, 1_000n), 25_750_000n);
 });
 
 test("Max leaves room for the rounded-up fee", () => {
@@ -26,25 +26,22 @@ test("Max leaves room for the rounded-up fee", () => {
   assert.ok(getStakeTotalWithFee(maxStakeForBalance(7_777_777n)) <= 7_777_777n);
 });
 
-test("Markets V5: the settlement fee is charged on the winners' profit only", () => {
-  // 900 USDC joins YES against 1 USDC on NO. The live V3 testnet takes 10% of the whole pool (90.1), leaving 810.9.
-  assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n), 810_900_000n);
-  // V5 takes 10% of the 1 USDC profit: the winner gets 900 + 0.9.
-  assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n, true), 900_900_000n);
+test("the settlement fee is charged on the winners' profit only", () => {
+  // 900 USDC joins YES against 1 USDC on NO: 10% of the 1 USDC profit, so the winner gets 900 + 0.9.
+  assert.equal(estimatePayout(900_000_000n, 0n, 1_000_000n, 1_000n), 900_900_000n);
   // 90 v 10: stake back plus 9 of the 10 profit.
-  assert.equal(estimatePayout(90_000_000n, 0n, 10_000_000n, 1_000n, true), 99_000_000n);
-  // 50 v 50: 95 on profit, against 90 on the whole pool.
-  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n, true), 95_000_000n);
-  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n), 90_000_000n);
+  assert.equal(estimatePayout(90_000_000n, 0n, 10_000_000n, 1_000n), 99_000_000n);
+  // 50 v 50: stake back plus 45 of the 50 profit.
+  assert.equal(estimatePayout(50_000_000n, 0n, 50_000_000n, 1_000n), 95_000_000n);
 });
 
 test("a first staker's live payout grows when others take the other side and shrinks when they join", async () => {
   const { winnerPayout } = await import("../src/utils/stakeFee.ts");
   const usd = (n: number) => BigInt(Math.round(n * 1_000_000));
   // $2 on YES, alone: $2 back.
-  assert.equal(winnerPayout(usd(2), usd(2), usd(2), 1_000n, true), usd(2));
+  assert.equal(winnerPayout(usd(2), usd(2), usd(2), 1_000n), usd(2));
   // Someone stakes $10 on NO: $2 + 90% of $10 = $11.
-  assert.equal(winnerPayout(usd(2), usd(2), usd(12), 1_000n, true), usd(11));
+  assert.equal(winnerPayout(usd(2), usd(2), usd(12), 1_000n), usd(11));
   // Someone else stakes $8 on YES: $2 + 90% x 20% x $10 = $3.80.
-  assert.equal(winnerPayout(usd(2), usd(10), usd(20), 1_000n, true), usd(3.8));
+  assert.equal(winnerPayout(usd(2), usd(10), usd(20), 1_000n), usd(3.8));
 });

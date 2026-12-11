@@ -22,7 +22,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
   }
   const verifyAddress = verifyRead.isSuccess && verifyRead.data && !/^0x0{40}$/i.test(verifyRead.data) ? verifyRead.data : null;
   if (!verifyAddress) {
-    return <section className="validator-dashboard page-section"><h1>Verify contract unavailable</h1><p>This market manager is not connected to Asset Oracle Verify. Legacy three-wallet validator settlement has been retired. Contact the owner to check the V5 deployment.</p></section>;
+    return <section className="validator-dashboard page-section"><h1>Verify contract unavailable</h1><p>This market manager is not connected to Asset Oracle Verify. Contact the owner to check the market contract deployment.</p></section>;
   }
   return <VerifyValidatorDashboard routeDepth={routeDepth} verifyAddress={verifyAddress as Address} />;
 }

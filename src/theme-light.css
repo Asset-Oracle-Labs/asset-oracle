@@ -309,9 +309,6 @@
 :root[data-theme="light"] .match-picks-option.active small {
     color: var(--highlight, #0A7F99)
 }
-:root[data-theme="light"] .match-picks-note {
-    color: var(--muted, #5B6B73)
-}
 :root[data-theme="light"] .match-picks-amount-label {
     color: var(--muted, #5B6B73)
 }
