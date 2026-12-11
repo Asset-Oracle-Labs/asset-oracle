@@ -8,8 +8,8 @@ import MatchBanner from "./MatchBanner";
 import { useCountdown } from "./MatchCard";
 import { matchRows, type MatchGroup, type MatchMarket, type PickOption } from "../utils/matchCards";
 import {
-  CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress,
-  feeTokenAbi, feeTokenDecimals,
+  FEE_TOKEN_SYMBOL, assetOracleMarketManagerAbi,
+  feeTokenAbi,
 } from "../contracts/assetOracle";
 import { marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { NETWORK } from "../config/network";
@@ -17,6 +17,7 @@ import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { getStakeTotalWithFee, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import { friendlyError } from "../utils/friendlyError";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 
 const MAX_PICKS = 10;
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so these picks can't be placed now. See Portfolio → Responsible play.";
@@ -34,9 +35,15 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const [placed, setPlaced] = useState(false);
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
+  const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
+  const decimals = transaction.feeTokenDecimals;
+  const activeManager = transaction.managerAddress as Address | undefined;
+  const ready = transaction.isReady && chainId === transaction.chainId && Boolean(activeManager && feeTokenAddress);
   const oneTransaction = NETWORK.settlementFeeOnProfit; // Markets V5 (mainnet, or the testnet V5 trial) has stakeMany.
   const countdown = useCountdown(Date.parse(group.closesAt));
-  const manager = (group.markets[0]?.onchainManagerAddress || assetOracleMarketManagerAddress || null) as Address | null;
+  const groupManager = group.markets[0]?.onchainManagerAddress;
+  const manager = activeManager && groupManager && groupManager.toLowerCase() === activeManager.toLowerCase() ? activeManager : null;
 
   const choose = (rowKey: string, option: PickOption<T>) => {
     setMessage("");
@@ -51,15 +58,15 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   };
 
   let amount = 0n;
-  try { amount = amountText.trim() ? parseUnits(amountText.trim(), feeTokenDecimals()) : 0n; } catch { amount = 0n; }
+  try { amount = amountText.trim() ? parseUnits(amountText.trim(), decimals) : 0n; } catch { amount = 0n; }
   const chosen = [...picks.values()];
   const totalStake = amount * BigInt(chosen.length);
   const totalDue = chosen.reduce((sum) => sum + getStakeTotalWithFee(amount), 0n);
   const shown = (value: bigint) => (Number(value) / 10 ** feeTokenDecimals()).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
   const allowance = useReadContract({
-    address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "allowance", args: [address!, manager!],
-    query: { enabled: Boolean(address && manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 10_000 },
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, manager!],
+    query: { enabled: Boolean(address && manager) && ready, refetchInterval: 10_000 },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
@@ -81,7 +88,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   async function place() {
     setMessage("");
     if (!isConnected || !address) { setMessage("Connect your wallet first."); return; }
-    if (chainId !== CONFIGURED_CHAIN_ID) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
+    if (!ready) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
     if (!manager || chosen.length === 0 || amount <= 0n) return;
     if (chosen.some((option) => !option.market.onchainMarketId)) { setMessage("One of these markets is not on-chain yet. Try again shortly."); return; }
     if (!await stakeAllowedByPlaySettings(address, Number(totalStake) / 10 ** feeTokenDecimals())) { setMessage(PLAY_LIMIT_MESSAGE); return; }
@@ -90,25 +97,25 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
       setLastAction("approve");
       // Allow at least 100 at a go, so the next picks need one tap (owner's rule, 7 Dec 2026).
       const atAGo = 100n * 10n ** BigInt(feeTokenDecimals());
-      writeContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [manager, totalDue > atAGo ? totalDue : atAGo] });
+      writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [manager, totalDue > atAGo ? totalDue : atAGo], chainId: transaction.chainId });
       return;
     }
     setLastAction("stake");
     if (oneTransaction) {
       writeContract({
         address: manager, abi: marketManagerV5Abi, functionName: "stakeMany",
-        args: [chosen.map((option) => BigInt(option.market.onchainMarketId!)), chosen.map((option) => option.yesSide), chosen.map(() => amount)],
+        args: [chosen.map((option) => BigInt(option.market.onchainMarketId!)), chosen.map((option) => option.yesSide), chosen.map(() => amount)], chainId: transaction.chainId,
       });
     } else {
       const option = chosen[0];
-      writeContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName: "stake", args: [BigInt(option.market.onchainMarketId!), option.yesSide, amount] });
+      writeContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName: "stake", args: [BigInt(option.market.onchainMarketId!), option.yesSide, amount], chainId: transaction.chainId });
     }
   }
 
   // After the picks are placed: "Share my card" for each pick, as on a market's own page (owner's request, 7 Dec 2026).
   const placedReads = useReadContracts({
     contracts: placed && manager ? chosen.map((option) => ({
-      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(option.market.onchainMarketId!)] as const, chainId: CONFIGURED_CHAIN_ID,
+      address: manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [BigInt(option.market.onchainMarketId!)] as const, chainId: transaction.chainId,
     })) : [],
     query: { enabled: placed && Boolean(manager) },
   });
