@@ -23,11 +23,40 @@ export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: st
 /** How many 1-minute candles the chart shows: the last hour. */
 export const CHART_MINUTES = 60;
 
+/** A coin's US dollar market on Coinbase and on Binance. */
+export type ExchangeMarket = { coinbase: string; binance: string };
+
+/**
+ * The Browse Markets cards whose coin trades on Coinbase and Binance draw the same live prices as Quick Rounds
+ * (owner's go-ahead, 11 Dec 2026), keyed by the CoinGecko coin id the market settles on. Coins that trade on neither
+ * (tokenised stocks, small Asset Chain and African tokens) keep the chart from our server.
+ */
+export const COIN_ID_MARKETS: Record<string, ExchangeMarket> = {
+  bitcoin: FEED_MARKETS.btc,
+  ethereum: FEED_MARKETS.eth,
+  "pax-gold": FEED_MARKETS.gold,
+  solana: FEED_MARKETS.sol,
+  binancecoin: FEED_MARKETS.bnb,
+  ripple: { coinbase: "XRP-USD", binance: "XRPUSDT" },
+};
+
+/** Pure: the exchange market for a CoinGecko US dollar price market, or null (other units and metrics have none). */
+export function exchangeMarketFor(coinId: string, metric: string): ExchangeMarket | null {
+  if (!/(^|\.)current_price\.usd$/.test(metric.trim().toLowerCase())) return null;
+  return COIN_ID_MARKETS[coinId.trim().toLowerCase()] ?? null;
+}
+
+export function coinbaseCandlesUrlFor(product: string): string {
+  return `https://api.exchange.coinbase.com/products/${product}/candles?granularity=60`;
+}
+export function binanceCandlesUrlFor(symbol: string): string {
+  return `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1m&limit=${CHART_MINUTES}`;
+}
 export function coinbaseCandlesUrl(asset: QuickAssetKey): string {
-  return `https://api.exchange.coinbase.com/products/${FEED_MARKETS[asset].coinbase}/candles?granularity=60`;
+  return coinbaseCandlesUrlFor(FEED_MARKETS[asset].coinbase);
 }
 export function binanceCandlesUrl(asset: QuickAssetKey): string {
-  return `https://data-api.binance.vision/api/v3/klines?symbol=${FEED_MARKETS[asset].binance}&interval=1m&limit=${CHART_MINUTES}`;
+  return binanceCandlesUrlFor(FEED_MARKETS[asset].binance);
 }
 export const COINBASE_SOCKET = "wss://ws-feed.exchange.coinbase.com";
 export function coinbaseSubscribe(asset: QuickAssetKey): string {
