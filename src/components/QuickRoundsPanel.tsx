@@ -1,22 +1,29 @@
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type TouchEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import { CONFIGURED_CHAIN_ID, EXPLORER_URL, FEE_TOKEN_ADDRESS, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
+import { usePriceFeed } from "../hooks/usePriceFeed";
+import { contractPrice, dollars, priceMove } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 
+// The chart library loads only when Quick Rounds opens, so the rest of the site stays light.
+const QuickRoundsChart = lazy(() => import("./QuickRoundsChart"));
+
 /**
- * Quick Rounds: 5-minute "up or down?" rounds on Bitcoin, Ethereum, gold and Solana (one QuickRounds contract per
+ * Quick Rounds: 5-minute "up or down?" rounds on Bitcoin, Ethereum, gold, Solana and BNB (one QuickRounds contract per
  * asset; the picker on top switches between them). A round is named by its lock time T: betting from T-5 min to T,
  * live from T to T+5 min. The bot records the asset's price at every 5-minute boundary.
  *
  * Three tabs, swiped sideways: Live (the round taking bets), My stakes (the wallet's rounds still running) and
  * Settled (the wallet's finished rounds, with Collect all). The wallet's rounds come from the contract's Bet events.
+ * The Live tab opens with the picked coin's own live price chart; every stake card shows its start, end and current
+ * prices (owner's request, 11 Dec 2026).
  */
 const ROUND = 300;
 const PAGE = 50;
@@ -220,6 +227,10 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const collectTotal = toCollect.reduce((sum, stake) => sum + stake.payout, 0n);
 
   const bettingView = viewAt(0);
+  // The round that is live now started when the previous betting closed; its start price is the chart's dashed line.
+  const liveStart = contractPrice(viewAt(1)?.startPrice ?? 0n);
+  const feed = usePriceFeed(asset.key);
+  const priceNow = feed.price;
   const myBet = stakes.find((stake) => stake.round === betting);
   const upPool = bettingView?.upPool ?? 0n;
   const downPool = bettingView?.downPool ?? 0n;
@@ -324,12 +335,29 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   }
 
   // ------------------------------------------------------------ rows
+  // Owner's request (11 Dec 2026): every stake card shows its prices plainly, so people know what decided it.
+  const moveText = (from: number, to: number) => {
+    const move = priceMove(from, to);
+    if (!move) return null;
+    return <span className={move.direction === "up" ? "qr-green" : move.direction === "down" ? "qr-red" : "qr-muted"}>{move.text}</span>;
+  };
+  const priceRows = (rows: [string, ReactNode][]) => (
+    <dl className="qr-facts qr-card-prices">
+      {rows.map(([name, value]) => <div key={name} className="qr-card-price"><dt>{name}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
   const runningRow = (stake: Stake) => {
     const state = stake.view?.state ?? (now < stake.round ? S.BETTING : now < stake.round + ROUND ? S.LIVE : S.AWAITING);
     const badge = state === S.BETTING ? { text: "Taking bets", cls: "is-betting" } : state === S.LIVE ? { text: "LIVE", cls: "is-live" } : { text: "Waiting for price", cls: "is-waiting" };
     const detail = state === S.BETTING ? `Betting closes in ${countdown(stake.round - now)}`
-      : state === S.LIVE ? `Start ${usd(stake.view?.startPrice ?? 0n)}${stake.view?.startSource ? ` (${sourceName(stake.view.startSource)})` : ""} · result in ${countdown(stake.round + ROUND - now)}`
+      : state === S.LIVE ? `Result in ${countdown(stake.round + ROUND - now)}`
       : "Live time is over · the end price comes in about a minute";
+    const start = contractPrice(stake.view?.startPrice ?? 0n);
+    const startText = state === S.BETTING || start === 0 ? `Set at ${clock(stake.round)}` : usd(stake.view?.startPrice ?? 0n);
+    const sourceTitle = stake.view?.startSource ? `From ${sourceName(stake.view.startSource)}` : undefined;
+    const rows: [string, ReactNode][] = [["Start price", <span title={sourceTitle}>{startText}</span>]];
+    if (state === S.AWAITING) rows.push(["End price", "Coming in about a minute"]);
+    else if (priceNow !== null) rows.push(["Price now", <>{dollars(priceNow)}{state === S.LIVE && start > 0 ? <> {moveText(start, priceNow)}</> : null}</>]);
     const right = state === S.BETTING ? countdown(stake.round - now) : state === S.LIVE ? countdown(stake.round + ROUND - now) : "…";
     return (
       <article key={stake.round} className="qr-stake-card">
@@ -338,6 +366,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           <div className="qr-stake-top"><strong>Round {clock(stake.round)}</strong><span className={`qr-badge ${badge.cls}`}>{badge.text}</span></div>
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
           <span className="qr-muted qr-small">{detail}</span>
+          {priceRows(rows)}
         </div>
         <strong className="qr-stake-right">{right}</strong>
       </article>
@@ -356,7 +385,12 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
         <div className="qr-stake-main">
           <div className="qr-stake-top"><strong>Round {clock(stake.round)}</strong><span className={`qr-badge ${badge.cls}`}>{badge.text}</span></div>
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
-          <span className="qr-muted qr-small">{usd(view.startPrice)} → {usd(view.endPrice)}{same ? " · same price" : ""}{stake.claimed ? " · collected" : ""}</span>
+          {priceRows([
+            ["Start price", usd(view.startPrice)],
+            ["End price", usd(view.endPrice)],
+            ["Move", same ? <span className="qr-muted">Same price, refunded</span> : moveText(contractPrice(view.startPrice), contractPrice(view.endPrice))],
+          ])}
+          {stake.claimed && <span className="qr-muted qr-small">Collected</span>}
         </div>
         <strong className={`qr-stake-right ${rightCls}`}>{right}</strong>
       </article>
@@ -385,6 +419,24 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       <div className="qr-dots" aria-hidden="true">{TABS.map((key) => <span key={key} className={tab === key ? "is-active" : ""} />)}</div>
 
       {tab === "live" && <>
+        <section className="qr-details qr-chart" aria-label={`${asset.name} live price chart`}>
+          <div className="qr-chart-head">
+            <div className="qr-chart-now">
+              <span className="qr-muted qr-small">{asset.name} · live price</span>
+              <strong className="qr-chart-price">{priceNow !== null ? dollars(priceNow) : "—"}</strong>
+            </div>
+            {priceNow !== null && liveStart > 0 && <span className="qr-small">{moveText(liveStart, priceNow)} <span className="qr-muted">since this round started</span></span>}
+          </div>
+          {feed.status === "error" && feed.candles.length === 0
+            ? <p className="quick-round-note" role="status">The live price can't load right now. Betting still works.</p>
+            : <Suspense fallback={<div className="qr-chart-canvas" />}>
+                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 ? liveStart : null} label={`${asset.name} price, last hour, 1-minute candles`} />
+              </Suspense>}
+          <p className="quick-round-note">
+            1-minute candles{feed.source ? ` from ${feed.source}` : ""}. Dashed line: the start price of the round that's live now. Faint bars: the minutes whose close sets each round's price.
+            {!NETWORK.isTestnet && " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."}
+          </p>
+        </section>
         <article className="qr-ticket">
           <button type="button" className="qr-ticket-top" onClick={() => { setOpen(true); setMessage(""); }} aria-expanded={open} aria-controls="qr-details">
             <Coin size={72} inverse asset={asset.key} />
@@ -411,6 +463,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               <button type="button" className={side === "down" ? "is-picked-down" : ""} aria-pressed={side === "down"} disabled={Boolean(myBet?.up)} onClick={() => setSide("down")}>▼ DOWN · {multiplier(false)}</button>
             </div>
             <dl className="qr-facts">
+              <dt>{asset.label} price now</dt><dd>{priceNow !== null ? dollars(priceNow) : "—"}</dd>
               <dt>UP pool</dt><dd>{fmt(upPool)} {symbol}</dd>
               <dt>DOWN pool</dt><dd>{fmt(downPool)} {symbol}</dd>
             </dl>
