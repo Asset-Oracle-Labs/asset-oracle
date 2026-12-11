@@ -124,7 +124,6 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const shareCards: ShareCardData[] = placed ? chosen.map((option, index) => {
     const read = placedReads.data?.[index];
     const data = read?.status === "success" ? read.result as unknown as { question: string; totalYes: bigint; totalNo: bigint; totalStaked: bigint; closeTime: bigint } : null;
-    const decimalsForCard = decimals;
     const toNumber = (value: bigint) => Number(value) / 10 ** decimals;
     const fmt = (value: bigint) => toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
     const sidePool = data ? (option.yesSide ? data.totalYes : data.totalNo) : 0n;
