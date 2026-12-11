@@ -15,19 +15,16 @@ import {
   useWaitForTransactionReceipt,
 } from "wagmi";
 import {
-  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAbi,
-  assetOracleMarketManagerAddress,
   feeTokenAbi,
   MARKET_OUTCOME,
   MARKET_STATUS,
-  FEE_TOKEN_ADDRESS,
   FEE_TOKEN_STABLECOIN_INDEX,
   FEE_TOKEN_SYMBOL,
   EXPLORER_URL,
-  feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { NETWORK, wholeTokens } from "../config/network";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
@@ -56,9 +53,12 @@ const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, s
 
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
+  const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
+  const decimals = transaction.feeTokenDecimals;
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
-  const client = usePublicClient();
+  const client = usePublicClient({ chainId: transaction.chainId });
   const [amount, setAmount] = useState("");
   // Approving a little more once lets the next stakes go through with one tap (capped, never unlimited).
   const [approveExtra, setApproveExtra] = useState(true);
@@ -83,9 +83,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const roleQuery = usePublicWalletRole(address, Boolean(address));
   const canManageMarkets = Boolean(roleQuery.data && (roleQuery.data.isOwner || roleQuery.data.role === "MARKET_CREATOR" || roleQuery.data.humanValidator));
   const queryClient = useQueryClient();
-  const manager = managerAddress == null ||
-    (isAddress(managerAddress) && managerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase())
-    ? assetOracleMarketManagerAddress
+  const configuredManager = transaction.managerAddress;
+  const manager = configuredManager && (managerAddress == null ||
+    (isAddress(managerAddress) && managerAddress.toLowerCase() === configuredManager.toLowerCase()))
+    ? configuredManager as Address
     : undefined;
   const isCurrentManager = Boolean(manager);
 
@@ -96,7 +97,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     setCodeVerified(false);
     setManagerCompatible(false);
     setVerifyAddress(null);
-    if (!client || !managerCode || chainId !== CONFIGURED_CHAIN_ID || !isAddress(FEE_TOKEN_ADDRESS)) {
+    if (!client || !managerCode || chainId !== transaction.chainId || !transaction.isReady || !isAddress(feeTokenAddress!)) {
       setCodeCheckDone(true);
       return;
     }
@@ -142,6 +143,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             abi: assetOracleMarketManagerAbi,
             functionName: "getMarket",
             args: [marketId],
+      chainId: transaction.chainId,
           }),
         ]);
         const currentMarketTupleVerified = Boolean(
@@ -175,7 +177,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const participantCount = useReadContract({
     address: manager,
@@ -271,7 +273,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const parsedAmount = (() => {
     try {
       if (!amount.trim() || !/^\d+(\.\d{1,6})?$/.test(amount.trim())) return 0n;
-      return parseUnits(amount.trim(), feeTokenDecimals());
+      return parseUnits(amount.trim(), decimals);
     } catch { return 0n; }
   })();
   const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
@@ -380,7 +382,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const isValidatorWallet = walletIsValidator.data === true;
   const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
   const disputeBondAmount = disputeBond.data ?? 0n;
-  const gasBalance = useBalance({ address, chainId: CONFIGURED_CHAIN_ID, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
+  const gasBalance = useBalance({ address, chainId: transaction.chainId, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
   const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
   const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
@@ -537,6 +539,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         abi: feeTokenAbi,
         functionName: "approve",
         args: [manager, approveExtra ? (totalRequired > ONE_TAP_ALLOWANCE() ? totalRequired : ONE_TAP_ALLOWANCE()) : totalRequired],
+        chainId: transaction.chainId,
       });
       return;
     }
@@ -548,6 +551,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       abi: assetOracleMarketManagerAbi,
       functionName: "stake",
       args: [marketId, yesSide, parsedAmount],
+      chainId: transaction.chainId,
     });
   }
 
@@ -586,6 +590,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         abi: feeTokenAbi,
         functionName: "approve",
         args: [manager, disputeBondAmount],
+        chainId: transaction.chainId,
       });
       return;
     }
@@ -596,6 +601,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       abi: assetOracleMarketManagerAbi,
       functionName: "disputeResolution",
       args: [marketId, keccak256(toBytes(disputeUrl.trim()))],
+      chainId: transaction.chainId,
     });
   }
 
