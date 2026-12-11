@@ -2,8 +2,9 @@ import "./MainnetTrading.css";
 import { useEffect, useMemo, useState } from "react";
 import { parseUnits, type Address } from "viem";
 import { useAccount, useChainId, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
-import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
-import { POSITION_EXCHANGE_ADDRESS, marketManagerV6Abi, positionExchangeAbi } from "../contracts/mainnetExtras";
+import { FEE_TOKEN_SYMBOL, feeTokenAbi } from "../contracts/assetOracle";
+import { marketManagerV6Abi, positionExchangeAbi } from "../contracts/mainnetExtras";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { NETWORK } from "../config/network";
 import { bookFor, cashOutQuote, costOf, formatPrice, parsePrice, type ExchangeOrder } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
@@ -19,11 +20,15 @@ type Action = "allow" | "approve" | "cashout" | "buynow" | "place" | "cancel";
  * never takes a side and the treasury only receives the 1% fee, paid by the seller.
  */
 export default function PositionTrade({ marketId, managerAddress, closeTime }: { marketId: bigint; managerAddress: Address; closeTime: number }) {
-  const exchange = POSITION_EXCHANGE_ADDRESS;
+  const transaction = useSelectedTransactionContext();
+  const exchange = transaction.positionExchangeAddress as Address | undefined;
+  const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
+  const activeManager = transaction.managerAddress && managerAddress.toLowerCase() === transaction.managerAddress.toLowerCase()
+    ? transaction.managerAddress as Address : undefined;
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
-  const onChain = chainId === CONFIGURED_CHAIN_ID;
-  const decimals = feeTokenDecimals();
+  const onChain = transaction.isReady && chainId === transaction.chainId;
+  const decimals = transaction.feeTokenDecimals;
   const [yesSide, setYesSide] = useState(true);
   const [mode, setMode] = useState<"sell" | "buy">("sell");
   const [amountText, setAmountText] = useState("");
@@ -32,7 +37,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   const [lastAction, setLastAction] = useState<Action | null>(null);
   const open = closeTime * 1000 > Date.now();
 
-  const enabled = Boolean(exchange) && open;
+  const enabled = Boolean(exchange && activeManager && feeTokenAddress) && open && onChain;
   const count = useReadContract({ address: exchange ?? undefined, abi: positionExchangeAbi, functionName: "orderCount", query: { enabled, refetchInterval: 15_000 } });
   const settings = useReadContracts({
     contracts: exchange ? [
@@ -63,7 +68,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   const mine = orders.filter((order) => address && order.maker.toLowerCase() === address.toLowerCase() && order.marketId === marketId && order.amount > 0n);
 
   const position = useReadContract({
-    address: managerAddress, abi: marketManagerV6Abi, functionName: "positions", args: [marketId, address!],
+    address: activeManager!, abi: marketManagerV6Abi, functionName: "positions", args: [marketId, address!],
     query: { enabled: enabled && Boolean(address), refetchInterval: 15_000 },
   });
   const operator = useReadContract({
@@ -71,7 +76,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     query: { enabled: enabled && Boolean(address) },
   });
   const allowance = useReadContract({
-    address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "allowance", args: [address!, exchange!],
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, exchange!],
     query: { enabled: enabled && Boolean(address) && onChain, refetchInterval: 15_000 },
   });
   const balance = useReadContract({
@@ -119,7 +124,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   function needsOperator(): boolean {
     if (operator.data) return false;
     setLastAction("allow");
-    writeContract({ address: managerAddress, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange!, true] });
+    writeContract({ address: activeManager!, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange!, true], chainId: transaction.chainId });
     return true;
   }
   function needsApproval(cost: bigint): boolean {
