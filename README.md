@@ -1,6 +1,6 @@
 # Asset Oracle
 
-Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute **Quick Rounds** (Bitcoin, Ethereum, Gold, Solana), browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
+Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute **Quick Rounds** (Bitcoin, Ethereum, Gold, Solana, BNB), browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
 
 > **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), with YES/NO markets and Quick Rounds. Test tokens have no real-world value.
 
@@ -120,11 +120,14 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
   markets) and Your markets (the connected wallet's open bets). Red glowing under 30 min, orange under 1 h, yellow
   under a day. No YES / NO on these cards, so long questions show in full (up to four lines). Replaces the old
   Market of the day, Headline markets and Closing soon blocks.
-- **Markets sections**: Quick Rounds, Range markets (coming soon), Browse markets, Track record. **Propose a market**
+- **Markets sections**: Quick Rounds, Range markets (every range market set, open and settled), Browse markets, Track record. **Propose a market**
   is the first tab of My Proposals (`/my-proposals/propose`); the old `/markets/propose` link goes there.
 - **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, fires, Wikipedia).
 - **RWA**: always written "RWA", never "Real World Assets".
 - **Theme** (Settings → Theme: Light, Dark, Same as my device; **Light is the default** since 6 Dec 2026). The Light theme is generated
   from the stylesheets: after changing any CSS run `npm run theme:light` (a test fails when `src/theme-light.css` is stale).
-- **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL picker, each asset
-  in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green).
+- **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL / BNB picker, each asset
+  in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green, BNB yellow). The Live tab opens with the
+  picked coin's own live price chart (`QuickRoundsChart.tsx`, TradingView Lightweight Charts, loaded only on Quick Rounds),
+  fed by `hooks/usePriceFeed.ts` straight from Coinbase (Binance if Coinbase can't be reached). Stake cards show the start,
+  end and current prices with the move.

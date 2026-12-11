@@ -129,3 +129,17 @@
 .quick-rounds[data-asset="sol"] .qr-count { color: #04170E; }
 .quick-rounds[data-asset="bnb"] { --qr-brand: #F3BA2F; --qr-brand-bg: linear-gradient(135deg, #F8D12F 0%, #F3BA2F 55%, #D89B0F 100%); --qr-on-brand: #1E1600; }
 .quick-rounds[data-asset="gold"] { --qr-brand: #D4A017; --qr-brand-bg: linear-gradient(135deg, #F5D36B 0%, #D4A017 55%, #B8860B 100%); --qr-on-brand: #2E2000; }
+
+/* Live price chart (owner's request, 11 Dec 2026): the picked coin's own chart above the ticket. Colours come from
+   .qr-details and the chart reads .qr-muted / .qr-green / .qr-red, so both themes work without new colour rules. */
+.qr-chart { gap: 10px; padding: 14px; }
+.qr-chart-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; }
+.qr-chart-now { display: grid; gap: 2px; }
+.qr-chart-price { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.qr-chart-canvas { height: 240px; width: 100%; touch-action: pan-y pinch-zoom; }
+@media (max-width: 520px) { .qr-chart-canvas { height: 210px; } }
+
+/* Prices on each stake card: name on the left, price on the right. */
+.qr-card-prices { gap: 2px 12px; font-size: 13px; margin-top: 2px; }
+.qr-card-price { display: contents; }
+.qr-card-prices dd { text-align: right; font-variant-numeric: tabular-nums; }
