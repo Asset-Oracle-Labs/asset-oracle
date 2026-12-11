@@ -122,7 +122,7 @@ function AccountPage({
     }
     // Backward-compatible during rollout: old API responses only describe the current manager.
     const managerAddress = position.managerAddress ?? (!transaction.mainnet ? transaction.managerAddress : undefined);
-    const allowedManagers = [transaction.managerAddress].filter((value): value is string => Boolean(value));
+    const allowedManagers = [transaction.managerAddress].filter((value): value is Address => Boolean(value));
     if (!managerAddress || !isAddress(managerAddress) ||
         !allowedManagers.some((value) => value.toLowerCase() === managerAddress.toLowerCase())) {
       setActionError("This position belongs to a retired deployment and cannot be claimed here.");

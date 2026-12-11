@@ -285,7 +285,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
   };
 
   useEffect(() => {
-    if (!receipt.isSuccess || !receipt.data || !txHash || marketId) return;
+    if (!receipt.isSuccess || !receipt.data || !txHash || marketId || !manager) return;
     try {
       const events = parseEventLogs({
         abi: marketPublisherAbi,
@@ -470,7 +470,7 @@ export default function PublishApprovedMarket({ proposal, signMessage }: Props) 
           {txHash && (
             <p role="status">
               A transaction is already associated with this proposal:{" "}
-              <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">check its status on the explorer</a>.
+              <a href={`${explorerUrl}/tx/${txHash}`} target="_blank" rel="noreferrer">check its status on the explorer</a>.
               Do not submit another transaction until its result is verified.
             </p>
           )}

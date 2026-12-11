@@ -94,8 +94,8 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
   try { stake = stakeText.trim() ? parseUnits(stakeText.trim(), decimals) : 0n; } catch { stake = 0n; }
   const due = stake > 0n ? getStakeTotalWithFee(stake) : 0n;
   const allowance = useReadContract({
-    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, parlay],
-    query: { enabled: Boolean(address) && transaction.isReady && chainId === transaction.chainId, refetchInterval: 10_000 },
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, parlay!],
+    query: { enabled: Boolean(address && parlay && feeTokenAddress) && transaction.isReady && chainId === transaction.chainId, refetchInterval: 10_000 },
   });
   const balance = useReadContract({
     address: feeTokenAddress!, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
