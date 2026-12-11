@@ -12,7 +12,7 @@ import { MARKET_STATUS, assetOracleMarketManagerAbi } from "../contracts/assetOr
 import {
   VERIFY_QUESTION_STATUS, VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi,
 } from "../contracts/assetOracleVerify";
-import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { NETWORK, explorerTxUrl } from "../config/network";
 import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { checkVerifyValidator } from "../verify/verifyValidatorApi";
@@ -66,7 +66,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     staleTime: 5 * 60_000,
   });
   const allowed = Boolean(address && verifyPilot.data?.validator === true && transaction.isReady && chainId === transaction.chainId);
-  const manager = transaction.managerAddress as Address | undefined;
+  const manager = transaction.managerAddress as Address;
   const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
   const partnerTab = verifyPilot.data?.enabled === true;
   const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
@@ -379,7 +379,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 <h2>{row.market.question}</h2>
                 <p className={`validator-vote-count${now > deadlineMs - 3_600_000 ? " time-slot-overdue" : ""}`}>Vote before {new Date(deadlineMs).toLocaleString()}{dispute ? " (after that the result is INVALID)" : " (after that the result is proposed as INVALID)"}</p>
                 <p>{rulesText(row.market.resolutionRules)}</p>
-                <div className="validator-market-meta"><span>Closed {new Date(Number(row.market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(row.market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
+                <div className="validator-market-meta"><span>Closed {new Date(Number(row.market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(row.market.totalStaked) / 10 ** transaction.feeTokenDecimals).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
                 {rec ? <div className="validator-evidence">
                   <span>API result</span>
                   <strong>{rec.proposedOutcome} · {rec.provider}</strong>
