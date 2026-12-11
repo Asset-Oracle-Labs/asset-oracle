@@ -378,7 +378,7 @@ export default function OwnerWalletChangePanel() {
               {(oldFirst || oldSecond) && old.problem && <p role="alert">{old.problem}</p>}
               {oldWallet && removeSteps.length === 0 && escrowData && <p role="status">That wallet holds no escrow roles. Nothing to remove.</p>}
               {oldWallet && removeSteps.length > 0 && (activeChainId !== escrowChainId ? switchButton(escrowChainId, PRODUCTION_CHAIN_REGISTRY.asset.name) : (
-                <button type="button" className="secondary-button owner-change-danger" disabled={busy} onClick={() => void run(escrowChainId, removeSteps.map((role) => ({
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(escrowChainId, removeSteps.map((role) => ({
                   label: role === "admin" ? "remove the old wallet's admin role" : "remove the old wallet's reviewer role",
                   send: () => role === "admin"
                     ? writeContractAsync({ address: escrow, abi: escrowAbi, functionName: "revokeRole", args: [DEFAULT_ADMIN_ROLE, oldWallet], chainId: escrowChainId })
