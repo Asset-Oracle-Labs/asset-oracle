@@ -8,6 +8,7 @@ on:
       - feat/dashboard-stats-referral-eligibility
       - feat/connect-referral-frontend
       - fix/reuse-wallet-session-for-publication
+      - feat/mainnet-multichain-transaction-context
   workflow_dispatch:
 
 jobs:
