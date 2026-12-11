@@ -133,3 +133,14 @@ export function readAgentAccount(search: string): AgentAccountPrefill {
 
 /** The line shown above fields an assistant filled in. */
 export const AGENT_PREFILL_NOTE = "Your AI assistant filled this in. Check it here, then confirm in your own wallet. Nothing is sent until you do.";
+
+/**
+ * The chain a link names with `chain=N` (mainnet: 56 BNB Smart Chain or 8453 Base), when it is one this build can
+ * switch to. The site runs on the wallet's chain, so the page asks the person to switch before they confirm.
+ */
+export function readLinkChain(search: string, switchable: readonly number[]): number | null {
+  const raw = new URLSearchParams(search).get("chain")?.trim() ?? "";
+  if (!/^[1-9][0-9]{0,9}$/.test(raw)) return null;
+  const id = Number(raw);
+  return switchable.includes(id) ? id : null;
+}

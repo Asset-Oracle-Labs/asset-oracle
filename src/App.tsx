@@ -58,6 +58,7 @@ import StatusPage from "./pages/StatusPage";
 import TreasuryPage from "./pages/TreasuryPage";
 import StatsPage from "./pages/StatsPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
+import AgentChainBanner from "./components/AgentChainBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import InstallPopup from "./components/InstallPopup";
 import { useWalletStatus } from "./hooks/useWalletStatus";
@@ -1542,6 +1543,7 @@ export default function App() {
       )}
 
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
+      {networkState !== "wrong" && <AgentChainBanner onSwitch={handleSwitchNetwork} />}
       <ExtensionBrowserTip connected={Boolean(address)} />
       <InstallPopup />
       <ParlaySlipBar />
