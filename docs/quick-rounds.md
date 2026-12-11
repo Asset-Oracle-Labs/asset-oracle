@@ -75,14 +75,18 @@ Claims and refunds always work, even if new bets are paused.
 
 | Network | Asset | Address |
 | --- | --- | --- |
-| Enugu testnet | Bitcoin | `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2` ([explorer](https://scan-testnet.assetchain.org/address/0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2)) |
-| Enugu testnet | Ethereum | `0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674` ([explorer](https://scan-testnet.assetchain.org/address/0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674)) |
-| Enugu testnet | Gold | `0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0` ([explorer](https://scan-testnet.assetchain.org/address/0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0)) |
-| Enugu testnet | Solana | `0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b` ([explorer](https://scan-testnet.assetchain.org/address/0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b)) |
-| Mainnet | Bitcoin | `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B` ([explorer](https://scan.assetchain.org/address/0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B)). Opens at launch. |
+| Enugu testnet | Bitcoin | `0x5e54d2A7954f6C9bcA4cF6a22aEAb765A75b25Ef` ([explorer](https://scan-testnet.assetchain.org/address/0x5e54d2A7954f6C9bcA4cF6a22aEAb765A75b25Ef)) |
+| Enugu testnet | Ethereum | `0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c` ([explorer](https://scan-testnet.assetchain.org/address/0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c)) |
+| Enugu testnet | Gold | `0x7d786a9E308012DfFA8500086f8F070170D18B2E` ([explorer](https://scan-testnet.assetchain.org/address/0x7d786a9E308012DfFA8500086f8F070170D18B2E)) |
+| Enugu testnet | Solana | `0x3CdDDDeDddAEBd8099838D7335daE66005A7129A` ([explorer](https://scan-testnet.assetchain.org/address/0x3CdDDDeDddAEBd8099838D7335daE66005A7129A)) |
+| Enugu testnet | BNB | `0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f` ([explorer](https://scan-testnet.assetchain.org/address/0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f)) |
+| Mainnet | Bitcoin | `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B` ([explorer](https://scan.assetchain.org/address/0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B)) |
+| Mainnet | Ethereum | `0x24cad11c309Cf816981bc67ea5eb492f85291627` ([explorer](https://scan.assetchain.org/address/0x24cad11c309Cf816981bc67ea5eb492f85291627)) |
+| Mainnet | Gold | `0xf0cbE200De65e698B9A387cdF381faBB8a90E025` ([explorer](https://scan.assetchain.org/address/0xf0cbE200De65e698B9A387cdF381faBB8a90E025)) |
+| Mainnet | Solana | `0x834CE3abbe3904B4364B21Af6831198B00DA085e` ([explorer](https://scan.assetchain.org/address/0x834CE3abbe3904B4364B21Af6831198B00DA085e)) |
+| Mainnet | BNB | `0x981083bB808eb2e777aB3F38887279B02604d94a` ([explorer](https://scan.assetchain.org/address/0x981083bB808eb2e777aB3F38887279B02604d94a)) |
 
-Ethereum, Gold, Solana and BNB on mainnet, and BNB on the Enugu testnet, use the same contract; their addresses are
-listed here once deployed. Quick Rounds run on Asset Chain only: on BNB Smart Chain or Base the tab offers to switch
-back to Asset Chain.
+Every asset uses the same contract code. Quick Rounds run on Asset Chain only: on BNB Smart Chain or Base the tab
+offers to switch back to Asset Chain.
 
-The Bitcoin contract is verified on the explorer; the Ethereum, Gold, Solana and BNB contracts use the same code. It has not been independently audited. See [Verified Contracts](verified-contracts.md).
+The contract has not been independently audited. See [Verified Contracts](verified-contracts.md).

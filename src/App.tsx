@@ -260,8 +260,6 @@ function marketsSectionFromPath(pathname: string): "quick" | "range" | "browse" 
   if (path === "/markets/browse") return "browse";
   if (path === "/markets/track-record") return "track";
   if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
-  // Testnet in "Quick Rounds only" mode: /markets opens Quick Rounds, the only markets shown there.
-  if (NETWORK.quickRoundsOnly) return "quick";
   return "browse";
 }
 
@@ -1244,8 +1242,7 @@ export default function App() {
           markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
-          onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
-          quickRoundsOnly={NETWORK.quickRoundsOnly}
+          onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
           onOpenReferrals={() => navigateTo("Referrals")}
           onOpenDevelopers={() => navigateTo("Developers")}
@@ -1291,7 +1288,7 @@ export default function App() {
           onRetryMarkets={() => void loadMarkets(true)}
           onOpenMarket={openMarket}
           section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : NETWORK.quickRoundsOnly ? "/markets/browse" : "/markets")}
+          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : "/markets")}
           onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
         />
       );

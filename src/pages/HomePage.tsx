@@ -74,7 +74,6 @@ type HomePageProps = {
   /** Testnet "Get started" guide, shown under the hero. */
   starterGuide?: React.ReactNode;
   /** Testnet "Quick Rounds only": the live-markets spotlight becomes a Quick Rounds invitation. */
-  quickRoundsOnly?: boolean;
   /** Opens Quick Rounds; when set (and not in Quick-Rounds-only mode) a Quick Rounds card sits under the spotlight. */
   onOpenQuickRounds?: () => void;
   /** Milestone 4: open the public track record. */
@@ -370,7 +369,6 @@ export default function HomePage({
   marketsLoading,
   marketsError,
   onExploreMarkets,
-  quickRoundsOnly = false,
   onOpenMarket,
   onOpenReferrals,
   onOpenDevelopers,
@@ -413,16 +411,9 @@ export default function HomePage({
             <span className="eyebrow">LIVE NOW</span>
             <h2 id="featured-markets-title">What would you back?</h2>
           </div>
-          <button className="text-action" type="button" onClick={onExploreMarkets}>{quickRoundsOnly ? "Quick Rounds" : "All markets"} <ArrowUpRight size={15} /></button>
+          <button className="text-action" type="button" onClick={onExploreMarkets}>All markets <ArrowUpRight size={15} /></button>
         </div>
-        {quickRoundsOnly ? (
-          <div className="featured-market-placeholder" role="status">
-            <span className="featured-market-orbit" aria-hidden="true">◎</span>
-            <strong>Quick Rounds: will Bitcoin go up or down in the next 5 minutes?</strong>
-            <span>A new round every 5 minutes. Results in minutes, not hours.</span>
-            <button className="primary-button" type="button" onClick={onExploreMarkets}>Play Quick Rounds <ArrowUpRight size={15} /></button>
-          </div>
-        ) : marketsLoading ? (
+        {marketsLoading ? (
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
@@ -435,7 +426,7 @@ export default function HomePage({
         ) : (
           <MarketSpotlight markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
         )}
-        {!quickRoundsOnly && onOpenQuickRounds && (
+        {onOpenQuickRounds && (
           <div className="starter-cta home-quick-rounds" role="note">
             <div>
               <span className="eyebrow">QUICK ROUNDS</span>

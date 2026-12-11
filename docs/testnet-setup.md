@@ -1,6 +1,6 @@
 # Asset Chain Enugu Testnet Setup
 
-Asset Oracle's testnet contracts are deployed and source-verified on the Enugu Testnet explorer. Test assets have no real-world value.
+Asset Oracle's testnet contracts run on the Enugu Testnet. Test assets have no real-world value.
 
 ## Network details
 
@@ -12,12 +12,14 @@ Asset Oracle's testnet contracts are deployed and source-verified on the Enugu T
 
 ## Contracts
 
-- **Quick Rounds:** Bitcoin `0x8476E5dE5f083b3547A1F7f5D1a84C348B5984b2`, Ethereum `0x053Fcfb3909CdA25eAAbeb3dA515e04a19e0F674`,
-  Gold `0x1237f24776AC16BA56B48AD69B7A874a1DE34Ba0`, Solana `0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b` (see [Quick Rounds](quick-rounds.md))
-- **Asset Oracle Markets V5:** `0x3636eb0cFB9C5D335A8907F31a7b98E78e25e08d` (YES/NO markets)
-- **Asset Oracle Verify:** `0x0AA49939B48639A34b78514f330B1CCFb2510290`
+- **Asset Oracle Markets V5:** `0x6647685320a72415a0dd101c6e80B28854c445f9` (YES/NO markets)
+- **Asset Oracle Verify:** `0xF5a8498Ff636b01AFff8285777BfFE400fFa3321`
+- **Quick Rounds:** Bitcoin `0x5e54d2A7954f6C9bcA4cF6a22aEAb765A75b25Ef`, Ethereum `0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c`,
+  Gold `0x7d786a9E308012DfFA8500086f8F070170D18B2E`, Solana `0x3CdDDDeDddAEBd8099838D7335daE66005A7129A`,
+  BNB `0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f` (see [Quick Rounds](quick-rounds.md))
+- **Asset Oracle Test USDC (tUSDC):** `0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF` (6 decimals)
 
-All are source-verified (Solidity 0.8.28). Full list: [Verified Contracts](verified-contracts.md).
+Full list: [Verified Contracts](verified-contracts.md).
 
 ## Add the network
 
@@ -25,15 +27,16 @@ Use the network details above to add Enugu testnet to an EVM-compatible wallet. 
 
 ## Get test tokens
 
-1. Claim test RWA (for gas) and test USDC at [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet). The Portfolio page's **Claim test gas and USDC here** button opens it.
+1. Claim test RWA for gas at [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet).
 2. Visit [Asset Oracle Testnet](https://testnet.assetoracleapp.xyz) and connect your wallet.
-3. If the faucet is unavailable, contact the testnet administrator.
+3. On the Portfolio page, tap **Get 100 test USDC** to claim Asset Oracle Test USDC (once every 24 hours).
+4. If either is unavailable, contact the testnet administrator.
 
 Use only the approved test token for the current testnet deployment. Never send mainnet funds to testnet contracts.
 
 ## Testnet market rules
 
-Testnet runs the same contracts mainnet will use: Markets V5 with Asset Oracle Verify, and Quick Rounds. The rules in
+Testnet runs Markets V5 with Asset Oracle Verify, and Quick Rounds. The rules in
 [Fees](fees.md), [Resolution and Evidence](resolution.md) and [Disputes](disputes.md) apply on testnet as written,
 with test USDC instead of USDT. The testnet minimums are a 2 USDC stake, 5 USDC on each side by close, and a 5 USDC
 dispute deposit.
