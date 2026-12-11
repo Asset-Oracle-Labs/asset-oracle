@@ -1,0 +1,11 @@
+.owner-change .owner-change-row { grid-template-columns: minmax(160px, 1.4fr) 1fr 1fr auto; }
+.owner-change .owner-change-head { border: none; padding-top: 0; padding-bottom: 0; font-size: 0.78rem; opacity: 0.7; }
+.owner-change-form { display: grid; gap: 6px; }
+.owner-change-form input { width: 100%; }
+.owner-change-strong { font-weight: 700; font-size: 0.9rem; }
+.owner-change-fees { display: grid; gap: 6px; margin-top: 8px; }
+.owner-change .owner-change-danger { border-color: rgba(239, 68, 68, 0.6); color: #f87171; }
+@media (max-width: 640px) {
+  .owner-change .owner-change-row { grid-template-columns: 1fr auto; }
+  .owner-change .owner-change-head { display: none; }
+}
