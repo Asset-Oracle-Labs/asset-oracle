@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { isAddress, type Address } from "viem";
 import { useAccount, useChainId, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
-import { CONFIGURED_CHAIN_ID } from "../contracts/assetOracle";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
 
@@ -20,12 +20,13 @@ export default function AcceptOwnershipPanel() {
   const contract = isAddress(input.trim()) ? (input.trim() as Address) : null;
   const { address } = useAccount();
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
   const reads = useReadContracts({
     contracts: contract ? [
       { address: contract, abi: ownableAbi, functionName: "owner" },
       { address: contract, abi: ownableAbi, functionName: "pendingOwner" },
     ] : [],
-    query: { enabled: Boolean(contract) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 8_000 },
+    query: { enabled: Boolean(contract) && transaction.isReady && chainId === transaction.chainId, refetchInterval: 8_000 },
   });
   const owner = reads.data?.[0]?.result as Address | undefined;
   const pending = reads.data?.[1]?.result as Address | undefined;
@@ -41,8 +42,8 @@ export default function AcceptOwnershipPanel() {
       <p className="muted">Paste a contract that offered ownership to this wallet (for example the new Markets V5 or Verify), then accept it here. No block explorer needed.</p>
       <label htmlFor="accept-ownership-address">Contract address</label>
       <input id="accept-ownership-address" value={input} onChange={(event) => setInput(event.target.value)} placeholder="0x…" spellCheck={false} />
-      {contract && chainId !== CONFIGURED_CHAIN_ID && <p className="muted">Switch your wallet to {NETWORK.label}.</p>}
-      {contract && chainId === CONFIGURED_CHAIN_ID && (
+      {contract && !transaction.isReady || chainId !== transaction.chainId && <p className="muted">Switch your wallet to {NETWORK.label}.</p>}
+      {contract && transaction.isReady && chainId === transaction.chainId && (
         reads.isLoading ? <p className="muted">Reading the contract…</p>
         : reads.data?.[0]?.status !== "success" ? <p className="muted">Could not read this contract. Check the address.</p>
         : (
@@ -60,7 +61,7 @@ export default function AcceptOwnershipPanel() {
         className="primary-button"
         type="button"
         disabled={!canAccept || isPending || (Boolean(hash) && receipt.isLoading)}
-        onClick={() => contract && writeContract({ address: contract, abi: ownableAbi, functionName: "acceptOwnership" })}
+        onClick={() => contract && writeContract({ address: contract, abi: ownableAbi, functionName: "acceptOwnership", chainId: transaction.chainId })}
       >
         {isPending ? "Confirm in your wallet…" : hash && receipt.isLoading ? "Accepting…" : "Accept ownership"}
       </button>
