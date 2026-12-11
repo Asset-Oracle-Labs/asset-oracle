@@ -9,7 +9,7 @@ export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: nu
   const transaction = useSelectedTransactionContext();
   const chainId = useChainId();
   const verifyRead = useReadContract({
-    address: transaction.managerAddress,
+    address: transaction.managerAddress as `0x${string}`,
     abi: marketManagerV5Abi,
     functionName: "verify",
     query: { enabled: transaction.isReady && chainId === transaction.chainId, retry: false, staleTime: 10 * 60_000 },
