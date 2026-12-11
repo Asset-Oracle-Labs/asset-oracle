@@ -841,11 +841,11 @@ export async function getMarketProposal(id: string, address: string) {
   );
 }
 
-export async function listPublishedMarkets() {
+export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
     count: number;
-  }>("/api/markets/public");
+  }>("/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
 }
 
 /** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */
