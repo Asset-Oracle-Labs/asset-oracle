@@ -1,24 +1,31 @@
 name: Frontend Verify
 
+# The site's one CI workflow: install from the lockfile, run unit tests, build, and gate on
+# high or critical npm advisories. Require the "verify" check on main so red builds can't merge.
 on:
   pull_request:
   push:
-    branches:
-      - main
-      - feat/dashboard-stats-referral-eligibility
-      - feat/connect-referral-frontend
-      - fix/reuse-wallet-session-for-publication
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-verify-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: npm ci
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm test
       # Build-only placeholder; Render supplies the real deployment manager address.
       - run: npm run build
