@@ -2,6 +2,17 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 11, 2026 (five Quick Rounds coins, three chains, range row)
+- Quick Rounds: BNB joins Bitcoin, Ethereum, Gold and Solana. The Live tab opens with the coin's own live price chart,
+  and stake cards show labelled start price, end (or current) price and the move.
+- Mainnet: the site runs on Asset Chain, BNB Smart Chain or Base, following the wallet's chain. Markets are published on
+  all three; Quick Rounds stay on Asset Chain. See [Asset Chain Mainnet Setup](mainnet-setup.md).
+- Markets: Range markets are one card per asset with its logo, in a row you swipe left to right (no filter row).
+  Asset Chain token (AssetClaw) markets open one at a time. Cards on Browse markets draw only real, live charts.
+- Validators: markets that validators decide by hand now get the Telegram "needs your decision" message and the
+  1-hour reminder too.
+- App: the site opens in the dark theme; Light or "Same as my device" can be picked in Settings.
+
 ## December 7, 2026 (free test USDC)
 - Testnet can switch to Asset Oracle Test USDC (tUSDC): testers tap "Get 100 test USDC" (once every 24 hours) in the
   guide, Portfolio, Quick Rounds and when a stake is short. "Add tUSDC to wallet" shows it in the wallet app.

@@ -19,6 +19,14 @@ validators voting on-chain through **Asset Oracle Verify**.
 
 A validator can never vote on a market it holds a position in, and validator wallets cannot stake.
 
+### Telegram alerts for validators
+
+The validators' Telegram group is told about every market waiting under **Review & vote**, including markets that
+**validators decide by hand** (a human-validation or official-release rule, which get no bot recommendation). Once such a
+market's vote opens on-chain, the group gets one "needs your decision" message for it, and the 1-hour reminder before
+the vote runs out. When a validator saves a source link for a vote, the site accepts the market's shared evidence
+fingerprint, so validators who agree get matching votes.
+
 ## Dispute window
 
 Each market's dispute window is fixed when it is published and shown in its on-chain details:
@@ -38,5 +46,5 @@ gets their stake back.
 
 For automated evidence checks, a recommendation is not a validator vote, and the bot never chooses an outcome.
 
-Quick Rounds are different: their result comes from recorded prices (Bitcoin, Ethereum, Gold or Solana), not from validators. See
+Quick Rounds are different: their result comes from recorded prices (Bitcoin, Ethereum, Gold, Solana or BNB), not from validators. See
 [Quick Rounds](quick-rounds.md).

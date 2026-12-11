@@ -46,6 +46,7 @@ import HomePage, {
 import MarketsPage from "./pages/MarketsPage";
 // Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
 import { isRangeMarket } from "./utils/outcomeGroups";
+import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import AccountPage from "./pages/AccountPage";
@@ -891,11 +892,18 @@ export default function App() {
   });
   // Settled markets belong only in the Settled Markets view, not the active catalogue.
   // Unknown or temporarily unreadable lifecycle states remain visible until chain status is confirmed.
-  const activeMarkets = publishedMarkets.filter(
+  // Live lists show one AssetClaw market too; liveMarketIds below still covers every live market.
+  const liveMarketsShown = oneOpenAssetClaw(liveMarkets, () => true);
+  // One AssetClaw market at a time (owner, 11 Dec 2026): of the open ones, only the soonest to close is listed.
+  const activeMarkets = oneOpenAssetClaw(publishedMarkets.filter(
     (market) => marketLifecycle.get(market.id)?.status !== MARKET_STATUS.SETTLED,
-  );
+  ), (market) => {
+    const lifecycle = marketLifecycle.get(market.id);
+    return lifecycle ? lifecycle.status === MARKET_STATUS.OPEN && lifecycle.closeTime > Math.floor(Date.now() / 1000)
+      : Date.parse(market.closesAt) > Date.now();
+  });
   const sourceMarkets =
-    activeCategory === "Live" ? liveMarkets :
+    activeCategory === "Live" ? liveMarketsShown :
     activeCategory === "Settled Markets" ? settledMarkets :
     activeMarkets;
 
@@ -1222,7 +1230,7 @@ export default function App() {
         <>
         <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} />
         <HomePage
-          markets={liveMarkets}
+          markets={liveMarketsShown}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
           onExploreMarkets={() => (NETWORK.quickRoundsOnly ? navigatePath("/markets/quick-rounds") : navigateTo("Markets"))}
