@@ -42,6 +42,8 @@ export function useSelectedTransactionContext() {
     feeTokenDecimals: decimals ?? 18,
     parlayAddress,
     positionExchangeAddress,
+    verifyAddress: verification.deployment?.verifyAddress,
+    resultsAddress: verification.deployment?.resultsAddress,
     isReady: mainnet
       ? Boolean(verification.isVerified && configured && managerAddress && feeTokenAddress)
       : walletChainId === CONFIGURED_CHAIN_ID,
