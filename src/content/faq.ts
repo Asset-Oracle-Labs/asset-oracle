@@ -22,7 +22,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What is Asset Oracle?",
       section: "Getting started",
-      answer: "Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain on Asset Chain.",
+      answer: `Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain${network.isTestnet ? " on the Asset Chain testnet" : ", on Asset Chain, BNB Smart Chain or Base"}.`,
     },
     {
       question: "How do I make a prediction?",
@@ -32,7 +32,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What are Quick Rounds?",
       section: "Markets and predicting",
-      answer: "Quick Rounds are 5-minute rounds on whether Bitcoin goes up or down. Pick UP or DOWN before the round locks; 5 minutes later the price decides. Winners share the losing side's stakes, less 10% of their profit, and a round where the price doesn't move, or only one side was picked, is refunded in full. Collect wins from the Quick Rounds card.",
+      answer: "Quick Rounds are 5-minute rounds on whether Bitcoin, Ethereum, Gold, Solana or BNB goes up or down. Pick a coin to see its live price chart, then pick UP or DOWN before the round locks; 5 minutes later the price decides. Winners share the losing side's stakes, less 10% of their profit, and a round where the price doesn't move, or only one side was picked, is refunded in full. Collect wins from the Quick Rounds card.",
     },
     {
       question: "How is a result decided?",
@@ -60,6 +60,11 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "Most popular wallets work, including MetaMask, Trust Wallet, OKX Wallet, Bitget Wallet, Binance Wallet and Owllet. Connect through WalletConnect from your browser, or open Asset Oracle inside your wallet's own browser.",
     },
     {
+      question: "What are Range markets?",
+      section: "Markets and predicting",
+      answer: "Range markets ask where a price or exchange rate will be on a set day, with several levels to pick from, for example Bitcoin, Ethereum, Solana, BNB, XRP, PAX Gold or the dollar against the naira. Find them under Markets → Range markets: open ones are in one row you swipe from left to right, soonest to close first, and settled ones are in a row below that shows where the price ended.",
+    },
+    {
       question: "Can I suggest a market?",
       section: "Markets and predicting",
       answer: "Yes. Go to Markets and choose Propose a market, then submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published. After you submit, open My Proposals to see whether it was approved or sent back to you for changes.",
@@ -74,7 +79,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "How many markets open each day?",
       section: "Markets and predicting",
-      answer: "Up to 7 new daily markets in each of Crypto, RWA, Economics and Regional, taking turns so every market type comes back within a few days. SHALOM and WNT are always included. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
+      answer: "Up to 7 new daily markets in each of Crypto, RWA, Economics and Regional, taking turns so every market type comes back within a few days. Asset Chain token markets from AssetClaw open one at a time: when one closes, the next one opens. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
     },
     {
       question: "Where does the data come from?",
@@ -97,6 +102,18 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "See Markets → Track record. It lists every settled market with its result, the side that had more money when it closed, how each validator voted, any dispute, and the on-chain transaction, plus how often the crowd's pick won overall and in each category.",
     },
     {
+      question: "Which networks does Asset Oracle run on?",
+      section: "Wallets and Asset Chain",
+      answer: network.isTestnet
+        ? "The testnet runs on the Asset Chain testnet (Enugu, chain ID 42421) only. On mainnet the site also runs on BNB Smart Chain and Base."
+        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only.",
+    },
+    {
+      question: "Can I use a light theme?",
+      section: "Getting started",
+      answer: "Yes. The site opens in the dark theme; choose Light, or Same as my device, in Settings.",
+    },
+    {
       question: "In Mises or a similar browser, the wallet screen stays open after I sign. Is that normal?",
       section: "Wallets and Asset Chain",
       answer: "Yes. Browsers that run wallet extensions on Android show the wallet in its own screen, and some don't close it after you approve. Your signature has already gone through: swipe back to Asset Oracle and your action carries on.",
@@ -104,7 +121,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "My wallet is on the wrong network or won't switch. What do I do?",
       section: "Wallets and Asset Chain",
-      answer: `Tap Switch network when the site asks. If your wallet refuses, add ${network.isTestnet ? "Asset Chain Testnet" : "Asset Chain"} in your wallet's network settings (the site's wallet help shows the details), then try again. You can also tap Disconnect, then connect again.`,
+      answer: `Tap Switch network when the site asks${network.isTestnet ? "" : " and pick Asset Chain, BNB Smart Chain or Base"}. If your wallet refuses, add ${network.isTestnet ? "Asset Chain Testnet" : "the network"} in your wallet's network settings (the site's wallet help shows the details), then try again. You can also tap Disconnect, then connect again.`,
     },
   ];
 }

@@ -1,7 +1,7 @@
 # Quick Rounds
 
-Quick Rounds are 5-minute "will it go up or down?" rounds on four assets: **Bitcoin (BTC), Ethereum (ETH), Gold and
-Solana (SOL)**. They run alongside the YES/NO markets on the Enugu testnet and will run on mainnet too. Find them under
+Quick Rounds are 5-minute "will it go up or down?" rounds on five assets: **Bitcoin (BTC), Ethereum (ETH), Gold,
+Solana (SOL) and BNB**. They run alongside the YES/NO markets on the Enugu testnet and will run on mainnet too. Find them under
 **Markets → Quick Rounds**, and pick the asset at the top (each one has its own colour).
 
 Each asset has its own contract (the same contract, deployed once per asset), its own rounds, pools and history.
@@ -46,6 +46,10 @@ whose two prices come from different exchanges is refunded rather than compared.
 | Ethereum | ETH-USD | ETHUSDT |
 | Gold | PAXG-USD | PAXGUSDT |
 | Solana | SOL-USD | SOLUSDT |
+| BNB | BNB-USD | BNBUSDT |
+
+On mainnet the price is the middle of three exchanges' prices (**Coinbase, Binance and Kraken**), so no single exchange
+decides a round.
 
 Gold uses **PAX Gold (PAXG)**, a token backed by one troy ounce of gold each, so it trades around the clock like the
 others.
@@ -58,9 +62,12 @@ The bot's wallet can never bet and can never move anyone's funds.
 
 The Quick Rounds card has three tabs (swipe sideways):
 
-- **Live:** the round taking bets now, with the time left and both pools.
-- **My stakes:** your rounds that are still running (for the asset you picked).
-- **Settled:** your finished rounds. **Collect all** claims every win and refund in one transaction.
+- **Live:** the round taking bets now, with the time left and both pools. Above it is the coin's own live price chart:
+  the last hour of 1-minute candles, updated every second, with a dashed line at the live round's start price and faint
+  bars on the minutes that set each round's price.
+- **My stakes:** your rounds that are still running (for the asset you picked). Each card shows the start price, the
+  price now and the move in dollars and percent.
+- **Settled:** your finished rounds, with their start and end prices. **Collect all** claims every win and refund in one transaction.
 
 Claims and refunds always work, even if new bets are paused.
 
@@ -74,6 +81,8 @@ Claims and refunds always work, even if new bets are paused.
 | Enugu testnet | Solana | `0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b` ([explorer](https://scan-testnet.assetchain.org/address/0xB6ae6A1ABa92706Df58439a9f6F79a0FEe27630b)) |
 | Mainnet | Bitcoin | `0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B` ([explorer](https://scan.assetchain.org/address/0xb6Ada3E07991a5d0BcF0Ad1c21b54BAf5F2fBd5B)). Opens at launch. |
 
-Ethereum, Gold and Solana on mainnet are deployed with the same contract before launch.
+Ethereum, Gold, Solana and BNB on mainnet, and BNB on the Enugu testnet, use the same contract; their addresses are
+listed here once deployed. Quick Rounds run on Asset Chain only: on BNB Smart Chain or Base the tab offers to switch
+back to Asset Chain.
 
-The Bitcoin contract is verified on the explorer; the Ethereum, Gold and Solana contracts use the same code. It has not been independently audited. See [Verified Contracts](verified-contracts.md).
+The Bitcoin contract is verified on the explorer; the Ethereum, Gold, Solana and BNB contracts use the same code. It has not been independently audited. See [Verified Contracts](verified-contracts.md).

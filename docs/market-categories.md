@@ -27,6 +27,20 @@ Major coins (including weekly Bitcoin, Ether and Solana markets and head-to-head
 this week?" and "Will Bitcoin beat gold?"), stablecoins, gold (PAX Gold), Asset Chain tokens and Asset Chain network
 activity.
 
+**Asset Chain token markets (AssetClaw):** SHALOM, WNT, other verified Asset Chain tokens and AssetClaw Genesis 625 NFT
+sales, read from AssetClaw Markets. Only **one** of these markets is open at a time: when it closes, the next one opens,
+taking turns so each question comes back in order. They are listed under Digital Assets → Regional Tokens.
+
+**Range markets:** weekly "where will it be?" sets for Bitcoin, Ethereum, Solana, BNB, XRP, Xend Finance, PAX Gold and
+the dollar against the naira, cedi, shilling and rand. Each set is one card with the asset's logo, the day it is decided,
+the price or rate at open, the pool and the time left, and its levels on a ladder. Find them under **Markets → Range
+markets**: open sets are in one row you swipe from left to right, soonest to close first, and settled sets are in a
+second row below, where each card says which band the price ended in.
+
+**Charts on cards:** every chart on a Browse markets card is the last day of real, live data for that market's own
+asset, in the market's own unit (a market priced in BTC draws BTC). A card with no live data, or a token with no trades
+that day, shows no chart rather than a flat line.
+
 ## RWA and Sports
 
 Tokenized stocks and treasury funds, and football, NBA, NFL and tennis matches.
