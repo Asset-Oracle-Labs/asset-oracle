@@ -43,7 +43,9 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const oneTransaction = NETWORK.settlementFeeOnProfit; // Markets V5 (mainnet, or the testnet V5 trial) has stakeMany.
   const countdown = useCountdown(Date.parse(group.closesAt));
   const groupManager = group.markets[0]?.onchainManagerAddress;
-  const manager = activeManager && groupManager && groupManager.toLowerCase() === activeManager.toLowerCase() ? activeManager : null;
+  const manager = activeManager && (groupManager
+    ? groupManager.toLowerCase() === activeManager.toLowerCase()
+    : !transaction.mainnet) ? activeManager : null;
 
   const choose = (rowKey: string, option: PickOption<T>) => {
     setMessage("");
