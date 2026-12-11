@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
@@ -26,6 +26,8 @@ import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
 import OutcomeCard from "../components/OutcomeCard";
+import RangeCard, { RangeLogoImage } from "../components/RangeCard";
+import { buildRangeSets, endedBetween, formatRangeValue, ladderRows, openValueOf, rangeAssetOf, rangeQuestion, RANGE_ASSET_ORDER, setPool } from "../utils/rangeCards";
 import { groupByOutcome, outcomeKeyOf } from "../utils/outcomeGroups";
 import RegionalCard from "../components/RegionalCard";
 import { useFitCards } from "../hooks/useFitCards";
@@ -246,6 +248,7 @@ export default function MarketsPage({
   closingSoonMarkets,
   liveMarketIds,
   settledMarketIds,
+  marketOutcomes,
   onVerify,
   marketsLoading,
   marketsError,
@@ -553,23 +556,86 @@ export default function MarketsPage({
     });
   }
 
-  // Range markets (owner, 11 Dec 2026): every range set gets its own card here, open sets first (soonest to close),
-  // then settled ones (newest first). Tapping a level opens it, or its verification page once settled.
-  function renderRangeSets(list: DisplayMarket[], newestFirst: boolean) {
-    const { groups, singles } = groupByOutcome(list);
-    const time = (value: string | undefined) => { const parsed = Date.parse(value ?? ""); return Number.isNaN(parsed) ? 0 : parsed; };
-    const cards = [
-      ...groups.map((group) => ({ at: time(group.closesAt), node: (
-        <OutcomeCard key={`range-${group.key}`} group={group} kicker={categoryLine(group.markets[0]!.label, null)}
-          onOpenOption={(option) => settledMarketIds.has(option.id) ? onVerify(option) : onOpenMarket(option)} />
-      ) })),
-      ...singles.map((market, index) => ({ at: time(market.closesAt), node: renderMarketCard(market, index) })),
-    ].sort((a, b) => newestFirst ? b.at - a.at : a.at - b.at);
-    return <div className="market-grid">{cards.map((card) => card.node)}</div>;
+  // Range markets (owner, 11 Dec 2026): every range set gets its own card, open sets first (soonest to close), then
+  // settled ones (newest first). Owner's redesign (11 Dec 2026): each card shows the asset's own logo and name, never
+  // its category, and a row of logos above the cards filters by asset.
+  const [rangeAsset, setRangeAsset] = useState("all");
+  function rangeLogo(market: DisplayMarket, ticker: string): ReactNode {
+    const economic = getEconomicIconKind(market);
+    if (economic) return <EconomicIcon kind={economic} />;
+    const coinId = String((market.resolutionRule?.query as { coinId?: unknown } | undefined)?.coinId ?? "").trim().toLowerCase();
+    const url = getMarketIdentityVisual(market)?.imageUrl ?? (coinId === "xend-finance" ? "/rwa-logo.png" : null);
+    return url ? <RangeLogoImage key={url} src={url} fallback={ticker} /> : <span className="range-card-ticker-badge">{ticker}</span>;
+  }
+  function rangeSource(market: DisplayMarket): string {
+    const source = String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
+    return source === "coingecko" ? "CoinGecko" : source === "exchangerate" ? "ExchangeRate-API" : "";
+  }
+  function poolLine(markets: DisplayMarket[]): string {
+    const whole = Number(formatUnits(setPool(markets), feeDecimals));
+    return `${whole.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol}`;
+  }
+  function renderRangeSets(list: DisplayMarket[], settled: boolean) {
+    const timeZone = displayTimeZone(currentSettings()) || undefined;
+    const sets = buildRangeSets(list)
+      .filter((set) => rangeAsset === "all" || set.asset.key === rangeAsset)
+      .sort((a, b) => settled ? Date.parse(b.closesAt) - Date.parse(a.closesAt) : Date.parse(a.closesAt) - Date.parse(b.closesAt));
+    return (
+      <div className="range-markets-grid">
+        {sets.map((set) => {
+          const first = set.markets[0]!;
+          const openValue = openValueOf(set.markets);
+          const rows = ladderRows(set.markets, { openValue, outcomes: marketOutcomes, settled });
+          const currency = first.resolutionRule?.currency;
+          const isRate = Boolean((first.resolutionRule?.query as { quote?: unknown } | undefined)?.quote);
+          const ended = settled ? endedBetween(rows) : null;
+          const stats = [
+            ...(settled
+              ? ended ? [{ label: "Ended between", value: ended }] : []
+              : openValue !== null ? [{ label: isRate ? "Rate at open" : "Price at open", value: formatRangeValue(openValue, currency) }] : []),
+            { label: "In the pool", value: poolLine(set.markets) },
+          ];
+          return (
+            <RangeCard key={`range-${set.key}`} asset={set.asset} logo={rangeLogo(first, set.asset.ticker)}
+              question={rangeQuestion(set.title, set.resolvesAt, timeZone)} closesAt={set.closesAt} settled={settled}
+              stats={stats} rows={rows} source={rangeSource(first)}
+              onOpen={(market) => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market)} />
+          );
+        })}
+      </div>
+    );
+  }
+  function renderRangeFilter() {
+    const firstByAsset = new Map<string, DisplayMarket>();
+    for (const market of rangeMarkets) {
+      const key = rangeAssetOf(market).key;
+      if (!firstByAsset.has(key)) firstByAsset.set(key, market);
+    }
+    if (firstByAsset.size < 2) return null;
+    const keys = [...firstByAsset.keys()].sort((a, b) => {
+      const rank = (key: string) => { const index = RANGE_ASSET_ORDER.indexOf(key); return index === -1 ? RANGE_ASSET_ORDER.length : index; };
+      return rank(a) - rank(b);
+    });
+    return (
+      <div className="range-filter" role="group" aria-label="Show range markets for">
+        <button type="button" aria-pressed={rangeAsset === "all"} onClick={() => setRangeAsset("all")}>All</button>
+        {keys.map((key) => {
+          const market = firstByAsset.get(key)!;
+          const asset = rangeAssetOf(market);
+          return (
+            <button key={key} type="button" className="has-logo" aria-pressed={rangeAsset === key} onClick={() => setRangeAsset(key)} aria-label={asset.name}>
+              <span className="range-filter-logo" aria-hidden="true">{rangeLogo(market, asset.ticker)}</span>
+              <span aria-hidden="true">{asset.ticker}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
   }
   function renderRangeSection() {
     const openRange = rangeMarkets.filter((market) => !settledMarketIds.has(market.id));
     const settledRange = rangeMarkets.filter((market) => settledMarketIds.has(market.id));
+    const picked = (market: DisplayMarket) => rangeAsset === "all" || rangeAssetOf(market).key === rangeAsset;
     if (marketsLoading) return <MarketGridSkeleton />;
     if (marketsError) return (
       <div className="empty-state market-empty-state" role="status">
@@ -586,10 +652,11 @@ export default function MarketsPage({
     );
     return (
       <section className="range-markets-section" aria-label="Range markets">
-        {openRange.length > 0 ? renderRangeSets(openRange, false) : (
-          <div className="empty-state market-empty-state" role="status"><h3>No open range markets right now</h3><p>Settled range markets are below.</p></div>
+        {renderRangeFilter()}
+        {openRange.some(picked) ? renderRangeSets(openRange, false) : (
+          <div className="empty-state market-empty-state" role="status"><h3>No open range markets right now</h3><p>{settledRange.some(picked) ? "Settled range markets are below." : "New ones will show here."}</p></div>
         )}
-        {settledRange.length > 0 && <>
+        {settledRange.some(picked) && <>
           <h2 className="range-markets-heading">Settled</h2>
           {renderRangeSets(settledRange, true)}
         </>}
