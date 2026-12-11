@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal } from "../src/utils/agentLink.ts";
+import { parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal, readLinkChain } from "../src/utils/agentLink.ts";
 
 test("an assistant's link fills in a plain amount, direction and tab", () => {
   const none = { trade: null, side: null, price: null, parlay: [] };
@@ -78,4 +78,15 @@ test("an assistant's account links fill a comment, a practice pick, a limit or a
   assert.deepEqual(readAgentAccount("?via=agent&break=cool-off&days=7").playBreak, { kind: "cool-off", days: 7 });
   assert.equal(readAgentAccount("?via=agent&break=forever&days=7").playBreak, null);
   assert.deepEqual(readAgentAccount("?comment=hello&limit=50"), { comment: null, follow: false, practice: null, limit: null, playBreak: null });
+});
+
+test("a link's chain is used only when the build can switch to it", () => {
+  const switchable = [42420, 56, 8453];
+  assert.equal(readLinkChain("?side=yes&amount=5&chain=56&via=agent", switchable), 56);
+  assert.equal(readLinkChain("?chain=8453", switchable), 8453);
+  assert.equal(readLinkChain("?chain=1", switchable), null);
+  assert.equal(readLinkChain("?chain=56abc", switchable), null);
+  assert.equal(readLinkChain("?chain=", switchable), null);
+  assert.equal(readLinkChain("?side=yes", switchable), null);
+  assert.equal(readLinkChain("?chain=56", [42421]), null);
 });
