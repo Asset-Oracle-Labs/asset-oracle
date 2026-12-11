@@ -142,17 +142,41 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
 }
 
 /**
- * The one-line network status at the top of Home. Testnet: "Asset Chain" and the pill. Mainnet: the chain picker
- * (Asset Chain, BNB, Base) and the pill. Hidden without a wallet.
+ * Mainnet's current-chain label: the logo and name of the chain the wallet is on (Asset Chain, BNB or Base).
+ * It only shows where you are; switching is done with the network button beside the wallet, and the label follows.
+ */
+export function CurrentChainLabel() {
+  const { chainId: walletChainId } = useAccount();
+  const chain = SUPPORTED_CHAINS.find((item) => item.chainId === walletChainId);
+  if (!chain) return null;
+  return (
+    <span className="chain-picker" role="status" aria-label={`Connected to ${chain.name}`}>
+      <span className="chain-picker-option is-active" title={chain.name}>
+        <img src={chain.logo} alt="" width="18" height="18" />
+        <span>{shortChainName(chain.chainId)}</span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The one-line network status at the top of Home. Testnet: "Asset Chain" and the pill. Mainnet on a supported chain:
+ * only the current chain's label. Mainnet on any other chain: the switch pill (the wrong-network banner also offers
+ * Asset Chain, BNB and Base). Hidden without a wallet.
  */
 export default function NetworkStatusLine(props: NetworkStatusPillProps) {
   if (props.networkState === "disconnected") return null;
-  const picker = MULTI_CHAIN && (props.networkState === "correct" || props.networkState === "wrong");
+  if (MULTI_CHAIN && props.networkState === "correct") {
+    return (
+      <div className="network-status-line">
+        <CurrentChainLabel />
+      </div>
+    );
+  }
   return (
     <div className="network-status-line">
-      {picker ? <ChainPicker onSwitch={props.onSwitch} /> : <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>}
-      {/* On mainnet the picker already shows which chain is active; the pill is only for checking or a wrong network. */}
-      {!(picker && props.networkState === "correct") && <NetworkStatusPill {...props} />}
+      <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>
+      <NetworkStatusPill {...props} />
     </div>
   );
 }
