@@ -1,16 +1,22 @@
 import { useReadContract } from "wagmi";
-import { assetOracleMarketManagerAddress } from "../contracts/assetOracle";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { useChainId } from "wagmi";
 import { marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import VerifyValidatorDashboard from "./VerifyValidatorDashboard";
 import type { Address } from "viem";
 
 export default function ValidatorDashboard({ routeDepth = 1 }: { routeDepth?: number } = {}) {
+  const transaction = useSelectedTransactionContext();
+  const chainId = useChainId();
   const verifyRead = useReadContract({
-    address: assetOracleMarketManagerAddress,
+    address: transaction.managerAddress as `0x${string}`,
     abi: marketManagerV5Abi,
     functionName: "verify",
-    query: { retry: false, staleTime: 10 * 60_000 },
+    query: { enabled: transaction.isReady && chainId === transaction.chainId, retry: false, staleTime: 10 * 60_000 },
   });
+  if (!transaction.isReady || chainId !== transaction.chainId) {
+    return <section className="validator-dashboard page-section"><h1>Verify unavailable</h1><p>Connect a wallet on a supported, verified chain to load validator settlement.</p></section>;
+  }
   if (verifyRead.isPending) {
     return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Loading Asset Oracle Verify…</p></section>;
   }

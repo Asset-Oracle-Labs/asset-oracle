@@ -8,14 +8,15 @@ import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
-import { CONFIGURED_CHAIN_ID, MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
+import { MARKET_STATUS, assetOracleMarketManagerAbi } from "../contracts/assetOracle";
 import {
   VERIFY_QUESTION_STATUS, VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi,
 } from "../contracts/assetOracleVerify";
-import { NETWORK, explorerTxUrl, feeTokenDecimals } from "../config/network";
+import { NETWORK, explorerTxUrl } from "../config/network";
 import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { checkVerifyValidator } from "../verify/verifyValidatorApi";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 
 /**
  * Validator dashboard for Markets V5: results are decided on Asset Oracle Verify (5 validators, 3 matching votes),
@@ -55,6 +56,7 @@ function rulesText(value: string) {
 export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress }: { routeDepth?: number; verifyAddress: Address }) {
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
   const { signMessageAsync } = useSignMessage();
   // Verify's five-wallet roster is the dashboard access list; the contract remains authoritative for each vote.
   const verifyPilot = useQuery({
@@ -63,8 +65,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     enabled: Boolean(address),
     staleTime: 5 * 60_000,
   });
-  const allowed = Boolean(address && verifyPilot.data?.validator === true && chainId === CONFIGURED_CHAIN_ID);
-  const manager = assetOracleMarketManagerAddress;
+  const allowed = Boolean(address && verifyPilot.data?.validator === true && transaction.isReady && chainId === transaction.chainId);
+  const manager = transaction.managerAddress as Address;
   const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
   const partnerTab = verifyPilot.data?.enabled === true;
   const section = routeSection === "partner" && !partnerTab ? "voting" : routeSection;
@@ -227,6 +229,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     writeContract({
       address: verifyAddress, abi: assetOracleVerifyAbi, functionName: dispute ? "voteOnDispute" : "vote",
       args: [row.questionId, outcome, fingerprint(row, sourceUrl)],
+      chainId: transaction.chainId,
     });
   }
 
@@ -258,6 +261,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         voteAllChosen.map(({ row }) => (recommendationFor(row)!.proposedOutcome === "YES" ? 1 : 2)),
         voteAllChosen.map(({ row }) => recommendationFor(row)!.evidenceHash as `0x${string}`),
       ],
+      chainId: transaction.chainId,
     });
   }
 
@@ -274,7 +278,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   }
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
-  if (chainId !== CONFIGURED_CHAIN_ID) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p></section>;
+  if (chainId !== transaction.chainId || !transaction.isReady) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {transaction.chainId}).</p></section>;
   if (verifyPilot.isLoading) return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking Verify validator access…</p></section>;
   if (!allowed) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not on Asset Oracle Verify's configured five-validator roster.</p></section>;
 
@@ -375,7 +379,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 <h2>{row.market.question}</h2>
                 <p className={`validator-vote-count${now > deadlineMs - 3_600_000 ? " time-slot-overdue" : ""}`}>Vote before {new Date(deadlineMs).toLocaleString()}{dispute ? " (after that the result is INVALID)" : " (after that the result is proposed as INVALID)"}</p>
                 <p>{rulesText(row.market.resolutionRules)}</p>
-                <div className="validator-market-meta"><span>Closed {new Date(Number(row.market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(row.market.totalStaked) / 10 ** feeTokenDecimals()).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
+                <div className="validator-market-meta"><span>Closed {new Date(Number(row.market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(row.market.totalStaked) / 10 ** transaction.feeTokenDecimals).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>
                 {rec ? <div className="validator-evidence">
                   <span>API result</span>
                   <strong>{rec.proposedOutcome} · {rec.provider}</strong>

@@ -2,14 +2,11 @@ import { useEffect } from "react";
 import { formatUnits } from "viem";
 import { useAccount, useChainId, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import {
-  CONFIGURED_CHAIN_ID,
-  FEE_TOKEN_ADDRESS,
   FEE_TOKEN_SYMBOL,
   assetOracleMarketManagerAbi,
-  assetOracleMarketManagerAddress,
-  feeTokenDecimals,
 } from "../contracts/assetOracle";
 import { friendlyError } from "../utils/friendlyError";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 
 /**
  * Contract actions for the owner and validators (contract version 3):
@@ -21,8 +18,10 @@ import { friendlyError } from "../utils/friendlyError";
 export default function ContractOwnerPanel() {
   const { address } = useAccount();
   const chainId = useChainId();
-  const manager = assetOracleMarketManagerAddress;
-  const enabled = Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID;
+  const transaction = useSelectedTransactionContext();
+  const manager = transaction.managerAddress as `0x${string}` | undefined;
+  const tokenAddress = transaction.feeTokenAddress as `0x${string}` | undefined;
+  const enabled = Boolean(manager && tokenAddress && address && transaction.isReady) && chainId === transaction.chainId;
   const read = { enabled, retry: false, refetchInterval: 30_000 } as const;
 
   const owner = useReadContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName: "owner", query: read });
@@ -30,7 +29,7 @@ export default function ContractOwnerPanel() {
   const paused = useReadContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName: "paused", query: read });
   const credited = useReadContract({
     address: manager, abi: assetOracleMarketManagerAbi, functionName: "withdrawable",
-    args: [address!, FEE_TOKEN_ADDRESS], query: read,
+    args: [address!, tokenAddress!], query: read,
   });
 
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
@@ -52,7 +51,7 @@ export default function ContractOwnerPanel() {
   const send = (functionName: "acceptOwnership" | "setPaused" | "withdraw", args?: readonly unknown[]) => {
     reset();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    writeContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName, args } as any);
+    writeContract({ address: manager!, abi: assetOracleMarketManagerAbi, functionName, args, chainId: transaction.chainId } as any);
   };
 
   return (
@@ -72,9 +71,9 @@ export default function ContractOwnerPanel() {
         </button>
       </>}
       {owed > 0n && <>
-        <strong>{formatUnits(owed, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} of fees is waiting for this wallet.</strong>
+        <strong>{formatUnits(owed, transaction.feeTokenDecimals)} {FEE_TOKEN_SYMBOL} of fees is waiting for this wallet.</strong>
         <span>The bot sends fees on every hour; you can also withdraw now.</span>
-        <button type="button" className="secondary-button" disabled={busy} onClick={() => send("withdraw", [FEE_TOKEN_ADDRESS])}>
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => send("withdraw", [tokenAddress!])}>
           {busy ? "Confirm in wallet…" : "Withdraw fees"}
         </button>
       </>}

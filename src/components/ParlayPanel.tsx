@@ -4,8 +4,9 @@ import { createPortal } from "react-dom";
 import { parseUnits } from "viem";
 import { useAccount, useChainId, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { X } from "lucide-react";
-import { CONFIGURED_CHAIN_ID, FEE_TOKEN_ADDRESS, FEE_TOKEN_SYMBOL, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
-import { PARLAY_ADDRESS, parlayAbi } from "../contracts/mainnetExtras";
+import { FEE_TOKEN_SYMBOL, feeTokenAbi } from "../contracts/assetOracle";
+import { parlayAbi } from "../contracts/mainnetExtras";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { NETWORK } from "../config/network";
 import { getStakeTotalWithFee } from "../utils/stakeFee";
 import { formatPrice } from "../utils/orderBook";
@@ -32,7 +33,9 @@ function useSlip(): [ParlayLeg[], (legs: ParlayLeg[]) => void] {
 export function AddToParlay({ marketId, question, closeTime }: { marketId: string; question: string; closeTime: number }) {
   const [legs, setLegs] = useSlip();
   const [note, setNote] = useState("");
-  if (!PARLAY_ADDRESS || closeTime * 1000 <= Date.now()) return null;
+  const transaction = useSelectedTransactionContext();
+  const parlay = transaction.parlayAddress;
+  if (!parlay || !transaction.isReady || closeTime * 1000 <= Date.now()) return null;
   const inSlip = legs.find((leg) => leg.marketId === marketId);
   const add = (yesSide: boolean) => {
     const result = addLeg(legs, { marketId, question, closesAt: closeTime * 1000, yesSide });
@@ -59,7 +62,8 @@ export function AddToParlay({ marketId, question, closeTime }: { marketId: strin
 export function ParlaySlipBar() {
   const [legs, setLegs] = useSlip();
   const [open, setOpen] = useState(false);
-  if (!PARLAY_ADDRESS || legs.length === 0) return null;
+  const transaction = useSelectedTransactionContext();
+  if (!transaction.parlayAddress || !transaction.isReady || legs.length === 0) return null;
   return (
     <>
       {!open && <button type="button" className="parlay-bar" onClick={() => setOpen(true)}>Parlay · {legs.length} pick{legs.length === 1 ? "" : "s"}</button>}
@@ -69,10 +73,12 @@ export function ParlaySlipBar() {
 }
 
 function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLegs: (legs: ParlayLeg[]) => void; onClose: () => void }) {
-  const parlay = PARLAY_ADDRESS!;
+  const transaction = useSelectedTransactionContext();
+  const parlay = transaction.parlayAddress;
+  const feeTokenAddress = transaction.feeTokenAddress as `0x${string}` | undefined;
   const { address, isConnected } = useAccount();
   const chainId = useChainId();
-  const decimals = feeTokenDecimals();
+  const decimals = transaction.feeTokenDecimals;
   const [stakeText, setStakeText] = useState("");
   const [message, setMessage] = useState("");
   const [lastAction, setLastAction] = useState<"approve" | "create" | null>(null);
@@ -88,12 +94,12 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
   try { stake = stakeText.trim() ? parseUnits(stakeText.trim(), decimals) : 0n; } catch { stake = 0n; }
   const due = stake > 0n ? getStakeTotalWithFee(stake) : 0n;
   const allowance = useReadContract({
-    address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "allowance", args: [address!, parlay],
-    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 10_000 },
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, parlay!],
+    query: { enabled: Boolean(address && parlay && feeTokenAddress) && transaction.isReady && chainId === transaction.chainId, refetchInterval: 10_000 },
   });
   const balance = useReadContract({
-    address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
-    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID },
+    address: feeTokenAddress!, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
+    query: { enabled: Boolean(address) && transaction.isReady && chainId === transaction.chainId },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
@@ -113,7 +119,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
   async function place() {
     setMessage("");
     if (!isConnected || !address) { setMessage("Connect your wallet first."); return; }
-    if (chainId !== CONFIGURED_CHAIN_ID) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
+    if (!transaction.isReady || chainId !== transaction.chainId) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
     const problem = slipProblem(ordered, Date.now());
     if (problem) { setMessage(problem); return; }
     if (stake <= 0n) { setMessage("Enter your stake."); return; }
@@ -123,13 +129,13 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
     if ((allowance.data ?? 0n) < due) {
       setLastAction("approve");
       const atAGo = 100n * 10n ** BigInt(decimals);
-      writeContract({ address: FEE_TOKEN_ADDRESS, abi: feeTokenAbi, functionName: "approve", args: [parlay, due > atAGo ? due : atAGo] });
+      writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [parlay!, due > atAGo ? due : atAGo], chainId: transaction.chainId });
       return;
     }
     setLastAction("create");
     writeContract({
-      address: parlay, abi: parlayAbi, functionName: "create",
-      args: [ordered.map((leg) => BigInt(leg.marketId)), ordered.map((leg) => leg.yesSide), stake],
+      address: parlay!, abi: parlayAbi, functionName: "create",
+      args: [ordered.map((leg) => BigInt(leg.marketId)), ordered.map((leg) => leg.yesSide), stake], chainId: transaction.chainId,
     });
   }
 
@@ -167,12 +173,13 @@ const RECENT_PARLAYS = 500n;
 
 /** Portfolio (mainnet): your parlays, where each one stands, and Withdraw once it is done. */
 export function MyParlays() {
-  const parlay = PARLAY_ADDRESS;
+  const transaction = useSelectedTransactionContext();
+  const parlay = transaction.parlayAddress;
   const { address } = useAccount();
   const chainId = useChainId();
-  const decimals = feeTokenDecimals();
+  const decimals = transaction.feeTokenDecimals;
   const [message, setMessage] = useState("");
-  const enabled = Boolean(parlay && address);
+  const enabled = Boolean(parlay && address && transaction.isReady && chainId === transaction.chainId);
   const count = useReadContract({ address: parlay ?? undefined, abi: parlayAbi, functionName: "parlayCount", query: { enabled, refetchInterval: 30_000 } });
   const ids = useMemo(() => {
     const total = (count.data as bigint | undefined) ?? 0n;
@@ -194,7 +201,7 @@ export function MyParlays() {
   useEffect(() => { if (error) setMessage(friendlyError(error, "Transaction failed.")); }, [error]);
   useEffect(() => { if (receipt.isSuccess) { setMessage("Paid to your wallet."); void reads.refetch(); } }, [receipt.isSuccess]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!parlay || !address) return null;
+  if (!parlay || !address || !transaction.isReady || chainId !== transaction.chainId) return null;
   const shown = (value: bigint) => formatPrice(value, decimals);
   const busy = isPending || (Boolean(txHash) && receipt.isLoading);
   return (
@@ -209,8 +216,8 @@ export function MyParlays() {
               ? item.payout > 0n ? `Done · ${shown(item.payout)} ${FEE_TOKEN_SYMBOL} to collect` : "Ended"
               : `Pick ${item.current + 1} of ${item.legCount} · ${shown(item.amount)} ${FEE_TOKEN_SYMBOL} riding`}</span>
             {item.done && item.payout > 0n && (
-              <button type="button" disabled={busy || chainId !== CONFIGURED_CHAIN_ID}
-                onClick={() => { setMessage(""); writeContract({ address: parlay, abi: parlayAbi, functionName: "withdraw", args: [item.id] }); }}>Withdraw</button>
+              <button type="button" disabled={busy || !transaction.isReady || chainId !== transaction.chainId}
+                onClick={() => { setMessage(""); writeContract({ address: parlay, abi: parlayAbi, functionName: "withdraw", args: [item.id], chainId: transaction.chainId }); }}>Withdraw</button>
             )}
           </li>
         ))}

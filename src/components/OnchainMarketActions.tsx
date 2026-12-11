@@ -15,19 +15,16 @@ import {
   useWaitForTransactionReceipt,
 } from "wagmi";
 import {
-  CONFIGURED_CHAIN_ID,
   assetOracleMarketManagerAbi,
-  assetOracleMarketManagerAddress,
   feeTokenAbi,
   MARKET_OUTCOME,
   MARKET_STATUS,
-  FEE_TOKEN_ADDRESS,
   FEE_TOKEN_STABLECOIN_INDEX,
   FEE_TOKEN_SYMBOL,
-  EXPLORER_URL,
-  feeTokenDecimals,
 } from "../contracts/assetOracle";
-import { NETWORK, wholeTokens } from "../config/network";
+import { NETWORK } from "../config/network";
+import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { productionChainById } from "../config/productionChainRegistry";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
@@ -44,9 +41,9 @@ import { t } from "../i18n/t";
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
-const minimumStake = () => wholeTokens(2n);
+const minimumStake = (decimals: number) => 2n * 10n ** BigInt(decimals);
 /** How much to approve when the person opts into one-tap stakes: 50 tokens, never unlimited. */
-const ONE_TAP_ALLOWANCE = () => wholeTokens(100n);
+const ONE_TAP_ALLOWANCE = (decimals: number) => 100n * 10n ** BigInt(decimals);
 
 export { getStakeTotalWithFee };
 
@@ -56,9 +53,13 @@ const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, s
 
 export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
   const chainId = useChainId();
+  const transaction = useSelectedTransactionContext();
+  const explorerUrl = productionChainById(transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl;
+  const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
+  const decimals = transaction.feeTokenDecimals;
   const { address, isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
-  const client = usePublicClient();
+  const client = usePublicClient({ chainId: transaction.chainId });
   const [amount, setAmount] = useState("");
   // Approving a little more once lets the next stakes go through with one tap (capped, never unlimited).
   const [approveExtra, setApproveExtra] = useState(true);
@@ -83,9 +84,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const roleQuery = usePublicWalletRole(address, Boolean(address));
   const canManageMarkets = Boolean(roleQuery.data && (roleQuery.data.isOwner || roleQuery.data.role === "MARKET_CREATOR" || roleQuery.data.humanValidator));
   const queryClient = useQueryClient();
-  const manager = managerAddress == null ||
-    (isAddress(managerAddress) && managerAddress.toLowerCase() === assetOracleMarketManagerAddress.toLowerCase())
-    ? assetOracleMarketManagerAddress
+  const configuredManager = transaction.managerAddress;
+  const manager = configuredManager && (managerAddress == null ||
+    (isAddress(managerAddress) && managerAddress.toLowerCase() === configuredManager.toLowerCase()))
+    ? configuredManager as Address
     : undefined;
   const isCurrentManager = Boolean(manager);
 
@@ -96,13 +98,13 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     setCodeVerified(false);
     setManagerCompatible(false);
     setVerifyAddress(null);
-    if (!client || !managerCode || chainId !== CONFIGURED_CHAIN_ID || !isAddress(FEE_TOKEN_ADDRESS)) {
+    if (!client || !managerCode || chainId !== transaction.chainId || !transaction.isReady || !isAddress(feeTokenAddress!)) {
       setCodeCheckDone(true);
       return;
     }
     Promise.all([
       client.getBytecode({ address: managerCode }),
-      client.getBytecode({ address: FEE_TOKEN_ADDRESS as Address }),
+      client.getBytecode({ address: feeTokenAddress! as Address }),
     ]).then(async ([managerBytecode, tokenBytecode]) => {
       if (cancelled) return;
       const codeExists = Boolean(managerBytecode && managerBytecode !== "0x" && tokenBytecode && tokenBytecode !== "0x");
@@ -175,14 +177,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "getMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const participantCount = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "participantCountByMarket",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   // Markets V5: this market's question on Verify (status, proposed result, challenge window, dispute).
   const verifyQuestionId = useReadContract({
@@ -190,21 +192,21 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: marketManagerV5Abi,
     functionName: "verifyQuestionId",
     args: [marketId],
-    query: { enabled: Boolean(manager && verifyAddress) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager && verifyAddress) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const verifyQuestion = useReadContract({
     address: verifyAddress ?? undefined,
     abi: assetOracleVerifyAbi,
     functionName: "getQuestion",
     args: [verifyQuestionId.data ?? 0n],
-    query: { enabled: Boolean(verifyAddress && verifyQuestionId.data) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(verifyAddress && verifyQuestionId.data) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const disputeConsensus = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "disputeConsensusReached",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   // Version 3 contract reads. An older contract has none of these, so a failed read means "not set".
   const settlementFeeBps = useReadContract({
@@ -212,66 +214,66 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     abi: assetOracleMarketManagerAbi,
     functionName: "marketSettlementFeeBps",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, staleTime: 300_000 },
   });
   const contractPaused = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "paused",
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000, retry: false },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 60_000, retry: false },
   });
   // The contract owner settles disputes and fees, so it does not play either.
   const contractOwner = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "owner",
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000, retry: false },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, staleTime: 300_000, retry: false },
   });
   const walletIsValidator = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "isValidator",
     args: [address!],
-    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000 },
+    query: { enabled: Boolean(manager && address) && chainId === transaction.chainId && transaction.isReady, staleTime: 300_000 },
   });
   const disputeBond = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "marketDisputeBond",
     args: [marketId],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, staleTime: 300_000, retry: false },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, staleTime: 300_000, retry: false },
   });
   const tokenConfig = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "stablecoins",
     args: [FEE_TOKEN_STABLECOIN_INDEX],
-    query: { enabled: Boolean(manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 30_000 },
+    query: { enabled: Boolean(manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 30_000 },
   });
   const tokenDecimals = useReadContract({
-    address: FEE_TOKEN_ADDRESS,
+    address: feeTokenAddress!,
     abi: feeTokenAbi,
     functionName: "decimals",
-    query: { enabled: chainId === CONFIGURED_CHAIN_ID, refetchInterval: 60_000 },
+    query: { enabled: chainId === transaction.chainId && transaction.isReady, refetchInterval: 60_000 },
   });
   const position = useReadContract({
     address: manager,
     abi: assetOracleMarketManagerAbi,
     functionName: "positions",
     args: [marketId, address!],
-    query: { enabled: Boolean(manager && address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(manager && address) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const balance = useReadContract({
-    address: FEE_TOKEN_ADDRESS,
+    address: feeTokenAddress!,
     abi: feeTokenAbi,
     functionName: "balanceOf",
     args: [address!],
-    query: { enabled: Boolean(address) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 15_000 },
+    query: { enabled: Boolean(address) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 15_000 },
   });
   const parsedAmount = (() => {
     try {
       if (!amount.trim() || !/^\d+(\.\d{1,6})?$/.test(amount.trim())) return 0n;
-      return parseUnits(amount.trim(), feeTokenDecimals());
+      return parseUnits(amount.trim(), decimals);
     } catch { return 0n; }
   })();
   const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
@@ -284,11 +286,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     ? estimatePayout(parsedAmount, yesSide ? poolYes : poolNo, poolYes + poolNo, settlementFeeBps.data ?? 1_000n, NETWORK.settlementFeeOnProfit)
     : null;
   const allowance = useReadContract({
-    address: FEE_TOKEN_ADDRESS,
+    address: feeTokenAddress!,
     abi: feeTokenAbi,
     functionName: "allowance",
     args: [address!, manager!],
-    query: { enabled: Boolean(address && manager) && chainId === CONFIGURED_CHAIN_ID, refetchInterval: 10_000 },
+    query: { enabled: Boolean(address && manager) && chainId === transaction.chainId && transaction.isReady, refetchInterval: 10_000 },
   });
 
   const { writeContract, data: txHash, isPending: isWalletPending, error: writeError, reset } = useWriteContract();
@@ -297,9 +299,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const stablecoinVerified = Boolean(
     tokenConfig.data &&
     tokenConfig.data[2] &&
-    tokenConfig.data[0].toLowerCase() === FEE_TOKEN_ADDRESS.toLowerCase() &&
-    Number(tokenConfig.data[1]) === feeTokenDecimals() &&
-    tokenDecimals.data === feeTokenDecimals()
+    tokenConfig.data[0].toLowerCase() === feeTokenAddress!.toLowerCase() &&
+    Number(tokenConfig.data[1]) === decimals &&
+    tokenDecimals.data === decimals
   );
   const marketData = market.data;
   // After a YES / NO tap on a card, bring the amount box into view once the market is open for staking.
@@ -324,7 +326,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const claimed = position.data?.[2] ?? true;
   const hasPosition = positionYes > 0n || positionNo > 0n;
   // Share card for this wallet's position: a prediction while the market runs, a win once it pays out.
-  const decimalsForShare = feeTokenDecimals();
+  const decimalsForShare = decimals;
   const shareCard: ShareCardData | null = (() => {
     const data = market.data;
     if (!data || (positionYes === 0n && positionNo === 0n)) return null;
@@ -371,7 +373,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     return rows;
   })();
   const safe = Boolean(
-    isCurrentManager && manager && chainId === CONFIGURED_CHAIN_ID && codeCheckDone && codeVerified &&
+    isCurrentManager && manager && chainId === transaction.chainId && transaction.isReady && codeCheckDone && codeVerified &&
     managerCompatible && stablecoinVerified && marketVerified && !market.isError && !tokenConfig.isError &&
     !tokenDecimals.isError && !position.isError && !balance.isError && !allowance.isError &&
     balance.data !== undefined && allowance.data !== undefined
@@ -380,16 +382,16 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const isValidatorWallet = walletIsValidator.data === true;
   const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
   const disputeBondAmount = disputeBond.data ?? 0n;
-  const gasBalance = useBalance({ address, chainId: CONFIGURED_CHAIN_ID, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
+  const gasBalance = useBalance({ address, chainId: transaction.chainId, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
   const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
   const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
-    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
+    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) &&
     balance.data !== undefined && totalRequired <= balance.data;
   const stakeDisabledReason = !isConnected
     ? "Connect your wallet to stake."
-    : chainId !== CONFIGURED_CHAIN_ID
-      ? `Switch your wallet to ${NETWORK.chainName} (Chain ID ${CONFIGURED_CHAIN_ID}).`
+    : chainId !== transaction.chainId || !transaction.isReady
+      ? `Switch your wallet to ${NETWORK.chainName} (Chain ID ${transaction.chainId}).`
       : !codeCheckDone
         ? `Verifying the market and ${FEE_TOKEN_SYMBOL} contracts…`
         : !codeVerified
@@ -416,10 +418,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                         ? ""
                         : parsedAmount <= 0n
                           ? "Enter a valid amount greater than zero (up to 6 decimal places)."
-                          : parsedAmount < minimumStake()
+                          : parsedAmount < minimumStake(decimals)
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
-                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, feeTokenDecimals()), have: formatUnits(balance.data, feeTokenDecimals()) })} (The amount includes the 1% trading fee.)`
+                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the 1% trading fee.)`
                             : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
                             ? insufficientGasMessage()
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
@@ -471,7 +473,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   useEffect(() => {
     if (receipt.isSuccess && receipt.data?.status === "success") {
       if (lastAction === "stake" && txHash && stakeSuccessHandled !== txHash) {
-        setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
+        setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, decimals)} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
         window.dispatchEvent(new Event(STAKE_SUCCESS_EVENT));
         setAmount("");
         setStakeSuccessHandled(txHash);
@@ -525,7 +527,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       setReferralPreparing(false);
     }
     // Responsible play: a wallet's own daily limit and breaks are respected before anything is sent.
-    if (address && !await stakeAllowedByPlaySettings(address, Number(formatUnits(parsedAmount, feeTokenDecimals())))) {
+    if (address && !await stakeAllowedByPlaySettings(address, Number(formatUnits(parsedAmount, decimals)))) {
       setMessage(PLAY_LIMIT_MESSAGE);
       return;
     }
@@ -533,10 +535,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if ((allowance.data ?? 0n) < totalRequired) {
       setLastAction("approve");
       writeContract({
-        address: FEE_TOKEN_ADDRESS,
+        address: feeTokenAddress!,
         abi: feeTokenAbi,
         functionName: "approve",
-        args: [manager, approveExtra ? (totalRequired > ONE_TAP_ALLOWANCE() ? totalRequired : ONE_TAP_ALLOWANCE()) : totalRequired],
+        args: [manager, approveExtra ? (totalRequired > ONE_TAP_ALLOWANCE(decimals) ? totalRequired : ONE_TAP_ALLOWANCE(decimals)) : totalRequired],
+        chainId: transaction.chainId,
       });
       return;
     }
@@ -548,6 +551,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       abi: assetOracleMarketManagerAbi,
       functionName: "stake",
       args: [marketId, yesSide, parsedAmount],
+      chainId: transaction.chainId,
     });
   }
 
@@ -571,6 +575,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           ? "refundTimedOutMarket"
           : "refundCancelled",
       args: [marketId],
+      chainId: transaction.chainId,
     });
   }
 
@@ -582,10 +587,11 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if (disputeBondAmount > 0n && (allowance.data ?? 0n) < disputeBondAmount) {
       setLastAction("approve");
       writeContract({
-        address: FEE_TOKEN_ADDRESS,
+        address: feeTokenAddress!,
         abi: feeTokenAbi,
         functionName: "approve",
         args: [manager, disputeBondAmount],
+        chainId: transaction.chainId,
       });
       return;
     }
@@ -596,6 +602,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       abi: assetOracleMarketManagerAbi,
       functionName: "disputeResolution",
       args: [marketId, keccak256(toBytes(disputeUrl.trim()))],
+      chainId: transaction.chainId,
     });
   }
 
@@ -650,7 +657,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       <span className="onchain-market-asset">{FEE_TOKEN_SYMBOL} · {NETWORK.shortLabel.toUpperCase()}</span>
     </div>
       {!manager ? <p>Transactions are disabled: this market belongs to a retired deployment or has no verified manager.</p>
-      : chainId !== CONFIGURED_CHAIN_ID ? <p>Switch to {NETWORK.chainName} (Chain ID {CONFIGURED_CHAIN_ID}).</p>
+      : chainId !== transaction.chainId || !transaction.isReady ? <p>Switch to {NETWORK.chainName} (Chain ID {transaction.chainId}).</p>
       : !codeCheckDone ? <p>Verifying deployed contract bytecode…</p>
       : !codeVerified ? <p>Transactions blocked: market manager or {FEE_TOKEN_SYMBOL} contract has no deployed bytecode at the configured address.</p>
       : tokenConfig.isPending || tokenDecimals.isPending || market.isPending || (address && position.isPending) ? <p>Verifying on-chain market, {FEE_TOKEN_SYMBOL} configuration, and wallet position…</p>
@@ -662,17 +669,17 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {!managerCompatible && <p role="alert">Market actions are blocked because the configured manager does not match the current Asset Oracle contract interface. Legacy contracts are not supported; verify the canonical {NETWORK.shortLabel.toLowerCase()} manager before retrying.</p>}
           <div className="market-detail-grid">
             <article className="detail-info-card"><span>Participants</span><strong>{participantCount.data === undefined ? "Unavailable" : participantCount.data.toString()}</strong></article>
-            <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}`}</strong></article>
-            <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
-            <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, feeTokenDecimals())} {FEE_TOKEN_SYMBOL}</strong></article>
+            <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, decimals)} ${FEE_TOKEN_SYMBOL}`}</strong></article>
+            <article className="detail-info-card"><span>Your YES stake</span><strong>{formatUnits(positionYes, decimals)} {FEE_TOKEN_SYMBOL}</strong></article>
+            <article className="detail-info-card"><span>Your NO stake</span><strong>{formatUnits(positionNo, decimals)} {FEE_TOKEN_SYMBOL}</strong></article>
             {livePayouts.map(({ side, amount, firstIn }) => (
               <article className="detail-info-card" key={side}>
                 <span>{t("stake.ifWins", { side })}</span>
-                <strong>{masked(`${Number(formatUnits(amount, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL}`)}<LocalAmount usdt={Number(formatUnits(amount, feeTokenDecimals()))} /></strong>
+                <strong>{masked(`${Number(formatUnits(amount, decimals)).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL}`)}<LocalAmount usdt={Number(formatUnits(amount, decimals))} /></strong>
                 <small>{firstIn ? "Grows as others take the other side." : "Right now. Changes until the market closes."}</small>
               </article>
             ))}
-            <article className="detail-info-card"><span>{t("stake.balance", { symbol: FEE_TOKEN_SYMBOL })}</span><strong>{balance.data === undefined ? "Unavailable" : masked(formatUnits(balance.data, feeTokenDecimals()))}{balance.data !== undefined && <LocalAmount usdt={Number(formatUnits(balance.data, feeTokenDecimals()))} />}</strong></article>
+            <article className="detail-info-card"><span>{t("stake.balance", { symbol: FEE_TOKEN_SYMBOL })}</span><strong>{balance.data === undefined ? "Unavailable" : masked(formatUnits(balance.data, decimals))}{balance.data !== undefined && <LocalAmount usdt={Number(formatUnits(balance.data, decimals))} />}</strong></article>
             <article className="detail-info-card"><span>Position status</span><strong>{claimed ? (hasPosition ? "Already claimed" : "No active position") : hasPosition ? "Unclaimed" : "No position"}</strong></article>
           </div>
           {hasPosition && marketData && shareCard && (
@@ -688,18 +695,18 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>
               ))}
-              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake()}
-                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), feeTokenDecimals()))}>{t("stake.max")}</button>
+              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake(decimals)}
+                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), decimals))}>{t("stake.max")}</button>
             </div>
             <div className="outcome-preview">
               <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsLabel(oddsYes, viewSettings.oddsFormat)}` : ""}</button>
               <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${oddsLabel(100 - oddsYes, viewSettings.oddsFormat)}` : ""}</button>
             </div>
-            {parsedAmount >= minimumStake() && payoutIfRight !== null && (
+            {parsedAmount >= minimumStake(decimals) && payoutIfRight !== null && (
               <div className="stake-payout-preview" role="status">
                 <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
-                <strong>{Number(formatUnits(payoutIfRight, feeTokenDecimals())).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, feeTokenDecimals()))} /></strong>
-                <small>You pay {formatUnits(totalRequired, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
+                <strong>{Number(formatUnits(payoutIfRight, decimals)).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, decimals))} /></strong>
+                <small>You pay {formatUnits(totalRequired, decimals)} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; {NETWORK.settlementFeeOnProfit
                   ? <>winners get their stake back plus their share of the other side, after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</>
                   : <>winners share the pool after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% settlement fee.</>}</small>
               </div>
@@ -707,7 +714,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {(allowance.data ?? 0n) < totalRequired && parsedAmount > 0n && (
               <label className="stake-one-tap">
                 <input type="checkbox" checked={approveExtra} onChange={(event) => setApproveExtra(event.target.checked)} />
-                <span>Approve {formatUnits(ONE_TAP_ALLOWANCE(), feeTokenDecimals())} {FEE_TOKEN_SYMBOL} once, so your next stakes need only one tap. Nothing is spent until you stake.</span>
+                <span>Approve {formatUnits(ONE_TAP_ALLOWANCE(decimals), decimals)} {FEE_TOKEN_SYMBOL} once, so your next stakes need only one tap. Nothing is spent until you stake.</span>
               </label>
             )}
             {parsedAmount > 0n && (
@@ -718,7 +725,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               </ol>
             )}
             <button className="primary-button" type="button" disabled={!canStake || isWalletPending || receipt.isLoading || referralPreparing || !amount.trim()} onClick={submitStake}>
-              {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
+              {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, decimals)} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
             </button>
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
             {balance.data !== undefined && totalRequired > balance.data && <TestUsdcClaim compact />}
@@ -736,7 +743,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             <p>{disputeWindowText({
               stage: v5Stage, status: marketStatus, disputed: Boolean(question?.disputed) || disputeConsensus.data === true,
               windowSeconds: Number(question?.challengePeriod ?? marketData.challengePeriod ?? 0n),
-              deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL}` : null,
+              deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, decimals)} ${FEE_TOKEN_SYMBOL}` : null,
             })}</p>
             <a href="/markets/track-record?disputes=1">See every past dispute and how it ended</a>
           </div>}
@@ -754,9 +761,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               </button>
               <p className="disabled-note">Disputing sends the result to the validators for a second review; {verifyAddress ? "three of five" : "two"} must agree. You can dispute once. If they cannot agree within 7 days, every stake becomes refundable.</p>
               {disputeBondAmount > 0n && <p className="disabled-note">
-                A refundable deposit of {formatUnits(disputeBondAmount, feeTokenDecimals())} {FEE_TOKEN_SYMBOL} is needed. You get it back if the validators change the result or do not decide in time; it goes to the treasury if they confirm the original result.
+                A refundable deposit of {formatUnits(disputeBondAmount, decimals)} {FEE_TOKEN_SYMBOL} is needed. You get it back if the validators change the result or do not decide in time; it goes to the treasury if they confirm the original result.
                 {(allowance.data ?? 0n) < disputeBondAmount ? " Your wallet will first ask you to approve the deposit, then you press Dispute again." : ""}
-                {(balance.data ?? 0n) < disputeBondAmount ? ` You need ${formatUnits(disputeBondAmount, feeTokenDecimals())} ${FEE_TOKEN_SYMBOL} in your wallet.` : ""}
+                {(balance.data ?? 0n) < disputeBondAmount ? ` You need ${formatUnits(disputeBondAmount, decimals)} ${FEE_TOKEN_SYMBOL} in your wallet.` : ""}
               </p>}
             </>}
           </div>}
@@ -766,7 +773,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {(Number(marketData?.status) === MARKET_STATUS.CANCELLED || Number(marketData?.status) === MARKET_STATUS.REFUNDABLE) && <button className="primary-button" type="button" disabled={!canRefund || isWalletPending || receipt.isLoading} onClick={() => submitAction("refund")}>Refund position</button>}
           {Number(marketData?.outcome) === MARKET_OUTCOME.INVALID && <p>Invalid outcome: the contract returns the net stake through the settlement claim path.</p>}
         </>}
-      {txHash && <p>Transaction: <a href={`${EXPLORER_URL}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
+      {txHash && <p>Transaction: <a href={`${explorerUrl}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
       {message && <p role="status">{message}</p>}
       {writeError && <p role="alert">Wallet transaction failed or was rejected.</p>}
       <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}Approval covers the stake plus the 1% trading fee. Review the transaction in your wallet before confirming.</p>
