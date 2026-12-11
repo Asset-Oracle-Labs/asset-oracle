@@ -44,7 +44,7 @@ export default function ReclaimProposalFee({ proposalId }: { proposalId: string 
     <div className="proposal-feedback">
       <p>Nobody reviewed this proposal within 14 days, so you can take your 10 {FEE_TOKEN_SYMBOL} fee back. The proposal will then be closed.</p>
       <button type="button" className="secondary-button" disabled={busy}
-        onClick={() => writeContract({ address: escrow, abi: escrowAbi, functionName: "reclaimAfterTimeout", args: [id] })}>
+        onClick={() => writeContract({ address: escrow, abi: escrowAbi, functionName: "reclaimAfterTimeout", args: [id], chainId: NETWORK.chainId })}>
         {busy ? "Confirm in wallet…" : `Take back my ${FEE_TOKEN_SYMBOL} fee`}
       </button>
       {error && <p role="alert">{friendlyError(error, "The fee could not be reclaimed.")}</p>}

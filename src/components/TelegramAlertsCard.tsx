@@ -4,6 +4,7 @@ import { useSignMessage } from "wagmi";
 import { createTelegramConnectLink, disconnectTelegram, ensureWalletSession, getTelegramStatus, type TelegramStatus } from "../markets/marketApi";
 import { useHasWalletSession } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
+import { safeHttpUrl } from "../utils/safeUrl";
 
 /**
  * Connect Telegram: personal alerts when your markets close, settle, pay out or become refundable.
@@ -145,7 +146,7 @@ export default function TelegramAlertsCard({ address }: { address?: string }) {
       {linked
         ? <button type="button" className="secondary-button" disabled={busy} onClick={() => void disconnect()}>Turn off</button>
         : pending
-          ? <a className="primary-button" href={pending.link} target="_blank" rel="noopener noreferrer">Open Telegram</a>
+          ? <a className="primary-button" href={safeHttpUrl(pending.link) ?? undefined} target="_blank" rel="noopener noreferrer">Open Telegram</a>
           : <button type="button" className="primary-button" disabled={busy} onClick={() => void connect()}>{busy ? "Check your wallet…" : "Connect Telegram"}</button>}
     </section>
   );

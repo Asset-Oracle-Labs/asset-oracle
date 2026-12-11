@@ -676,6 +676,10 @@ export async function createPaidMarketProposal(
   }
   const tokenAddress = getAddress(intent.payment.tokenAddress);
   const escrowAddress = getAddress(intent.payment.escrowAddress);
+  // The wallet approves and pays this address, so it must be the escrow built into the site, not whatever the API sent.
+  if (NETWORK.proposalEscrowAddress && escrowAddress.toLowerCase() !== NETWORK.proposalEscrowAddress.toLowerCase()) {
+    throw new Error("The payment address from the server does not match this site's proposal escrow. Nothing was sent.");
+  }
   const amount = BigInt(intent.payment.amountAtomic);
 
   const currentChainValue = await provider.request({ method: "eth_chainId" });
@@ -762,6 +766,9 @@ export async function decideManualMarketProposal(
     const provider = (window as Window & { ethereum?: InjectedWalletProvider }).ethereum;
     if (!provider || !context.escrowAddress || !context.proposalIdHash) {
       throw new Error("The proposal escrow context or connected wallet is unavailable.");
+    }
+    if (NETWORK.proposalEscrowAddress && context.escrowAddress.toLowerCase() !== NETWORK.proposalEscrowAddress.toLowerCase()) {
+      throw new Error("The escrow address from the server does not match this site's proposal escrow. Nothing was sent.");
     }
     const chainValue = await provider.request({ method: "eth_chainId" });
     const chainId = typeof chainValue === "string" ? Number.parseInt(chainValue, 16) : Number.NaN;
