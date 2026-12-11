@@ -99,7 +99,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
   });
   const balance = useReadContract({
     address: feeTokenAddress!, abi: feeTokenAbi, functionName: "balanceOf", args: [address!],
-    query: { enabled: Boolean(address) && chainId === transaction.chainId },
+    query: { enabled: Boolean(address) && transaction.isReady && chainId === transaction.chainId },
   });
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
@@ -129,7 +129,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose }: { legs: ParlayLeg[]; setLeg
     if ((allowance.data ?? 0n) < due) {
       setLastAction("approve");
       const atAGo = 100n * 10n ** BigInt(decimals);
-      writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [parlay, due > atAGo ? due : atAGo] });
+      writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [parlay!, due > atAGo ? due : atAGo], chainId: transaction.chainId });
       return;
     }
     setLastAction("create");
