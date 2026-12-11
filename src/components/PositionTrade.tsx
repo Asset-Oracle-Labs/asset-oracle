@@ -133,7 +133,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     setLastAction("approve");
     // Allow at least 100 at a go (owner's rule), never unlimited.
     const atAGo = 100n * 10n ** BigInt(decimals);
-    writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [exchange!, cost > atAGo ? cost : atAGo] });
+    writeContract({ address: feeTokenAddress!, abi: feeTokenAbi, functionName: "approve", args: [exchange!, cost > atAGo ? cost : atAGo], chainId: transaction.chainId });
     return true;
   }
 
@@ -143,7 +143,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     if (take <= 0n || take > held) { setMessage(`You hold ${shown(held)} ${FEE_TOKEN_SYMBOL} on ${sideLabel}.`); return; }
     if (needsOperator()) return;
     setLastAction("cashout");
-    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillBuy", args: [bestBuy.id, take] });
+    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillBuy", args: [bestBuy.id, take], chainId: transaction.chainId });
   }
   function buyNow() {
     if (!ready() || !bestSell) return;
@@ -151,7 +151,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     const cost = costOf(take, bestSell.price, unit);
     if (needsApproval(cost)) return;
     setLastAction("buynow");
-    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillSell", args: [bestSell.id, take] });
+    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillSell", args: [bestSell.id, take], chainId: transaction.chainId });
   }
   function place() {
     if (!ready()) return;
@@ -160,17 +160,17 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
       if (amount > held) { setMessage(`You hold ${shown(held)} ${FEE_TOKEN_SYMBOL} on ${sideLabel}.`); return; }
       if (needsOperator()) return;
       setLastAction("place");
-      writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeSell", args: [marketId, yesSide, amount, price] });
+      writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeSell", args: [marketId, yesSide, amount, price], chainId: transaction.chainId });
     } else {
       if (needsApproval(costOf(amount, price, unit))) return;
       setLastAction("place");
-      writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeBuy", args: [marketId, yesSide, amount, price] });
+      writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeBuy", args: [marketId, yesSide, amount, price], chainId: transaction.chainId });
     }
   }
   function cancel(order: ExchangeOrder) {
     if (!ready()) return;
     setLastAction("cancel");
-    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "cancel", args: [order.id] });
+    writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "cancel", args: [order.id], chainId: transaction.chainId });
   }
 
   const cashTake = bestBuy ? ((amount > 0n ? amount : held) > bestBuy.amount ? bestBuy.amount : (amount > 0n ? amount : held)) : 0n;
