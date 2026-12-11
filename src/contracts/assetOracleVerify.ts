@@ -1,9 +1,8 @@
 /**
- * Asset Oracle Verify and Markets V5. A V5 manager asks Verify for every result; validators vote on Verify.
- * Older market contracts (V3, V4) have no `verify()` and keep their own validators.
+ * Asset Oracle Verify and Markets V5/V6. The market contract asks Verify for every result; validators vote on Verify.
  */
 
-/** Read from a market contract: a version 5 contract returns its Verify address; older ones revert. */
+/** Read from a market contract: returns the Verify contract that decides its results. */
 export const marketManagerV5Abi = [
   { type: "function", name: "verify", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "verifyQuestionId", stateMutability: "view", inputs: [{ name: "marketId", type: "uint256" }], outputs: [{ type: "uint256" }] },

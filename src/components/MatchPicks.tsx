@@ -40,7 +40,6 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const decimals = transaction.feeTokenDecimals;
   const activeManager = transaction.managerAddress as Address | undefined;
   const ready = transaction.isReady && chainId === transaction.chainId && Boolean(activeManager && feeTokenAddress);
-  const oneTransaction = NETWORK.settlementFeeOnProfit; // Markets V5 (mainnet, or the testnet V5 trial) has stakeMany.
   const countdown = useCountdown(Date.parse(group.closesAt));
   const groupManager = group.markets[0]?.onchainManagerAddress;
   const manager = activeManager && (groupManager
@@ -50,10 +49,10 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const choose = (rowKey: string, option: PickOption<T>) => {
     setMessage("");
     setPicks((current) => {
-      const next = oneTransaction ? new Map(current) : new Map<string, PickOption<T>>();
+      const next = new Map(current);
       const same = current.get(rowKey);
       if (same && same.market.id === option.market.id && same.yesSide === option.yesSide) next.delete(rowKey);
-      else if (oneTransaction && next.size >= MAX_PICKS && !next.has(rowKey)) setMessage(`At most ${MAX_PICKS} picks at once.`);
+      else if (next.size >= MAX_PICKS && !next.has(rowKey)) setMessage(`At most ${MAX_PICKS} picks at once.`);
       else next.set(rowKey, option);
       return next;
     });
@@ -103,15 +102,10 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
       return;
     }
     setLastAction("stake");
-    if (oneTransaction) {
-      writeContract({
-        address: manager, abi: marketManagerV5Abi, functionName: "stakeMany",
-        args: [chosen.map((option) => BigInt(option.market.onchainMarketId!)), chosen.map((option) => option.yesSide), chosen.map(() => amount)], chainId: transaction.chainId,
-      });
-    } else {
-      const option = chosen[0];
-      writeContract({ address: manager, abi: assetOracleMarketManagerAbi, functionName: "stake", args: [BigInt(option.market.onchainMarketId!), option.yesSide, amount], chainId: transaction.chainId });
-    }
+    writeContract({
+      address: manager, abi: marketManagerV5Abi, functionName: "stakeMany",
+      args: [chosen.map((option) => BigInt(option.market.onchainMarketId!)), chosen.map((option) => option.yesSide), chosen.map(() => amount)], chainId: transaction.chainId,
+    });
   }
 
   // After the picks are placed: "Share my card" for each pick, as on a market's own page (owner's request, 7 Dec 2026).
@@ -127,7 +121,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
     const toNumber = (value: bigint) => Number(value) / 10 ** decimals;
     const fmt = (value: bigint) => toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
     const sidePool = data ? (option.yesSide ? data.totalYes : data.totalNo) : 0n;
-    const payout = data && sidePool > 0n ? winnerPayout(amount, sidePool, data.totalStaked, 1_000n, NETWORK.settlementFeeOnProfit) : amount;
+    const payout = data && sidePool > 0n ? winnerPayout(amount, sidePool, data.totalStaked, 1_000n) : amount;
     const oddsYes = data && data.totalStaked > 0n ? Number((data.totalYes * 100n) / data.totalStaked) : null;
     return {
       kind: "prediction", marketId: option.market.onchainMarketId ?? option.market.id, question: data?.question || option.market.question,
@@ -177,7 +171,6 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
             </div>
           </section>
         ))}
-        {!oneTransaction && <p className="match-picks-note">On this testnet contract picks go one at a time. One confirmation for several picks comes with the Markets V5 update.</p>}
         <label className="match-picks-amount-label" htmlFor="match-picks-amount">YOUR AMOUNT PER PICK</label>
         <div className="match-picks-amount">
           <input id="match-picks-amount" inputMode="decimal" placeholder="0" value={amountText} onChange={(event) => setAmountText(event.target.value.replace(/[^0-9.]/g, ""))} disabled={placed} />
@@ -191,7 +184,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
         <button className="primary-button match-picks-place" type="button" disabled={busy || placed || !countdown || chosen.length === 0 || amount <= 0n} onClick={() => void place()}>
           {busy ? "Confirm in your wallet…" : placed ? "Placed" : `Place ${chosen.length || ""} ${chosen.length === 1 ? "pick" : "picks"}`.replace("  ", " ")}
         </button>
-        {oneTransaction && <p className="match-picks-fee">One confirmation in your wallet{(allowance.data ?? 0n) < totalDue && chosen.length > 0 ? ", after a one-time approval" : ""}.</p>}
+        <p className="match-picks-fee">One confirmation in your wallet{(allowance.data ?? 0n) < totalDue && chosen.length > 0 ? ", after a one-time approval" : ""}.</p>
         {message && <p className="match-picks-message" role="status">{message}</p>}
         {shareCards.map((card, index) => (
           <div className="share-card-row" key={`${card.marketId}-${index}`}>

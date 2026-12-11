@@ -43,7 +43,6 @@ test("default build targets Enugu but refuses to assume a market manager", () =>
 test("testnet requires an explicit manager and never falls back when it is invalid", () => {
   const configured = buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: MANAGER });
   assert.equal(configured.marketManagerAddress, MANAGER);
-  assert.equal(configured.settlementFeeOnProfit, true);
   assert.equal(configured.chainId, 42421);
   assert.equal(configured.feeToken.address, "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF");
   assert.equal(buildNetwork({ VITE_TESTNET_MARKET_MANAGER_ADDRESS: "invalid" }).marketManagerAddress, null);

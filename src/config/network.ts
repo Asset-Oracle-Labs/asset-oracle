@@ -45,11 +45,6 @@ export type FrontendNetwork = {
   marketManagerAddress: Address | null;
   /** Quick Rounds (5-minute BTC up/down) contract. Null hides the Quick Rounds tab. */
   quickRoundsAddress: Address | null;
-  /**
-   * Markets V5 charges the settlement fee on the winners' profit (the losing side's pool); the live testnet's V3
-   * charges it on the whole pool. True on mainnet and on a testnet build pointed at the V5 trial manager.
-   */
-  settlementFeeOnProfit: boolean;
   /** ProposalFeeEscrow (version 2, with the 14-day reclaim). Null hides the reclaim button. */
   proposalEscrowAddress: Address | null;
   /** The bot's public wallet address (never a key). Used to check its refund permission. */
@@ -132,7 +127,6 @@ export function applyCustomChain(network: FrontendNetwork, env: Env): FrontendNe
     positionExchangeAddress: network.name === "mainnet" && isAddressLike(read("VITE_POSITION_EXCHANGE_ADDRESS")) ? read("VITE_POSITION_EXCHANGE_ADDRESS") as Address : null,
     parlayAddress: network.name === "mainnet" && isAddressLike(read("VITE_PARLAY_ADDRESS")) ? read("VITE_PARLAY_ADDRESS") as Address : null,
     resultsAddress: network.name === "mainnet" && isAddressLike(read("VITE_RESULTS_ADDRESS")) ? read("VITE_RESULTS_ADDRESS") as Address : null,
-    settlementFeeOnProfit: true,
     apiBaseUrl: read("VITE_API_URL") || null,
     siteUrl: https("VITE_CUSTOM_CHAIN_SITE_URL"),
   };
@@ -164,11 +158,10 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       customChain: false,
       // VITE_TESTNET_FEE_TOKEN_ADDRESS: our Asset Oracle Test USDC (tUSDC, free claim). Unset keeps Asset Chain's test USDC.
       feeToken: { symbol: "USDC", address: "0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF", decimals: 6, stablecoinIndex: 0, claimable: true },
-      // The active testnet manager must be supplied by this site's build environment; no V3/V5 fallback.
+      // The active testnet manager must be supplied by this site's build environment; there is no fallback.
       marketManagerAddress: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS"))
         ? str("VITE_TESTNET_MARKET_MANAGER_ADDRESS") as Address
         : null,
-      settlementFeeOnProfit: isAddressLike(str("VITE_TESTNET_MARKET_MANAGER_ADDRESS")),
       quickRoundsAddress: isAddressLike(str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS")) ? str("VITE_TESTNET_QUICK_ROUNDS_ADDRESS") as Address : null,
       // No legacy escrow fallback. Proposal payments remain unavailable unless an explicitly configured escrow is verified.
       proposalEscrowAddress: isAddressLike(str("VITE_TESTNET_PROPOSAL_ESCROW_ADDRESS"))
@@ -208,7 +201,6 @@ function buildAssetChainNetwork(env: Env): FrontendNetwork {
       stablecoinIndex: 1,
     },
     marketManagerAddress: deployment.contracts.marketManager,
-    settlementFeeOnProfit: true,
     quickRoundsAddress: isAddressLike(str("VITE_QUICK_ROUNDS_ADDRESS")) ? str("VITE_QUICK_ROUNDS_ADDRESS") as Address : null,
     proposalEscrowAddress: isAddressLike(str("VITE_PROPOSAL_ESCROW_ADDRESS")) ? str("VITE_PROPOSAL_ESCROW_ADDRESS") as Address : null,
     automationWalletAddress: isAddressLike(str("VITE_AUTOMATION_WALLET_ADDRESS")) ? str("VITE_AUTOMATION_WALLET_ADDRESS") as Address : null,

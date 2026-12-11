@@ -20,8 +20,8 @@ import { checkVerifyValidator } from "../verify/verifyValidatorApi";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 
 /**
- * Validator dashboard for Markets V5: results are decided on Asset Oracle Verify (5 validators, 3 matching votes),
- * so votes go to the Verify contract. Shown instead of the V3/V4 dashboard when the market contract has verify().
+ * Validator dashboard: results are decided on Asset Oracle Verify (5 validators, 3 matching votes), so votes go to
+ * the Verify contract.
  */
 const SECTIONS = ["voting", "disputed", "partner"] as const;
 

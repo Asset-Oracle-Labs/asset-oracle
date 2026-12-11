@@ -27,7 +27,6 @@
 .match-picks-option.active { border-color: var(--accent, #12D9F5); background: rgba(18, 217, 245, .12); color: var(--highlight, #63F3FF); }
 .match-picks-option.active small { color: var(--highlight, #63F3FF); }
 .match-picks-option:disabled { cursor: not-allowed; opacity: .6; }
-.match-picks-note { margin: 12px 0 0; color: var(--muted, #8DA9B3); font-size: 12px; }
 .match-picks-amount-label { display: block; margin-top: 16px; color: var(--muted, #8DA9B3); font-size: 12px; letter-spacing: 1px; }
 .match-picks-amount { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--border, #1D6675); border-radius: 12px; background: var(--background, #071A24); }
 .match-picks-amount input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--text, #F2FCFF); font: inherit; font-size: 16px; outline: none; }
