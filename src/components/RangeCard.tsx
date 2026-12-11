@@ -59,7 +59,8 @@ export default function RangeCard<T extends { id: string }>({ asset, logo, quest
               aria-label={settled ? `${row.label}: ${row.result ?? "result pending"}` : `${row.label}: ${row.percent ?? 0}% on YES`}>
               <span className="range-card-level-label">{row.label}</span>
               <span className="range-card-bar" aria-hidden="true">
-                <span style={{ width: settled ? "100%" : `${Math.max(3, Math.min(100, row.percent ?? 0))}%` }} />
+                {/* No bets yet: an empty bar, not a sliver that looks like a share. */}
+                {(settled || row.percent !== null) && <span style={{ width: settled ? "100%" : `${Math.max(3, Math.min(100, row.percent ?? 0))}%` }} />}
               </span>
               <span className="range-card-level-value">{settled ? row.result ?? "–" : row.percent === null ? "–" : `${row.percent}%`}</span>
             </button>

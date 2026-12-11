@@ -12,8 +12,13 @@ export type Settings = {
   quickStakes: number[];
   dataSaver: boolean;
   hideBalances: boolean;
-  /** Light (off-white, the default since 6 Dec 2026), Dark, or follow the phone or computer. */
+  /** Dark (the default again from 11 Dec 2026, owner's choice), Light (off-white), or follow the phone or computer. */
   theme: "dark" | "light" | "system";
+  /**
+   * True once the visitor picked a theme on the Settings page. Light was the default from 6 to 11 Dec 2026 and every
+   * saved setting carried it, so a saved "light" without this mark was never a choice and now reads as Dark.
+   */
+  themePicked: boolean;
 };
 
 export const LANGUAGES: ReadonlyArray<{ code: Language; name: string; htmlLang: string }> = [
@@ -33,7 +38,8 @@ export const DEFAULT_SETTINGS: Settings = {
   quickStakes: [2, 5, 10],
   dataSaver: false,
   hideBalances: false,
-  theme: "light",
+  theme: "dark",
+  themePicked: false,
 };
 
 export const SETTINGS_KEY = "ao-settings-v1";
@@ -56,8 +62,18 @@ export function parseSettings(raw: string | null): Settings {
     quickStakes: quick.length > 0 ? quick : [...DEFAULT_SETTINGS.quickStakes],
     dataSaver: value.dataSaver === true,
     hideBalances: value.hideBalances === true,
-    theme: value.theme === "dark" || value.theme === "system" ? value.theme : "light",
+    ...parseTheme(value),
   };
+}
+
+/**
+ * Pure: the saved theme. Dark unless the visitor picked Light or "Same as my device"; a "light" saved before
+ * 11 Dec 2026 without the picked mark was the old default, so it becomes Dark. public/splash.js keeps the same rule.
+ */
+export function parseTheme(value: Record<string, unknown>): Pick<Settings, "theme" | "themePicked"> {
+  const themePicked = value.themePicked === true;
+  if (value.theme === "system" || (value.theme === "light" && themePicked)) return { theme: value.theme, themePicked };
+  return { theme: "dark", themePicked: themePicked && value.theme === "dark" };
 }
 
 /** Pure: "62% YES" or "pays ≈ 1.6×". The multiplier ignores fees and changes until the market closes. */

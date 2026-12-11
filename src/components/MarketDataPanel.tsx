@@ -16,7 +16,7 @@ export type PanelMarket = {
   assetIdentity?: { name: string; logoUrl: string } | null;
 };
 
-type Snapshot = { value: number; change24h?: number; trend?: number[] };
+type Snapshot = { value: number };
 
 export type DataPanelModel = {
   tag: string;
@@ -26,9 +26,11 @@ export type DataPanelModel = {
   accent: string;
   /** The big number: the value at listing when known, otherwise the target. */
   headline: { label: string; value: string };
-  changePercent?: number;
-  trend?: number[];
-  /** Where to get the last day's chart when none was saved with the market (our server, cached). */
+  /**
+   * Where to get the card's chart: the last day of real data from our server (cached there). The chart and its
+   * 24h change come only from here, never from figures saved when the market was listed, so a card never shows a
+   * frozen or made-up chart. Without it (or when the server has no data) the card shows no chart.
+   */
   trendQuery?: string;
   gauge?: {
     nowPos: number;
@@ -88,14 +90,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 function readSnapshot(query: Record<string, unknown>): Snapshot | null {
   const raw = asRecord(query.snapshot);
   if (typeof raw.value !== "number" || !Number.isFinite(raw.value)) return null;
-  const trend = Array.isArray(raw.trend)
-    ? raw.trend.filter((point): point is number => typeof point === "number" && Number.isFinite(point))
-    : [];
-  return {
-    value: raw.value,
-    ...(typeof raw.change24h === "number" && Number.isFinite(raw.change24h) ? { change24h: raw.change24h } : {}),
-    ...(trend.length >= 2 ? { trend } : {}),
-  };
+  return { value: raw.value };
 }
 
 function usd(value: number, alwaysCompact: boolean): string {
@@ -120,7 +115,7 @@ function titleFromSlug(slug: string): string {
 
 /**
  * Works out what the data panel shows for a Digital Assets, RWA or Economics market, or null for any other
- * market. Everything comes from the market's own saved data; nothing is fetched.
+ * market. The words and the listing value come from the market's saved data; the chart is fetched live (trendQuery).
  */
 export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   const label = market.label.trim().toLowerCase();
@@ -156,9 +151,11 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       subtitle = "Trading volume over 24 hours, in US dollars";
       format = (value) => usd(value, true);
     } else {
+      // A price in bitcoin, ether or gold is shown in that unit (its chart is drawn in the same unit).
+      const unit = /\.(btc|eth|xau)$/i.exec(metric)?.[1]?.toUpperCase();
       tag = "PRICE";
-      subtitle = "Price in US dollars";
-      format = (value) => usd(value, false);
+      subtitle = unit ? `Price in ${unit === "BTC" ? "bitcoin" : unit === "ETH" ? "ether" : "gold (troy ounces)"}` : "Price in US dollars";
+      format = unit ? (value) => `${value.toLocaleString("en-US", { maximumSignificantDigits: 5 })} ${unit}` : (value) => usd(value, false);
     }
   } else if (source === "assetchain") {
     const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
@@ -247,7 +244,8 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     accent: ACCENTS[kind],
     ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId
       ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
-      : source === "assetclaw" && typeof query.tokenAddress === "string" && query.tokenAddress
+      // The AssetClaw chart is the token's own price, so only its price markets draw it (not volume, trades or NFT sales).
+      : source === "assetclaw" && (metric === "median_price_change_24h_pct" || metric === "price_usd") && typeof query.tokenAddress === "string" && query.tokenAddress
         ? { trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString() }
         : {}),
     headline: snapshot
@@ -257,8 +255,6 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   };
 
   if (snapshot) {
-    if (snapshot.change24h !== undefined) model.changePercent = snapshot.change24h;
-    if (snapshot.trend) model.trend = snapshot.trend;
     // The track is as wide as the gap on either side of the two values, so "now" and the target sit apart.
     const gap = Math.abs(target - snapshot.value);
     const low = Math.min(target, snapshot.value) - gap;
@@ -299,7 +295,13 @@ function fetchTrend(trendQuery: string): Promise<number[] | null> {
   return request;
 }
 
-function Sparkline({ values, color }: { values: number[]; color: string }) {
+/** Pure: how much a day of values moved, first to last, in percent; undefined when it cannot be worked out. */
+export function trendChangePercent(values: readonly number[]): number | undefined {
+  if (values.length < 2 || !(values[0] > 0)) return undefined;
+  return ((values[values.length - 1] - values[0]) / values[0]) * 100;
+}
+
+function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -308,7 +310,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   const points = values.map((value, index) => `${(index * step).toFixed(1)} ${(range === 0 ? 23 : 42 - ((value - min) / range) * 38).toFixed(1)}`);
   const line = `M${points.join(" L")}`;
   return (
-    <svg className="data-panel-spark" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="data-panel-spark" viewBox="0 0 300 46" preserveAspectRatio="none" role="img" aria-label={label}>
       <defs>
         <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={color} stopOpacity="0.4" />
@@ -343,14 +345,15 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const [imageFailed, setImageFailed] = useState(false);
   const [fetchedTrend, setFetchedTrend] = useState<number[] | null>(null);
   useEffect(() => {
-    if (model.trend || !model.trendQuery) return;
+    setFetchedTrend(null);
+    if (!model.trendQuery) return;
     let cancelled = false;
     void fetchTrend(model.trendQuery).then((result) => { if (!cancelled && result) setFetchedTrend(result); });
     return () => { cancelled = true; };
-  }, [model.trend, model.trendQuery]);
-  const trend = model.trend ?? fetchedTrend ?? undefined;
-  // With a fetched chart the sign comes from the same day of prices.
-  const change = model.changePercent ?? (fetchedTrend && fetchedTrend[0] ? ((fetchedTrend[fetchedTrend.length - 1] - fetchedTrend[0]) / fetchedTrend[0]) * 100 : undefined);
+  }, [model.trendQuery]);
+  const trend = fetchedTrend ?? undefined;
+  // The 24h change comes from the same day of real data the chart draws.
+  const change = trend ? trendChangePercent(trend) : undefined;
   const up = (change ?? 0) >= 0;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
@@ -380,7 +383,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           )}
         </span>
       </div>
-      {trend && <Sparkline values={trend} color={up ? "#46e39a" : "#ff7a8e"} />}
+      {trend && <Sparkline values={trend} color={up ? "#46e39a" : "#ff7a8e"} label={`${model.title}: last 24 hours`} />}
       {model.gauge && (
         <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
           <div className="data-panel-track">

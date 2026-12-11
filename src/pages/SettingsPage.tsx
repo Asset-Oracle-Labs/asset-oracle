@@ -67,9 +67,9 @@ export default function SettingsPage({ onOpenPortfolio }: SettingsPageProps) {
 
       <fieldset className="settings-card">
         <legend>{t("settings.theme")}</legend>
-        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "light"} onChange={() => save({ theme: "light" })} /> {t("settings.themeLight")}</label>
-        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "dark"} onChange={() => save({ theme: "dark" })} /> {t("settings.themeDark")}</label>
-        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "system"} onChange={() => save({ theme: "system" })} /> {t("settings.themeSystem")}</label>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "light"} onChange={() => save({ theme: "light", themePicked: true })} /> {t("settings.themeLight")}</label>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "dark"} onChange={() => save({ theme: "dark", themePicked: true })} /> {t("settings.themeDark")}</label>
+        <label className="settings-choice"><input type="radio" name="theme" checked={settings.theme === "system"} onChange={() => save({ theme: "system", themePicked: true })} /> {t("settings.themeSystem")}</label>
       </fieldset>
 
       <fieldset className="settings-card">
