@@ -23,7 +23,7 @@ import {
   FEE_TOKEN_SYMBOL,
   EXPLORER_URL,
 } from "../contracts/assetOracle";
-import { NETWORK, wholeTokens } from "../config/network";
+import { NETWORK } from "../config/network";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
@@ -41,9 +41,9 @@ import { t } from "../i18n/t";
 type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
 
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
-const minimumStake = () => wholeTokens(2n);
+const minimumStake = (decimals: number) => 2n * 10n ** BigInt(decimals);
 /** How much to approve when the person opts into one-tap stakes: 50 tokens, never unlimited. */
-const ONE_TAP_ALLOWANCE = () => wholeTokens(100n);
+const ONE_TAP_ALLOWANCE = (decimals: number) => 100n * 10n ** BigInt(decimals);
 
 export { getStakeTotalWithFee };
 
@@ -385,7 +385,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
   const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
-    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake() &&
+    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) &&
     balance.data !== undefined && totalRequired <= balance.data;
   const stakeDisabledReason = !isConnected
     ? "Connect your wallet to stake."
@@ -417,7 +417,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                         ? ""
                         : parsedAmount <= 0n
                           ? "Enter a valid amount greater than zero (up to 6 decimal places)."
-                          : parsedAmount < minimumStake()
+                          : parsedAmount < minimumStake(decimals)
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : balance.data !== undefined && totalRequired > balance.data
                             ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the 1% trading fee.)`
@@ -537,7 +537,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
         address: feeTokenAddress!,
         abi: feeTokenAbi,
         functionName: "approve",
-        args: [manager, approveExtra ? (totalRequired > ONE_TAP_ALLOWANCE() ? totalRequired : ONE_TAP_ALLOWANCE()) : totalRequired],
+        args: [manager, approveExtra ? (totalRequired > ONE_TAP_ALLOWANCE(decimals) ? totalRequired : ONE_TAP_ALLOWANCE(decimals)) : totalRequired],
         chainId: transaction.chainId,
       });
       return;
@@ -574,6 +574,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           ? "refundTimedOutMarket"
           : "refundCancelled",
       args: [marketId],
+      chainId: transaction.chainId,
     });
   }
 
@@ -693,14 +694,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>
               ))}
-              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake()}
+              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake(decimals)}
                 onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), decimals))}>{t("stake.max")}</button>
             </div>
             <div className="outcome-preview">
               <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsLabel(oddsYes, viewSettings.oddsFormat)}` : ""}</button>
               <button className="outcome-choice-no" type="button" aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO{oddsYes !== null ? ` · ${oddsLabel(100 - oddsYes, viewSettings.oddsFormat)}` : ""}</button>
             </div>
-            {parsedAmount >= minimumStake() && payoutIfRight !== null && (
+            {parsedAmount >= minimumStake(decimals) && payoutIfRight !== null && (
               <div className="stake-payout-preview" role="status">
                 <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
                 <strong>{Number(formatUnits(payoutIfRight, decimals)).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, decimals))} /></strong>
@@ -712,7 +713,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {(allowance.data ?? 0n) < totalRequired && parsedAmount > 0n && (
               <label className="stake-one-tap">
                 <input type="checkbox" checked={approveExtra} onChange={(event) => setApproveExtra(event.target.checked)} />
-                <span>Approve {formatUnits(ONE_TAP_ALLOWANCE(), decimals)} {FEE_TOKEN_SYMBOL} once, so your next stakes need only one tap. Nothing is spent until you stake.</span>
+                <span>Approve {formatUnits(ONE_TAP_ALLOWANCE(decimals), decimals)} {FEE_TOKEN_SYMBOL} once, so your next stakes need only one tap. Nothing is spent until you stake.</span>
               </label>
             )}
             {parsedAmount > 0n && (
