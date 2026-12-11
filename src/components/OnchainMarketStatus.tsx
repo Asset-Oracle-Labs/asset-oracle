@@ -69,7 +69,7 @@ export default function OnchainMarketStatus() {
         <>
           <div className="market-detail-grid">
             <article className="detail-info-card"><span>On-chain markets</span><strong>{marketCount.data?.toString() ?? "Unavailable"}</strong></article>
-            <article className="detail-info-card"><span>{NETWORK.isTestnet ? "Testnet " : ""}{NETWORK.isTestnet ? NETWORK.feeToken.symbol : "USDT"}</span><strong>{tokenConfigured ? `Address and ${feeTokenDecimals()} decimals verified` : "Configuration not verified"}</strong></article>
+            <article className="detail-info-card"><span>{NETWORK.isTestnet ? "Testnet " : ""}{NETWORK.isTestnet ? NETWORK.feeToken.symbol : "USDT"}</span><strong>{tokenConfigured ? `Address and ${transaction.feeTokenDecimals} decimals verified` : "Configuration not verified"}</strong></article>
           </div>
           <p>This is the contract’s on-chain market count, not the number of proposals published by the Asset Oracle backend.</p>
           {manager && <p><a href={explorer + "/address/" + manager} target="_blank" rel="noreferrer">View market manager on {NETWORK.isTestnet ? "testnet " : ""}{selected?.explorerName ?? "explorer"}</a></p>}
