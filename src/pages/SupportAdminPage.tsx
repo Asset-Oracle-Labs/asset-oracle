@@ -25,7 +25,7 @@ export default function SupportAdminPage() {
           <h1>Support admin</h1>
         </div>
       </header>
-      <div className="support-tool-select">
+      <div className="admin-section-nav admin-section-select">
         <label htmlFor="support-section-select">Tool</label>
         <BrandedSelect
           id="support-section-select"

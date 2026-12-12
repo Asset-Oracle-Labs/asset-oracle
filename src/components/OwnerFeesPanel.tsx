@@ -55,7 +55,7 @@ function ChainSection({ chain, symbol }: { chain: PlatformChainFees; symbol: str
 }
 
 /**
- * Owner only (Admin → Fees): every fee the platform charges on this site's network, per chain, with the wallets it
+ * Owner only (Admin → Settings → Fees): every fee the platform charges on this site's network, per chain, with the wallets it
  * went to (half hidden). The testnet site shows testnet fees; the mainnet site shows Asset Chain, BNB Smart Chain and
  * Base.
  */

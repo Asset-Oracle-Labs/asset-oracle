@@ -27,6 +27,8 @@ type Props = {
   authenticate: () => Promise<AdminSession>;
   /** Tells the dashboard whether to show its tools ("confirm" hides them until the check is done). */
   onGateChange: (gate: PasskeyGate) => void;
+  /** Show the panel only while the check is pending (top of the Admin page). The full panel is under Settings → Control. */
+  lockedOnly?: boolean;
 };
 
 /**
@@ -34,7 +36,7 @@ type Props = {
  * the device confirms each sign-in, so the wallet alone is no longer enough. Devices are passkeys saved on the phone or
  * computer (or in its password manager), so a second device is the backup.
  */
-export default function AdminPasskeyPanel({ address, authenticate, onGateChange }: Props) {
+export default function AdminPasskeyPanel({ address, authenticate, onGateChange, lockedOnly = false }: Props) {
   const [status, setStatus] = useState<AdminPasskeyStatus | null>(null);
   const [label, setLabel] = useState(() => (typeof navigator === "undefined" ? "This device" : guessDeviceName(navigator.userAgent)));
   const [busy, setBusy] = useState("");
@@ -96,6 +98,7 @@ export default function AdminPasskeyPanel({ address, authenticate, onGateChange 
   }
 
   if (!status || !status.available) return null;
+  if (lockedOnly && gate !== "confirm") return null;
 
   const count = status.passkeys.length;
   const addForm = status.canAdd && (

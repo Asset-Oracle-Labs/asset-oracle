@@ -1,3 +1,4 @@
+import BrandedSelect from "../BrandedSelect";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   getSupportAccess, supportFlagMarket, supportListCases, supportListFlags,
@@ -40,12 +41,15 @@ function useRun<T>() {
 function ChainPicker({ access, value, onChange }: { access: SupportAccess; value: number | undefined; onChange: (chainId: number | undefined) => void }) {
   if (access.chains.length <= 1) return null;
   return (
-    <label className="support-field">
+    <div className="support-field">
       <span>Chain</span>
-      <select value={value ?? ""} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}>
-        {access.chains.map((chain) => <option key={chain.chainId} value={chain.default ? "" : chain.chainId}>{chain.name}</option>)}
-      </select>
-    </label>
+      <BrandedSelect
+        ariaLabel="Chain"
+        value={value === undefined ? "" : String(value)}
+        options={access.chains.map((chain) => ({ value: chain.default ? "" : String(chain.chainId), label: chain.name }))}
+        onChange={(next) => onChange(next ? Number(next) : undefined)}
+      />
+    </div>
   );
 }
 
@@ -235,11 +239,14 @@ export function FlagMarket({ address, signMessage, access }: ToolProps) {
       <form className="support-form" onSubmit={(event) => void submit(event)}>
         <label className="support-field"><span>Market number</span><input value={marketId} onChange={(e) => setMarketId(e.target.value)} placeholder="42" inputMode="numeric" /></label>
         <ChainPicker access={access} value={chainId} onChange={setChainId} />
-        <label className="support-field"><span>Reason</span>
-          <select value={reason} onChange={(e) => setReason(e.target.value as SupportFlagReason)}>
-            {access.flagReasons.map((item) => <option key={item} value={item}>{REASON_LABELS[item]}</option>)}
-          </select>
-        </label>
+        <div className="support-field"><span>Reason</span>
+          <BrandedSelect
+            ariaLabel="Reason"
+            value={reason}
+            options={access.flagReasons.map((item) => ({ value: item, label: REASON_LABELS[item] }))}
+            onChange={(next) => setReason(next as SupportFlagReason)}
+          />
+        </div>
         <label className="support-field support-wide"><span>Note for the owner</span><textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} /></label>
         <button className="primary-button" type="submit" disabled={send.busy}>{send.busy ? "Sending…" : "Flag it"}</button>
       </form>

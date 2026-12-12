@@ -14,8 +14,11 @@ import { useSelectedTransactionContext } from "../config/useSelectedTransactionC
  * - pause or resume new markets and stakes (claims and refunds are never paused),
  * - withdraw fees credited to the connected wallet (the bot also sends them on hourly).
  * On an older contract these reads fail and the panel shows nothing.
+ * `parts` picks what to show (Admin → Settings shows ownership, pausing and fees under their own headings).
  */
-export default function ContractOwnerPanel() {
+export type ContractOwnerPart = "ownership" | "pause" | "fees";
+
+export default function ContractOwnerPanel({ parts = ["ownership", "pause", "fees"] }: { parts?: ContractOwnerPart[] }) {
   const { address } = useAccount();
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
@@ -45,7 +48,10 @@ export default function ContractOwnerPanel() {
   const isOwner = owner.data?.toLowerCase() === me;
   const isPendingOwner = pendingOwner.data?.toLowerCase() === me;
   const owed = credited.data ?? 0n;
-  if (!isOwner && !isPendingOwner && owed === 0n) return null;
+  const showOwnership = parts.includes("ownership") && isPendingOwner;
+  const showPause = parts.includes("pause") && isOwner;
+  const showFees = parts.includes("fees") && owed > 0n;
+  if (!showOwnership && !showPause && !showFees) return null;
 
   const busy = isPending || receipt.isLoading;
   const send = (functionName: "acceptOwnership" | "setPaused" | "withdraw", args?: readonly unknown[]) => {
@@ -57,20 +63,20 @@ export default function ContractOwnerPanel() {
   return (
     <div className="validator-access-card" role="region" aria-label="Contract controls">
       <span>Contract controls</span>
-      {isPendingOwner && <>
+      {showOwnership && <>
         <strong>You have been offered ownership of the market contract.</strong>
         <button type="button" className="primary-button" disabled={busy} onClick={() => send("acceptOwnership")}>
           {busy ? "Confirm in wallet…" : "Accept ownership"}
         </button>
       </>}
-      {isOwner && <>
+      {showPause && <>
         <strong>{paused.data ? "New markets and stakes are paused." : "Markets and stakes are running."}</strong>
         <span>Pausing never stops claims, refunds, votes or payouts.</span>
         <button type="button" className={paused.data ? "primary-button" : "secondary-button"} disabled={busy} onClick={() => send("setPaused", [!paused.data])}>
           {busy ? "Confirm in wallet…" : paused.data ? "Resume markets and stakes" : "Pause new markets and stakes"}
         </button>
       </>}
-      {owed > 0n && <>
+      {showFees && <>
         <strong>{formatUnits(owed, transaction.feeTokenDecimals)} {FEE_TOKEN_SYMBOL} of fees is waiting for this wallet.</strong>
         <span>The bot sends fees on every hour; you can also withdraw now.</span>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => send("withdraw", [tokenAddress!])}>

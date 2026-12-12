@@ -77,9 +77,16 @@ test("the admin page hides its tools until the fingerprint check is done", () =>
   const dashboard = readFileSync("src/components/AdminDashboard.tsx", "utf8");
   assert.match(dashboard, /<AdminPasskeyPanel /);
   assert.match(dashboard, /\{passkeyGate !== "confirm" && <>\s*\{\(role === "OWNER" \|\| role === "MARKET_CREATOR"\) && activeSection === "proposals"/);
-  // The owner wallet change is on-chain, so it has its own section outside the fingerprint gate, not the top of the page.
-  assert.match(dashboard, /ownerWalletSection && activeSection === "owner-wallet" && <OwnerWalletChangePanel \/>/);
-  assert.equal((dashboard.match(/<OwnerWalletChangePanel/g) ?? []).length, 1);
+  // At the top of the page the fingerprint panel only shows while the check is pending; the rest is under Settings.
+  assert.match(dashboard, /<AdminPasskeyPanel [^>]*lockedOnly \/>/);
+  // Settings (ownership, fees, control) sits outside the fingerprint gate, because ownership and pausing are on-chain.
+  const beforeGate = dashboard.slice(0, dashboard.indexOf('{passkeyGate !== "confirm" && <>'));
+  assert.match(beforeGate, /settingsSection && activeSection === "settings" && \(\s*<OwnerSettingsPanel /);
+  assert.equal((dashboard.match(/<OwnerWalletChangePanel/g) ?? []).length, 0);
+  const settings = readFileSync("src/components/OwnerSettingsPanel.tsx", "utf8");
+  assert.equal((settings.match(/<OwnerWalletChangePanel/g) ?? []).length, 1);
+  // The fee report needs the server, so it still waits for the check.
+  assert.match(settings, /passkeyGate === "confirm"\s*\? <p[^]*?: <OwnerFeesPanel /);
   const api = readFileSync("src/markets/marketApi.ts", "utf8");
   assert.equal((api.match(/isPasskeyRequiredResponse\(data\)/g) ?? []).length, 2, "both request helpers tell the admin page");
 });
