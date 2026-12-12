@@ -5,7 +5,6 @@ import { API_BASE_URL } from "../config/env";
 import { NETWORK, isExpectedFeePayment, type FeeTokenSymbol } from "../config/network";
 import { encodeFunctionData, formatUnits, getAddress } from "viem";
 import { insufficientFundsMessage } from "../utils/funds";
-import { isPasskeyRequiredResponse, notifyPasskeyRequired } from "../utils/adminPasskeys";
 
 export type MarketProposalInput = {
   question: string;
@@ -121,11 +120,6 @@ async function request<T>(
   if (response.status === 401 && activeSession && clearSessionOnUnauthorized && isExpiredWalletSessionResponse(data)) clearWalletSession();
 
   if (!response.ok) {
-    // The owner's fingerprint check: keep the server's message and tell the admin page to show the check.
-    if (isPasskeyRequiredResponse(data)) {
-      notifyPasskeyRequired();
-      throw httpError(String(data.error || "Confirm it's you with your fingerprint or face on the admin page first."), response.status);
-    }
     throw httpError(
       compactErrorMessage(
         data?.error || data?.message,
@@ -155,7 +149,6 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
   const data = await response.json().catch(() => null);
   if (response.status === 401 && activeSession && isExpiredWalletSessionResponse(data)) clearWalletSession();
   if (!response.ok) {
-    if (isPasskeyRequiredResponse(data)) notifyPasskeyRequired();
     const serverMessage = typeof data?.error === "string" && data.error.trim() ? data.error.trim().slice(0, 240) : "";
     throw httpError(serverMessage || `Request failed (${response.status}).`, response.status);
   }
