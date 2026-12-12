@@ -29,6 +29,7 @@ import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { influenceRoom, type MarketInfluence } from "../utils/marketInfluence";
+import { bridgedUsdtNote, chainCapMessage, chainStakeCaps, isBridgedUsdtChain } from "../utils/bridgedStablecoin";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
 import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
@@ -360,9 +361,15 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     ? influenceRoom(influence, Number(formatUnits(positionYes + positionNo, decimals)), Number(formatUnits(marketData.totalStaked, decimals)))
     : null;
   const overInfluenceCap = influenceRoomLeft !== null && Number(formatUnits(parsedAmount, decimals)) > influenceRoomLeft;
+  // Full audit N6: Base settles in bridged USDT, so Base stakes stay small for now.
+  const chainCaps = chainStakeCaps(transaction.chainId);
+  const chainRoomLeft = chainCaps && marketData
+    ? influenceRoom(chainCaps, Number(formatUnits(positionYes + positionNo, decimals)), Number(formatUnits(marketData.totalStaked, decimals)))
+    : null;
+  const overChainCap = chainRoomLeft !== null && Number(formatUnits(parsedAmount, decimals)) > chainRoomLeft;
   const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
-    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) && !overInfluenceCap &&
+    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) && !overInfluenceCap && !overChainCap &&
     balance.data !== undefined && totalRequired <= balance.data;
   const stakeDisabledReason = !isConnected
     ? "Connect your wallet to stake."
@@ -398,6 +405,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
                             : overInfluenceCap && influence
                             ? influenceCapMessage(influence, influenceRoomLeft ?? 0, FEE_TOKEN_SYMBOL)
+                            : overChainCap
+                            ? chainCapMessage(chainRoomLeft ?? 0, FEE_TOKEN_SYMBOL)
                             : balance.data !== undefined && totalRequired > balance.data
                             ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the 1% trading fee.)`
                             : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
@@ -668,6 +677,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {linkAmountWarning(agentPrefill.amount, amount) && <p className="stake-influence-note" role="alert">{linkAmountWarning(agentPrefill.amount, amount)}</p>}
             {influence && <p className="stake-influence-note" role="note">
               <strong>Can be influenced.</strong> {influence.note} So each wallet can stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}.
+            </p>}
+            {isBridgedUsdtChain(transaction.chainId) && <p className="stake-influence-note" role="note">
+              <strong>Bridged {FEE_TOKEN_SYMBOL}.</strong> {bridgedUsdtNote(FEE_TOKEN_SYMBOL)}
             </p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
