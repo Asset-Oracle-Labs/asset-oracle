@@ -31,7 +31,10 @@ export default function PredictorBoards({ address }: { address?: string }) {
           <Trophy size={20} aria-hidden="true" />
           <div>
             <strong>Weekly prediction competition</strong>
-            <p>Most correct predictions this week wins{competition.data.prizes ? `: ${competition.data.prizes}` : "."}{competition.data.sponsor ? ` Sponsored by ${competition.data.sponsor}.` : ""}</p>
+            <p>Best win rate this week wins, with at least {competition.data.minimumSettled ?? 10} settled predictions{competition.data.prizes ? `: ${competition.data.prizes}` : "."}{competition.data.sponsor ? ` Sponsored by ${competition.data.sponsor}.` : ""} The owner checks the top 10 before prizes are paid.</p>
+            {competition.data.top.length > 0 && (
+              <p className="competition-left">Leading now: {competition.data.top.slice(0, 3).map((row) => `${short(row.wallet)} ${row.winRate}% (${row.wins} of ${row.settled})`).join(" · ")}</p>
+            )}
             <p className="competition-left">{left(competition.data.endsAt, now)} · ends Sunday midnight, Lagos time</p>
           </div>
         </div>
