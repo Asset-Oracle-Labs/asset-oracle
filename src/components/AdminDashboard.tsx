@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { readMarketInfluence } from "../utils/marketInfluence";
 import BrandedSelect from "./BrandedSelect";
 import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
@@ -168,7 +169,7 @@ export default function AdminDashboard({
         throw new Error(data.error || "Unable to load proposals.");
       }
 
-      const allProposals = (data.proposals ?? []) as StoredMarketProposal[];
+      const allProposals = ((data.proposals ?? []) as StoredMarketProposal[]).map((proposal) => ({ ...proposal, influence: readMarketInfluence(proposal.influence) }));
       setProposals(allProposals.filter((proposal) => proposal.origin !== "AUTOMATED").slice().sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()));
     } catch (err) {
       setError(friendlyError(err, "Request failed."));
@@ -526,12 +527,19 @@ export default function AdminDashboard({
               </p>
             )}
 
+            {proposal.influence && (
+              <p className="market-influence-label" role="note">
+                <strong>Can be influenced.</strong> {proposal.influence.note} {isOwner ? "Only you can approve it, as the owner." : "Only the owner wallet can approve it; you can still request changes or reject it."}
+              </p>
+            )}
+
             {proposal.status === "PENDING_APPROVAL" && (proposal.reviewPath !== "BOT" || isOwner) && (
               <div className="hero-actions admin-proposal-actions">
                 <button
                   className="primary-button"
                   type="button"
-                  disabled={!!busyId || loading}
+                  disabled={!!busyId || loading || Boolean(proposal.influence && !isOwner)}
+                  title={proposal.influence && !isOwner ? "Only the owner wallet can approve a market a player could move." : undefined}
                   onClick={() => decide(proposal.id, "APPROVED")}
                 >
                   <Check size={16} />
