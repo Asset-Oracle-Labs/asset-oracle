@@ -1484,7 +1484,17 @@ export type WalletStats = {
 };
 export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number };
 export type PredictorBoard = { period: "week" | "all"; week: string; weekEndsAt: string; category: string | null; minimumSettled: number; leaderboard: PredictorRow[] };
-export type Competition = { week: string; endsAt: string; prizes: string | null; sponsor: string | null; top: PredictorRow[] };
+export type Competition = {
+  week: string; endsAt: string; prizes: string | null; sponsor: string | null; top: PredictorRow[];
+  /** Deep audit D3: ranked by win rate with a minimum number of settled predictions; the owner approves winners. */
+  rankedBy?: "win rate"; minimumSettled?: number; ownerApproves?: boolean;
+};
+export type CompetitionFlag = { other: string; opposite: number; shared: number };
+export type CompetitionReview = {
+  week: string; minimumSettled: number; prizes: string | null;
+  top: Array<PredictorRow & { flags: CompetitionFlag[] }>;
+  approval: { winners: string[]; approvedBy: string | null; approvedAt: string | null } | null;
+};
 export type PracticeSummary = {
   balance: number; picks: number; settled: number; wins: number; canTopUp: boolean;
   recent: Array<{ marketId: string; question: string; side: "YES" | "NO"; amount: number; oddsPercent: number; outcome: number | null; payout: number | null; createdAt: string }>;
@@ -1528,6 +1538,14 @@ export async function getPredictorBoard(period: "week" | "all", category?: strin
 }
 export async function getCompetition() {
   return request<Competition>("/api/engagement/competition");
+}
+export async function getCompetitionReview(address: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<CompetitionReview>("/api/engagement/competition/review/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+export async function approveCompetitionWinners(address: string, winners: string[], signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true; week: string; winners: string[]; posted: boolean }>("/api/engagement/competition/approve/session", { method: "POST", body: JSON.stringify({ address, winners }) });
 }
 export async function setCompetitionPrizes(address: string, input: { prizes: string; sponsor: string; nextWeek: boolean }, signMessage: Sign) {
   await ensureWalletSession(address, signMessage);
