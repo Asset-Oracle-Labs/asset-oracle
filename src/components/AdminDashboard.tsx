@@ -7,17 +7,14 @@ import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import BotActivity from "./BotActivity";
-import ContractOwnerPanel from "./ContractOwnerPanel";
-import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
-import OwnerWalletChangePanel from "./OwnerWalletChangePanel";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
-import OwnerFeesPanel from "./OwnerFeesPanel";
+import OwnerSettingsPanel from "./OwnerSettingsPanel";
 import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import AdminPasskeyPanel from "./AdminPasskeyPanel";
 import type { PasskeyGate } from "../utils/adminPasskeys";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
-import SupportInboxPanel from "./support/SupportInboxPanel";
+import SupportInboxPanel, { SupportInboxNotice } from "./support/SupportInboxPanel";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
@@ -28,7 +25,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "support", "points", "database", "owner-wallet"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "competition", "comments", "support", "points", "database", "settings"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -144,8 +141,8 @@ export default function AdminDashboard({
   // While the owner's fingerprint check is pending, the server refuses every owner tool, so the tools stay hidden
   // until the check is done (see AdminPasskeyPanel).
   const [passkeyGate, setPasskeyGate] = useState<PasskeyGate>("off");
-  // Changing the owner wallet (mainnet). It has its own section so it doesn't push the daily tools down the page.
-  const ownerWalletSection = role !== "MARKET_CREATOR" && !NETWORK.isTestnet && !NETWORK.customChain;
+  // Settings (Ownership, Fees, Control) holds the owner's setup items, so they don't push the daily tools down the page.
+  const settingsSection = role !== "MARKET_CREATOR";
 
   const loadProposals = useCallback(async () => {
     if (!address) {
@@ -419,9 +416,9 @@ export default function AdminDashboard({
         <ShieldCheck size={30} />
       </div>
 
-      <AdminPasskeyPanel address={address} authenticate={authenticate} onGateChange={setPasskeyGate} />
-      <OwnershipHandoverPanel />
-      <ContractOwnerPanel />
+      {/* Only shows while the fingerprint check is pending; the full panel is under Settings → Control. */}
+      <AdminPasskeyPanel address={address} authenticate={authenticate} onGateChange={setPasskeyGate} lockedOnly />
+      {isOwner && activeSection !== "support" && <SupportInboxNotice address={address} onOpen={() => setActiveSection("support")} />}
 
       <div className="admin-section-nav admin-section-select">
         <label htmlFor="admin-section-select">Section</label>
@@ -439,14 +436,13 @@ export default function AdminDashboard({
               { value: "referrals", label: "Referral review" },
               { value: "health", label: "Health" },
               { value: "chains", label: "EVM chains" },
-              { value: "fees", label: "Fees" },
               { value: "competition", label: "Weekly competition" },
               { value: "comments", label: "Comments" },
-              { value: "support", label: "Support inbox" },
+              { value: "support", label: "Support inbox (from the Support admin)" },
               { value: "points", label: "Points" },
               { value: "database", label: "Database (read only)" },
             ] : []),
-            ...(ownerWalletSection ? [{ value: "owner-wallet", label: "Owner wallet" }] : []),
+            ...(settingsSection ? [{ value: "settings", label: "Settings: ownership, fees, control" }] : []),
           ]}
           onChange={(value) => {
             setActiveSection(value as typeof activeSection);
@@ -455,10 +451,12 @@ export default function AdminDashboard({
         />
       </div>
 
-      {/* On-chain only, so it stays open while the fingerprint check is pending. Not gated on the backend's OWNER role:
-          a new owner wallet must reach it before the backend's ADMIN_WALLET_ADDRESS is switched to it. The /admin page
-          itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
-      {ownerWalletSection && activeSection === "owner-wallet" && <OwnerWalletChangePanel />}
+      {/* Its on-chain parts stay open while the fingerprint check is pending. Not gated on the backend's OWNER role:
+          a new owner wallet must reach the ownership tools before the backend's ADMIN_WALLET_ADDRESS is switched to it.
+          The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
+      {settingsSection && activeSection === "settings" && (
+        <OwnerSettingsPanel address={address} isOwner={isOwner} authenticate={authenticate} passkeyGate={passkeyGate} onGateChange={setPasskeyGate} />
+      )}
 
       {passkeyGate !== "confirm" && <>
 
@@ -717,7 +715,6 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "chains" && <ChainAdminPanel address={address} authenticate={authenticate} />}
-      {role === "OWNER" && activeSection === "fees" && <OwnerFeesPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
       {role === "OWNER" && activeSection === "support" && <SupportInboxPanel />}
