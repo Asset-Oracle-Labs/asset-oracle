@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isLargeMarket, LARGE_MARKET_POOL_TOKENS } from "../utils/largeMarket";
 import { useQuery } from "@tanstack/react-query";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import { encodeAbiParameters, keccak256, type Address } from "viem";
@@ -144,6 +145,10 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const [notice, setNotice] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [pendingSource, setPendingSource] = useState<{ marketId: bigint; outcome: number; sourceUrl: string; figure?: number } | null>(null);
+  // Deep audit D4: the markets whose bot source this validator has opened in this visit.
+  const [openedSource, setOpenedSource] = useState<Set<string>>(new Set());
+  const markOpened = (id: string) => setOpenedSource((current) => (current.has(id) ? current : new Set(current).add(id)));
+  const largeMarket = (row: Row) => isLargeMarket(row.market.totalStaked, transaction.feeTokenDecimals);
   const handledHash = useRef<string | null>(null);
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
@@ -207,6 +212,10 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       return;
     }
     const rec = recommendationFor(row);
+    if (rec && largeMarket(row) && !openedSource.has(id)) {
+      setNotice(`Market #${id} is a large market: open the source and check the number before you vote.`);
+      return;
+    }
     const recOutcome = rec ? (rec.proposedOutcome === "YES" ? 1 : 2) : null;
     const key = `${id}-${outcome}`;
     if (recOutcome !== null && outcome !== recOutcome && confirmAgainst !== key) {
@@ -243,7 +252,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const voteAllRows = batchSize > 0 ? rows.map((row, index) => ({ row, index })).filter(({ row, index }) => {
     const rec = recommendationFor(row);
-    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !hasVoted(index) && rec
+    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !hasVoted(index) && rec && !largeMarket(row)
       && (rec.proposedOutcome === "YES" || rec.proposedOutcome === "NO") && /^0x[0-9a-f]{64}$/i.test(rec.evidenceHash);
   }).slice(0, batchSize) : [];
   const voteAllChosen = voteAllRows.filter(({ row }) => !excluded.has(row.market.id.toString()));
@@ -331,7 +340,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
             {section === "voting" && voteAllRows.length > 0 && <article className="validator-market-card validator-vote-all">
               <div className="validator-market-card-header"><span className="eyebrow">VOTE ON ALL</span><strong>{voteAllChosen.length} of {voteAllRows.length}</strong><span className="validator-status-pill">One confirmation</span></div>
               <h2>Agree with the evidence on these markets</h2>
-              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; it then gets its own card below.</p>
+              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; it then gets its own card below. Markets with a pool of {LARGE_MARKET_POOL_TOKENS} {NETWORK.feeToken.symbol} or more are never here: open their source on their own card.</p>
               <ul className="validator-vote-all-list">
                 {voteAllRows.map(({ row }) => {
                   const id = row.market.id.toString();
@@ -385,7 +394,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                   <span>API result</span>
                   <strong>{rec.proposedOutcome} · {rec.provider}</strong>
                   <p>{rec.metric}: {rec.observedValue.toLocaleString()} · Rule {rec.comparison.replace("_", " ")} {rec.targetValue.toLocaleString()}</p>
-                  <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">Source: {rec.sourceUrl} <ArrowUpRight size={13} /></a>
+                  <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer" onClick={() => markOpened(id)} onAuxClick={() => markOpened(id)}>Source: {rec.sourceUrl} <ArrowUpRight size={13} /></a>
+                  {largeMarket(row) && <p className="disabled-note" role="note">{openedSource.has(id) ? "Source opened. Check the number there matches before you vote." : `Large market (pool of ${LARGE_MARKET_POOL_TOKENS} ${NETWORK.feeToken.symbol} or more): open the source and check the number before you vote.`}</p>}
                 </div> : <p className="disabled-note">No API result for this market yet. Check it yourself and vote with the source you used.</p>}
                 <label htmlFor={`v5-outcome-${id}`}>Your decision</label>
                 <BrandedSelect
@@ -407,7 +417,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                   <p className="disabled-note">Type the number exactly as the publisher shows it (reserves in billions of dollars, rates and inflation in percent, the index or the price as printed). When three validators enter the same number, it joins Verified African Indicators.</p>
                 </>}
                 <p className="validator-vote-count">Matching votes for this choice: {matching}/3</p>
-                <button className="primary-button" type="button" disabled={busy || !(sources[id] ?? "").trim()} onClick={() => submit(row, index)}>
+                <button className="primary-button" type="button" disabled={busy || !(sources[id] ?? "").trim() || Boolean(rec && largeMarket(row) && !openedSource.has(id))} onClick={() => submit(row, index)}>
                   {isPending ? "Confirm vote in wallet…" : receipt.isLoading ? "Recording vote…" : `${dispute ? "Re-review vote" : "Vote"} ${OUTCOME_LABEL[selected]}`}
                 </button>
               </article>;
