@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal, readLinkChain } from "../src/utils/agentLink.ts";
+import { linkAmountWarning, LINK_AMOUNT_WARNING_TOKENS, parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal, readLinkChain } from "../src/utils/agentLink.ts";
 
 test("an assistant's link fills in a plain amount, direction and tab", () => {
   const none = { trade: null, side: null, price: null, parlay: [] };
@@ -89,4 +89,13 @@ test("a link's chain is used only when the build can switch to it", () => {
   assert.equal(readLinkChain("?chain=", switchable), null);
   assert.equal(readLinkChain("?side=yes", switchable), null);
   assert.equal(readLinkChain("?chain=56", [42421]), null);
+});
+
+test("deep audit D16: a large amount filled in by a link is flagged until the person changes it", () => {
+  assert.equal(LINK_AMOUNT_WARNING_TOKENS, 100);
+  assert.match(linkAmountWarning("250", "250") ?? "", /came from the link you opened/);
+  assert.match(linkAmountWarning("100", " 100 ") ?? "", /100/);
+  assert.equal(linkAmountWarning("99.99", "99.99"), null);
+  assert.equal(linkAmountWarning("250", "20"), null); // the person typed their own amount
+  assert.equal(linkAmountWarning(null, "500"), null); // nothing came from a link
 });
