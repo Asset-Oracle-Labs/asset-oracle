@@ -1,4 +1,5 @@
 import { ArrowLeft, Lock, ShieldAlert } from "lucide-react";
+import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 
 type PrivacyPageProps = {
@@ -14,10 +15,14 @@ const sections: PrivacySection[] = [
   {
     title: "1. What we collect",
     body: [
-      "Wallet address and on-chain activity. Blockchain data is public. Anyone can see your wallet address and the transactions you make, and we cannot remove it.",
-      "Technical data. When you use the platform we may receive your browser and device type, IP address, and usage logs.",
-      "Account and sign-in details, if you sign in with a provider.",
-      "What you send us. This includes market proposals, messages and support emails.",
+      NETWORK.isTestnet
+        ? "Wallet address and on-chain activity on the Asset Chain testnet. Blockchain data is public. Anyone can see your wallet address and the transactions you make, and we cannot remove it."
+        : "Wallet address and on-chain activity on Asset Chain, BNB Smart Chain and Base. Blockchain data is public. Anyone can see your wallet address and the transactions you make, and we cannot remove it.",
+      "Wallet sign-in. When you sign a message with your wallet to sign in, we keep a session linked to your wallet address.",
+      "Technical data. When you use the platform we may receive your browser and device type, IP address, and usage logs. Where some regions are restricted, we use the country our hosting provider reports for your connection.",
+      "Telegram alerts, if you connect them. We keep your Telegram chat ID linked to your wallet address so we can send you alerts.",
+      "Settings you choose, such as play limits you set for your wallet, and API keys you create for developer access.",
+      "What you send us. This includes market proposals, public comments, support requests, messages and emails, and requests made through the AI assistant connector.",
     ],
   },
   {
@@ -32,7 +37,8 @@ const sections: PrivacySection[] = [
   {
     title: "3. Who we share it with",
     body: [
-      "Service providers that help us run the platform, such as hosting, data and wallet providers. They may only use the information to provide their service to us.",
+      "Service providers that help us run the platform, such as hosting, database, messaging (Telegram), data and wallet providers. They may only use the information to provide their service to us.",
+      "Other users, for what you choose to make public, such as comments and your place on leaderboards.",
       "The public blockchain, where your transactions are visible to everyone.",
       "Authorities, when the law requires it, or when needed to protect users and the platform.",
     ],
@@ -90,12 +96,12 @@ export default function PrivacyPage({ onBack }: PrivacyPageProps) {
         <span className="eyebrow">ASSET ORACLE · PLATFORM POLICIES</span>
         <h1>Privacy Notice</h1>
         <p>What we collect, why we collect it, and the choices you have.</p>
-        <div className="terms-meta"><span>Effective date: 16 November 2026</span><span>Version 0.1 · Draft</span></div>
+        <div className="terms-meta"><span>Effective date: 12 December 2026</span><span>Version 0.2 · Draft</span></div>
       </div>
 
       <div className="terms-notice" role="note">
         <ShieldAlert size={20} aria-hidden="true" />
-        <p><strong>Draft.</strong> This notice has not yet been reviewed by a lawyer. Before launch it should be checked against the operating company and the laws that apply to our users, including Nigerian data protection law.</p>
+        <p><strong>Draft.</strong> This notice has not yet been reviewed by a lawyer. It still needs to be checked against the operating company and the laws that apply to our users, including Nigerian data protection law.</p>
       </div>
 
       <div className="terms-content">

@@ -11,7 +11,7 @@ has its own question, closing time and resolution criteria. Read them before you
 | Inflation | Monthly inflation releases from Nigeria (NBS), Ghana (GSS), Kenya (KNBS) and South Africa (Stats SA) | Validators, from the statistics office's release |
 | Reserves, Stocks & Fuel | Nigeria's external reserves (weekly), the NGX All-Share Index (weekly), Kenya's and South Africa's monthly fuel prices, Nigeria's quarterly GDP | Validators, from the publisher's own page |
 | Weather | Will it rain tomorrow in Lagos, Abuja, Accra, Nairobi or Johannesburg? | Open-Meteo daily rainfall, confirmed by validators |
-| Community | Markets proposed by Regional creators | Validators, from the source named in each market |
+| Community | Other regional markets, including approved paid proposals | Validators, from the source named in each market |
 
 ## Economics
 

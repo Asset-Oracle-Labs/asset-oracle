@@ -7,7 +7,7 @@ export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
   { key: "american-football", label: "NFL" },
-  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive after mainnet, when the tennis data plan is added." },
+  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive when the tennis data plan is added." },
 ];
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
@@ -23,7 +23,7 @@ export const REGIONAL_TABS: SubTab[] = [
   { key: "culture", label: "Wikipedia" },
   // Mainnet only (AfriFlux, 8 Dec 2026): money in and wallets for African stablecoin apps. Hidden on testnet.
   { key: "apps", label: "Stablecoin Apps", mainnetOnly: true },
-  { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive after mainnet, when the fuel price data plan is added." },
+  { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive when the fuel price data plan is added." },
   { key: "community", label: "Community" },
 ];
 
@@ -31,7 +31,7 @@ export const ECONOMICS_TABS: SubTab[] = [
   { key: "african-fx", label: "African Currencies" },
   { key: "global-fx", label: "Global Currencies" },
   { key: "global-data", label: "US and Global Data" },
-  { key: "ngx", label: "Nigerian Stocks", unavailable: "Nigerian Exchange (NGX) share markets arrive after mainnet, when the NGX data plan is added." },
+  { key: "ngx", label: "Nigerian Stocks", unavailable: "Nigerian Exchange (NGX) share markets arrive when the NGX data plan is added." },
 ];
 
 type Groupable = {

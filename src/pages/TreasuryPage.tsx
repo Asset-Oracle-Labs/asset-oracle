@@ -30,13 +30,22 @@ export default function TreasuryPage() {
         <article className="m4-card">
           <span className="m4-label">Trading fee</span>
           <strong>{trading}%</strong>
-          <p>Added on top of every stake. It goes to the treasury once the market closes with people on both sides. If the market is refunded, you get it back.</p>
+          <p>{NETWORK.isTestnet
+            ? "Added on top of every stake. It goes to the treasury once the market closes with people on both sides. If the market is refunded, you get it back."
+            : "Added on top of every stake. Once the market closes with people on both sides, 20% of it goes to the market's fee creator and the rest to the treasury. If the market is refunded, you get it back."}</p>
         </article>
         <article className="m4-card">
           <span className="m4-label">Settlement fee</span>
           <strong>{settlement}% of profit</strong>
           <p>Taken only from winners' profit, never from their stake. It is split between the validators whose votes decided the result and the treasury.</p>
         </article>
+        {!NETWORK.isTestnet && (
+          <article className="m4-card">
+            <span className="m4-label">Selling a position early</span>
+            <strong>1% of the sale</strong>
+            <p>When you sell a position to another player before the result, 1% is taken from what the seller receives. Buyers pay no fee.</p>
+          </article>
+        )}
         <article className="m4-card">
           <span className="m4-label">Losers and refunds</span>
           <strong>No extra fee</strong>
@@ -51,7 +60,9 @@ export default function TreasuryPage() {
           <li><span>Treasury</span>{link(data?.treasury)}</li>
           <li><span>Validator pool (results with no deciding validators)</span>{link(data?.validatorRewardPool)}</li>
         </ul>
-        <p className="m4-note">Every fee payment is a public transaction on {NETWORK.chainName}.</p>
+        <p className="m4-note">{NETWORK.isTestnet
+          ? `Every fee payment is a public transaction on ${NETWORK.chainName}.`
+          : `These are the ${NETWORK.chainName} addresses. BNB Smart Chain and Base have their own, listed under Verified Contracts in the docs. Every fee payment is a public transaction on the chain where the market runs.`}</p>
       </section>
     </section>
   );

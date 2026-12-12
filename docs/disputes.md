@@ -1,6 +1,6 @@
 # Disputes
 
-On Asset Oracle Markets V5, a participant with a position in the market can dispute a proposed result once, during the
+On Asset Oracle Markets V5 (testnet) and V6 (mainnet), a participant with a position in the market can dispute a proposed result once, during the
 market's dispute window.
 
 ## Before disputing
@@ -15,7 +15,8 @@ market's dispute window.
 1. A participant files a dispute before the dispute window ends, with a fingerprint of their evidence. Only one
    dispute can be filed per market.
 2. The participant pays the dispute deposit.
-3. The five validators vote again, in a fresh round.
+3. The five validators are alerted at once and vote again, in a fresh round. The aim is to decide within 48 hours;
+   validators get a reminder halfway, and an overdue dispute is raised with the admin.
 4. Three matching votes decide the dispute (or INVALID if the votes split). A new dispute window then runs before the
    result can be made final. No further dispute can be filed.
 5. If the result changes, the deposit is returned. If the original result is upheld, the deposit goes to the

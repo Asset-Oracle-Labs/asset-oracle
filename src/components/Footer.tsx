@@ -41,19 +41,33 @@ const partners = [
 
 /** Networks first, followed by the existing partner credits, all in one continuous moving strip. */
 type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string; separatorBefore?: string };
+
+/**
+ * The chains this site really runs on. Mainnet: Asset Chain, BNB Smart Chain and Base (their mainnet explorers).
+ * Testnet: only the Asset Chain Enugu testnet, so the testnet footer no longer names BNB Smart Chain or Base.
+ */
+const networkCredits: Credit[] = NETWORK.isTestnet
+  ? [{
+    key: "chain-assetchain", label: "Built on", name: NETWORK.customChain ? NETWORK.brandName : `${NETWORK.brandName} testnet`,
+    href: NETWORK.explorerUrl, title: NETWORK.explorerName, logo: NETWORK.brandLogo,
+  }]
+  : [
+    {
+      key: "chain-assetchain", label: "Built on", name: "Asset Chain",
+      href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp",
+    },
+    {
+      key: "chain-bnb", label: "Supports", name: "BNB Smart Chain",
+      href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp",
+    },
+    {
+      key: "chain-base", label: "", name: "Base", separatorBefore: "•",
+      href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg",
+    },
+  ];
+
 const credits: Credit[] = [
-  {
-    key: "chain-assetchain", label: "Built on", name: "Asset Chain",
-    href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp",
-  },
-  {
-    key: "chain-bnb", label: "Supports", name: "BNB Smart Chain",
-    href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp",
-  },
-  {
-    key: "chain-base", label: "", name: "Base", separatorBefore: "•",
-    href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg",
-  },
+  ...networkCredits,
   ...partners.map((partner) => ({
     key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
   })),
@@ -188,7 +202,9 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
               </div>
             </div>
           )}
-          <p>© {new Date().getFullYear()} {SITE.legalName}. Prediction markets carry risk. Nothing here is financial advice.</p>
+          <p>© {new Date().getFullYear()} {SITE.legalName}. {NETWORK.isTestnet
+            ? "Testnet: test tokens only, with no real value. Nothing here is financial advice."
+            : "Prediction markets carry risk. Nothing here is financial advice."}</p>
         </div>
         <div className="site-footer-socials" aria-label="Official social channels">
           {socials.map((social) => (

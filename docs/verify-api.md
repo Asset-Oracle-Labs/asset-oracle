@@ -139,4 +139,4 @@ function isGenuine(secret: string, header: string, rawBody: string): boolean {
 
 - Up to 100 open questions per partner (configurable per pilot).
 - Testnet only.
-- Results are settled off-chain by Asset Oracle's validators. An on-chain Verify contract is planned, and it will be independently audited before mainnet.
+- Results in this pilot API are settled off-chain by Asset Oracle's validators. The on-chain Verify contract is live on testnet and mainnet for Asset Oracle Markets; it has not yet been independently audited, and opening it to partner contracts waits for that review.

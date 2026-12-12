@@ -1,4 +1,5 @@
 import { ArrowLeft, FileText, ShieldAlert } from "lucide-react";
+import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 
 type TermsOfServicePageProps = {
@@ -25,13 +26,21 @@ const sections: TermsSection[] = [
       "Asset Oracle is a software interface. Unless a page expressly states otherwise, it is not a bank, broker, exchange, custodian, investment adviser, or escrow agent.",
     ],
   },
-  {
-    title: "3. Development and testnet status",
-    body: [
-      "Unless a page clearly states otherwise, the Platform is provided for testing, evaluation, and development. Testnet assets may have no monetary value, and testnet balances, markets, and history may be reset or removed at any time without notice.",
-      "Testnet activity is not a promise that a feature, market, token, or network will be available on mainnet, nor a promise of any future reward, allocation, or benefit.",
-    ],
-  },
+  NETWORK.isTestnet
+    ? {
+      title: "3. Development and testnet status",
+      body: [
+        "Unless a page clearly states otherwise, the Platform is provided for testing, evaluation, and development. Testnet assets may have no monetary value, and testnet balances, markets, and history may be reset or removed at any time without notice.",
+        "Testnet activity is not a promise that a feature, market, token, or network will be available on mainnet, nor a promise of any future reward, allocation, or benefit.",
+      ],
+    }
+    : {
+      title: "3. Networks and tokens",
+      body: [
+        "On mainnet the Platform runs on Asset Chain, BNB Smart Chain and Base. Stakes, fees and payouts use USDT on the chain you choose, which has real monetary value, and mainnet transactions cannot be reversed. On Base, USDT is a bridged token that Tether does not issue or redeem on Base, so its value depends on the bridge.",
+        "Activity on the separate testnet, including testnet points and badges, is not a promise of any future reward, allocation, or benefit.",
+      ],
+    },
   {
     title: "4. Eligibility",
     body: [
@@ -172,13 +181,15 @@ export default function TermsOfServicePage({ onBack }: TermsOfServicePageProps) 
         <div className="terms-hero-icon"><FileText size={25} aria-hidden="true" /></div>
         <span className="eyebrow">ASSET ORACLE · PLATFORM POLICIES</span>
         <h1>Terms of Service</h1>
-        <p>Please read these terms before using Asset Oracle. They explain the current development status, wallet and account responsibilities, data and resolution limitations, acceptable use, and key risks of using the platform.</p>
-        <div className="terms-meta"><span>Effective date: 12 December 2026</span><span>Version 1.2 · Development phase</span></div>
+        <p>Please read these terms before using Asset Oracle. They explain {NETWORK.isTestnet ? "the current development status" : "the networks and tokens used"}, wallet and account responsibilities, data and resolution limitations, acceptable use, and key risks of using the platform.</p>
+        <div className="terms-meta"><span>Effective date: 12 December 2026</span><span>Version 1.2 · {NETWORK.isTestnet ? "Testnet" : "Mainnet"}</span></div>
       </div>
 
       <div className="terms-notice" role="note">
         <ShieldAlert size={20} aria-hidden="true" />
-        <p><strong>Important:</strong> This is a practical draft for the current testnet-development phase, not legal advice. Have a qualified lawyer review it and align it with the final product, operating entity, applicable jurisdictions, privacy notice, and any real-money features before launch.</p>
+        {NETWORK.isTestnet
+          ? <p><strong>Important:</strong> This is a practical draft for the current testnet-development phase, not legal advice. Have a qualified lawyer review it and align it with the final product, operating entity, applicable jurisdictions, privacy notice, and any real-money features before launch.</p>
+          : <p><strong>Important:</strong> This is a practical draft, not legal advice. It has not yet been reviewed by a lawyer or aligned with a final operating entity and the laws that apply where you live. Mainnet stakes use real USDT.</p>}
       </div>
 
       <div className="terms-content">
@@ -194,7 +205,7 @@ export default function TermsOfServicePage({ onBack }: TermsOfServicePageProps) 
 
       <div className="terms-bottom-actions">
         <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>
-        <span>Asset Oracle · Real-world truth, on-chain.</span>
+        <span>{SITE.legalName} · Real-world truth, on-chain.</span>
       </div>
     </section>
   );

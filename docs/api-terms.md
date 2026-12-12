@@ -9,7 +9,7 @@ the following. The [Terms of Service](https://assetoracleapp.xyz/terms) and the
 [Privacy Notice](https://assetoracleapp.xyz/privacy) also apply.
 
 {% hint style="info" %}
-This is the development-phase version of the API terms. It will be reviewed by a lawyer before mainnet, and the version
+This is the development-phase version of the API terms. It has not yet been reviewed by a lawyer, and the version
 number will change when it is.
 {% endhint %}
 

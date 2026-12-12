@@ -42,17 +42,19 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "Can I set limits on my predictions?",
       section: "Markets and predicting",
-      answer: "Yes. In Portfolio, under Responsible play, you can set a daily stake limit, take a break for 24 hours, 7 days or 30 days, or exclude yourself for 6 months, 1 year or 5 years. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. Open predictions still settle and pay out as normal.",
+      answer: "Yes. In Portfolio, under Responsible play, you can set a daily stake limit, take a break for 24 hours, 7 days or 30 days, or exclude yourself for 6 months, 1 year or 5 years. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. Open predictions still settle and pay out as normal. Limits apply on this website, including to actions an AI assistant prepares for you here; the contracts don't know about them, so another app sending to a contract directly isn't stopped.",
     },
     {
       question: "How long do settled markets stay on the site?",
       section: "Markets and predicting",
-      answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are paid out automatically, and your positions stay in your Portfolio, read from the chain. The on-chain record stays on Asset Chain for good.",
+      answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are paid out automatically, and your positions stay in your Portfolio, read from the chain. The on-chain record stays on the blockchain for good.",
     },
     {
       question: "What is Asset Chain?",
       section: "Wallets and Asset Chain",
-      answer: "Asset Chain is a blockchain built for RWA. Asset Oracle runs on it, so every stake, result and payout is recorded on-chain where anyone can verify it.",
+      answer: network.isTestnet
+        ? "Asset Chain is a blockchain built for RWA. Asset Oracle's testnet runs on its Enugu testnet, so every stake, result and payout is recorded on-chain where anyone can verify it."
+        : "Asset Chain is a blockchain built for RWA. Asset Oracle runs on it, as well as on BNB Smart Chain and Base, so every stake, result and payout is recorded on-chain where anyone can verify it.",
     },
     {
       question: "Which wallets can I use?",
@@ -65,6 +67,11 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "Range markets ask where a price or exchange rate will be on a set day, with several levels to pick from, for example Bitcoin, Ethereum, Solana, BNB, XRP, PAX Gold or the dollar against the naira. Find them under Markets → Range markets: open ones are in one row you swipe from left to right, soonest to close first, and settled ones are in a row below that shows where the price ended.",
     },
     {
+      question: "What does \"Can be influenced\" mean?",
+      section: "Markets and predicting",
+      answer: "Some markets ask about a number that people could move themselves, such as a token's trading volume or a page's views. They carry a Can be influenced label, only the owner can approve them, and stakes are kept small, usually up to 25 a wallet and 250 for the whole market. The market page shows its exact limits.",
+    },
+    {
       question: "Can I suggest a market?",
       section: "Markets and predicting",
       answer: "Yes. Go to Markets and choose Propose a market, then submit a question with a clear rule and a reliable data source. Every proposal is reviewed before it is published. After you submit, open My Proposals to see whether it was approved or sent back to you for changes.",
@@ -73,8 +80,8 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       question: "Is this real money?",
       section: "Getting started",
       answer: network.isTestnet
-        ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works before mainnet."
-        : `Yes. Asset Oracle runs on Asset Chain mainnet, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
+        ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works. Mainnet, with real USDT, runs separately at assetoracleapp.xyz."
+        : `Yes. On mainnet Asset Oracle runs on Asset Chain, BNB Smart Chain and Base, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
     },
     {
       question: "How many markets open each day?",
@@ -89,7 +96,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "Why do some tabs say Not available yet?",
       section: "Markets and predicting",
-      answer: "Tennis, Nigerian Exchange shares and fuel prices are built and waiting for their paid data plans, which come after mainnet. Their tabs stay visible so you know they are coming.",
+      answer: "Tennis, Nigerian Exchange shares and fuel prices are built and waiting for their paid data plans, which haven't been added yet. Their tabs stay visible so you know they are coming.",
     },
     {
       question: "Can I use the data in my own app?",
@@ -106,7 +113,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       section: "Wallets and Asset Chain",
       answer: network.isTestnet
         ? "The testnet runs on the Asset Chain testnet (Enugu, chain ID 42421) only. On mainnet the site also runs on BNB Smart Chain and Base."
-        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only.",
+        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only. On Base, where USDT is a bridged token, stakes are capped at 50 a wallet and 500 a market.",
     },
     {
       question: "Can I use a light theme?",

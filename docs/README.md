@@ -1,13 +1,13 @@
 # Asset Oracle Labs Documentation
 
-Asset Oracle Labs builds verification infrastructure that connects real-world information to on-chain outcomes on Asset Chain.
+Asset Oracle Labs builds verification infrastructure that connects real-world information to on-chain outcomes on Asset Chain, BNB Smart Chain and Base.
 
 Our work is organized into three product lines:
 
 | Product | What it does | Status |
 |---|---|---|
-| **Asset Oracle Markets** | Binary YES / NO prediction markets with evidence-based resolution and on-chain settlement, plus 5-minute Bitcoin [Quick Rounds](quick-rounds.md). | Live on Enugu testnet |
-| **Asset Oracle Verify** | Outcome verification for other prediction markets and applications. | Contract live on testnet; partner service planned |
+| **Asset Oracle Markets** | Binary YES / NO prediction markets with evidence-based resolution and on-chain settlement, plus 5-minute [Quick Rounds](quick-rounds.md) on Bitcoin, Ethereum, Gold, Solana and BNB. | Live on mainnet (Asset Chain, BNB Smart Chain, Base) and on the Enugu testnet |
+| **Asset Oracle Verify** | Outcome verification for other prediction markets and applications. | Contract live on testnet and mainnet; partner service planned |
 | **Asset Oracle Data** | Verified data for DeFi platforms, focused on Asset Chain and RWA. | Pilot: data feeds through the API |
 
 See [Our Products](products.md) for how they fit together.
