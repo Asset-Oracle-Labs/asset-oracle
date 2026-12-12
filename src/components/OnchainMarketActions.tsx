@@ -28,6 +28,7 @@ import { productionChainById } from "../config/productionChainRegistry";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { influenceRoom, type MarketInfluence } from "../utils/marketInfluence";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
 import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
@@ -39,7 +40,11 @@ import { oddsLabel } from "../settings/settingsStore";
 import { t } from "../i18n/t";
 import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
 
-type Props = { marketId: bigint; managerAddress?: string | null; closeTime: number };
+type Props = {
+  marketId: bigint; managerAddress?: string | null; closeTime: number;
+  /** Deep audit D1: a player could move this market's number, so stakes stay under its caps. */
+  influence?: MarketInfluence | null;
+};
 
 /** 2 whole fee tokens (2 USDC on testnet, 2 USDT on mainnet) in atomic units. */
 const minimumStake = (decimals: number) => 2n * 10n ** BigInt(decimals);
@@ -52,7 +57,13 @@ export { getStakeTotalWithFee };
 /** Shown when a wallet's own limit or break stops a stake. */
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this stake can't be placed now. See Portfolio → Responsible play.";
 
-export default function OnchainMarketActions({ marketId, managerAddress, closeTime }: Props) {
+/** Plain words for a stake over an influenceable market's caps. */
+function influenceCapMessage(influence: MarketInfluence, room: number, symbol: string): string {
+  if (room <= 0) return `This market is full: each wallet can stake up to ${influence.maxStakePerWallet} ${symbol} and the whole market up to ${influence.maxPool} ${symbol}, because a player could move its number.`;
+  return `You can stake up to ${Number(room.toFixed(2))} ${symbol} more on this market, because a player could move its number.`;
+}
+
+export default function OnchainMarketActions({ marketId, managerAddress, closeTime, influence = null }: Props) {
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
   const explorerUrl = productionChainById(transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl;
@@ -344,9 +355,14 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const disputeBondAmount = disputeBond.data ?? 0n;
   const gasBalance = useBalance({ address, chainId: transaction.chainId, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
   const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
+  // Deep audit D1: on a market whose number a player could move, one wallet and the whole market stay under the caps.
+  const influenceRoomLeft = influence && marketData
+    ? influenceRoom(influence, Number(formatUnits(positionYes + positionNo, decimals)), Number(formatUnits(marketData.totalStaked, decimals)))
+    : null;
+  const overInfluenceCap = influenceRoomLeft !== null && Number(formatUnits(parsedAmount, decimals)) > influenceRoomLeft;
   const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
-    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) &&
+    Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) && !overInfluenceCap &&
     balance.data !== undefined && totalRequired <= balance.data;
   const stakeDisabledReason = !isConnected
     ? "Connect your wallet to stake."
@@ -380,6 +396,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                           ? "Enter a valid amount greater than zero (up to 6 decimal places)."
                           : parsedAmount < minimumStake(decimals)
                             ? `Minimum stake is 2 ${FEE_TOKEN_SYMBOL}.`
+                            : overInfluenceCap && influence
+                            ? influenceCapMessage(influence, influenceRoomLeft ?? 0, FEE_TOKEN_SYMBOL)
                             : balance.data !== undefined && totalRequired > balance.data
                             ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the 1% trading fee.)`
                             : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
@@ -647,6 +665,9 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             {agentPrefill.fromAgent && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
+            {influence && <p className="stake-influence-note" role="note">
+              <strong>Can be influenced.</strong> {influence.note} So each wallet can stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}.
+            </p>}
             <label htmlFor={`onchain-amount-${marketId}`}>Stake amount ({NETWORK.isTestnet ? "test " : ""}{FEE_TOKEN_SYMBOL} · minimum 2 {FEE_TOKEN_SYMBOL})</label>
             <input id={`onchain-amount-${marketId}`} inputMode="decimal" autoComplete="off" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={`Minimum 2.00 ${FEE_TOKEN_SYMBOL}`} disabled={isWalletPending || receipt.isLoading || referralPreparing} />
             <div className="stake-quick-amounts" role="group" aria-label={t("stake.quick")}>

@@ -3988,6 +3988,21 @@ html[data-theme="light"] {
 :root[data-theme="light"] .validator-vote-all {
     border-color: var(--accent, #09B5CE)
 }
+:root[data-theme="light"] .market-influence-label {
+    border: 1px solid rgba(203, 132, 11, 0.45);
+    background: rgba(245, 179, 66, 0.15)
+}
+:root[data-theme="light"] .market-influence-label svg {
+    color: #B3770F
+}
+:root[data-theme="light"] .onchain-status .stake-influence-note {
+    border: 1px solid rgba(203, 132, 11, 0.45);
+    background: rgba(245, 179, 66, 0.15)
+}
+:root[data-theme="light"] .market-influence-badge {
+    border: 1px solid rgba(203, 132, 11, 0.55);
+    color: #B3770F
+}
 
 :root[data-theme="light"] .header, :root[data-theme="light"] header.header { background: rgba(255, 255, 255, 0.92) !important; }
 :root[data-theme="light"] input, :root[data-theme="light"] textarea, :root[data-theme="light"] select { background-color: #FFFFFF; color: #0B1F2A; }

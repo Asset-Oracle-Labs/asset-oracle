@@ -59,6 +59,8 @@ export type DisplayMarket = {
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
   /** Pinned by the owner as a headline market (shown first on the Markets page). */
   headlineAt?: string | null;
+  /** Deep audit D1: a player could move this market's number, so it carries a label and stake caps. */
+  influence?: import("../utils/marketInfluence").MarketInfluence | null;
   /** When a final market was decided (ms); settled markets leave the site 30 days later. */
   decidedAt?: number | null;
 };

@@ -466,6 +466,7 @@ export default function MarketsPage({
           </span>
           <span className="market-category market-card-kicker">{categoryLine(market.label, sportsMarket ? sportKind : null)}</span>
           <div className="market-card-badges">
+            {market.influence && <span className="market-influence-badge" title={market.influence.note}>Can be influenced</span>}
             <span className={`market-status market-status-${cardStatus(market, liveMarketIds, settledMarketIds).toLowerCase()}`}>
               {cardStatus(market, liveMarketIds, settledMarketIds)}
             </span>

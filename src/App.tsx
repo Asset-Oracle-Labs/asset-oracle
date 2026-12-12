@@ -1207,6 +1207,7 @@ export default function App() {
           onchainTxHash={selectedMarket.onchainTxHash}
           proposalId={selectedMarket.id}
           headlineAt={selectedMarket.headlineAt ?? null}
+          influence={selectedMarket.influence ?? null}
           marketClosed={marketClosed}
           participantCount={lifecycle?.participantCount ?? null}
           totalStaked={lifecycle ? lifecycle.totalStaked.toString() : null}
