@@ -132,6 +132,18 @@ export function readAgentAccount(search: string): AgentAccountPrefill {
 }
 
 /** The line shown above fields an assistant filled in. */
+/**
+ * Deep security audit (12 Dec 2026), D16: anyone can share a real Asset Oracle link with a big amount filled in, for
+ * example on a market they have moved. From this amount up, the page says plainly that the link chose it.
+ */
+export const LINK_AMOUNT_WARNING_TOKENS = 100;
+
+/** The warning to show while the amount box still holds a large amount that came from the link, or null. */
+export function linkAmountWarning(prefilled: string | null, current: string, threshold = LINK_AMOUNT_WARNING_TOKENS): string | null {
+  if (prefilled === null || current.trim() !== prefilled || !(Number(prefilled) >= threshold)) return null;
+  return `The amount ${prefilled} came from the link you opened, not from you. Whoever made the link chose it, so check it's what you want before you confirm.`;
+}
+
 export const AGENT_PREFILL_NOTE = "Your AI assistant filled this in. Check it here, then confirm in your own wallet. Nothing is sent until you do.";
 
 /**

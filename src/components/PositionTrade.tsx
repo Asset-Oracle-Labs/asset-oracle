@@ -9,7 +9,7 @@ import { NETWORK } from "../config/network";
 import { bookFor, cashOutQuote, costOf, formatPrice, parsePrice, type ExchangeOrder } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
-import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this position can't be bought now. See Portfolio → Responsible play.";
@@ -201,6 +201,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
       {agentPrefill.fromAgent && agentTrade && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE} {{
         cashout: "Press Cash out now.", buynow: "Press Buy now.", sell: "Press Place sell order.", buy: "Press Place buy order.",
       }[agentTrade]}</p>}
+      {agentTrade && linkAmountWarning(agentPrefill.amount, amountText) && <p className="stake-disabled-note" role="alert">{linkAmountWarning(agentPrefill.amount, amountText)}</p>}
       <div className="trade-toggle" role="group" aria-label="Side">
         <button type="button" className={yesSide ? "active" : ""} aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES</button>
         <button type="button" className={!yesSide ? "active" : ""} aria-pressed={!yesSide} onClick={() => setYesSide(false)}>NO</button>
