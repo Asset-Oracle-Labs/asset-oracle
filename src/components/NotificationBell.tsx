@@ -1,20 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell } from "lucide-react";
-import { formatUnits } from "viem";
 import { useWalletAccount } from "../data/queries";
 import { useQuery } from "@tanstack/react-query";
 import { useSignMessage } from "wagmi";
-import { getWalletSession, getWatchlist } from "../markets/marketApi";
-import { FEE_TOKEN_SYMBOL, MARKET_STATUS } from "../contracts/assetOracle";
+import { getWalletNotifications, getWalletSession, getWatchlist } from "../markets/marketApi";
+import { feedItem, type BellItem as Item } from "../utils/bellItems";
+import { MARKET_STATUS } from "../contracts/assetOracle";
 import type { Page } from "./Nav";
 
 /**
- * In-app notifications, with no setup: money waiting to be claimed, refunds, and results that are
- * in. Built from the wallet's own positions (the same data as Portfolio), so it needs no extra
- * server work. Items you have opened are remembered on this device.
+ * In-app notifications, with no setup. Payouts and refunds are sent automatically, so the bell says what already
+ * happened (owner's request, 12 Dec 2026): a result came in, winnings or a refund were paid into the wallet, and points
+ * earned. Also results under review and markets you follow. Items you have opened are remembered on this device.
  */
 
-type Item = { key: string; title: string; detail: string; page: Page; marketId?: number };
 const SEEN_KEY = "asset-oracle:notifications-seen";
 
 function readSeen(): Set<string> {
@@ -36,9 +35,16 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
     refetchInterval: 120_000,
     retry: false,
   });
+  const feed = useQuery({
+    queryKey: ["notifications", address?.toLowerCase()],
+    queryFn: () => getWalletNotifications(address!),
+    enabled: Boolean(address),
+    refetchInterval: 60_000,
+    retry: false,
+  });
   const items = useMemo<Item[]>(() => {
     const data = account.data;
-    const list: Item[] = [];
+    const list: Item[] = (feed.data?.items ?? []).map(feedItem);
     for (const item of watch.data?.watchlist ?? []) {
       const id = Number(item.marketId);
       const closesIn = Date.parse(item.closesAt) - Date.now();
@@ -52,16 +58,6 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
       }
     }
     if (!data) return list;
-    for (const position of data.claimable ?? []) {
-      const amount = Number(formatUnits(BigInt(position.claimableAmount || "0"), position.tokenDecimals));
-      const refund = position.status === MARKET_STATUS.REFUNDABLE || position.status === MARKET_STATUS.CANCELLED;
-      list.push({
-        key: `claim:${position.managerAddress ?? ""}:${position.marketId}`,
-        title: refund ? "Refund ready" : "Winnings ready to claim",
-        detail: `${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${FEE_TOKEN_SYMBOL} · #${position.marketId} ${position.question}`,
-        page: "Claims",
-      });
-    }
     for (const position of data.positions ?? []) {
       if (position.status === MARKET_STATUS.DISPUTED) {
         list.push({ key: `result:${position.managerAddress ?? ""}:${position.marketId}`, title: "Result is in", detail: `#${position.marketId} ${position.question}. It becomes final after the dispute window.`, page: "Markets", marketId: position.marketId });
@@ -70,7 +66,7 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
       }
     }
     return list;
-  }, [account.data, watch.data]);
+  }, [account.data, watch.data, feed.data]);
 
   const unseen = items.filter((item) => !seen.has(item.key)).length;
 
@@ -102,7 +98,7 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
         <div className="notification-panel" role="dialog" aria-label="Notifications">
           <strong className="notification-panel-title">Notifications</strong>
           {items.length === 0
-            ? <p className="notification-empty">Nothing new. Results and money to claim will show up here.</p>
+            ? <p className="notification-empty">Nothing new. Results, payouts, refunds and points will show up here.</p>
             : <ul>
               {items.map((item) => (
                 <li key={item.key}>
