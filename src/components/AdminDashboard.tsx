@@ -438,7 +438,7 @@ export default function AdminDashboard({
               { value: "referrals", label: "Referral review" },
               { value: "health", label: "Health" },
               { value: "chains", label: "EVM chains" },
-              { value: "fees", label: "Fees earned" },
+              { value: "fees", label: "Fees" },
               { value: "competition", label: "Weekly competition" },
               { value: "comments", label: "Comments" },
               { value: "points", label: "Points" },
