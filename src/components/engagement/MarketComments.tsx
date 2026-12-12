@@ -6,7 +6,7 @@ import { Flag, MessageCircle } from "lucide-react";
 import { getComments, postComment, reportMarketComment } from "../../markets/marketApi";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "./useWallet";
-import { AGENT_PREFILL_NOTE, readAgentAccount } from "../../utils/agentLink";
+import { LINK_COMMENT_WARNING, readAgentAccount } from "../../utils/agentLink";
 
 const MAX = 280;
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
@@ -23,8 +23,9 @@ export default function MarketComments({ marketId }: { marketId: string }) {
   const { address, signMessage } = useWalletSigner();
   const queryClient = useQueryClient();
   const comments = useQuery({ queryKey: ["comments", marketId], queryFn: () => getComments(marketId), refetchInterval: 30_000 });
-  const [agentComment] = useState(() => readAgentAccount(window.location.search).comment);
-  const [text, setText] = useState(agentComment ?? "");
+  // A comment from a link stays a separate draft until the person chooses to use it (full audit N9).
+  const [linkDraft, setLinkDraft] = useState(() => readAgentAccount(window.location.search).comment);
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [reported, setReported] = useState<Set<string>>(new Set());
@@ -58,7 +59,16 @@ export default function MarketComments({ marketId }: { marketId: string }) {
     <section className="market-comments" aria-labelledby="market-comments-title">
       <h2 id="market-comments-title"><MessageCircle size={18} aria-hidden="true" /> Discussion</h2>
       <p className="market-comments-note">Say why you think YES or NO. Be respectful: no links, no spam. Comments aren't advice.</p>
-      {agentComment && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE} Comments are public. Press Post to share it.</p>}
+      {linkDraft && (
+        <div className="market-comments-draft" role="group" aria-labelledby="market-comments-draft-title">
+          <p id="market-comments-draft-title" className="stake-disabled-note" role="note"><strong>Draft from a link.</strong> {LINK_COMMENT_WARNING}</p>
+          <blockquote>{linkDraft}</blockquote>
+          <div className="market-comments-form-row">
+            {address && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setText(linkDraft); setLinkDraft(null); }}>Use this text</button>}
+            <button type="button" className="secondary-button" onClick={() => setLinkDraft(null)}>Discard</button>
+          </div>
+        </div>
+      )}
       {address ? (
         <div className="market-comments-form">
           <textarea value={text} maxLength={MAX} rows={3} placeholder="Your view…" onChange={(event) => setText(event.target.value)} disabled={busy} aria-label="Your comment" />

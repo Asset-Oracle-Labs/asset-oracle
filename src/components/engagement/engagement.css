@@ -8,6 +8,8 @@
 .market-comments h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.1rem; }
 .market-comments-note { margin: 0; font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
 .market-comments-form { display: grid; gap: 8px; }
+.market-comments-draft { display: grid; gap: 8px; }
+.market-comments-draft blockquote { margin: 0; padding: 10px 12px; border: 1px dashed; border-radius: 12px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 .market-comments-form textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--ao-border, #1D6675); border-radius: 12px; background: var(--ao-surface-1, #071A24); color: inherit; font: inherit; resize: vertical; }
 .market-comments-form-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .8rem; color: var(--ao-muted, #8DA9B3); }
 .market-comments-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
