@@ -22,6 +22,7 @@ import { useRouteTab } from "../hooks/useRouteTab";
 import LocalAmount from "./LocalAmount";
 import { useFitCards } from "../hooks/useFitCards";
 import { useMaskedAmount } from "../settings/SettingsContext";
+import { stablecoinName } from "../utils/bridgedStablecoin";
 
 const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 
@@ -235,7 +236,7 @@ export default function Portfolio({
 
                 <div>
                   <strong>{FEE_TOKEN_SYMBOL}</strong>
-                  <p>{NETWORK.feeToken.claimable ? "Asset Oracle Test USDC (tUSDC)" : FEE_TOKEN_SYMBOL === "USDC" ? "Bridged USD Coin" : "Tether USD"}</p>
+                  <p>{NETWORK.feeToken.claimable ? "Asset Oracle Test USDC (tUSDC)" : stablecoinName(FEE_TOKEN_SYMBOL, CHAIN_ID)}</p>
                 </div>
               </div>
 
