@@ -52,6 +52,7 @@ const sections: TermsSection[] = [
     body: [
       "Transactions are processed by third-party blockchain networks, not by Asset Oracle. They may be public, irreversible, delayed, reordered, or fail, and may require network fees that we do not control or refund.",
       "Smart contracts may contain bugs or vulnerabilities despite review or testing. Networks may experience congestion, forks, outages, or attacks. You accept these risks when you interact with on-chain features.",
+      "Responsible-play limits and breaks you set are applied by this website, including to actions an AI assistant prepares for you here. The smart contracts do not know about them, so a transaction sent to a contract directly or through another app or tool is not stopped by your limits.",
     ],
   },
   {
@@ -172,7 +173,7 @@ export default function TermsOfServicePage({ onBack }: TermsOfServicePageProps) 
         <span className="eyebrow">ASSET ORACLE · PLATFORM POLICIES</span>
         <h1>Terms of Service</h1>
         <p>Please read these terms before using Asset Oracle. They explain the current development status, wallet and account responsibilities, data and resolution limitations, acceptable use, and key risks of using the platform.</p>
-        <div className="terms-meta"><span>Effective date: 22 October 2026</span><span>Version 1.1 · Development phase</span></div>
+        <div className="terms-meta"><span>Effective date: 12 December 2026</span><span>Version 1.2 · Development phase</span></div>
       </div>
 
       <div className="terms-notice" role="note">
