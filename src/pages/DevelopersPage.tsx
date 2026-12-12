@@ -81,7 +81,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       {!IS_MAINNET && (
         <div className="terms-notice" role="note">
           <ShieldAlert size={20} aria-hidden="true" />
-          <p><strong>Testnet only.</strong> The API reads Asset Chain testnet markets. It is free for now, and details may change before mainnet.</p>
+          <p><strong>Testnet only.</strong> The API here reads Asset Chain testnet markets and is free for now. Mainnet has its own API, keys and plans at assetoracleapp.xyz.</p>
         </div>
       )}
 

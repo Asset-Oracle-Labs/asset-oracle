@@ -2,8 +2,10 @@
 
 Always check the network and the transaction preview before staking or submitting a proposal.
 
-The rules below are those of **Asset Oracle Markets V5**, which runs on testnet now (with test USDC) and will run on
-mainnet (with USDT). Quick Rounds have their own, simpler fee: see [Quick Rounds](quick-rounds.md#payouts).
+The rules below are those of **Asset Oracle Markets V5**, which runs on testnet (with test USDC). Mainnet runs
+**Markets V6** (with USDT on Asset Chain, BNB Smart Chain and Base), which keeps the same fees and adds a fee creator
+share and the Position Exchange fee: see [Mainnet (Markets V6)](#mainnet-markets-v6) below. Quick Rounds have their
+own, simpler fee: see [Quick Rounds](quick-rounds.md#payouts).
 
 ## Market fees (Markets V5)
 
@@ -25,6 +27,17 @@ mainnet (with USDT). Quick Rounds have their own, simpler fee: see [Quick Rounds
   otherwise it goes to the treasury. See [Disputes](disputes.md).
 
 The market's on-chain settings govern. Always check the amounts shown before you confirm.
+
+## Mainnet (Markets V6)
+
+- **Fee creator share:** when the held trading fees are released, 20% goes to the market's fee creator and the rest
+  to the treasury. Refunds work as above.
+- **Position Exchange fee:** selling a position to another player before the result (cash out early or a limit
+  order) costs 1% of the sale, taken from what the seller receives. Buyers pay no fee.
+- **Base stake caps:** on Base, stakes are paid in bridged USDT (Tether does not issue or redeem it on Base), so each
+  wallet may stake at most 50 USDT on a Base market and the whole market at most 500 USDT.
+- **"Can be influenced" markets:** markets on a number people could move themselves keep stakes small, usually 25 a
+  wallet and 250 for the whole market. The market page shows the exact limits.
 
 ## Manual proposal fees
 

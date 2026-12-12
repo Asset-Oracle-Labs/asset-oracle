@@ -2,7 +2,7 @@
 
 ## Is Asset Oracle currently on testnet or mainnet?
 
-The application has separate testnet and mainnet configurations. Confirm the network label in the official app before interacting.
+Both. Mainnet runs at [assetoracleapp.xyz](https://assetoracleapp.xyz) on Asset Chain, BNB Smart Chain and Base, with real USDT. The testnet runs at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz) on the Asset Chain Enugu testnet, with free test tokens. Confirm the network label in the app before interacting.
 
 ## Are testnet tokens real money?
 
@@ -30,7 +30,7 @@ Claims depend on the market's closure, resolution, finalization and contract rul
 
 ## Can I set limits on my predictions?
 
-Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take a break (24 hours, 7 days or 30 days) or exclude yourself (6 months, 1 year or 5 years). Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. The site checks them before every stake and Quick Round bet. Open predictions still settle and pay out as normal. You must be 18 or older to use Asset Oracle.
+Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take a break (24 hours, 7 days or 30 days) or exclude yourself (6 months, 1 year or 5 years). Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours, and a break can't be ended early. The site checks them before every stake and Quick Round bet, including actions an AI assistant prepares for you on the site; the contracts don't know about them, so a transaction sent directly or through another app isn't stopped. Open predictions still settle and pay out as normal. You must be 18 or older to use Asset Oracle.
 
 ## How long do settled markets stay on the site?
 
@@ -55,12 +55,14 @@ pushed for a moment, and markets settle on medians or full-day totals rather tha
 ## How do points work?
 
 Points come when your predictions settle: 10 for each settled prediction, plus 1 per whole unit staked (up to 50),
-plus 10 when your side wins. Refunded markets earn nothing, and you need to stake at least 1 unit. You also earn 5 a
+plus 10 when your side wins. A market with stakes on both sides that is cancelled or ends INVALID earns half, without
+the winning bonus; a market refunded because one side was empty earns nothing. You need to stake at least 1 unit. You also earn 5 a
 day for each day in a row you predict (up to 35), 20 when someone you referred has their first prediction settle, 50
 when your paid market proposal is published, and 15 for each validator vote that matches the final result. Quick
 Rounds earn 2 for each round that ends UP or DOWN, plus 3 when you called it right (at most 100 a day).
 
-Holders of 100,000+ SHALOM or an AssetClaw Genesis 625 NFT earn double. A wallet earns at most 500 points a day. Each
+Holders of 100,000+ SHALOM held through the past week (the lowest balance over the last 7 days counts), or of an
+AssetClaw Genesis 625 NFT, earn double. A wallet earns at most 500 points a day. Each
 month is a season with its own leaderboard; all-time points set your tier (Bronze 100, Silver 1,000, Gold 5,000,
 Diamond 20,000). See yours in **Portfolio → Points**. On testnet, wallets with 5 or more settled predictions get the
 **Early Tester** badge, which stays with them on mainnet. Points are not a token or cash payout.

@@ -257,7 +257,7 @@ export default function ReferralsPage({
           ["20", "Refer a participant", "When the invited wallet's first prediction settles."],
           ["50", "Paid market proposal published", "When your proposal goes live on-chain."],
           ["15", "Validator vote", "For each vote that matches the final result."],
-          ["×2", "Holder booster", "Hold 100,000+ SHALOM or an AssetClaw Genesis 625 NFT and every point above counts double."],
+          ["×2", "Holder booster", "Hold 100,000+ SHALOM through the past week, or an AssetClaw Genesis 625 NFT, and every point above counts double."],
         ].map(([value, title, text]) => (
           <div className="referral-rule" key={title}>
             <span>{value}</span>

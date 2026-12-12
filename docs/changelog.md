@@ -2,6 +2,21 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 12, 2026 (docs brought up to date)
+- Overview, Products and Roadmap: Markets are live on mainnet (Asset Chain, BNB Smart Chain and Base, in USDT) and on
+  the Enugu testnet; Quick Rounds cover Bitcoin, Ethereum, Gold, Solana and BNB; Verify runs on testnet and mainnet.
+- Fees: mainnet Markets V6 gives 20% of released trading fees to the market's fee creator, and selling a position early
+  costs the seller 1% of the sale. Base markets are capped at 50 USDT a wallet and 500 USDT a market.
+- Markets: questions on a number people could move are labelled "Can be influenced", need the owner's approval and keep
+  stakes small (usually 25 a wallet, 250 a market). Release-date submissions were closed on December 5.
+- Play limits apply on the Asset Oracle website, including to actions an AI assistant prepares there; the Developer API
+  page now describes the MCP connector for AI agents.
+- Points: a two-sided market that is cancelled or ends INVALID earns half; the SHALOM booster needs 100,000+ held
+  through the past week.
+- Disputes: validators are alerted at once, with a 48-hour target and a reminder halfway.
+- Tester guide: gas from faucet.assetchain.org ("Start Mining RWA"), and BNB in Quick Rounds.
+- The site's footer, Terms, Privacy Notice and fees page now show each network's own details.
+
 ## December 11, 2026 (five Quick Rounds coins, three chains, range row)
 - Quick Rounds: BNB joins Bitcoin, Ethereum, Gold and Solana. The Live tab opens with the coin's own live price chart,
   and stake cards show labelled start price, end (or current) price and the move.

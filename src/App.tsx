@@ -1624,7 +1624,7 @@ export default function App() {
                   <h3>Stay safe</h3>
                   <p>{NETWORK.isTestnet
                     ? "Asset Oracle is a developing testnet platform. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Testnet assets may have no real-world value. This platform is not financial advice."
-                    : `Asset Oracle runs on Asset Chain mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
+                    : `Asset Oracle runs on Asset Chain, BNB Smart Chain and Base mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
                 </div>
               </article>
             </div>

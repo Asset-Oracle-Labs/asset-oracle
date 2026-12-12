@@ -2,8 +2,9 @@
 
 Asset Oracle is open for **testnet-only** participation at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz).
 You can play every market type: YES/NO markets on crypto, sports, RWA, economics and regional events
-(about 40 new each day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold and Solana. All staking uses the Enugu testnet USDC
-contract. Test tokens have no real-world value.
+(about 40 new each day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold, Solana and BNB. All staking uses the Enugu testnet USDC
+contract. Test tokens have no real-world value. (Mainnet, with real USDT, runs separately at
+[assetoracleapp.xyz](https://assetoracleapp.xyz).)
 
 ## 1. Add Asset Chain Enugu testnet
 
@@ -21,7 +22,8 @@ shows "Wallet unsupported. Try MetaMask." if that happens.
 
 ## 2. Get test gas and test USDC
 
-1. Open [assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) and claim test RWA for gas.
+1. Open [faucet.assetchain.org](https://faucet.assetchain.org), paste your wallet address and tap **Start Mining RWA**
+   until you have at least 0.2 RWA for gas, then tap **Claim**. ([assetclaw.xyz/testnet](https://assetclaw.xyz/testnet) is another option.)
 2. On Asset Oracle, connect your test wallet.
 3. On the Portfolio page, tap **Get 100 test USDC** (you can claim again every 24 hours).
 4. If either is unavailable, ask the testnet administrator.
@@ -32,7 +34,7 @@ Approved test USDC for this deployment: Asset Oracle Test USDC (tUSDC) `0x5f7277
 ## 3. Play a Quick Round
 
 1. Open **Markets → Quick Rounds**.
-2. On the **Live** tab, choose **UP** or **DOWN** and enter 1 to 100 USDC.
+2. Pick a coin (Bitcoin, Ethereum, Gold, Solana or BNB). On the **Live** tab, choose **UP** or **DOWN** and enter 1 to 100 USDC.
 3. Approve the exact USDC amount in your wallet if asked, then confirm the bet.
 4. Watch the round go live when it locks, and the result about 5 minutes later.
 5. On the **Settled** tab, tap **Collect all** to claim wins and refunds.

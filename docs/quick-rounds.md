@@ -1,7 +1,7 @@
 # Quick Rounds
 
 Quick Rounds are 5-minute "will it go up or down?" rounds on five assets: **Bitcoin (BTC), Ethereum (ETH), Gold,
-Solana (SOL) and BNB**. They run alongside the YES/NO markets on the Enugu testnet and will run on mainnet too. Find them under
+Solana (SOL) and BNB**. They run alongside the YES/NO markets on the Enugu testnet (in test USDC) and on Asset Chain mainnet (in USDT). Find them under
 **Markets → Quick Rounds**, and pick the asset at the top (each one has its own colour).
 
 Each asset has its own contract (the same contract, deployed once per asset), its own rounds, pools and history.

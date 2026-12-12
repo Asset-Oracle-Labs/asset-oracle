@@ -110,7 +110,8 @@ function OwnerGuide() {
         <ol>
           <li>Read the admin Telegram group. It only alerts when someone needs to act, plus a short daily summary at 21:00 (predictions, volume, new wallets, markets, gas).</li>
           <li><strong>Admin → Health</strong>: bot jobs green, every wallet with more than 7 days of gas, data providers working.</li>
-          <li><strong>Normal proposals</strong>: approve or reject paid and Regional proposals.</li>
+          <li><strong>Normal proposals</strong>: approve or reject paid proposals. The Support admin's pre-check shows on each one.</li>
+          <li><strong>Support inbox</strong>: flagged markets and escalated cases from the Support admin; tap Mark done when handled.</li>
           <li><strong>Awaiting publication</strong>: nothing stuck for more than an hour.</li>
           <li>Validators' group: no markets close to their 48-hour deadline.</li>
           <li>Top up gas when an alert says a wallet is low.</li>
@@ -119,7 +120,7 @@ function OwnerGuide() {
       </Section>
       <Section title="Alerts and gas">
         <ul>
-          <li><strong>🛑 a job has not run</strong>: restart the service on Render if it doesn't recover in a few minutes.</li>
+          <li><strong>🛑 a job has stopped</strong> or <strong>crashed and is restarting</strong>: restart the service on Render if it doesn't recover in a few minutes.</li>
           <li><strong>🔄 bot started</strong> (mainnet): normal after a deploy; if you didn't deploy, check Render's logs.</li>
           <li><strong>⏰ markets not settled</strong>: check the validators' votes in Verify and the bot's logs.</li>
           <li><strong>⛽ low gas</strong>: send RWA to the wallet named. Admin → Health shows every wallet and roughly how many days it lasts.</li>
@@ -159,8 +160,14 @@ function OwnerGuide() {
             ["Awaiting publication", "Normally empty within a minute. Tap Publish only if one is stuck."],
             ["Provider evidence", "The data each result is checked against. Use it when a validator questions a source."],
             ["Referral review", "Approve or reject referral rewards."],
-            ["Release dates", "Repeating schedules at the top: approve if the rhythm matches the publisher's page; Stop schedule if it changes. One-off dates below: approve if the link is on the publisher's own site. Anything you add here yourself is approved at once."],
             ["Health", "Bot jobs, every wallet's gas and days left, automatic top-ups, data providers, what's waiting, Developer API. Check daily."],
+            ["EVM chains", "Each chain's contracts and whether they check out on-chain. Settings themselves stay on the server."],
+            ["Weekly competition", "Set this week's or next week's prizes, then check and approve last week's winners before paying them by hand."],
+            ["Comments", "Reported comments first; hide or show any comment."],
+            ["Support inbox", "What the Support admin prepared: flagged markets and escalated cases. Mark each one done. Nothing here changes a market or moves money."],
+            ["Points", "Add or remove a wallet's points to correct abuse, with a reason that is kept."],
+            ["Database", "Look at the database tables. Read only."],
+            ["Settings", "Four groups: Ownership (hand-overs), Fees (every fee per chain and fees credited to you), Where fees go (each contract's fee wallet), and Control (pausing new markets and stakes)."],
           ]}
         />
       </Section>
@@ -174,7 +181,9 @@ function OwnerGuide() {
             ["Markets bot", <Address value={NETWORK.automationWalletAddress} />],
           ]}
         />
-        <p>Fees: 1% added to each stake, and 10% of the winners' profit at settlement. The bot sends credited fees to the treasury, the validator pool and the validators.</p>
+        <p>{NETWORK.isTestnet
+          ? "Fees: 1% added to each stake, and 10% of the winners' profit at settlement. The bot sends credited fees to the treasury, the validator pool and the validators."
+          : "Fees: 1% added to each stake (20% of it to the market's fee creator), 10% of the winners' profit at settlement, and 1% of a sale on the Position Exchange. The bot sends credited fees to the treasury, the validator pool and the validators. These are the Asset Chain addresses; BNB Smart Chain and Base have their own (Admin → EVM chains)."}</p>
       </Section>
       <Section title="Switches (Render → Environment)">
         <Table
@@ -236,7 +245,7 @@ function TesterGuide({ onOpenMarkets, onOpenQuickRounds }: { onOpenMarkets?: () 
       <Step number={2} title="Claim Asset Chain testnet RWA (at least 0.2 RWA)">
         <ul>
           <li>Visit <Ext href="https://faucet.assetchain.org">faucet.assetchain.org</Ext>.</li>
-          <li>Paste your wallet address and tap <strong>Mine RWA</strong>.</li>
+          <li>Paste your wallet address and tap <strong>Start Mining RWA</strong>.</li>
           <li>Wait until your balance reaches at least 0.2 RWA, then tap <strong>Claim</strong>.</li>
         </ul>
       </Step>
