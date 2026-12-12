@@ -11,8 +11,6 @@ import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerSettingsPanel from "./OwnerSettingsPanel";
 import OwnerDatabasePanel from "./OwnerDatabasePanel";
-import AdminPasskeyPanel from "./AdminPasskeyPanel";
-import type { PasskeyGate } from "../utils/adminPasskeys";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import SupportInboxPanel, { SupportInboxNotice } from "./support/SupportInboxPanel";
 import CommentModeration from "./engagement/CommentModeration";
@@ -138,9 +136,6 @@ export default function AdminDashboard({
     const session = await ensureWalletSession(address, signMessage);
     return { address, token: session.token };
   }, [address, signMessage]);
-  // While the owner's fingerprint check is pending, the server refuses every owner tool, so the tools stay hidden
-  // until the check is done (see AdminPasskeyPanel).
-  const [passkeyGate, setPasskeyGate] = useState<PasskeyGate>("off");
   // Settings (Ownership, Fees, Control) holds the owner's setup items, so they don't push the daily tools down the page.
   const settingsSection = role !== "MARKET_CREATOR";
 
@@ -416,8 +411,6 @@ export default function AdminDashboard({
         <ShieldCheck size={30} />
       </div>
 
-      {/* Only shows while the fingerprint check is pending; the full panel is under Settings → Control. */}
-      <AdminPasskeyPanel address={address} authenticate={authenticate} onGateChange={setPasskeyGate} lockedOnly />
       {isOwner && activeSection !== "support" && <SupportInboxNotice address={address} onOpen={() => setActiveSection("support")} />}
 
       <div className="admin-section-nav admin-section-select">
@@ -451,14 +444,12 @@ export default function AdminDashboard({
         />
       </div>
 
-      {/* Its on-chain parts stay open while the fingerprint check is pending. Not gated on the backend's OWNER role:
+      {/* Not gated on the backend's OWNER role:
           a new owner wallet must reach the ownership tools before the backend's ADMIN_WALLET_ADDRESS is switched to it.
           The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
       {settingsSection && activeSection === "settings" && (
-        <OwnerSettingsPanel address={address} isOwner={isOwner} authenticate={authenticate} passkeyGate={passkeyGate} onGateChange={setPasskeyGate} />
+        <OwnerSettingsPanel address={address} isOwner={isOwner} authenticate={authenticate} />
       )}
-
-      {passkeyGate !== "confirm" && <>
 
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "proposals" && <>
       <div className="account-summary-grid admin-summary-grid">
@@ -720,7 +711,6 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "support" && <SupportInboxPanel />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
-      </>}
 
       {confirmation && createPortal((() => {
         const selectedProposal = proposals.find((proposal) => proposal.id === confirmation.id) ?? automatedProposals.find((proposal) => proposal.id === confirmation.id);
