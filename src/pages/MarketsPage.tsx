@@ -14,7 +14,7 @@ import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPane
 import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
 import FilterSheet from "../components/FilterSheet";
 import { useAccount } from "wagmi";
-import { useMarketActivity, useWalletAccount } from "../data/queries";
+import { useMarketActivity, useMarketOfTheDay, useRegionalReadings, useWalletAccount } from "../data/queries";
 import { setActivityScore, sortByActivity } from "../utils/marketActivity";
 import { MARKET_STATUS } from "../contracts/assetOracle";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
@@ -32,9 +32,10 @@ import { buildRangeSets, endedBetween, formatRangeValue, ladderRows, openValueOf
 import { groupByOutcome, outcomeKeyOf } from "../utils/outcomeGroups";
 import RegionalCard from "../components/RegionalCard";
 import { useFitCards } from "../hooks/useFitCards";
+import { useProgressiveCount } from "../hooks/useProgressiveCount";
 import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
-import { getMarketOfTheDay, getRegionalReadings, type RegionalReading } from "../markets/marketApi";
+import { type RegionalReading } from "../markets/marketApi";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
@@ -503,22 +504,11 @@ export default function MarketsPage({
 
   useFitCards();
   // Regional cards: the latest reading for each Regional market on screen (display only).
-  const [regionalReadings, setRegionalReadings] = useState<Record<string, RegionalReading>>({});
   const regionalIds = visibleMarkets.filter((market) => (market as { category?: string }).category === "Regional" && regionalSceneOf(market)).map((market) => market.id).slice(0, 40).sort().join(",");
-  useEffect(() => {
-    if (!regionalIds) return;
-    let cancelled = false;
-    getRegionalReadings(regionalIds.split(",")).then((result) => { if (!cancelled) setRegionalReadings((current) => ({ ...current, ...result.readings })); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [regionalIds]);
+  const regionalReadings: Record<string, RegionalReading> = useRegionalReadings(regionalIds).data ?? {};
 
   // Milestone 3: market of the day (owner's pin today, otherwise the most important open market), shown first.
-  const [motd, setMotd] = useState<{ id: string; reason: string } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    getMarketOfTheDay().then((result) => { if (!cancelled) setMotd(result.market); }).catch(() => undefined);
-    return () => { cancelled = true; };
-  }, []);
+  const motd = useMarketOfTheDay().data ?? null;
   const motdMarket = motd && !search.trim() && (statusView === "all" || statusView === "live")
     ? markets.find((market) => market.id === motd.id && Date.parse(market.closesAt ?? "") > Date.now()) ?? null
     : null;
@@ -552,6 +542,10 @@ export default function MarketsPage({
       return [<MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />];
     });
   }
+
+  const gridItems = renderGrid();
+  // Only the first cards are drawn when the page opens; the rest follow as you scroll (see useProgressiveCount).
+  const progressive = useProgressiveCount(gridItems.length, `${activeMarketSection}|${activeCategory}|${activeSubTab}|${statusView}|${durationTab}|${search.trim()}`);
 
   // Range markets (owner, 11 Dec 2026): every range set gets its own card, open sets first (soonest to close), then
   // settled ones (newest first). Owner's redesign (11 Dec 2026): each card shows the asset's own logo and name, never
@@ -824,7 +818,10 @@ export default function MarketsPage({
           )}
         </div>
       ) : (
-        <div className="market-grid">{renderGrid()}</div>
+        <>
+          <div className="market-grid">{gridItems.slice(0, progressive.count)}</div>
+          {!progressive.done && <div ref={progressive.sentinel} className="market-grid-more" aria-hidden="true" />}
+        </>
       )}
 
       <p className="market-disclaimer">

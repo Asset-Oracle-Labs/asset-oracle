@@ -29,6 +29,23 @@ const QuickRoundsChart = lazy(() => import("./QuickRoundsChart"));
 const ROUND = 300;
 const PAGE = 50;
 const LOG_CHUNK = 20_000n;
+const HISTORY_PARALLEL = 4;
+
+function readQuickHistory(key: string): { block: bigint; rounds: number[] } | null {
+  if (!key) return null;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(key) ?? "null") as { block?: string; rounds?: unknown } | null;
+    if (!saved || typeof saved.block !== "string" || !/^\d+$/.test(saved.block) || !Array.isArray(saved.rounds)) return null;
+    return { block: BigInt(saved.block), rounds: saved.rounds.filter((round): round is number => Number.isSafeInteger(round)) };
+  } catch {
+    return null;
+  }
+}
+
+function writeQuickHistory(key: string, block: bigint, rounds: number[]): void {
+  try { window.localStorage.setItem(key, JSON.stringify({ block: block.toString(), rounds: rounds.slice(0, 500) })); } catch { /* storage full or blocked */ }
+}
+
 /** The Bitcoin mark (public domain), drawn in a 48×48 box. */
 const BTC_PATH = "M31.2 21.1c.4-2.8-1.7-4.3-4.6-5.3l.9-3.8-2.3-.6-.9 3.7-1.9-.4.9-3.7-2.3-.6-.9 3.8-1.5-.4-3.2-.8-.6 2.5s1.7.4 1.7.4c.9.2 1.1.8 1 1.3l-2.6 10.4c-.1.3-.4.8-1.1.6 0 0-1.7-.4-1.7-.4l-1.1 2.6 3 .8 1.7.4-.9 3.8 2.3.6.9-3.8 1.9.5-.9 3.7 2.3.6.9-3.8c3.9.7 6.9.4 8.1-3.1 1-2.9 0-4.5-2.1-5.6 1.5-.3 2.7-1.4 3-3.4zm-5.3 7.4c-.7 2.9-5.6 1.3-7.2.9l1.3-5.1c1.6.4 6.7 1.2 5.9 4.2zm.7-7.5c-.7 2.6-4.7 1.3-6 1l1.1-4.6c1.3.3 5.5.9 4.9 3.6z";
 /** Block the contract was deployed in (bet history is read from here). Overridable for a new deployment. */
@@ -170,24 +187,39 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const betting = Math.floor(now / ROUND) * ROUND + ROUND; // lock time of the round taking bets
 
   // ------------------------------------------------------------ the wallet's rounds (from Bet events)
-  const [myRounds, setMyRounds] = useState<number[]>([]);
-  const scanned = useRef<{ account: string; block: bigint } | null>(null);
+  // The search through past Bet events is saved in the browser per wallet and contract, so My stakes shows at once
+  // when the page is opened again and only new blocks are read (owner's report, 12 Dec 2026: it was slow to appear,
+  // because every visit read the chain again from the contract's first block, one piece at a time).
+  const historyKey = address ? `ao-quick-history:${CONFIGURED_CHAIN_ID}:${contract.toLowerCase()}:${address.toLowerCase()}` : "";
+  const [myRounds, setMyRounds] = useState<number[]>(() => readQuickHistory(historyKey)?.rounds ?? []);
+  const scanned = useRef<{ key: string; block: bigint } | null>(null);
   const loadHistory = useCallback(async () => {
-    if (!publicClient || !address) return;
-    const account = address.toLowerCase();
-    if (scanned.current?.account !== account) { scanned.current = { account, block: startBlockFor(asset) - 1n }; setMyRounds([]); }
-    const latest = await publicClient.getBlockNumber();
-    let from = scanned.current.block + 1n;
-    const found = new Set<number>();
-    while (from <= latest) {
-      const to = from + LOG_CHUNK - 1n > latest ? latest : from + LOG_CHUNK - 1n;
-      const logs = await publicClient.getLogs({ address: contract, event: betEvent, args: { account: address }, fromBlock: from, toBlock: to });
-      for (const log of logs) if (log.args.round !== undefined) found.add(Number(log.args.round));
-      scanned.current = { account, block: to };
-      from = to + 1n;
+    if (!publicClient || !address || !historyKey) return;
+    if (scanned.current?.key !== historyKey) {
+      const saved = readQuickHistory(historyKey);
+      scanned.current = { key: historyKey, block: saved ? saved.block : startBlockFor(asset) - 1n };
+      setMyRounds(saved?.rounds ?? []);
     }
-    if (found.size > 0) setMyRounds((previous) => [...new Set([...previous, ...found])].sort((a, b) => b - a));
-  }, [publicClient, address, contract, asset]);
+    const latest = await publicClient.getBlockNumber();
+    const ranges: Array<[bigint, bigint]> = [];
+    for (let from = scanned.current.block + 1n; from <= latest; from += LOG_CHUNK) {
+      ranges.push([from, from + LOG_CHUNK - 1n > latest ? latest : from + LOG_CHUNK - 1n]);
+    }
+    const found = new Set<number>(readQuickHistory(historyKey)?.rounds ?? []);
+    // A few pieces at a time instead of one after another.
+    for (let i = 0; i < ranges.length; i += HISTORY_PARALLEL) {
+      const batch = ranges.slice(i, i + HISTORY_PARALLEL);
+      const results = await Promise.all(batch.map(([fromBlock, toBlock]) =>
+        publicClient.getLogs({ address: contract, event: betEvent, args: { account: address }, fromBlock, toBlock })));
+      for (const logs of results) for (const log of logs) if (log.args.round !== undefined) found.add(Number(log.args.round));
+      if (scanned.current?.key !== historyKey) return; // the wallet or coin changed meanwhile
+      const block = batch[batch.length - 1][1];
+      scanned.current = { key: historyKey, block };
+      const rounds = [...found].sort((a, b) => b - a);
+      writeQuickHistory(historyKey, block, rounds);
+      setMyRounds((previous) => previous.length === rounds.length && previous.every((round, index) => round === rounds[index]) ? previous : rounds);
+    }
+  }, [publicClient, address, contract, asset, historyKey]);
   useEffect(() => {
     void loadHistory().catch(() => undefined);
     const timer = window.setInterval(() => void loadHistory().catch(() => undefined), 20_000);
