@@ -51,6 +51,8 @@ export type StoredMarketProposal = MarketProposalInput & {
   reviewPath?: "OWNER" | "BOT";
   /** When the bot's pre-check passed; the proposal then waits for the owner. */
   botCheckedAt?: string | null;
+  /** The Support admin's pre-check, shown to reviewers only. It decides nothing. */
+  supportCheck?: SupportProposalCheck | null;
 };
 
 /** How long a proposer has to resubmit after changes are requested. The server enforces this; the UI only shows a countdown. */
@@ -1580,3 +1582,75 @@ export type RegionalReading = {
 export async function getRegionalReadings(ids: string[]) {
   return request<{ readings: Record<string, RegionalReading> }>(`/api/markets/public/regional-readings?ids=${ids.map(encodeURIComponent).join(",")}`);
 }
+
+// ---------------------------------------------------------------- Support Admin page (owner's request, 12 Dec 2026)
+// Every call is checked on the server: the Support admin wallet or the owner; closing flags and cases is the owner's.
+
+type Signer = (message: string) => Promise<string>;
+export type SupportFlagReason = "BAD_SOURCE" | "UNCLEAR_QUESTION" | "WRONG_DATE" | "WRONG_RESULT" | "OTHER";
+export type SupportVerdict = "LOOKS_GOOD" | "NEEDS_WORK";
+export type SupportChain = { chainId: number; name: string; default: boolean };
+export type SupportAccess = { network: string; owner: boolean; chains: SupportChain[]; flagReasons: SupportFlagReason[]; verdicts: SupportVerdict[] };
+export type SupportPosition = { marketId: string; question: string; yes: string; no: string; claimed: boolean; status: string; result: string; canClaimOrRefund: boolean; url: string };
+export type SupportWalletLookup = {
+  chainId: number; chainName: string; wallet: string; token: string; count: number; positions: SupportPosition[]; note?: string;
+  history: Array<{ kind: "Staked" | "Claimed" | "Refunded"; marketId: string; rawAmount: string | null; at: string; txHash: string }> | null;
+  historyNote?: string;
+};
+export type SupportMarketFlag = {
+  id: string; chainId: number; marketId: string; question: string | null; reason: SupportFlagReason; note: string;
+  flaggedBy: string; status: "OPEN" | "DONE"; ownerNote: string | null; createdAt: string; closedAt: string | null;
+};
+export type SupportMarketLookup = {
+  chainId: number; chainName: string; marketId: string; question: string; closesAt: string; resolvedAt: string | null; evidenceSource: string;
+  state: string; summary: string; userCan: string; market: Record<string, unknown> | null; flags: SupportMarketFlag[];
+};
+export type SupportQuickBet = {
+  asset: string; round: string; roundStartsAt: string; side: "UP" | "DOWN"; amount: string | null; state: string;
+  claimed: boolean | null; claimable: string | null; refund: boolean; note: string;
+};
+export type SupportQuickLookup = { network: string; chainId: number; token: string; bets: SupportQuickBet[]; note?: string };
+export type SupportPointsLookup = {
+  wallet: string;
+  points: { allTime: number; seasonPoints: number; season: string; tier: string | null; byType: Record<string, number>; teamWallet: boolean; dailyCap: number };
+  referralLink: { link: string | null; code?: string; reason?: string };
+  referredBy: { referrer: string; status: string; attributedAt: string; qualifiedAt: string | null } | null;
+  referrals: Record<string, number>;
+};
+export type SupportProposalCheck = { proposalId: string; verdict: SupportVerdict; note: string; checkedBy: string; checkedAt: string };
+export type SupportProposal = {
+  id: string; question: string; description: string; category: string; closesAt: string; resolvesAt: string;
+  resolutionRule: unknown; status: string; submittedAt: string; proposer: string | null; check: SupportProposalCheck | null;
+};
+export type SupportCase = {
+  id: string; userWallet: string; chainId: number | null; marketId: string | null; summary: string; openedBy: string;
+  status: "OPEN" | "DONE"; ownerNote: string | null; createdAt: string; closedAt: string | null;
+};
+
+async function supportCall<T>(path: string, address: string, signMessage: Signer, body: Record<string, unknown> = {}) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<T>(`/api/support${path}`, { method: "POST", body: JSON.stringify({ address, ...body }) });
+}
+
+export const getSupportAccess = (address: string, signMessage: Signer) => supportCall<SupportAccess>("/access/session", address, signMessage);
+export const supportLookupWallet = (address: string, signMessage: Signer, wallet: string, chainId?: number) =>
+  supportCall<SupportWalletLookup>("/wallet/session", address, signMessage, { wallet, ...(chainId ? { chainId } : {}) });
+export const supportLookupMarket = (address: string, signMessage: Signer, marketId: string, chainId?: number) =>
+  supportCall<SupportMarketLookup>("/market/session", address, signMessage, { marketId, ...(chainId ? { chainId } : {}) });
+export const supportLookupQuickRounds = (address: string, signMessage: Signer, wallet: string) =>
+  supportCall<SupportQuickLookup>("/quick-rounds/session", address, signMessage, { wallet });
+export const supportLookupPoints = (address: string, signMessage: Signer, wallet: string) =>
+  supportCall<SupportPointsLookup>("/points/session", address, signMessage, { wallet });
+export const supportFlagMarket = (address: string, signMessage: Signer, input: { marketId: string; chainId?: number; reason: SupportFlagReason; note: string }) =>
+  supportCall<{ message: string; flag: SupportMarketFlag }>("/flags/session", address, signMessage, input);
+export const supportListFlags = (address: string, signMessage: Signer) => supportCall<{ flags: SupportMarketFlag[] }>("/flags/list/session", address, signMessage);
+export const supportCloseFlag = (address: string, signMessage: Signer, id: string, note?: string) =>
+  supportCall<{ message: string }>(`/flags/${encodeURIComponent(id)}/close/session`, address, signMessage, note ? { note } : {});
+export const supportListProposals = (address: string, signMessage: Signer) => supportCall<{ proposals: SupportProposal[] }>("/proposals/session", address, signMessage);
+export const supportPrecheckProposal = (address: string, signMessage: Signer, id: string, verdict: SupportVerdict, note: string) =>
+  supportCall<{ message: string; check: SupportProposalCheck }>(`/proposals/${encodeURIComponent(id)}/precheck/session`, address, signMessage, { verdict, note });
+export const supportOpenCase = (address: string, signMessage: Signer, input: { wallet: string; marketId?: string; chainId?: number; summary: string }) =>
+  supportCall<{ message: string; case: SupportCase }>("/cases/session", address, signMessage, input);
+export const supportListCases = (address: string, signMessage: Signer) => supportCall<{ cases: SupportCase[] }>("/cases/list/session", address, signMessage);
+export const supportCloseCase = (address: string, signMessage: Signer, id: string, note?: string) =>
+  supportCall<{ message: string }>(`/cases/${encodeURIComponent(id)}/close/session`, address, signMessage, note ? { note } : {});

@@ -1,0 +1,26 @@
+/* Support Admin tools and the owner's Support inbox (12 Dec 2026). */
+.support-tool-select { margin: 12px 0 4px; display: grid; gap: 6px; max-width: 360px; }
+.support-panel { display: grid; gap: 12px; margin-top: 16px; }
+.support-panel h2, .support-panel h3 { margin: 0; }
+.support-panel h3 { font-size: 1rem; margin-top: 8px; }
+.support-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.support-field { display: grid; gap: 4px; min-width: 180px; flex: 1 1 200px; font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
+.support-field.support-wide { flex-basis: 100%; }
+.support-field input, .support-field select, .support-field textarea, .support-items textarea {
+  font: inherit; color: inherit; background: transparent; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); width: 100%; box-sizing: border-box;
+}
+.support-error { color: #ff8a8a; }
+.support-card { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); border-radius: 12px; }
+.support-card p { margin: 0; overflow-wrap: anywhere; }
+.support-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgba(29, 102, 117, .35); color: var(--ao-text, #E6F3F5); }
+.support-table-wrap { overflow-x: auto; }
+.support-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.support-table th, .support-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--ao-border, rgba(29, 102, 117, .5)); vertical-align: top; }
+.support-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; }
+.support-items { list-style: none; padding: 0; gap: 10px; }
+.support-items li { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); border-radius: 12px; }
+.support-items li.done { opacity: .6; }
+.support-items p { margin: 0; overflow-wrap: anywhere; }
+.support-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.proposal-support-check { margin: 0; font-size: .85rem; }

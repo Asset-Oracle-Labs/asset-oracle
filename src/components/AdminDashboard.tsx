@@ -17,6 +17,7 @@ import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import AdminPasskeyPanel from "./AdminPasskeyPanel";
 import type { PasskeyGate } from "../utils/adminPasskeys";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
+import SupportInboxPanel from "./support/SupportInboxPanel";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
@@ -27,7 +28,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "points", "database", "owner-wallet"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "fees", "competition", "comments", "support", "points", "database", "owner-wallet"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -441,6 +442,7 @@ export default function AdminDashboard({
               { value: "fees", label: "Fees" },
               { value: "competition", label: "Weekly competition" },
               { value: "comments", label: "Comments" },
+              { value: "support", label: "Support inbox" },
               { value: "points", label: "Points" },
               { value: "database", label: "Database (read only)" },
             ] : []),
@@ -524,6 +526,12 @@ export default function AdminDashboard({
             {proposal.reviewPath === "BOT" && (
               <p className="disabled-note" role="status">
                 Regional creator proposal · {proposal.botCheckedAt ? "passed the bot's check" : "bot check pending"} · only the owner wallet can approve or reject it.
+              </p>
+            )}
+
+            {proposal.supportCheck && proposal.status === "PENDING_APPROVAL" && (
+              <p className="proposal-support-check" role="note">
+                <span className="support-badge">Support: {proposal.supportCheck.verdict === "LOOKS_GOOD" ? "looks good" : "needs work"}</span> {proposal.supportCheck.note}
               </p>
             )}
 
@@ -712,6 +720,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "fees" && <OwnerFeesPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
+      {role === "OWNER" && activeSection === "support" && <SupportInboxPanel />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
       </>}

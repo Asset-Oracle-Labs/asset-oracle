@@ -1072,6 +1072,32 @@
 :root[data-theme="light"] .competition-field {
     color: var(--ao-muted, #5B6B73)
 }
+:root[data-theme="light"] .support-field {
+    color: var(--ao-muted, #5B6B73)
+}
+:root[data-theme="light"] .support-field input,
+:root[data-theme="light"] .support-field select,
+:root[data-theme="light"] .support-field textarea,
+:root[data-theme="light"] .support-items textarea {
+    border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7))
+}
+:root[data-theme="light"] .support-error {
+    color: #B30F0F
+}
+:root[data-theme="light"] .support-card {
+    border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7))
+}
+:root[data-theme="light"] .support-badge {
+    background: rgba(11, 31, 42, 0.028);
+    color: var(--ao-text, #0B1F2A)
+}
+:root[data-theme="light"] .support-table th,
+:root[data-theme="light"] .support-table td {
+    border-bottom: 1px solid var(--ao-border, rgba(212, 220, 221, 0.5))
+}
+:root[data-theme="light"] .support-items li {
+    border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7))
+}
 :root[data-theme="light"] .starter-guide {
     border: 1px solid rgba(0, 198, 214, 0.18);
     background: linear-gradient(160deg, rgba(239, 242, 243, 0.92), rgba(245, 246, 247, 0.96))
