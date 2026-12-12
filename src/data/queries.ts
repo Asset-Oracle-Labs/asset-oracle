@@ -9,17 +9,20 @@ import { productionChainById } from "../config/productionChainRegistry";
 import { getWalletChainId, signInChainIdFor } from "../config/walletChainStore";
 import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress } from "../contracts/assetOracle";
 import {
+  getMarketOfTheDay,
   getMyProposals,
   getPersonalReferralStats,
   getPointsLeaderboard,
   getPublicWalletRole,
   getReferralLeaderboard,
+  getRegionalReadings,
   getTotalLeaderboard,
   getWalletAccountData,
   getWalletSession,
   getWalletSessionVersion,
   listPublishedMarkets,
   subscribeWalletSession,
+  type RegionalReading,
   type StoredMarketProposal,
 } from "../markets/marketApi";
 import type { DisplayMarket } from "../pages/HomePage";
@@ -47,6 +50,8 @@ export const queryKeys = {
   myProposals: (address: string) => ["my-proposals", SCOPE, address.toLowerCase()] as const,
   referralStats: (address: string) => ["referral-stats", SCOPE, address.toLowerCase()] as const,
   walletRole: (address: string) => ["wallet-role", SCOPE, address.toLowerCase()] as const,
+  marketOfTheDay: ["market-of-the-day", SCOPE] as const,
+  regionalReadings: (ids: string) => ["regional-readings", SCOPE, ids] as const,
 };
 
 /** initialData options for a query whose last result was saved in the browser. */
@@ -121,6 +126,52 @@ export function usePublishedMarkets() {
     ...publishedMarketsOptions(chainId, managerAddress ?? assetOracleMarketManagerAddress),
     enabled: canLoad,
     refetchInterval: canLoad ? 60_000 : false,
+  });
+}
+
+// ---------- Market of the day ----------
+
+const MOTD_STORAGE = `market-of-the-day:${SCOPE}`;
+type MarketOfTheDay = Awaited<ReturnType<typeof getMarketOfTheDay>>["market"];
+
+/**
+ * Today's headline market. It used to be fetched afresh each time the Markets page opened, so its card always came
+ * in late (owner's report, 12 Dec 2026). Now it is cached and saved in the browser, so it shows at once and refreshes
+ * quietly.
+ */
+export function marketOfTheDayOptions() {
+  return queryOptions({
+    queryKey: queryKeys.marketOfTheDay,
+    queryFn: async (): Promise<MarketOfTheDay> => {
+      const result = await getMarketOfTheDay();
+      writePersisted(MOTD_STORAGE, result.market);
+      return result.market;
+    },
+    ...persistedStart<MarketOfTheDay>(MOTD_STORAGE, 12 * 60 * 60_000),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useMarketOfTheDay() {
+  return useQuery(marketOfTheDayOptions());
+}
+
+// ---------- Regional readings ----------
+
+/** The latest reading for each Regional card on screen, cached like the rest so the cards are filled at once. */
+export function useRegionalReadings(ids: string) {
+  const storageKey = `regional-readings:${SCOPE}:${ids}`;
+  return useQuery({
+    queryKey: queryKeys.regionalReadings(ids),
+    queryFn: async () => {
+      const result = await getRegionalReadings(ids.split(","));
+      writePersisted(storageKey, result.readings);
+      return result.readings;
+    },
+    ...persistedStart<Record<string, RegionalReading>>(storageKey, DAY),
+    enabled: Boolean(ids),
+    staleTime: 60_000,
+    placeholderData: (previous) => previous,
   });
 }
 
@@ -386,6 +437,7 @@ export function prefetchPageData(queryClient: QueryClient, page: PrefetchablePag
   // Mainnet: the chain the wallet is on, so the next page opens with that chain's markets and positions.
   const chain = NETWORK.isTestnet ? undefined : productionChainById(signInChainIdFor(getWalletChainId()));
   if (page === "Home" || page === "Markets") {
+    void quiet(queryClient.ensureQueryData(marketOfTheDayOptions()));
     return quiet(queryClient.ensureQueryData(chain ? publishedMarketsOptions(chain.chainId, chain.contracts.marketManager) : publishedMarketsOptions()));
   }
   if (page === "Referrals") return quiet(queryClient.ensureQueryData(leaderboardsOptions()));

@@ -88,6 +88,14 @@ export function isServerWaking(error: unknown): boolean {
   return typeof status === "number" && [502, 503, 504, 520, 521, 522, 523, 524].includes(status);
 }
 
+/**
+ * Content-Type only when there is a body: a plain GET with no extra headers is a "simple" request, which the browser
+ * sends straight away instead of first asking the server for permission (a second round trip on every read).
+ */
+function jsonBodyHeader(options: RequestInit): Record<string, string> {
+  return options.body === undefined || options.body === null ? {} : { "Content-Type": "application/json" };
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -97,7 +105,7 @@ async function request<T>(
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...jsonBodyHeader(options),
       ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
       ...options.headers,
     },
@@ -134,7 +142,7 @@ async function requestWithServerMessage<T>(path: string, options: RequestInit = 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...jsonBodyHeader(options),
       ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
       ...options.headers,
     },
