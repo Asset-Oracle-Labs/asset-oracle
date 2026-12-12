@@ -249,7 +249,7 @@ export default function ReferralsPage({
       <section className="referral-rules-card">
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>Points schedule</h2></div>
         {[
-          ["10", "A prediction settles", "When the market settles with a result. Refunded markets earn nothing. Stake at least 1 unit."],
+          ["10", "A prediction settles", "When the market settles with a result. A refunded market earns half, without the winning bonus. Stake at least 1 unit."],
           ["+50", "Stake size", "Plus 1 point per whole unit staked, up to 50 per market."],
           ["+10", "Being right", "Plus 10 when your side wins."],
           ["+35", "Daily streak", "5 points for each day in a row you predict, up to 35 (7 days)."],

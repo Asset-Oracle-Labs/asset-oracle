@@ -1528,6 +1528,15 @@ export async function getModerationQueue(address: string, signMessage: Sign) {
   await ensureWalletSession(address, signMessage);
   return request<{ comments: ModerationComment[] }>("/api/engagement/moderation/session", { method: "POST", body: JSON.stringify({ address }) });
 }
+export type WalletNotification = {
+  key: string; kind: "paid" | "refunded" | "result" | "points"; at: string; chainId: number;
+  marketId: string | null; question: string | null; amount: string | null; outcome: "YES" | "NO" | null;
+  points: number | null; pointsFor: string | null;
+};
+/** The bell: results, winnings and refunds paid into the wallet, and points earned (public data, no signature). */
+export async function getWalletNotifications(address: string) {
+  return request<{ items: WalletNotification[] }>(`/api/engagement/notifications/${address}`);
+}
 export async function getWalletStats(address: string) {
   return request<WalletStats>(`/api/engagement/stats/${address}`);
 }

@@ -5,6 +5,7 @@ import "./PointsCard.css";
 
 const LABELS: Record<string, string> = {
   MARKET_SETTLED: "Settled predictions",
+  MARKET_REFUNDED: "Refunded predictions (half)",
   STREAK: "Daily streaks",
   REFERRAL_SETTLED: "Referrals",
   QUALIFIED_REFERRAL: "Referrals (earlier rule)",
