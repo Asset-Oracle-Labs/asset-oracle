@@ -54,7 +54,7 @@ export default function ResponsiblePlayPanel({ address }: { address: string }) {
         ? "Leave the new limit empty and press Remove limit."
         : agent.limit ? "Check the new limit and press Save limit."
           : agent.playBreak ? `Press ${breakLengthLabel(agent.playBreak.days)} under ${agent.playBreak.kind === "exclusion" ? "Self-exclusion" : "Take a break"} and confirm. A break can't be ended early.` : ""}</p>}
-      <p>Set your own limits. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours; a break can't be ended early. These apply when you predict on this site.</p>
+      <p>Set your own limits. Lowering a limit or taking a break works at once; raising or removing a limit waits 24 hours; a break can't be ended early. These apply on this site, including to what an AI assistant prepares for you here. The contracts don't know about them, so a transaction sent to a contract from another app isn't stopped.</p>
       {!status ? (
         <button className="secondary-button" type="button" disabled={busy} onClick={() => void load()}>
           <RefreshCw size={16} /> {busy ? "Loading…" : "Show my limits"}

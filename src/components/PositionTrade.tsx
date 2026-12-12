@@ -10,6 +10,9 @@ import { bookFor, cashOutQuote, costOf, formatPrice, parsePrice, type ExchangeOr
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { stakeAllowedByPlaySettings } from "../markets/marketApi";
+
+const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this position can't be bought now. See Portfolio → Responsible play.";
 
 /** How many of the newest orders are read for the book (orders are deleted when filled or cancelled). */
 const RECENT_ORDERS = 300n;
@@ -150,15 +153,22 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     setLastAction("cashout");
     writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillBuy", args: [bestBuy.id, take], chainId: transaction.chainId });
   }
-  function buyNow() {
+  /** Deep audit D18: buying a position spends money like a stake, so the wallet's own play limits apply too. */
+  async function playLimitAllows(cost: bigint): Promise<boolean> {
+    if (!address || await stakeAllowedByPlaySettings(address, Number(cost) / 10 ** decimals)) return true;
+    setMessage(PLAY_LIMIT_MESSAGE);
+    return false;
+  }
+  async function buyNow() {
     if (!ready() || !bestSell) return;
     const take = amount > 0n && amount < bestSell.amount ? amount : bestSell.amount;
     const cost = costOf(take, bestSell.price, unit);
+    if (!await playLimitAllows(cost)) return;
     if (needsApproval(cost)) return;
     setLastAction("buynow");
     writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "fillSell", args: [bestSell.id, take], chainId: transaction.chainId });
   }
-  function place() {
+  async function place() {
     if (!ready()) return;
     if (amount <= 0n || !price) { setMessage("Enter an amount and a price."); return; }
     if (mode === "sell") {
@@ -167,6 +177,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
       setLastAction("place");
       writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeSell", args: [marketId, yesSide, amount, price], chainId: transaction.chainId });
     } else {
+      if (!await playLimitAllows(costOf(amount, price, unit))) return;
       if (needsApproval(costOf(amount, price, unit))) return;
       setLastAction("place");
       writeContract({ address: exchange!, abi: positionExchangeAbi, functionName: "placeBuy", args: [marketId, yesSide, amount, price], chainId: transaction.chainId });
@@ -206,7 +217,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
         <div>
           <span className="trade-label">Cheapest {sideLabel} for sale</span>
           <strong>{bestSell ? `${shown(bestSell.price)} per 1 · ${shown(bestSell.amount)} available` : "None yet"}</strong>
-          <button type="button" disabled={busy || !bestSell} onClick={buyNow}>Buy now</button>
+          <button type="button" disabled={busy || !bestSell} onClick={() => { void buyNow(); }}>Buy now</button>
         </div>
       </div>
 
@@ -224,7 +235,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
         {price && amount > 0n && <p className="trade-note">{mode === "sell"
           ? `If filled you get ${shown(costOf(amount, price, unit) - (costOf(amount, price, unit) * feeBps) / 10_000n)} ${FEE_TOKEN_SYMBOL} after the fee.`
           : `${shown(costOf(amount, price, unit))} ${FEE_TOKEN_SYMBOL} waits in the exchange until filled or cancelled.`}</p>}
-        <button type="button" disabled={busy} onClick={place}>{mode === "sell" ? "Place sell order" : "Place buy order"}</button>
+        <button type="button" disabled={busy} onClick={() => { void place(); }}>{mode === "sell" ? "Place sell order" : "Place buy order"}</button>
       </div>
 
       {mine.length > 0 && <div className="trade-mine">
