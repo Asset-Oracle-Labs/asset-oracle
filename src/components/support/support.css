@@ -28,3 +28,5 @@
 /* Admin → Settings (Ownership, Fees, Control). */
 .owner-settings { display: grid; gap: 14px; }
 .owner-settings > .site-note { margin: 0; }
+.support-pager { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.support-pager span { color: var(--ao-muted, #8DA9B3); font-size: .9rem; }

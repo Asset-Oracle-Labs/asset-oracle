@@ -9,9 +9,33 @@ import { useWalletSigner } from "../engagement/useWallet";
 import { CaseList, FlagList } from "./SupportDesk";
 import "./support.css";
 
+const INBOX_TABS = ["flags", "cases", "proposals"] as const;
+type InboxTab = typeof INBOX_TABS[number];
+/** Items on one page of a Support inbox list. */
+export const INBOX_PAGE_SIZE = 10;
+
+/** The items on page `page` (counted from 1) of `items`, and how many pages there are (at least 1). */
+export function pageOf<T>(items: T[], page: number, size = INBOX_PAGE_SIZE): { shown: T[]; page: number; pages: number } {
+  const pages = Math.max(1, Math.ceil(items.length / size));
+  const current = Math.min(Math.max(1, page), pages);
+  return { shown: items.slice((current - 1) * size, current * size), page: current, pages };
+}
+
+function Pager({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav className="support-pager" aria-label="Pages">
+      <button type="button" className="secondary-button" disabled={page <= 1} onClick={() => onChange(page - 1)}>Previous</button>
+      <span>Page {page} of {pages}</span>
+      <button type="button" className="secondary-button" disabled={page >= pages} onClick={() => onChange(page + 1)}>Next</button>
+    </nav>
+  );
+}
+
 /**
- * Owner only: what the Support admin prepared. Flagged markets and escalated cases, each closed with "Mark done".
- * Proposal pre-checks show on each proposal under Normal proposals. Nothing here changes a market or moves money.
+ * Owner only: what the Support admin prepared, on three tabs side by side (flagged markets, escalated cases, checked
+ * proposals), each list in pages of 10 with open items first. Flags and cases close with "Mark done"; checked
+ * proposals are approved or rejected under Normal proposals. Nothing here changes a market or moves money.
  */
 export default function SupportInboxPanel() {
   const { address, signMessage } = useWalletSigner();
@@ -20,6 +44,8 @@ export default function SupportInboxPanel() {
   const [checked, setChecked] = useState<SupportProposal[] | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState<InboxTab>("flags");
+  const [pages, setPages] = useState<Record<InboxTab, number>>({ flags: 1, cases: 1, proposals: 1 });
   const load = useCallback(async () => {
     if (!address) return;
     setError("");
@@ -44,32 +70,72 @@ export default function SupportInboxPanel() {
     } catch (err) { setError(friendlyError(err, "Couldn't close this.")); }
   }
 
+  // Open items first (the server sends them newest first, then recently closed ones).
+  const openFirst = <T extends { status: string }>(items: T[] | null) => items
+    ? [...items.filter((item) => item.status === "OPEN"), ...items.filter((item) => item.status !== "OPEN")]
+    : null;
+  const flagItems = openFirst(flags);
+  const caseItems = openFirst(cases);
   const openFlags = flags?.filter((flag) => flag.status === "OPEN").length ?? 0;
   const openCases = cases?.filter((item) => item.status === "OPEN").length ?? 0;
+  const counts: Record<InboxTab, number> = { flags: openFlags, cases: openCases, proposals: checked?.length ?? 0 };
+  const labels: Record<InboxTab, string> = { flags: "Flagged markets", cases: "Escalated cases", proposals: "Checked proposals" };
+  const setPage = (page: number) => setPages((current) => ({ ...current, [tab]: page }));
+
+  const flagPage = pageOf(flagItems ?? [], pages.flags);
+  const casePage = pageOf(caseItems ?? [], pages.cases);
+  const proposalPage = pageOf(checked ?? [], pages.proposals);
+
   return (
     <section className="support-panel" aria-label="Support inbox">
       <h2>Support inbox</h2>
-      <p className="m4-note">Everything the Support admin sends you lands here: {openFlags} open flag{openFlags === 1 ? "" : "s"}, {openCases} open case{openCases === 1 ? "" : "s"} and {checked?.length ?? 0} checked proposal{checked?.length === 1 ? "" : "s"}. You also get each one on Telegram. You decide every action.</p>
-      <button className="secondary-button" type="button" onClick={() => void load()}>Refresh</button>
+      <p className="m4-note">Everything the Support admin sends you lands here. You also get each one on Telegram. You decide every action.</p>
+      <nav className="admin-section-nav support-inbox-tabs" aria-label="Support inbox lists">
+        {INBOX_TABS.map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={item === tab ? "primary-button" : "secondary-button"}
+            aria-current={item === tab ? "page" : undefined}
+            onClick={() => setTab(item)}
+          >
+            {labels[item]} ({counts[item]})
+          </button>
+        ))}
+      </nav>
+      <div className="support-actions">
+        <button className="secondary-button" type="button" onClick={() => void load()}>Refresh</button>
+      </div>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-      <h3>Flagged markets</h3>
-      <FlagList flags={flags} error="" onClose={(flag) => void close("flag", flag.id)} />
-      <h3>Escalated cases</h3>
-      <CaseList cases={cases} error="" onClose={(item) => void close("case", item.id)} />
-      <h3>Proposals they checked</h3>
-      <p className="m4-note">Approve or reject these under Normal proposals, where each one shows the same check.</p>
-      {checked && checked.length === 0 && <p className="m4-note">No checked proposals are waiting.</p>}
-      {checked && checked.length > 0 && <ul className="support-list support-items">{checked.map((proposal) => (
-        <li key={proposal.id}>
-          <div className="moderation-meta">
-            <span className="support-badge">{proposal.check!.verdict === "LOOKS_GOOD" ? "Looks good" : "Needs work"}</span>
-            <span>{proposal.category}</span>
-          </div>
-          <p><strong>{proposal.question}</strong></p>
-          {proposal.check!.note && <p>{proposal.check!.note}</p>}
-        </li>
-      ))}</ul>}
+
+      {tab === "flags" && <>
+        <p className="m4-note">{openFlags} open. Markets the Support admin flagged, with their note. Mark each one done when you've dealt with it.</p>
+        <FlagList flags={flagItems && flagPage.shown} error="" onClose={(flag) => void close("flag", flag.id)} />
+        <Pager page={flagPage.page} pages={flagPage.pages} onChange={setPage} />
+      </>}
+
+      {tab === "cases" && <>
+        <p className="m4-note">{openCases} open. Users' problems the Support admin passed to you. Mark each one done when you've dealt with it.</p>
+        <CaseList cases={caseItems && casePage.shown} error="" onClose={(item) => void close("case", item.id)} />
+        <Pager page={casePage.page} pages={casePage.pages} onChange={setPage} />
+      </>}
+
+      {tab === "proposals" && <>
+        <p className="m4-note">Proposals the Support admin checked. Approve or reject them under Normal proposals, where each one shows the same check.</p>
+        {checked && checked.length === 0 && <p className="m4-note">No checked proposals are waiting.</p>}
+        {proposalPage.shown.length > 0 && <ul className="support-list support-items">{proposalPage.shown.map((proposal) => (
+          <li key={proposal.id}>
+            <div className="moderation-meta">
+              <span className="support-badge">{proposal.check!.verdict === "LOOKS_GOOD" ? "Looks good" : "Needs work"}</span>
+              <span>{proposal.category}</span>
+            </div>
+            <p><strong>{proposal.question}</strong></p>
+            {proposal.check!.note && <p>{proposal.check!.note}</p>}
+          </li>
+        ))}</ul>}
+        <Pager page={proposalPage.page} pages={proposalPage.pages} onChange={setPage} />
+      </>}
     </section>
   );
 }

@@ -1098,6 +1098,9 @@
 :root[data-theme="light"] .support-items li {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7))
 }
+:root[data-theme="light"] .support-pager span {
+    color: var(--ao-muted, #5B6B73)
+}
 :root[data-theme="light"] .starter-guide {
     border: 1px solid rgba(0, 198, 214, 0.18);
     background: linear-gradient(160deg, rgba(239, 242, 243, 0.92), rgba(245, 246, 247, 0.96))
