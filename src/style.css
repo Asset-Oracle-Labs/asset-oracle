@@ -11774,3 +11774,39 @@ input[type="checkbox"] { accent-color: var(--accent); }
    never carries on into the page. MatchPicks also locks the page from script for older browsers. */
 html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hidden; }
 [aria-modal="true"], [aria-modal="true"] * { overscroll-behavior: contain; }
+
+/* Deep audit D1: markets whose number a player could move carry a "Can be influenced" label and low stake caps. */
+.market-influence-label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 179, 66, 0.45);
+  border-radius: 10px;
+  background: rgba(245, 179, 66, 0.1);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.market-influence-label svg { flex: 0 0 auto; margin-top: 2px; color: #f5b342; }
+.onchain-status .stake-influence-note {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 179, 66, 0.45);
+  border-radius: 10px;
+  background: rgba(245, 179, 66, 0.1);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.market-influence-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 7px;
+  border: 1px solid rgba(245, 179, 66, 0.55);
+  border-radius: 999px;
+  color: #f5b342;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}

@@ -1,3 +1,4 @@
+import type { MarketInfluence } from "../utils/marketInfluence";
 import { canOpenSignInRequest, createSignInGateState, isUserRejection } from "../utils/signInGate";
 import { getWalletChainId, signInChainIdFor } from "../config/walletChainStore";
 import { API_BASE_URL } from "../config/env";
@@ -40,6 +41,8 @@ export type StoredMarketProposal = MarketProposalInput & {
   visibility?: "PRIVATE" | "PUBLIC";
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
+  /** Deep audit D1: set when a player could move this market's number; stakes stay under its caps (whole tokens). */
+  influence?: MarketInfluence | null;
   /** The reviewer's reason when changes were requested or the proposal was rejected. Visible only to the proposer and reviewers. */
   reviewNote?: string | null;
   /** When changes were requested. The proposer has a limited time from this moment to resubmit. */

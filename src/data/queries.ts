@@ -25,6 +25,7 @@ import {
   type RegionalReading,
   type StoredMarketProposal,
 } from "../markets/marketApi";
+import { readMarketInfluence } from "../utils/marketInfluence";
 import type { DisplayMarket } from "../pages/HomePage";
 import { categoryLabel, categorySymbol, formatDate } from "../utils/format";
 import { readPersisted, writePersisted } from "./persist";
@@ -98,6 +99,7 @@ export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONF
       onchainChainId: market.onchainChainId ?? null,
       onchainLifecycleStatus: market.onchainLifecycleStatus ?? null,
       headlineAt: (market as { headlineAt?: string | null }).headlineAt ?? null,
+      influence: readMarketInfluence(market.influence),
     })) as DisplayMarket[];
 }
 

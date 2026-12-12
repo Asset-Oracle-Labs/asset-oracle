@@ -1,3 +1,4 @@
+import type { MarketInfluence } from "../utils/marketInfluence";
 import {
   ArrowLeft,
   ShieldCheck,
@@ -54,6 +55,8 @@ type MarketDetailPageProps = {
   /** For the owner's "Pin as headline" control. */
   proposalId?: string;
   headlineAt?: string | null;
+  /** Deep audit D1: a player could move this market's number; shown as a label, and stakes stay under its caps. */
+  influence?: MarketInfluence | null;
 };
 
 /** Shows an ISO timestamp as a readable UTC date and time; anything else is shown as it was written. */
@@ -84,6 +87,7 @@ function MarketDetailPage({
   onBack,
   proposalId,
   headlineAt,
+  influence = null,
 }: MarketDetailPageProps) {
   // Reject malformed API identifiers before converting them to BigInt.
   const validOnchainMarketId = typeof onchainMarketId === "string" && /^\d+$/.test(onchainMarketId)
@@ -127,6 +131,12 @@ function MarketDetailPage({
 
         <h1>{question}</h1>
         <p className="market-detail-description">{description}</p>
+        {influence && (
+          <p className="market-influence-label" role="note">
+            <CircleAlert size={16} aria-hidden="true" />
+            <span><strong>Can be influenced.</strong> {influence.note} Stakes are kept small here: up to {influence.maxStakePerWallet} {NETWORK.feeToken.symbol} a wallet and {influence.maxPool} {NETWORK.feeToken.symbol} in total.</span>
+          </p>
+        )}
 
         {validOnchainMarketId && (
           <div className="market-id-panel" aria-label={`Market ID ${validOnchainMarketId}`}>
@@ -187,6 +197,7 @@ function MarketDetailPage({
             marketId={BigInt(validOnchainMarketId)}
             managerAddress={onchainManagerAddress}
             closeTime={validCloseTime}
+            influence={influence}
           />
         )}
         <OnchainMarketStatus />
