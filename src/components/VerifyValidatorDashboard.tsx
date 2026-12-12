@@ -247,6 +247,8 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
       && (rec.proposedOutcome === "YES" || rec.proposedOutcome === "NO") && /^0x[0-9a-f]{64}$/i.test(rec.evidenceHash);
   }).slice(0, batchSize) : [];
   const voteAllChosen = voteAllRows.filter(({ row }) => !excluded.has(row.market.id.toString()));
+  // A market ticked in the "Vote on all" card is shown only there. Unticking it brings back its own card below.
+  const inVoteAll = new Set(voteAllChosen.map(({ row }) => row.market.id.toString()));
 
   function voteOnAll() {
     if (!allowed || voteAllChosen.length === 0) return;
@@ -286,7 +288,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     .map((row, index) => ({ row, index }))
     .filter(({ row, index }) => {
       if (hasVoted(index)) return false;
-      if (section === "voting") return row.question.status === VERIFY_QUESTION_STATUS.VOTING;
+      if (section === "voting") return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !inVoteAll.has(row.market.id.toString());
       if (section === "disputed") return row.question.status === VERIFY_QUESTION_STATUS.DISPUTED;
       return false;
     })
@@ -324,12 +326,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
             <button className="secondary-button" type="button" onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Retrying…" : "Retry"}</button>
           </div>
           : marketCount.isLoading || marketReads.isLoading || idReads.isLoading || questionReads.isLoading ? <p role="status">Loading markets directly from Asset Chain…</p>
-          : shown.length === 0 ? <div className="empty-state"><h3>{section === "disputed" ? "No disputed markets" : "Nothing to vote on"}</h3><p>{section === "disputed" ? "A market appears here when a participant disputes its proposed result and validators must vote again." : "Closed markets waiting for your vote appear here, with the bot's prepared result."}</p></div>
+          : shown.length === 0 && !(section === "voting" && voteAllRows.length > 0) ? <div className="empty-state"><h3>{section === "disputed" ? "No disputed markets" : "Nothing to vote on"}</h3><p>{section === "disputed" ? "A market appears here when a participant disputes its proposed result and validators must vote again." : "Closed markets waiting for your vote appear here, with the bot's prepared result."}</p></div>
           : <div className="validator-market-list">
             {section === "voting" && voteAllRows.length > 0 && <article className="validator-market-card validator-vote-all">
               <div className="validator-market-card-header"><span className="eyebrow">VOTE ON ALL</span><strong>{voteAllChosen.length} of {voteAllRows.length}</strong><span className="validator-status-pill">One confirmation</span></div>
               <h2>Agree with the evidence on these markets</h2>
-              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; they stay in the list below.</p>
+              <p>Each vote is the bot's evidence-backed answer, cast from your own wallet. Untick any you want to check yourself; it then gets its own card below.</p>
               <ul className="validator-vote-all-list">
                 {voteAllRows.map(({ row }) => {
                   const id = row.market.id.toString();
