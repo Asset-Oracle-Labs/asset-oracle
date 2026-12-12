@@ -38,7 +38,7 @@ import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
 import { useSettings } from "../settings/SettingsContext";
 import { oddsLabel } from "../settings/settingsStore";
 import { t } from "../i18n/t";
-import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 
 type Props = {
   marketId: bigint; managerAddress?: string | null; closeTime: number;
@@ -665,6 +665,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             {agentPrefill.fromAgent && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
+            {linkAmountWarning(agentPrefill.amount, amount) && <p className="stake-influence-note" role="alert">{linkAmountWarning(agentPrefill.amount, amount)}</p>}
             {influence && <p className="stake-influence-note" role="note">
               <strong>Can be influenced.</strong> {influence.note} So each wallet can stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}.
             </p>}

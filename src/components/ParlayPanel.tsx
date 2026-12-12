@@ -15,7 +15,7 @@ import { insufficientFundsMessage } from "../utils/funds";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { PARLAY_SLIP_EVENT, addLeg, loadSlip, orderedLegs, removeLeg, saveSlip, slipProblem, type ParlayLeg } from "../utils/parlaySlip";
-import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { usePublishedMarkets } from "../data/queries";
 
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this parlay can't be placed now. See Portfolio → Responsible play.";
@@ -179,6 +179,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose, agentStake = null, agentNote 
         <h3>Your parlay</h3>
         <p className="trade-note">Picks run in the order their markets close. Each win rolls the whole payout into the next pick (each stake pays the usual 1% trading fee). If a later market has already closed when a pick settles, the parlay ends and pays what it has.</p>
         {agentStake !== null && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
+        {linkAmountWarning(agentStake, stakeText) && <p className="stake-disabled-note" role="alert">{linkAmountWarning(agentStake, stakeText)}</p>}
         <ul>
           {ordered.map((leg, index) => (
             <li key={leg.marketId}>

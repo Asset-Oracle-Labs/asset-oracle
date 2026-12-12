@@ -10,7 +10,7 @@ import { usePriceFeed } from "../hooks/usePriceFeed";
 import { contractPrice, dollars, priceMove } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
-import { AGENT_PREFILL_NOTE, readAgentPrefill } from "../utils/agentLink";
+import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 
 // The chart library loads only when Quick Rounds opens, so the rest of the site stays light.
@@ -510,6 +510,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               <button type="button" className="qr-close" aria-label="Close" onClick={() => setOpen(false)}>✕</button>
             </div>
             {agentPrefill.fromAgent && agentPrefill.direction && <p className="quick-round-note" role="note">{AGENT_PREFILL_NOTE}</p>}
+            {linkAmountWarning(agentPrefill.amount, amount) && <p className="quick-round-note" role="alert">{linkAmountWarning(agentPrefill.amount, amount)}</p>}
             {myBet && <p className="quick-round-mine">Your bet in this round: {fmt(myBet.amount)} {symbol} on {myBet.up ? "UP" : "DOWN"} (you can add to the same side)</p>}
             <div className="qr-sides">
               <button type="button" className={side === "up" ? "is-picked-up" : ""} aria-pressed={side === "up"} disabled={Boolean(myBet) && !myBet?.up} onClick={() => setSide("up")}>▲ UP · {multiplier(true)}</button>
