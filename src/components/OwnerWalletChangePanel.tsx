@@ -32,6 +32,8 @@ import "./OwnerWalletChangePanel.css";
  *   wallet's roles can only be removed from a wallet that already holds both roles (the new one).
  * - Fee wallets are shown, and the owner can point future fees at a wallet typed twice in that section. The escrow's payout wallet is fixed.
  * Every step is signed in the owner's own wallet; the contracts reject anyone else.
+ * `part` picks the half to show: Admin → Settings shows the ownership hand-over under Ownership and the fee wallets
+ * under Where fees go.
  */
 
 const REVIEWER_ROLE = keccak256(toBytes("REVIEWER_ROLE"));
@@ -134,7 +136,7 @@ function statusPill(row: Row, connected?: string): { text: string; tone: "ok" | 
   }
 }
 
-export default function OwnerWalletChangePanel() {
+export default function OwnerWalletChangePanel({ part }: { part: "ownership" | "fees" }) {
   const { address } = useAccount();
   const activeChainId = useChainId();
   const { switchChainAsync, isPending: switching } = useSwitchChain();
@@ -253,6 +255,75 @@ export default function OwnerWalletChangePanel() {
   const grantSteps = newWallet && escrowData?.me.admin === true ? escrowGrantSteps(escrowData.next) : [];
   const removeSteps = oldWallet && escrowData ? escrowRemoveSteps(escrowData.me, escrowData.previous) : [];
   const canRemove = escrowData?.me.admin === true && escrowData.me.reviewer === true;
+
+  const feeSection = (
+      <section className="owner-health-block">
+        <div className="owner-health-head"><h3>Where fees go</h3></div>
+        <p className="site-note">
+          Changing the owner doesn't change where fees go. Skip this to keep fees going to the same wallet as today.
+          Fees already waiting always go to the wallet they were earned for. Only the wallet that owns a contract can
+          change its fee wallet. Markets V6 keeps its validator reward pool exactly as it is.
+        </p>
+        <div className="owner-change-form">
+          <label htmlFor="owner-change-fee">Send future fees to</label>
+          <input id="owner-change-fee" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeFirst} onChange={(event) => setFeeFirst(event.target.value)} />
+          <label htmlFor="owner-change-fee-again">Type it again</label>
+          <input id="owner-change-fee-again" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeSecond} onChange={(event) => setFeeSecond(event.target.value)}
+            onPaste={(event) => event.preventDefault()} />
+          {(feeFirst || feeSecond) && feeCheck.problem && <p role="alert">{feeCheck.problem}</p>}
+          {feeWallet && <p role="status">Future fees will go to <code className="owner-change-strong">{feeWallet}</code>. This doesn't change the owner.</p>}
+        </div>
+        {groups.map(({ chain, rows }) => {
+          const feeRows = rows.filter((row) => row.kind !== "verify");
+          const toPoint = rowsToPointFees(feeRows, address, feeWallet);
+          const onChain = activeChainId === chain.chainId;
+          return (
+            <div key={chain.key} className="owner-change-fees">
+              <strong>{chain.name}</strong>
+              <div className="owner-health-table" role="table">
+                {feeRows.map((row) => (
+                  <div className="owner-health-row owner-change-row" role="row" key={row.address}>
+                    <span role="cell">{row.label}</span>
+                    <span role="cell">Fee wallet <code title={row.treasury}>{shortAddress(row.treasury)}</code></span>
+                    <span role="cell">{row.waiting !== undefined && row.decimals !== undefined ? `${formatUnits(row.waiting, row.decimals)} waiting` : ""}</span>
+                    <span role="cell">
+                      {row.waiting !== undefined && row.waiting > 0n && row.treasury && (onChain ? (
+                        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(chain.chainId, [{
+                          label: `send ${row.label}'s waiting fees to its fee wallet`,
+                          send: () => row.kind === "market"
+                            ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "withdrawFor", args: [row.treasury!, chain.feeToken.address], chainId: chain.chainId })
+                            : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "withdrawFees", chainId: chain.chainId }),
+                        }], "Waiting fees sent to the fee wallet.")}>Send now</button>
+                      ) : null)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {toPoint.length > 0 && feeWallet && (onChain ? (
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(chain.chainId, toPoint.map((row) => ({
+                  label: `point ${row.label}'s fees to ${shortAddress(feeWallet)}`,
+                  send: () => row.kind === "market"
+                    ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setFeeRecipients", args: [feeWallet, row.rewardPool!], chainId: chain.chainId })
+                    : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setTreasury", args: [feeWallet], chainId: chain.chainId }),
+                })), `Future fees on ${chain.name} now go to ${shortAddress(feeWallet)}.`)}>
+                  {busy ? "Working…" : `Send future fees on ${chain.name} to ${shortAddress(feeWallet)}`}
+                </button>
+              ) : switchButton(chain.chainId, chain.name))}
+            </div>
+          );
+        })}
+      </section>
+  );
+
+  if (part === "fees") return (
+    <section className="owner-health owner-change" aria-label="Where fees go">
+      <p className="site-note">Connected wallet: {address ? <code>{address}</code> : "none"}</p>
+      {feeSection}
+      {progress && <p role="status">{progress}</p>}
+      {error && <p role="alert">{error}</p>}
+      {chainReads.isError && <p role="alert">The contracts couldn't be read just now. The page tries again every 15 seconds.</p>}
+    </section>
+  );
 
   return (
     <section className="owner-health owner-change" aria-label="Change the owner wallet">
@@ -397,63 +468,6 @@ export default function OwnerWalletChangePanel() {
           )}
         </section>
       )}
-
-      <section className="owner-health-block">
-        <div className="owner-health-head"><h3>Where fees go (optional)</h3></div>
-        <p className="site-note">
-          Changing the owner doesn't change where fees go. Skip this to keep fees going to the same wallet as today.
-          Fees already waiting always go to the wallet they were earned for. Only the wallet that owns a contract can
-          change its fee wallet. Markets V6 keeps its validator reward pool exactly as it is.
-        </p>
-        <div className="owner-change-form">
-          <label htmlFor="owner-change-fee">Send future fees to</label>
-          <input id="owner-change-fee" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeFirst} onChange={(event) => setFeeFirst(event.target.value)} />
-          <label htmlFor="owner-change-fee-again">Type it again</label>
-          <input id="owner-change-fee-again" type="text" autoComplete="off" spellCheck={false} placeholder="0x…" value={feeSecond} onChange={(event) => setFeeSecond(event.target.value)}
-            onPaste={(event) => event.preventDefault()} />
-          {(feeFirst || feeSecond) && feeCheck.problem && <p role="alert">{feeCheck.problem}</p>}
-          {feeWallet && <p role="status">Future fees will go to <code className="owner-change-strong">{feeWallet}</code>. This doesn't change the owner.</p>}
-        </div>
-        {groups.map(({ chain, rows }) => {
-          const feeRows = rows.filter((row) => row.kind !== "verify");
-          const toPoint = rowsToPointFees(feeRows, address, feeWallet);
-          const onChain = activeChainId === chain.chainId;
-          return (
-            <div key={chain.key} className="owner-change-fees">
-              <strong>{chain.name}</strong>
-              <div className="owner-health-table" role="table">
-                {feeRows.map((row) => (
-                  <div className="owner-health-row owner-change-row" role="row" key={row.address}>
-                    <span role="cell">{row.label}</span>
-                    <span role="cell">Fee wallet <code title={row.treasury}>{shortAddress(row.treasury)}</code></span>
-                    <span role="cell">{row.waiting !== undefined && row.decimals !== undefined ? `${formatUnits(row.waiting, row.decimals)} waiting` : ""}</span>
-                    <span role="cell">
-                      {row.waiting !== undefined && row.waiting > 0n && row.treasury && (onChain ? (
-                        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(chain.chainId, [{
-                          label: `send ${row.label}'s waiting fees to its fee wallet`,
-                          send: () => row.kind === "market"
-                            ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "withdrawFor", args: [row.treasury!, chain.feeToken.address], chainId: chain.chainId })
-                            : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "withdrawFees", chainId: chain.chainId }),
-                        }], "Waiting fees sent to the fee wallet.")}>Send now</button>
-                      ) : null)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {toPoint.length > 0 && feeWallet && (onChain ? (
-                <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(chain.chainId, toPoint.map((row) => ({
-                  label: `point ${row.label}'s fees to ${shortAddress(feeWallet)}`,
-                  send: () => row.kind === "market"
-                    ? writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setFeeRecipients", args: [feeWallet, row.rewardPool!], chainId: chain.chainId })
-                    : writeContractAsync({ address: row.address, abi: feeAbi, functionName: "setTreasury", args: [feeWallet], chainId: chain.chainId }),
-                })), `Future fees on ${chain.name} now go to ${shortAddress(feeWallet)}.`)}>
-                  {busy ? "Working…" : `Send future fees on ${chain.name} to ${shortAddress(feeWallet)}`}
-                </button>
-              ) : switchButton(chain.chainId, chain.name))}
-            </div>
-          );
-        })}
-      </section>
 
       {progress && <p role="status">{progress}</p>}
       {error && <p role="alert">{error}</p>}

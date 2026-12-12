@@ -6,10 +6,10 @@ import OwnerFeesPanel from "./OwnerFeesPanel";
 import { NETWORK } from "../config/network";
 import { useRouteTab } from "../hooks/useRouteTab";
 
-export const SETTINGS_GROUPS = ["ownership", "fees", "control"] as const;
+export const SETTINGS_GROUPS = ["ownership", "fees", "fee-wallets", "control"] as const;
 type Group = typeof SETTINGS_GROUPS[number];
 
-const GROUP_LABELS: Record<Group, string> = { ownership: "Ownership", fees: "Fees", control: "Control" };
+const GROUP_LABELS: Record<Group, string> = { ownership: "Ownership", fees: "Fees", "fee-wallets": "Where fees go", control: "Control" };
 
 type Props = {
   address?: string;
@@ -20,8 +20,10 @@ type Props = {
 /**
  * Admin → Settings (12 Dec 2026): the owner's setup items, which used to sit above the section picker, grouped in
  * one place.
- * - Ownership: contract hand-overs waiting for this wallet, accepting the market contract, changing the owner wallet (mainnet).
+ * - Ownership: transfer of ownership only (hand-overs waiting for this wallet, accepting the market contract,
+ *   changing the owner wallet on mainnet).
  * - Fees: every platform fee per chain, and fees credited to this wallet.
+ * - Where fees go: each contract's fee wallet, pointing future fees at a new wallet, sending waiting fees on (mainnet).
  * - Control: pausing new markets and stakes.
  * Owner tools need only the owner wallet's sign-in (the owner fingerprint check was removed on 12 Dec 2026).
  */
@@ -46,12 +48,19 @@ export default function OwnerSettingsPanel({ address, isOwner, authenticate }: P
       </nav>
 
       {group === "ownership" && <>
-        <p className="site-note">Contracts handed to this wallet, and moving ownership to a new wallet. A contract waiting for you shows here with an Accept button.</p>
+        <p className="site-note">Transfer of ownership: contracts handed to this wallet, and moving ownership to a new wallet. A contract waiting for you shows here with an Accept button.</p>
         <OwnershipHandoverPanel />
         <ContractOwnerPanel parts={["ownership"]} />
         {ownerWalletChange
-          ? <OwnerWalletChangePanel />
+          ? <OwnerWalletChangePanel part="ownership" />
           : <p className="site-note">Changing the owner wallet is done on the mainnet site.</p>}
+      </>}
+
+      {group === "fee-wallets" && <>
+        <p className="site-note">The wallet each contract sends its fees to. You can point future fees at a new wallet, or send fees that are waiting now.</p>
+        {ownerWalletChange
+          ? <OwnerWalletChangePanel part="fees" />
+          : <p className="site-note">Fee wallets are changed on the mainnet site.</p>}
       </>}
 
       {group === "fees" && <>
