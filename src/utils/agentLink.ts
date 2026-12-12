@@ -144,6 +144,13 @@ export function linkAmountWarning(prefilled: string | null, current: string, thr
   return `The amount ${prefilled} came from the link you opened, not from you. Whoever made the link chose it, so check it's what you want before you confirm.`;
 }
 
+/**
+ * Full security audit (12 Dec 2026), N9: anyone can share a real Asset Oracle link that fills in a comment, so a
+ * person could post someone else's words under their own wallet. A link's comment is shown as a draft beside the
+ * box, never typed into it: the person must choose to use it and then press Post.
+ */
+export const LINK_COMMENT_WARNING = "This comment came from the link you opened, not from you. Whoever made the link wrote it, and if you post it, it shows under your wallet for everyone. Read it first. Nothing is posted unless you choose Use this text and then press Post.";
+
 export const AGENT_PREFILL_NOTE = "Your AI assistant filled this in. Check it here, then confirm in your own wallet. Nothing is sent until you do.";
 
 /**

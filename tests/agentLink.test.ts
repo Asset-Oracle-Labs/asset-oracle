@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { linkAmountWarning, LINK_AMOUNT_WARNING_TOKENS, parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal, readLinkChain } from "../src/utils/agentLink.ts";
+import { LINK_COMMENT_WARNING, linkAmountWarning, LINK_AMOUNT_WARNING_TOKENS, parseParlayPicks, readAgentAccount, readAgentPrefill, readAgentProposal, readLinkChain } from "../src/utils/agentLink.ts";
 
 test("an assistant's link fills in a plain amount, direction and tab", () => {
   const none = { trade: null, side: null, price: null, parlay: [] };
@@ -98,4 +99,14 @@ test("deep audit D16: a large amount filled in by a link is flagged until the pe
   assert.equal(linkAmountWarning("99.99", "99.99"), null);
   assert.equal(linkAmountWarning("250", "20"), null); // the person typed their own amount
   assert.equal(linkAmountWarning(null, "500"), null); // nothing came from a link
+});
+
+test("full audit N9: a comment from a link is a draft the person must choose and then post", () => {
+  assert.match(LINK_COMMENT_WARNING, /came from the link you opened, not from you/);
+  assert.match(LINK_COMMENT_WARNING, /Use this text/);
+  assert.match(LINK_COMMENT_WARNING, /press Post/);
+  const source = readFileSync("src/components/engagement/MarketComments.tsx", "utf8");
+  // The box starts empty: the link's text is never typed into it on its own.
+  assert.match(source, /useState\(""\)/);
+  assert.doesNotMatch(source, /useState\(agentComment/);
 });
