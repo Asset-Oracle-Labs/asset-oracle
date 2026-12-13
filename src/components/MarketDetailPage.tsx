@@ -17,6 +17,7 @@ import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
 import { NETWORK } from "../config/network";
+import { isUploadedImage } from "../utils/proposalImage";
 import { useActiveChainProfile, useActiveFeeDecimals } from "../config/activeChain";
 import { useQueryTab } from "../hooks/useRouteTab";
 import WatchButton from "./engagement/WatchButton";
@@ -129,7 +130,13 @@ function MarketDetailPage({
           </span>
         </div>
 
-        <h1>{question}</h1>
+        {(() => {
+          // The picture the proposer attached, beside the question (only a small PNG, JPEG or WebP is ever shown).
+          const picture = (resolutionRule as { query?: { image?: unknown } } | undefined)?.query?.image;
+          return isUploadedImage(picture)
+            ? <div className="market-detail-title-row"><img className="market-detail-image" src={picture} alt="Market image" decoding="async" /><h1>{question}</h1></div>
+            : <h1>{question}</h1>;
+        })()}
         <p className="market-detail-description">{description}</p>
         {influence && (
           <p className="market-influence-label" role="note">

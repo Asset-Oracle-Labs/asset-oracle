@@ -110,18 +110,19 @@ function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | null {
 }
 
 function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | null {
+  const rule = market.resolutionRule;
+  const query = rule?.query;
+  // A picture the proposer attached always wins: the server's logo guess reads the market's wording and used to hide
+  // it (a proposal about "Asset Oracle" got a guessed coin logo instead of its own picture).
+  const uploadedImage = (query as { image?: unknown } | undefined)?.image;
+  if (isUploadedImage(uploadedImage)) {
+    return { imageUrl: uploadedImage, alt: "Market image", kind: "asset" };
+  }
   // Our own circular logos fill the whole disc and win over provider logos.
   const ownLogo = brandLogoFor(market.resolutionRule as Parameters<typeof brandLogoFor>[0]);
   if (ownLogo) return { imageUrl: ownLogo.url, alt: ownLogo.alt, kind: "badge" };
   if (market.assetIdentity?.logoUrl) {
     return { imageUrl: market.assetIdentity.logoUrl, alt: market.assetIdentity.name, kind: "asset" };
-  }
-  const rule = market.resolutionRule;
-  const query = rule?.query;
-  // A picture the proposer attached comes before any logo guessed from the market's wording.
-  const uploadedImage = (query as { image?: unknown } | undefined)?.image;
-  if (isUploadedImage(uploadedImage)) {
-    return { imageUrl: uploadedImage, alt: "Market image", kind: "asset" };
   }
   const marketText = `${market.question} ${market.description} ${query?.search ?? ""}`.toLowerCase();
   const coinId = query?.coinId?.trim().toLowerCase();
