@@ -18,7 +18,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="site-card-icon"><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
           <span className="product-status">{NETWORK.isTestnet ? "Live on testnet" : "Live"}</span>
           <h3>Asset Oracle Markets</h3>
-          <p>Predict real-world events with YES or NO positions, or play 5-minute Bitcoin Quick Rounds. Every result is settled from evidence you can check.</p>
+          <p>Predict real-world events with YES or NO positions, or play 5-minute Quick Rounds on coin and gold prices. Every result is settled from evidence you can check.</p>
           <button className="site-card-action" type="button" onClick={onExploreMarkets}>
             Explore markets <ArrowUpRight size={14} aria-hidden="true" />
           </button>
