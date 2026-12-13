@@ -1,0 +1,37 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { splitValidationRows, validationStage, type ValidationQuestion, type ValidationRow } from "../src/utils/ownerValidation.ts";
+
+const now = Date.parse("2026-12-13T12:00:00Z");
+const daysAgo = (days: number) => BigInt(Math.floor((now - days * 86_400_000) / 1000));
+const question = (status: number): ValidationQuestion => ({ status, outcome: 0, challengedOutcome: 0, proposedAt: 0n, challengePeriod: 0n, askedAt: 0n, disputeFiledAt: 0n });
+function row(id: number, marketStatus: number, closedDaysAgo: number, questionStatus: number | null): ValidationRow {
+  const market = { id: BigInt(id), question: `Q${id}`, closeTime: daysAgo(closedDaysAgo), status: marketStatus };
+  const q = questionStatus === null ? null : question(questionStatus);
+  return { market, questionId: q ? BigInt(id) : 0n, question: q, stage: validationStage(market, q) };
+}
+
+test("Votes keeps unsettled markets from the last 7 days, whatever their voting stage", () => {
+  const rows = [
+    row(1, 1, 1, null), // not sent to Verify yet
+    row(2, 1, 2, 1),    // voting, fewer than 3 matching votes
+    row(3, 1, 3, 2),    // 3 of 5 agreed, challenge window running
+    row(4, 1, 4, 4),    // decided, waiting to be settled
+    row(5, 1, 8, 1),    // older than 7 days: off the Votes page
+  ];
+  assert.deepEqual(splitValidationRows(rows, now).votes.map((r) => Number(r.market.id)), [4, 3, 2, 1]);
+});
+
+test("settled or refunded markets leave both pages", () => {
+  const rows = [row(1, 3, 1, 4), row(2, 4, 1, 4), row(3, 5, 1, null), row(4, 3, 1, 3)];
+  const split = splitValidationRows(rows, now);
+  assert.equal(split.votes.length, 0);
+  assert.equal(split.disputes.length, 0);
+});
+
+test("Disputes keeps every unsettled dispute, however old, and only there", () => {
+  const rows = [row(1, 1, 20, 3), row(2, 2, 2, 4), row(3, 6, 1, null), row(4, 1, 1, 1)];
+  const split = splitValidationRows(rows, now);
+  assert.deepEqual(split.disputes.map((r) => Number(r.market.id)), [1, 2, 3]);
+  assert.deepEqual(split.votes.map((r) => Number(r.market.id)), [4]);
+});

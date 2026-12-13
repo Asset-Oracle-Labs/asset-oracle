@@ -1,0 +1,218 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useReadContract, useReadContracts } from "wagmi";
+import type { Address } from "viem";
+import { RefreshCw, ShieldCheck } from "lucide-react";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
+import { useRouteTab } from "../hooks/useRouteTab";
+import { API_BASE_URL } from "../config/env";
+import { NETWORK } from "../config/network";
+import { PRODUCTION_CHAINS } from "../config/productionChainRegistry";
+import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress, assetOracleMarketManagerAbi } from "../contracts/assetOracle";
+import { VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
+import { shortAddress } from "../utils/ownerHandover";
+import { splitValidationRows, validationStage, type ValidationMarket, type ValidationQuestion, type ValidationRow } from "../utils/ownerValidation";
+
+/**
+ * Admin › Validation (owner only, read only): what the Verify validators are working on, without any vote buttons.
+ * Votes and Disputes are read from the chain; Partner verify comes from the backend.
+ */
+const SUB_PAGES = ["votes", "disputes", "partner"] as const;
+const SEATS = 5;
+const VOTES_TO_DECIDE = 3;
+const OUTCOME = ["", "YES", "NO", "INVALID"];
+
+const seatAbi = [
+  { type: "function", name: "validators", stateMutability: "view", inputs: [{ name: "", type: "uint256" }], outputs: [{ type: "address" }] },
+] as const;
+
+type ChainOption = { chainId: number; name: string; manager: Address };
+
+const CHAINS: ChainOption[] = NETWORK.isTestnet
+  ? [{ chainId: CONFIGURED_CHAIN_ID, name: NETWORK.chainName, manager: assetOracleMarketManagerAddress }]
+  : PRODUCTION_CHAINS.map((chain) => ({ chainId: chain.chainId, name: chain.name, manager: chain.contracts.marketManager }));
+
+type PartnerItem = {
+  id: string; status: string; question: string; category: string; chainId: number; resolveAfter: string | null;
+  createdAt: string | null; proposedOutcome: string | null; challengeEndsAt: string | null; round: string;
+  votes: number; validators: number; voters: string[]; disputeFiledAt: string | null; statusReason: string | null;
+};
+type PartnerResponse = { enabled: boolean; validators: number; votesToDecide: number; count: number; requests: PartnerItem[] };
+
+const when = (ms: number) => new Date(ms).toLocaleString();
+
+export default function OwnerValidationPanel({ address, authenticate }: {
+  address?: string;
+  authenticate: () => Promise<{ address: string; token: string }>;
+}) {
+  const [page, setPage] = useRouteTab("owner-validation", SUB_PAGES, "votes", 2);
+  const [chainId, setChainId] = useState(CHAINS[0]?.chainId ?? CONFIGURED_CHAIN_ID);
+  const chain = CHAINS.find((option) => option.chainId === chainId) ?? CHAINS[0];
+  const live = { refetchInterval: 30_000 };
+
+  const verifyRead = useReadContract({ address: chain.manager, abi: marketManagerV5Abi, functionName: "verify", chainId: chain.chainId, query: { staleTime: 600_000 } });
+  const verifyAddress = verifyRead.data && !/^0x0{40}$/i.test(verifyRead.data) ? (verifyRead.data as Address) : undefined;
+
+  const seats = useReadContracts({
+    contracts: verifyAddress ? Array.from({ length: SEATS }, (_, seat) => ({ address: verifyAddress, abi: seatAbi, functionName: "validators" as const, args: [BigInt(seat)] as const, chainId: chain.chainId })) : [],
+    query: { enabled: Boolean(verifyAddress), staleTime: 600_000 },
+  });
+  const roster = (seats.data ?? []).flatMap((read) => (read.status === "success" ? [String(read.result).toLowerCase() as Address] : []));
+
+  const marketCount = useReadContract({ address: chain.manager, abi: assetOracleMarketManagerAbi, functionName: "marketCount", chainId: chain.chainId, query: live });
+  const ids = useMemo(() => {
+    const count = typeof marketCount.data === "bigint" ? Number(marketCount.data) : 0;
+    return Array.from({ length: count }, (_, index) => BigInt(index + 1));
+  }, [marketCount.data]);
+  const marketReads = useReadContracts({
+    contracts: ids.map((id) => ({ address: chain.manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [id] as const, chainId: chain.chainId })),
+    query: { enabled: ids.length > 0, ...live },
+  });
+  // Only markets not settled yet: CLOSED, DISPUTED or ARBITRATION on the market contract.
+  const pending = useMemo(() => (marketReads.data ?? [])
+    .flatMap((read) => (read.status === "success" ? [read.result as unknown as ValidationMarket] : []))
+    .filter((market) => market.status === 1 || market.status === 2 || market.status === 6), [marketReads.data]);
+
+  const idReads = useReadContracts({
+    contracts: pending.map((market) => ({ address: chain.manager, abi: marketManagerV5Abi, functionName: "verifyQuestionId" as const, args: [market.id] as const, chainId: chain.chainId })),
+    query: { enabled: pending.length > 0, ...live },
+  });
+  const questionIds = pending.map((_, index) => (idReads.data?.[index]?.status === "success" ? (idReads.data[index].result as bigint) : 0n));
+  const questionReads = useReadContracts({
+    contracts: verifyAddress ? questionIds.map((id) => ({ address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "getQuestion" as const, args: [id] as const, chainId: chain.chainId })) : [],
+    query: { enabled: Boolean(verifyAddress) && questionIds.some((id) => id > 0n), ...live },
+  });
+
+  const rows: ValidationRow[] = pending.map((market, index) => {
+    const read = questionReads.data?.[index];
+    const question = questionIds[index] > 0n && read?.status === "success" ? (read.result as unknown as ValidationQuestion) : null;
+    return { market, questionId: question ? questionIds[index] : 0n, question, stage: validationStage(market, question) };
+  });
+  const { votes, disputes } = splitValidationRows(rows);
+  const shownRows = page === "disputes" ? disputes : votes;
+
+  // Which seats have voted in the round now running (the dispute round for a disputed market).
+  const asked = shownRows.filter((row) => row.question && (row.stage === "voting" || row.stage === "disputed"));
+  const votedReads = useReadContracts({
+    contracts: verifyAddress && roster.length === SEATS ? asked.flatMap((row) => roster.map((seat) => ({
+      address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "hasVoted" as const,
+      args: [row.questionId, row.stage === "disputed", seat] as const, chainId: chain.chainId,
+    }))) : [],
+    query: { enabled: Boolean(verifyAddress) && roster.length === SEATS && asked.length > 0, ...live },
+  });
+  const votersOf = (row: ValidationRow): Address[] | null => {
+    const at = asked.indexOf(row);
+    if (at < 0 || !votedReads.data) return null;
+    return roster.filter((_, seat) => {
+      const read = votedReads.data[at * SEATS + seat];
+      return read?.status === "success" && read.result === true;
+    });
+  };
+
+  const [partner, setPartner] = useState<PartnerResponse | null>(null);
+  const [partnerError, setPartnerError] = useState("");
+  const [partnerBusy, setPartnerBusy] = useState(false);
+  const loadPartner = useCallback(async () => {
+    if (!address) { setPartnerError("Connect the owner wallet to see partner questions."); return; }
+    setPartnerBusy(true); setPartnerError("");
+    try {
+      const session = await authenticate();
+      const response = await fetch(`${API_BASE_URL}/api/owner/validation/partner`, {
+        headers: { Authorization: `Bearer ${session.token}`, "X-Wallet-Address": session.address },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Partner questions could not be loaded.");
+      setPartner(data as PartnerResponse);
+    } catch (err) {
+      setPartnerError(err instanceof Error ? err.message : "Partner questions could not be loaded.");
+    } finally { setPartnerBusy(false); }
+  }, [address, authenticate]);
+  useEffect(() => { if (page === "partner" && !partner && !partnerBusy && !partnerError) void loadPartner(); }, [page, partner, partnerBusy, partnerError, loadPartner]);
+
+  const loadingChain = verifyRead.isPending || marketCount.isPending || (ids.length > 0 && marketReads.isPending);
+  const chainError = verifyRead.isError || marketCount.isError || marketReads.isError;
+  const refresh = () => {
+    if (page === "partner") { void loadPartner(); return; }
+    void marketCount.refetch(); void marketReads.refetch(); void idReads.refetch(); void questionReads.refetch(); void votedReads.refetch();
+  };
+
+  function statusLine(row: ValidationRow): string {
+    const q = row.question;
+    const voters = votersOf(row);
+    const count = voters ? `${voters.length} of ${SEATS} voted` : "Counting votes…";
+    if (row.stage === "not-asked") return "Not sent to Verify yet: the bot sends it after close.";
+    if (!q) return count;
+    if (row.stage === "voting") return `${count} · ${VOTES_TO_DECIDE} matching votes decide · voting ends ${when((Number(q.askedAt) + VERIFY_VOTING_PERIOD_SECONDS) * 1000)}`;
+    if (row.stage === "proposed") return `${VOTES_TO_DECIDE} of ${SEATS} agreed on ${OUTCOME[q.outcome] ?? "?"} · challenge window ends ${when(Number(q.proposedAt + q.challengePeriod) * 1000)}`;
+    if (row.stage === "decided") return `Decided ${OUTCOME[q.outcome] ?? "?"} · waiting to be settled`;
+    if (q.status === 4) return `Dispute decided ${OUTCOME[q.outcome] ?? "?"} · waiting to be settled`;
+    if (q.disputeFiledAt === 0n) return `${count} · disputed on the market contract`;
+    return `${count} on the dispute · was ${OUTCOME[q.challengedOutcome] ?? "?"} · decide by ${when((Number(q.disputeFiledAt) + VERIFY_DISPUTE_TIMEOUT_SECONDS) * 1000)}`;
+  }
+
+  const partnerItems = partner?.requests ?? [];
+
+  return <section className="page-section owner-validation">
+    <div className="section-heading">
+      <div>
+        <span className="eyebrow"><ShieldCheck size={14} /> OWNER ONLY · READ ONLY</span>
+        <h2>Validation</h2>
+        <p>What the five Verify validators are working on. A market leaves once it is settled or refunded. Votes shows markets that closed in the last 7 days; Disputes shows every open dispute.</p>
+      </div>
+      <button className="secondary-button refresh-action-button" type="button" onClick={refresh} disabled={partnerBusy}>
+        <RefreshCw size={16} /> Refresh
+      </button>
+    </div>
+    <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validation pages">
+      <button type="button" className={page === "votes" ? "active" : ""} aria-pressed={page === "votes"} onClick={() => setPage("votes")}>Votes{loadingChain ? "" : ` (${votes.length})`}</button>
+      <button type="button" className={page === "disputes" ? "active" : ""} aria-pressed={page === "disputes"} onClick={() => setPage("disputes")}>Disputes{loadingChain ? "" : ` (${disputes.length})`}</button>
+      <button type="button" className={page === "partner" ? "active" : ""} aria-pressed={page === "partner"} onClick={() => setPage("partner")}>Partner verify{partner ? ` (${partnerItems.length})` : ""}</button>
+    </ResponsiveSectionTabs>
+
+    {page !== "partner" && <>
+      {CHAINS.length > 1 && <ResponsiveSectionTabs as="div" className="page-section-tabs" ariaLabel="Chain">
+        {CHAINS.map((option) => <button key={option.chainId} type="button" className={option.chainId === chain.chainId ? "active" : ""} aria-pressed={option.chainId === chain.chainId} onClick={() => setChainId(option.chainId)}>{option.name}</button>)}
+      </ResponsiveSectionTabs>}
+      {chainError && <p role="alert">{chain.name} could not be read just now. Press Refresh to try again.</p>}
+      {!chainError && verifyRead.isSuccess && !verifyAddress && <p role="status">This {chain.name} market contract is not connected to Asset Oracle Verify.</p>}
+      {loadingChain && !chainError ? <p role="status">Reading {chain.name}…</p>
+        : shownRows.length === 0 && !chainError ? <div className="empty-state">
+          <h3>{page === "disputes" ? "No open disputes" : "Nothing waiting for votes"}</h3>
+          <p>{page === "disputes" ? `No market on ${chain.name} is waiting for a dispute to be decided.` : `No market on ${chain.name} that closed in the last 7 days is waiting for its result.`}</p>
+        </div>
+        : <div className="validator-market-list">
+          {shownRows.map((row) => {
+            const voters = votersOf(row);
+            return <article key={row.market.id.toString()} className="validator-market-card">
+              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{row.market.id.toString()}</strong></div>
+              <h3>{row.market.question}</h3>
+              <p className="market-description">Closed {when(Number(row.market.closeTime) * 1000)}</p>
+              <p className="validator-vote-count">{statusLine(row)}</p>
+              {voters && voters.length > 0 && <p className="market-description">Voted: {voters.map((seat) => `Seat ${roster.indexOf(seat) + 1} (${shortAddress(seat)})`).join(", ")}</p>}
+            </article>;
+          })}
+        </div>}
+    </>}
+
+    {page === "partner" && <>
+      {partnerError && <p role="alert">{partnerError}</p>}
+      {partnerBusy && !partner && <p role="status">Loading partner questions…</p>}
+      {partner && !partner.enabled && <div className="empty-state"><h3>Partner verification is off</h3><p>Asset Oracle Verify is not switched on for partners on this network, so there is nothing to track.</p></div>}
+      {partner?.enabled && partnerItems.length === 0 && <div className="empty-state"><h3>No partner questions waiting</h3><p>Every partner question is settled or refunded.</p></div>}
+      {partner?.enabled && partnerItems.length > 0 && <div className="validator-market-list">
+        {partnerItems.map((item) => <article key={item.id} className="validator-market-card">
+          <div className="validator-market-card-header"><span className="eyebrow">{item.category.toUpperCase()}</span><strong>{item.status.replace(/_/g, " ")}</strong></div>
+          <h3>{item.question}</h3>
+          <p className="market-description">Asked {item.createdAt ? when(Date.parse(item.createdAt)) : "—"}{item.resolveAfter ? ` · resolves after ${when(Date.parse(item.resolveAfter))}` : ""}</p>
+          <p className="validator-vote-count">{
+            item.status === "ACCEPTED" ? "Waiting for its resolve time."
+              : item.status === "AWAITING_EVIDENCE" ? "Waiting for the provider's evidence."
+                : item.status === "PROPOSED" ? `${partner.votesToDecide} of ${item.validators} agreed on ${item.proposedOutcome ?? "?"}${item.challengeEndsAt ? ` · challenge window ends ${when(Date.parse(item.challengeEndsAt))}` : ""}`
+                  : `${item.votes} of ${item.validators} voted${item.round === "dispute" ? " on the dispute" : ""} · ${partner.votesToDecide} matching votes decide`
+          }</p>
+          {item.voters.length > 0 && <p className="market-description">Voted: {item.voters.map((voter) => shortAddress(voter)).join(", ")}</p>}
+          {item.statusReason && <p className="market-description">{item.statusReason}</p>}
+        </article>)}
+      </div>}
+    </>}
+  </section>;
+}
