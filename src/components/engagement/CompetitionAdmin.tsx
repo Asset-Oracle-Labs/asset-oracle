@@ -8,7 +8,7 @@ import "../../pages/milestone4Pages.css";
 
 /**
  * Owner: set this week's (or next week's) prizes, and check and approve last week's winners before paying them by
- * hand (deep audit D3). Winners go to the social group only after approval.
+ * hand (deep audit D3). Winners go to the main channel only after approval.
  */
 export default function CompetitionAdmin() {
   const { address, signMessage } = useWalletSigner();
@@ -44,14 +44,14 @@ export default function CompetitionAdmin() {
     const winners = review.top.filter((row) => keep[row.wallet]).map((row) => row.wallet);
     try {
       const result = await approveCompetitionWinners(address, winners, signMessage);
-      setReviewMessage(result.posted ? "Approved and posted to the social group." : "Approved. The winners post goes to the social group shortly.");
+      setReviewMessage(result.posted ? "Approved and posted to the main channel." : "Approved. The winners post goes to the main channel shortly.");
       await loadReview();
     } catch (error) { setReviewMessage(friendlyError(error, "Couldn't approve.")); }
   }
   return (
     <section className="moderation" aria-label="Weekly competition">
       <h2>Weekly competition</h2>
-      <p className="m4-note">Best win rate in the week (Monday to Sunday, Lagos time) wins, with a minimum number of settled predictions. On Monday at 09:00 the admin group gets last week's top 10 to check. Winners go to the social group only after you approve them below. You pay prizes yourself; nothing is paid automatically.</p>
+      <p className="m4-note">Best win rate in the week (Monday to Sunday, Lagos time) wins, with a minimum number of settled predictions. On Monday at 09:00 the admin group gets last week's top 10 to check. Winners go to the main channel only after you approve them below. You pay prizes yourself; nothing is paid automatically.</p>
       {competition.data && <p className="m4-note">This week ({competition.data.week}): {competition.data.prizes ?? "no prizes set"}{competition.data.sponsor ? ` · sponsor: ${competition.data.sponsor}` : ""}</p>}
       <label className="competition-field">Prizes (shown to everyone)
         <input value={prizes} maxLength={300} placeholder="1st 50 USDT, 2nd 30 USDT, 3rd 20 USDT" onChange={(event) => setPrizes(event.target.value)} />
