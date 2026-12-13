@@ -10,6 +10,8 @@ export type MatchIdentity = {
   sport?: "football" | "basketball" | "american-football" | "tennis";
   /** Kickoff (tip-off) in milliseconds, when it can be worked out from the market. */
   kickoffMs?: number;
+  /** A match the community proposed (owner, 13 Dec 2026): marked as such, in the same space as a kickoff line. */
+  community?: { closesMs?: number };
 };
 
 // Crests and logos are only shown from the hosts the backend accepts; anything else becomes a lettered badge.
@@ -64,6 +66,7 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
       sport: tennis ? "tennis" : nfl ? "american-football" : basketball ? "basketball" : "football",
       // A person's own proposal closes whenever they chose, so its closing time says nothing about kickoff.
       kickoffMs: sourceId === "human-validation" ? undefined : kickoffFromClose(market.closesAt, tennis ? TENNIS_START_AFTER_CLOSE_MS : basketball || nfl ? TIPOFF_AFTER_CLOSE_MS : KICKOFF_AFTER_CLOSE_MS),
+      ...(sourceId === "human-validation" ? { community: { closesMs: kickoffFromClose(market.closesAt, 0) } } : {}),
     };
   }
   const legacy = market.teamIdentity;
@@ -147,8 +150,9 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
   const colorSport = basketball ? "basketball" : "football";
   const homeColor = teamColor(identity.home.name, colorSport);
   const awayColor = teamColor(identity.away.name, colorSport);
-  const tag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS" : "MATCH";
-  const competition = identity.competition && identity.competition.toUpperCase() !== tag ? identity.competition : undefined;
+  const sportTag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS" : "MATCH";
+  const tag = identity.community ? `COMMUNITY · ${sportTag}` : sportTag;
+  const competition = identity.competition && identity.competition.toUpperCase() !== sportTag ? identity.competition : undefined;
   return (
     <div
       className="match-banner"
@@ -162,7 +166,7 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
     >
       <span className="match-banner-slash" aria-hidden="true" />
       <div className="match-banner-head">
-        <span className="match-banner-tag">{tag}</span>
+        <span className={`match-banner-tag${identity.community ? " match-banner-tag-community" : ""}`}>{tag}</span>
         {competition && <span className="match-banner-competition">{competition}</span>}
       </div>
       <div className="match-banner-teams">
@@ -178,9 +182,14 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
           <span className="match-banner-side">Away</span>
         </div>
       </div>
-      {identity.kickoffMs !== undefined && (
+      {identity.kickoffMs !== undefined ? (
         <span className="match-banner-kickoff">{formatKickoff(identity.kickoffMs)}</span>
-      )}
+      ) : identity.community ? (
+        // Takes the kickoff line's place, so a community card is exactly as tall as the team's match cards.
+        <span className="match-banner-kickoff match-banner-community">
+          Community proposal{identity.community.closesMs !== undefined ? ` · closes ${new Date(identity.community.closesMs).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}` : ""}
+        </span>
+      ) : null}
     </div>
   );
 }

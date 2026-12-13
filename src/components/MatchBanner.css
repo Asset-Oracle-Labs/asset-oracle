@@ -162,3 +162,15 @@
     font-size: 13px;
   }
 }
+
+/* Community-proposed matches (owner, 13 Dec 2026): the community colours, in the same space as the team's cards. */
+.match-banner-tag-community {
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent, #12D9F5), #9B6BFF);
+  box-shadow: 0 0 12px #9B6BFF55;
+}
+
+.match-banner-community {
+  border-color: #9B6BFF66;
+  background: linear-gradient(90deg, #12D9F51f, #9B6BFF2e);
+}
