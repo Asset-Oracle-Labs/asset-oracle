@@ -3,6 +3,7 @@ import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { ensureWalletSession, getWalletSession, subscribeWalletSession } from "../markets/marketApi";
 import { listPartnerQuestions, votePartnerQuestion, VerifyApiError, type PartnerOutcome, type PartnerQuestion } from "../verify/verifyValidatorApi";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { formatFigure } from "../utils/formatFigure";
 
 /**
  * Asset Oracle Verify: questions sent by partner apps, for validators to check and vote on. A majority of
@@ -179,7 +180,7 @@ export default function PartnerQuestionsPanel({ address, signMessage }: {
               ? <div className="validator-evidence">
                 <span>Provider result</span>
                 <strong>{question.evidence.proposedOutcome} · {question.evidence.provider}</strong>
-                <p>{question.evidence.metric}: {question.evidence.observedValue.toLocaleString()} · Rule {question.evidence.comparison.replace("_", " ")} {question.evidence.targetValue.toLocaleString()}</p>
+                <p>{question.evidence.metric}: {formatFigure(question.evidence.observedValue)} · Rule {question.evidence.comparison.replace("_", " ")} {formatFigure(question.evidence.targetValue)}</p>
                 <p>Fetched {when(question.evidence.retrievedAt)}</p>
                 <a href={safeHttpUrl(question.evidence.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">Source: {question.evidence.sourceUrl} <ArrowUpRight size={13} /></a>
                 <p>Evidence reference: {question.evidence.evidenceHash.slice(0, 12)}…{question.evidence.evidenceHash.slice(-8)}</p>
