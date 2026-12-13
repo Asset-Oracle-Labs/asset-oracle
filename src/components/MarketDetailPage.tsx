@@ -132,7 +132,7 @@ function MarketDetailPage({
 
         {(() => {
           // The picture the proposer attached, beside the question (only a small PNG, JPEG or WebP is ever shown).
-          const picture = (resolutionRule?.query as { image?: unknown } | undefined)?.image;
+          const picture = (resolutionRule as { query?: { image?: unknown } } | undefined)?.query?.image;
           return isUploadedImage(picture)
             ? <div className="market-detail-title-row"><img className="market-detail-image" src={picture} alt="Market image" decoding="async" /><h1>{question}</h1></div>
             : <h1>{question}</h1>;
