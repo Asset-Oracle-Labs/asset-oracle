@@ -1594,7 +1594,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute Bitcoin up/down rounds; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
+                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute up/down rounds on coin and gold prices; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">
