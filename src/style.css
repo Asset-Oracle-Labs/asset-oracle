@@ -9723,6 +9723,26 @@ select.brand-select option,
   border-radius: 50%;
   background: currentColor;
 }
+/* A proposer's picture beside the question (market detail page). */
+.market-detail-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0 14px;
+}
+.market-detail-title-row h1 { margin: 0; }
+.market-detail-image {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+}
+@media (max-width: 560px) {
+  .market-detail-image { width: 48px; height: 48px; }
+}
+
 .market-detail-hero h1 {
   max-width: 900px;
   margin: 24px 0 14px;
