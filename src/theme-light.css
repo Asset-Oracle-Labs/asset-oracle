@@ -272,6 +272,13 @@
     background: rgba(11, 31, 42, 0.078);
     color: var(--text, #0B1F2A)
 }
+:root[data-theme="light"] .match-banner-tag-community {
+    box-shadow: 0 0 12px rgba(74, 0, 230, 0.167)
+}
+:root[data-theme="light"] .match-banner-community {
+    border-color: rgba(69, 0, 214, 0.4);
+    background: linear-gradient(90deg, rgba(18, 217, 245, 0.182), rgba(155, 107, 255, 0.271))
+}
 :root[data-theme="light"] .match-card-favourite {
     color: var(--accent, #0A7F99)
 }
