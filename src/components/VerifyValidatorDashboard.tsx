@@ -19,6 +19,7 @@ import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { checkVerifyValidator } from "../verify/verifyValidatorApi";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
+import { formatFigure } from "../utils/formatFigure";
 
 /**
  * Validator dashboard: results are decided on Asset Oracle Verify (5 validators, 3 matching votes), so votes go to
@@ -419,7 +420,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 {rec ? <div className="validator-evidence">
                   <span>API result</span>
                   <strong>{rec.proposedOutcome} · {rec.provider}</strong>
-                  <p>{rec.metric}: {rec.observedValue.toLocaleString()} · Rule {rec.comparison.replace("_", " ")} {rec.targetValue.toLocaleString()}</p>
+                  <p>{rec.metric}: {formatFigure(rec.observedValue)} · Rule {rec.comparison.replace("_", " ")} {formatFigure(rec.targetValue)}</p>
                   <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer" onClick={() => markOpened(id)} onAuxClick={() => markOpened(id)}>Source: {rec.sourceUrl} <ArrowUpRight size={13} /></a>
                   {largeMarket(row) && <p className="disabled-note" role="note">{openedSource.has(id) ? "Source opened. Check the number there matches before you vote." : `Large market (pool of ${LARGE_MARKET_POOL_TOKENS} ${NETWORK.feeToken.symbol} or more): open the source and check the number before you vote.`}</p>}
                 </div> : <p className="disabled-note">No API result for this market yet. Check it yourself and vote with the source you used.</p>}
