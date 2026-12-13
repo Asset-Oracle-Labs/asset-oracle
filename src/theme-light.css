@@ -36,6 +36,33 @@
 :root[data-theme="light"] .closing-soon-list .market-card-compact h3 {
     border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #09B5CE) 28%, transparent) !important
 }
+:root[data-theme="light"] .community-banner {
+    border: 1px solid color-mix(in srgb, var(--community-color) 35%, #DDD7CB);
+    background: radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--community-color) 28%, transparent) 0, transparent 60%),
+    linear-gradient(160deg, var(--community-deep), var(--background, #F7F5F0) 70%)
+}
+:root[data-theme="light"] .community-banner-aurora {
+    background: radial-gradient(60% 80% at 85% 10%, color-mix(in srgb, var(--accent, #12D9F5) 22%, transparent) 0, transparent 70%),
+    linear-gradient(180deg, rgba(11, 31, 42, 0.012) 0%, rgba(11, 31, 42, 0.058) 100%)
+}
+:root[data-theme="light"] .community-banner-sheen {
+    background: linear-gradient(100deg, transparent, rgba(11, 31, 42, 0.16), transparent)
+}
+:root[data-theme="light"] .community-banner-closes {
+    background: rgba(11, 31, 42, 0.036);
+    color: #0B1F2A
+}
+:root[data-theme="light"] .community-banner-face {
+    border: 3px solid #D4DADD;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .community-banner-text strong {
+    color: #0B1F2A;
+    text-shadow: 0 1px 8px rgba(11, 31, 42, 0.099)
+}
+:root[data-theme="light"] .community-banner-text span {
+    color: #0B1F2A
+}
 :root[data-theme="light"] .cw-backdrop {
     background: rgba(11, 31, 42, 0.36)
 }

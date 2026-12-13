@@ -3,12 +3,13 @@ import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
   ArrowUpRight,
-  Search, SlidersHorizontal, ChevronDown
+  Search, SlidersHorizontal, ChevronDown, Users
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
+import CommunityBanner, { isCommunityMarket } from "../components/CommunityBanner";
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
@@ -407,10 +408,13 @@ export default function MarketsPage({
     const ticker = getMarketTicker(market);
     // When the data panel carries the logo, the card's corner shows a small category mark instead.
     const headerEconomicKind = dataPanel ? null : economicKind;
-    const headerVisual = dataPanel ? null : identityVisual;
-    const accent = cardAccent(market.label);
     // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
     const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
+    // Community markets (owner, 13 Dec 2026): their own banner with the proposer's picture as the hero.
+    const communityBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]);
+    // The banner carries the picture; the corner then shows the community mark instead of repeating it.
+    const headerVisual = dataPanel || communityBanner ? null : identityVisual;
+    const accent = cardAccent(market.label);
     // YES / NO on an open market's card open it with that side picked; otherwise they only show the split.
     const canPick = !mini && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
     const pickSide = (side: "yes" | "no", label: string) => canPick
@@ -445,6 +449,8 @@ export default function MarketsPage({
               <EconomicIcon kind={headerEconomicKind} />
             ) : matchIdentity ? (
               <SportIcon sport={sportKind} size={25} />
+            ) : communityBanner ? (
+              <Users size={22} aria-hidden="true" />
             ) : headerVisual ? (
               <img
                 className={`market-identity-image market-identity-image-${headerVisual.kind}`}
@@ -476,6 +482,7 @@ export default function MarketsPage({
           </div>
         </div>
         {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
+        {communityBanner && <CommunityBanner market={market as Parameters<typeof CommunityBanner>[0]["market"]} />}
         {dataPanel && (
           <MarketDataPanel
             model={dataPanel}
