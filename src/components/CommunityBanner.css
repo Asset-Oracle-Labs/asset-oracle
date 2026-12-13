@@ -1,0 +1,175 @@
+/* Community market banner (owner, 13 Dec 2026): the proposer's picture as the hero of the card. */
+.community-banner {
+  --community-color: hsl(var(--community-hue, 190) 85% 60%);
+  --community-deep: hsl(var(--community-hue, 190) 70% 22%);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 148px;
+  margin: 18px 0 0;
+  padding: 12px 14px 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--community-color) 35%, #1D6675);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--community-color) 28%, transparent) 0, transparent 60%),
+    linear-gradient(160deg, var(--community-deep), var(--background, #071A24) 70%);
+}
+
+/* The picture itself, blown up and blurred into the banner's colours. */
+.community-banner-backdrop {
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  width: 160%;
+  height: 160%;
+  object-fit: cover;
+  filter: blur(26px) saturate(1.5) brightness(0.75);
+  opacity: 0.7;
+  transform: scale(1.1);
+  pointer-events: none;
+}
+
+/* A soft darkening so the words stay readable over any picture, plus a brand glow. */
+.community-banner-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60% 80% at 85% 10%, color-mix(in srgb, var(--accent, #12D9F5) 22%, transparent) 0, transparent 70%),
+    linear-gradient(180deg, rgba(4, 14, 20, 0.15) 0%, rgba(4, 14, 20, 0.72) 100%);
+  pointer-events: none;
+}
+
+/* A light sweep across the banner when the card is hovered. */
+.community-banner-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 45%;
+  z-index: 0;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: left 0.9s ease;
+}
+.market-card:hover .community-banner-sheen,
+.market-card:focus-visible .community-banner-sheen { left: 120%; }
+
+.community-banner-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.community-banner-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent, #12D9F5), var(--community-color));
+  color: #04222c;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--community-color) 45%, transparent);
+}
+
+.community-banner-closes {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(4, 14, 20, 0.45);
+  color: #DDF6FB;
+  backdrop-filter: blur(4px);
+}
+
+.community-banner-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The picture in a glowing disc with a slowly turning ring. */
+.community-banner-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+.community-banner-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent, #12D9F5), var(--community-color), transparent 55%, var(--accent, #12D9F5));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--community-color) 60%, transparent));
+  animation: community-ring-turn 8s linear infinite;
+}
+
+.community-banner-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 87px;
+  height: 87px;
+  overflow: hidden;
+  border: 3px solid #071A24;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--community-color), var(--community-deep));
+  color: #ffffff;
+}
+
+.community-banner.has-picture .community-banner-face { background: #ffffff; }
+
+.community-banner-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.community-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.community-banner-text strong {
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.community-banner-text span {
+  color: #C9E6EE;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+@keyframes community-ring-turn {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-banner-ring { animation: none; }
+  .community-banner-sheen { transition: none; }
+}
+
+@media (max-width: 420px) {
+  .community-banner-disc { width: 78px; height: 78px; }
+  .community-banner-face { width: 70px; height: 70px; }
+  .community-banner-text strong { font-size: 14px; }
+}
