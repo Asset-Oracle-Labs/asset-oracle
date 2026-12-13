@@ -122,20 +122,30 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
     queryKey: ["v5-validator-recommendations", rows.map((row) => row.market.id.toString()).join(",")],
     queryFn: async () => {
       const found: Record<string, MarketResolutionVerification> = {};
+      const due: Record<string, number> = {};
       await Promise.all(rows.map(async (row) => {
         try {
           const result = await getMarketResolutionVerification(row.market.id.toString(), manager, chainId);
           if (result.verification) found[row.market.id.toString()] = result.verification;
+          const dueAt = result.expectedResultBy ? Date.parse(result.expectedResultBy) : NaN;
+          if (Number.isFinite(dueAt)) due[row.market.id.toString()] = dueAt;
         } catch { /* none yet */ }
       }));
-      return found;
+      return { found, due };
     },
     enabled: rows.length > 0,
     staleTime: 15_000,
     refetchInterval: 30_000,
     retry: 2,
   });
-  const recommendationFor = (row: Row) => recommendations.data?.[row.market.id.toString()];
+  const recommendationFor = (row: Row) => recommendations.data?.found[row.market.id.toString()];
+  // Some markets close before the period they measure (tomorrow's weather, air or app flows): the result exists only
+  // after the market's result time. Until then validators see the market but cannot vote on it (owner, 13 Dec 2026).
+  const resultDueFor = (row: Row) => recommendations.data?.due[row.market.id.toString()] ?? null;
+  const tooEarly = (row: Row, at = Date.now()) => {
+    const due = resultDueFor(row);
+    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !recommendationFor(row) && due !== null && at < due;
+  };
 
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
   const [sources, setSources] = useState<Record<string, string>>({});
@@ -154,7 +164,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const receipt = useWaitForTransactionReceipt({ hash: txHash });
 
   useEffect(() => {
-    const entries = Object.entries(recommendations.data ?? {});
+    const entries = Object.entries(recommendations.data?.found ?? {});
     if (!entries.length) return;
     setOutcomes((current) => {
       const next = { ...current };
@@ -201,6 +211,10 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   function submit(row: Row, index: number) {
     if (!allowed || hasVoted(index)) return;
+    if (tooEarly(row)) {
+      setNotice("This market's result is not out yet. Voting opens at its result time.");
+      return;
+    }
     const id = row.market.id.toString();
     const outcome = outcomes[id] ?? 1;
     const sourceUrl = (sources[id] ?? "").trim();
@@ -373,7 +387,19 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
               const matching = Number(countReadForRow?.status === "success" ? countReadForRow.result ?? 0 : 0);
               const busy = isPending || receipt.isLoading;
               // No API result yet and the bot is still within its 6 hours: nothing to vote on, only who the evidence comes from.
-              const awaitingEvidence = !dispute && !rec && now < Number(row.market.closeTime) * 1000 + EVIDENCE_HANDOFF_MS;
+              const dueAt = resultDueFor(row);
+              if (tooEarly(row, now) && dueAt !== null) return <article className="validator-market-card" key={id}>
+                <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Result not out yet</span></div>
+                <h2>{row.market.question}</h2>
+                <p>{rulesText(row.market.resolutionRules)}</p>
+                <div className="validator-evidence">
+                  <span>Status</span>
+                  <strong>Result due {new Date(dueAt).toLocaleString()}</strong>
+                  <p>The period this market measures is not over, so there is nothing to vote on yet. Voting opens here at the result time, with the bot's evidence from {providerName(row.market.evidenceSource)}.</p>
+                </div>
+              </article>;
+              const evidenceFrom = Math.max(Number(row.market.closeTime) * 1000, dueAt ?? 0);
+              const awaitingEvidence = !dispute && !rec && now < evidenceFrom + EVIDENCE_HANDOFF_MS;
               if (awaitingEvidence) return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Awaiting evidence</span></div>
                 <h2>{row.market.question}</h2>
@@ -381,7 +407,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                 <div className="validator-evidence">
                   <span>Status</span>
                   <strong>Market awaiting evidence from {providerName(row.market.evidenceSource)}</strong>
-                  <p>If none arrives by {new Date(Number(row.market.closeTime) * 1000 + EVIDENCE_HANDOFF_MS).toLocaleString()}, validators check it by hand. Nothing to do yet.</p>
+                  <p>If none arrives by {new Date(evidenceFrom + EVIDENCE_HANDOFF_MS).toLocaleString()}, validators check it by hand. Nothing to do yet.</p>
                 </div>
               </article>;
               return <article className="validator-market-card" key={id}>
