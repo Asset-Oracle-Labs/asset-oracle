@@ -55,6 +55,8 @@ export type DataPanelModel = {
     targetText: string;
   };
   targetText: string;
+  /** The label over the live figure, when it is not the market's own figure ("Price now" on a volume card). */
+  nowLabel?: string;
 };
 
 const ACCENTS = { digital: "#12D9F5", rwa: "#2FD98A", economics: "#F5B93A" } as const;
@@ -200,6 +202,12 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       tag = "MEDIAN PRICE";
       subtitle = "24-hour median price · Asset Chain Swap";
       format = (value) => usd(value, false);
+    } else if (metric === "volume_change_24h_pct" || metric === "trades_change_24h_pct") {
+      // Owner's report (14 Dec 2026): these cards read "PRICE · Target above $0" with no chart, so they looked like a
+      // second copy of the median-price card. They now say what they count and draw the token's live price chart.
+      tag = metric === "volume_change_24h_pct" ? "VOLUME" : "TRADES";
+      subtitle = `${metric === "volume_change_24h_pct" ? "Trading volume" : "Number of trades"} vs last 24 hours · Asset Chain Swap`;
+      format = (value) => usd(value, false);
     } else {
       tag = metric === "holders" ? "HOLDERS" : metric === "liquidity_usd" ? "LIQUIDITY" : metric === "volume_24h_usd" ? "24H VOLUME" : metric === "market_cap_usd" ? "MARKET CAP" : "PRICE";
       subtitle = "Live figure · Asset Chain Swap";
@@ -252,11 +260,15 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
 
   // A median-price market's target is a percentage move from the listing median; on the card it becomes a price.
   const medianMove = source === "assetclaw" && metric === "median_price_change_24h_pct";
+  // Volume and trades markets compare two days in percent; their chart and "Price now" are the token's price.
+  const activityMove = source === "assetclaw" && (metric === "volume_change_24h_pct" || metric === "trades_change_24h_pct");
   const target = medianMove && snapshot ? snapshot.value * (1 + rule.targetValue / 100) : rule.targetValue;
   const comparison = COMPARISON_TEXT[rule.comparison ?? ""] ?? "";
   const targetText = medianMove && !snapshot
     ? `${rule.targetValue > 0 ? "+" : ""}${rule.targetValue}% vs last 24h median`
-    : format(target);
+    : activityMove
+      ? `${rule.targetValue > 0 ? "+" : ""}${rule.targetValue}% vs last 24h`
+      : format(target);
   const model: DataPanelModel = {
     tag,
     source: SOURCE_LABELS[source] ?? source.toUpperCase(),
@@ -270,20 +282,21 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       : {}),
     ...(source === "coingecko" && typeof query.coinId === "string" && query.coinId
       ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
-      // The AssetClaw chart is the token's own price, so only its price markets draw it (not volume, trades or NFT sales).
-      : source === "assetclaw" && (metric === "median_price_change_24h_pct" || metric === "price_usd") && typeof query.tokenAddress === "string" && query.tokenAddress
+      // The AssetClaw chart is the token's own price: its price, volume and trades markets draw it (not NFT sales).
+      : source === "assetclaw" && (metric === "median_price_change_24h_pct" || metric === "price_usd" || activityMove) && typeof query.tokenAddress === "string" && query.tokenAddress
         ? {
           trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString(),
           liveQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString(),
         }
         : {}),
-    headline: snapshot
+    headline: snapshot && !activityMove
       ? { label: medianMove ? "Median at listing" : "At listing", value: format(snapshot.value) }
       : { label: comparison ? `Target · ${comparison}` : "Target", value: targetText },
     targetText,
+    ...(activityMove ? { nowLabel: "Price now" } : {}),
   };
 
-  if (snapshot) {
+  if (snapshot && !activityMove) {
     // The track is as wide as the gap on either side of the two values, so "now" and the target sit apart.
     const gap = Math.abs(target - snapshot.value);
     const low = Math.min(target, snapshot.value) - gap;
@@ -454,7 +467,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   // and to a line under the chart when there is not (an AssetClaw token whose listing median could not be read).
   const showNow = now !== undefined;
   const targetLine = showNow && !model.gauge ? model.headline : null;
-  const headline = showNow ? { label: "Now", value: model.formatValue(now) } : model.headline;
+  const headline = showNow ? { label: model.nowLabel ?? "Now", value: model.formatValue(now) } : model.headline;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
       <div className="data-panel-head">
