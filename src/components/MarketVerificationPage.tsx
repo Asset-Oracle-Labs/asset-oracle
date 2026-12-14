@@ -11,6 +11,7 @@ import { NETWORK } from "../config/network";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { useQueryTab } from "../hooks/useRouteTab";
 import { formatFigure } from "../utils/formatFigure";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 const VERIFICATION_SECTIONS = ["outcome", "details", "sources", "position"] as const;
 
@@ -80,7 +81,7 @@ export default function MarketVerificationPage({ market, outcome, resolvedAt, ev
       <header className="verification-details-heading">
         <span className="eyebrow">ASSET ORACLE · MARKET RECORD</span>
         <span className="market-status market-status-settled">SETTLED</span>
-        <h1>{market.question}</h1>
+        <h1>{shortTinyInText(market.question)}</h1>
         <p>{market.label} · Market #{market.onchainMarketId ?? market.id}</p>
       </header>
 

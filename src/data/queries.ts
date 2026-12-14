@@ -30,6 +30,7 @@ import type { DisplayMarket } from "../pages/HomePage";
 import { categoryLabel, categorySymbol, formatDate } from "../utils/format";
 import { readPersisted, writePersisted } from "./persist";
 import type { ActivityMap, MarketActivity } from "../utils/marketActivity";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 /**
  * Every page reads its data through these hooks. Data is kept in one shared cache, so a page
@@ -80,7 +81,8 @@ export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONF
       market.onchainChainId === chainId)
     .map((market) => ({
       id: market.id,
-      question: market.question,
+      // Tiny numbers in the question read in short notation (0.₈16065); the rules keep the full number.
+      question: shortTinyInText(market.question),
       description: market.description,
       category: market.category,
       sport: market.sport,

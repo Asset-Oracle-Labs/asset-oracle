@@ -11,6 +11,7 @@ import {
 } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
 import { safeHttpUrl } from "../utils/safeUrl";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 type Props = {
   canReview?: boolean;
@@ -257,7 +258,7 @@ export default function ProviderEvidenceReviewPanel({ canReview = true, proposal
                         <span className="market-category">{market.category}</span>
                         <span className="market-status">Not ready</span>
                       </div>
-                      <h3>{market.question}</h3>
+                      <h3>{shortTinyInText(market.question)}</h3>
                       <div className="market-meta"><span>Provider</span><span>{market.provider}</span></div>
                       <div className="market-meta"><span>Bot starts collecting</span><span>{formatWhen(market.observationTime)}</span></div>
                       <div className="market-meta"><span>Market resolves</span><span>{formatWhen(market.resolvesAt)}</span></div>
