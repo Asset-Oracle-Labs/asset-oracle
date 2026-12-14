@@ -21,8 +21,8 @@ export const REGIONAL_TABS: SubTab[] = [
   { key: "environment", label: "Air, Sea & Rivers" },
   { key: "earth", label: "Earthquakes & Fires" },
   { key: "culture", label: "Wikipedia" },
-  // Mainnet only (AfriFlux, 8 Dec 2026): money in and wallets for African stablecoin apps. Hidden on testnet.
-  { key: "apps", label: "Stablecoin Apps", mainnetOnly: true },
+  // AfriFlux stablecoin apps (8 Dec 2026). Shown on testnet too since 14 Dec 2026, when testnet started opening them.
+  { key: "apps", label: "Stablecoin Apps" },
   { key: "fuel", label: "Fuel Prices", unavailable: "Fuel price markets arrive when the fuel price data plan is added." },
   { key: "community", label: "Community" },
 ];

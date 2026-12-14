@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
-  ArrowUpRight,
+  ArrowDownToLine, ArrowUpRight,
   Search, SlidersHorizontal, ChevronDown, Users
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
@@ -10,6 +10,8 @@ import type { MarketFilter } from "../types";
 import SportIcon, { type SportKind } from "../components/SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
 import CommunityBanner, { isCommunityMarket } from "../components/CommunityBanner";
+import AppFlowBanner from "../components/AppFlowBanner";
+import { appFlowModelOf } from "../utils/appFlow";
 import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
 import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
@@ -412,8 +414,10 @@ export default function MarketsPage({
     const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
     // Community markets (owner, 13 Dec 2026): their own banner with the proposer's picture as the hero.
     const communityBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]);
-    // The banner carries the picture; the corner then shows the community mark instead of repeating it.
-    const headerVisual = dataPanel || communityBanner ? null : identityVisual;
+    // Stablecoin app markets (AfriFlux, owner 14 Dec 2026): their own banner with the app's logo, or both apps' in a race.
+    const appBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && !communityBanner && appFlowModelOf(market.resolutionRule) !== null;
+    // The banner carries the picture; the corner then shows the community or money-in mark instead of repeating it.
+    const headerVisual = dataPanel || communityBanner || appBanner ? null : identityVisual;
     const accent = cardAccent(market.label);
     // YES / NO on an open market's card open it with that side picked; otherwise they only show the split.
     const canPick = !mini && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
@@ -451,6 +455,8 @@ export default function MarketsPage({
               <SportIcon sport={sportKind} size={25} />
             ) : communityBanner ? (
               <Users size={22} aria-hidden="true" />
+            ) : appBanner ? (
+              <ArrowDownToLine size={22} aria-hidden="true" />
             ) : headerVisual ? (
               <img
                 className={`market-identity-image market-identity-image-${headerVisual.kind}`}
@@ -483,6 +489,7 @@ export default function MarketsPage({
         </div>
         {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
         {communityBanner && <CommunityBanner market={market as Parameters<typeof CommunityBanner>[0]["market"]} />}
+        {appBanner && <AppFlowBanner market={market as Parameters<typeof AppFlowBanner>[0]["market"]} />}
         {dataPanel && (
           <MarketDataPanel
             model={dataPanel}

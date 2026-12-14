@@ -36,6 +36,37 @@
 :root[data-theme="light"] .closing-soon-list .market-card-compact h3 {
     border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #09B5CE) 28%, transparent) !important
 }
+:root[data-theme="light"] .app-flow-banner {
+    border: 1px solid color-mix(in srgb, var(--app-flow-color) 35%, #DDD7CB);
+    background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 24%, transparent) 0, transparent 60%),
+    linear-gradient(160deg, var(--app-flow-deep), var(--background, #F7F5F0) 72%)
+}
+:root[data-theme="light"] .app-flow-closes {
+    background: rgba(11, 31, 42, 0.036);
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-face {
+    border: 3px solid #D4DADD;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-text strong {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-text span {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-text b {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-side strong {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .app-flow-vs {
+    background: rgba(11, 31, 42, 0.048)
+}
+:root[data-theme="light"] .app-flow-source {
+    color: #576F76
+}
 :root[data-theme="light"] .community-banner {
     border: 1px solid color-mix(in srgb, var(--community-color) 35%, #DDD7CB);
     background: radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--community-color) 28%, transparent) 0, transparent 60%),
