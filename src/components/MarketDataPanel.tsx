@@ -37,6 +37,8 @@ export type DataPanelModel = {
    * frozen or made-up chart. Without it (or when the server has no data) the card shows no chart.
    */
   trendQuery?: string;
+  /** An AssetClaw token's live chart from our server: one price every 30 seconds over the last hour. */
+  liveQuery?: string;
   /**
    * Coins that trade on Coinbase and Binance: the chart is the last hour of 1-minute prices read live from the
    * exchanges, the same feed as Quick Rounds, refreshed every minute. The server's chart is used only if both fail.
@@ -270,7 +272,10 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       ? { trendQuery: new URLSearchParams({ source, coinId: query.coinId, metric }).toString() }
       // The AssetClaw chart is the token's own price, so only its price markets draw it (not volume, trades or NFT sales).
       : source === "assetclaw" && (metric === "median_price_change_24h_pct" || metric === "price_usd") && typeof query.tokenAddress === "string" && query.tokenAddress
-        ? { trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString() }
+        ? {
+          trendQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString(),
+          liveQuery: new URLSearchParams({ source, token: query.tokenAddress }).toString(),
+        }
         : {}),
     headline: snapshot
       ? { label: medianMove ? "Median at listing" : "At listing", value: format(snapshot.value) }
@@ -320,6 +325,28 @@ function fetchTrend(trendQuery: string): Promise<number[] | null> {
   trendRequests.set(trendQuery, { at: Date.now(), value: request });
   // A failed request may be tried again by the next card.
   void request.then((result) => { if (!result) trendRequests.delete(trendQuery); });
+  return request;
+}
+
+/** Owner's request (14 Dec 2026): AssetClaw token cards change every 30 seconds, like a live crypto card. */
+export const ASSETCLAW_LIVE_REFRESH_MS = 30_000;
+const serverLiveRequests = new Map<string, { at: number; value: Promise<number[] | null> }>();
+
+/** The last hour of an AssetClaw token's US dollar price from our server, one point every 30 seconds. */
+function fetchServerLive(liveQuery: string): Promise<number[] | null> {
+  const known = serverLiveRequests.get(liveQuery);
+  if (known && Date.now() - known.at < ASSETCLAW_LIVE_REFRESH_MS - 5_000) return known.value;
+  const request = fetch(`${API_BASE_URL}/api/markets/public/live?${liveQuery}`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data: { trend?: unknown } | null) => {
+      const values = Array.isArray(data?.trend)
+        ? (data.trend as unknown[]).filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        : [];
+      return values.length >= 2 ? values : null;
+    })
+    .catch(() => null);
+  serverLiveRequests.set(liveQuery, { at: Date.now(), value: request });
+  void request.then((result) => { if (!result) serverLiveRequests.delete(liveQuery); });
   return request;
 }
 
@@ -400,20 +427,24 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const exchangeKey = model.exchange?.coinbase;
   useEffect(() => {
     setFetchedTrend(null);
-    if (!model.trendQuery && !model.exchange) return;
+    if (!model.trendQuery && !model.exchange && !model.liveQuery) return;
     let cancelled = false;
     const load = async () => {
       // Live exchange prices first (as in Quick Rounds); the server's chart only when the exchanges don't answer.
       const live = model.exchange ? await fetchLiveTrend(model.exchange) : null;
       if (cancelled) return;
       if (live) { setFetchedTrend({ values: live.values, window: "1h", from: live.source }); return; }
+      const serverLive = model.liveQuery ? await fetchServerLive(model.liveQuery) : null;
+      if (cancelled) return;
+      if (serverLive) { setFetchedTrend({ values: serverLive, window: "1h", from: model.source }); return; }
       const day = model.trendQuery ? await fetchTrend(model.trendQuery) : null;
       if (!cancelled && day) setFetchedTrend({ values: day, window: "24h", from: model.source });
     };
     void load();
-    const timer = window.setInterval(() => { void load(); }, model.exchange ? LIVE_REFRESH_MS : TREND_REFRESH_MS);
+    const every = model.exchange ? LIVE_REFRESH_MS : model.liveQuery ? ASSETCLAW_LIVE_REFRESH_MS : TREND_REFRESH_MS;
+    const timer = window.setInterval(() => { void load(); }, every);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [model.trendQuery, exchangeKey]); // the exchange market is identified by its Coinbase pair
+  }, [model.trendQuery, model.liveQuery, exchangeKey]); // the exchange market is identified by its Coinbase pair
   const trend = fetchedTrend?.values;
   // The change comes from the same real data the chart draws, over the window it covers.
   const change = trend ? trendChangePercent(trend) : undefined;
