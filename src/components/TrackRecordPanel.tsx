@@ -10,6 +10,7 @@ import { getTrackRecord, getValidatorProfiles, type TrackRecordMarket } from "..
 import { durationText, monthLabel, percentText, quickRoundsScore, recentMonths, seatRow } from "../utils/trackRecord";
 import BrandedSelect from "./BrandedSelect";
 import "./TrackRecordPanel.css";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 const CATEGORIES = ["Digital Assets", "Sports", "Economics", "Regional", "RWA"] as const;
 const QUICK_ROUNDS_CHECKED = 72; // the last 6 hours of 5-minute rounds
@@ -193,8 +194,8 @@ export default function TrackRecordPanel({ onOpenVerification }: { onOpenVerific
                 <span className={`track-outcome outcome-${market.outcome.toLowerCase()}`}>{market.outcome === "INVALID" ? "REFUND" : market.outcome}</span>
               </div>
               {openable
-                ? <button type="button" className="track-row-question" onClick={() => onOpenVerification(market.marketId)}>{market.question}</button>
-                : <p className="track-row-question">{market.question}</p>}
+                ? <button type="button" className="track-row-question" onClick={() => onOpenVerification(market.marketId)}>{shortTinyInText(market.question)}</button>
+                : <p className="track-row-question">{shortTinyInText(market.question)}</p>}
               <div className="track-row-facts">
                 <span>Crowd pick: <strong>{market.favourite ?? "none"}</strong>{market.crowdRight === true ? <CheckCircle2 size={15} className="track-right" aria-label="right" /> : market.crowdRight === false ? <XCircle size={15} className="track-wrong" aria-label="wrong" /> : null}</span>
                 <span>{market.wallets} {market.wallets === 1 ? "person" : "people"}</span>

@@ -20,6 +20,7 @@ import { safeHttpUrl } from "../utils/safeUrl";
 import { checkVerifyValidator } from "../verify/verifyValidatorApi";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { formatFigure } from "../utils/formatFigure";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 /**
  * Validator dashboard: results are decided on Asset Oracle Verify (5 validators, 3 matching votes), so votes go to
@@ -367,7 +368,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                         if (next.has(id)) next.delete(id); else next.add(id);
                         return next;
                       })} />
-                      <span><strong>{rec.proposedOutcome}</strong> · #{id} {row.market.question} <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{rec.provider} <ArrowUpRight size={12} /></a></span>
+                      <span><strong>{rec.proposedOutcome}</strong> · #{id} {shortTinyInText(row.market.question)} <a href={safeHttpUrl(rec.sourceUrl) ?? undefined} target="_blank" rel="noreferrer">{rec.provider} <ArrowUpRight size={12} /></a></span>
                     </label>
                   </li>;
                 })}
@@ -391,7 +392,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
               const dueAt = resultDueFor(row);
               if (tooEarly(row, now) && dueAt !== null) return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Result not out yet</span></div>
-                <h2>{row.market.question}</h2>
+                <h2>{shortTinyInText(row.market.question)}</h2>
                 <p>{rulesText(row.market.resolutionRules)}</p>
                 <div className="validator-evidence">
                   <span>Status</span>
@@ -403,7 +404,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
               const awaitingEvidence = !dispute && !rec && now < evidenceFrom + EVIDENCE_HANDOFF_MS;
               if (awaitingEvidence) return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Awaiting evidence</span></div>
-                <h2>{row.market.question}</h2>
+                <h2>{shortTinyInText(row.market.question)}</h2>
                 <p>{rulesText(row.market.resolutionRules)}</p>
                 <div className="validator-evidence">
                   <span>Status</span>
@@ -413,7 +414,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
               </article>;
               return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">{dispute ? `Disputed · was ${OUTCOME_LABEL[row.question.challengedOutcome] ?? "?"}` : "Ready for validation"}</span></div>
-                <h2>{row.market.question}</h2>
+                <h2>{shortTinyInText(row.market.question)}</h2>
                 <p className={`validator-vote-count${now > deadlineMs - 3_600_000 ? " time-slot-overdue" : ""}`}>Vote before {new Date(deadlineMs).toLocaleString()}{dispute ? " (after that the result is INVALID)" : " (after that the result is proposed as INVALID)"}</p>
                 <p>{rulesText(row.market.resolutionRules)}</p>
                 <div className="validator-market-meta"><span>Closed {new Date(Number(row.market.closeTime) * 1000).toLocaleString()}</span><span>Pool: {(Number(row.market.totalStaked) / 10 ** transaction.feeTokenDecimals).toLocaleString(undefined, { maximumFractionDigits: 2 })} {NETWORK.feeToken.symbol}</span></div>

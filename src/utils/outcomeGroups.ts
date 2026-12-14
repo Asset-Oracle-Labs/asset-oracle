@@ -1,3 +1,4 @@
+import { formatTiny } from "./tinyNumber";
 /**
  * Multi-outcome and range markets (mainnet): several YES/NO markets that answer one question, such as
  * "Where will Bitcoin be in one week?" with five price levels. The backend ties them with
@@ -51,7 +52,7 @@ export function optionLabel(market: OutcomeMarket): string {
   const word = WORD[text(market.resolutionRule?.comparison).toUpperCase()];
   if (typeof value !== "number" || !Number.isFinite(value) || !word) return market.question;
   const currency = text(market.resolutionRule?.currency).toUpperCase();
-  const number = value.toLocaleString("en-US", { maximumFractionDigits: 8 });
+  const number = formatTiny(value) ?? value.toLocaleString("en-US", { maximumFractionDigits: 8 });
   return currency === "USD" ? `${word} $${number}` : `${word} ${number}${currency ? ` ${currency}` : ""}`;
 }
 

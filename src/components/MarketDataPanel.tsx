@@ -5,6 +5,7 @@ import {
   binanceCandlesUrlFor, coinbaseCandlesUrlFor, exchangeMarketFor, parseBinanceCandles, parseCoinbaseCandles,
   type ExchangeMarket, type FeedSource,
 } from "../utils/priceFeed";
+import { formatTiny } from "../utils/tinyNumber";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -113,10 +114,14 @@ function usd(value: number, alwaysCompact: boolean): string {
   if (abs >= 1e6 && (alwaysCompact || abs >= 1e8)) return `$${(value / 1e6).toFixed(2)}M`;
   if (abs >= 1000) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
   if (abs >= 1) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  const tiny = formatTiny(value, 4);
+  if (tiny) return `$${tiny}`;
   return `$${value.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
 }
 
 function plainNumber(value: number): string {
+  const tiny = formatTiny(value, 5);
+  if (tiny) return tiny;
   return Math.abs(value) >= 100
     ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
     : value.toLocaleString("en-US", { maximumSignificantDigits: 5 });
@@ -168,7 +173,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       const unit = /\.(btc|eth|xau)$/i.exec(metric)?.[1]?.toUpperCase();
       tag = "PRICE";
       subtitle = unit ? `Price in ${unit === "BTC" ? "bitcoin" : unit === "ETH" ? "ether" : "gold (troy ounces)"}` : "Price in US dollars";
-      format = unit ? (value) => `${value.toLocaleString("en-US", { maximumSignificantDigits: 5 })} ${unit}` : (value) => usd(value, false);
+      format = unit ? (value) => `${formatTiny(value, 5) ?? value.toLocaleString("en-US", { maximumSignificantDigits: 5 })} ${unit}` : (value) => usd(value, false);
     }
   } else if (source === "assetchain") {
     const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
@@ -220,7 +225,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     tag = "FX RATE";
     title = `${base} → ${CURRENCY_NAMES[quote] ?? quote}`;
     subtitle = `${base}/${quote} · daily rate`;
-    format = (value) => value.toLocaleString("en-US", { maximumFractionDigits: value < 1 ? 6 : 4 });
+    format = (value) => formatTiny(value) ?? value.toLocaleString("en-US", { maximumFractionDigits: value < 1 ? 6 : 4 });
   } else if (source === "fred") {
     tag = fred?.tag ?? "MACRO";
     title = fred?.title ?? (series || "Economic series");

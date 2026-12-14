@@ -11,6 +11,7 @@ import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress, assetOracleMarket
 import { VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { shortAddress } from "../utils/ownerHandover";
 import { splitValidationRows, validationStage, type ValidationMarket, type ValidationQuestion, type ValidationRow } from "../utils/ownerValidation";
+import { shortTinyInText } from "../utils/tinyNumber";
 
 /**
  * Admin › Validation (owner only, read only): what the Verify validators are working on, without any vote buttons.
@@ -184,7 +185,7 @@ export default function OwnerValidationPanel({ address, authenticate }: {
             const voters = votersOf(row);
             return <article key={row.market.id.toString()} className="validator-market-card">
               <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{row.market.id.toString()}</strong></div>
-              <h3>{row.market.question}</h3>
+              <h3>{shortTinyInText(row.market.question)}</h3>
               <p className="market-description">Closed {when(Number(row.market.closeTime) * 1000)}</p>
               <p className="validator-vote-count">{statusLine(row)}</p>
               {voters && voters.length > 0 && <p className="market-description">Voted: {voters.map((seat) => `Seat ${roster.indexOf(seat) + 1} (${shortAddress(seat)})`).join(", ")}</p>}
