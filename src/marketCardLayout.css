@@ -286,3 +286,47 @@
 .regional-card .rc-type { color: var(--rc-soft); }
 .rc-icon { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--rc) 22%, transparent); color: var(--rc-soft); flex: none; }
 .regional-card .rc-track:not(.rc-air) { background: color-mix(in srgb, var(--rc) 14%, #173B46); }
+
+/* AssetClaw Genesis card (owner-approved sample, 14 Dec 2026): blue, the Genesis 625 characters across the top. It stays
+   dark blue in the light theme too, as AssetClaw's own card, so its colours are named variables the light-theme
+   builder leaves alone (no colour is written straight into a rule). */
+.genesis-card {
+  --gc-navy: #0A1A3F; --gc-deep: #0B1F2A; --gc-teal: #0B2A35; --gc-blue: #2E6BFF; --gc-cyan: #12D9F5; --gc-gold: #E8B54A;
+  --gc-pale: #F2FCFF; --gc-grey: #8DA9B3; --gc-sky: #9DB9FF; --gc-track: #173B46; --gc-snow: #FFFFFF;
+  --gc-halo: rgba(18, 217, 245, 0.18); --gc-glare: rgba(46, 107, 255, 0.28); --gc-chip: rgba(46, 107, 255, 0.9);
+  --gc-chip-dark: rgba(7, 26, 36, 0.8); --gc-chip-edge: rgba(18, 217, 245, 0.5); --gc-veil: rgba(10, 26, 63, 0.1);
+  --gc-box: rgba(46, 107, 255, 0.12); --gc-box-edge: rgba(46, 107, 255, 0.35); --gc-yes: rgba(18, 217, 245, 0.12); --gc-no: rgba(46, 107, 255, 0.14);
+  position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; cursor: pointer;
+  border-radius: 18px; border: 1px solid var(--gc-blue); color: var(--gc-pale); font-family: Inter, system-ui, sans-serif;
+  background: linear-gradient(180deg, var(--gc-navy) 0%, var(--gc-deep) 62%, var(--gc-teal) 100%);
+  box-shadow: 0 0 0 1px var(--gc-halo), 0 14px 30px var(--gc-glare);
+}
+.genesis-card:focus-visible { outline: 2px solid var(--gc-cyan); outline-offset: 2px; }
+.gc-banner { position: relative; height: 70px; flex-shrink: 0; }
+.gc-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gc-banner-shade { position: absolute; inset: 0; background: linear-gradient(180deg, var(--gc-veil) 0%, var(--gc-navy) 100%); }
+.gc-chips { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: center; }
+.gc-brand { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; color: var(--gc-pale); background: var(--gc-chip); padding: 4px 8px; border-radius: 999px; }
+.gc-status { font-size: 9px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gc-cyan); background: var(--gc-chip-dark); border: 1px solid var(--gc-chip-edge); padding: 3px 8px; border-radius: 999px; }
+.gc-kicker { position: absolute; left: 12px; bottom: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--gc-sky); }
+.gc-body { padding: 6px 14px 12px; display: flex; flex-direction: column; gap: 8px; flex-grow: 1; min-height: 0; }
+.gc-q { margin: 0; font-size: 13.5px; line-height: 1.32; font-weight: 600; color: var(--gc-pale); }
+.gc-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10.5px; color: var(--gc-grey); margin-bottom: 4px; }
+.gc-line b { color: var(--gc-pale); }
+.gc-line b.gc-gold, .gc-gold { color: var(--gc-gold); }
+.gc-line b.gc-cyan { color: var(--gc-cyan); }
+.gc-track { position: relative; height: 7px; border-radius: 4px; background: var(--gc-track); }
+.gc-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gc-blue), var(--gc-cyan)); }
+.gc-marker { position: absolute; top: -3px; width: 2px; height: 13px; margin-left: -1px; background: var(--gc-gold); }
+.gc-box { background: var(--gc-box); border: 1px solid var(--gc-box-edge); border-radius: 8px; padding: 6px 8px; }
+.gc-box .gc-line { margin-bottom: 0; }
+.gc-yn { display: flex; gap: 8px; margin-top: auto; }
+.gc-yn > * { flex: 1; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font: 700 12.5px Inter, system-ui, sans-serif; box-sizing: border-box; }
+.gc-yn .gc-yes { border: 1px solid var(--gc-cyan); background: var(--gc-yes); color: var(--gc-cyan); }
+.gc-yn .gc-no { border: 1px solid var(--gc-blue); background: var(--gc-no); color: var(--gc-sky); }
+.gc-yn button { cursor: pointer; }
+.gc-yn button:active { transform: scale(0.97); }
+.gc-yn button:focus-visible { outline: 2px solid var(--gc-snow); outline-offset: 2px; }
+.gc-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--gc-grey); }
+.gc-foot a { text-decoration: none; font-weight: 600; }
+.gc-foot a:hover { text-decoration: underline; }

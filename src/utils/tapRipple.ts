@@ -4,7 +4,7 @@
  */
 export const RIPPLE_TARGETS = [
   "button", "a[href]", "[role='button']", "[role='tab']", "[role='menuitem']", "[role='option']", "summary", "label[for]",
-  ".market-card", ".regional-card",
+  ".market-card", ".regional-card", ".genesis-card",
 ].join(",");
 
 /** Pure: the ripple's size and position for a tap at (x, y) inside a box. */

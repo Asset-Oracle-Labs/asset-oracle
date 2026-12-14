@@ -34,6 +34,8 @@ import RangeCard, { RangeLogoImage } from "../components/RangeCard";
 import { buildRangeSets, endedBetween, formatRangeValue, ladderRows, openValueOf, rangeQuestion, setPool } from "../utils/rangeCards";
 import { groupByOutcome, outcomeKeyOf } from "../utils/outcomeGroups";
 import RegionalCard from "../components/RegionalCard";
+import GenesisCard from "../components/GenesisCard";
+import { genesisCardModel } from "../utils/genesisCard";
 import { useFitCards } from "../hooks/useFitCards";
 import { useProgressiveCount } from "../hooks/useProgressiveCount";
 import { regionalSceneOf } from "../utils/regionalScene";
@@ -425,6 +427,20 @@ export default function MarketsPage({
       ? <button type="button" className={`market-card-pick market-card-pick-${side}`} aria-label={`Pick ${side.toUpperCase()}: ${market.question}`}
           onClick={(event) => { event.stopPropagation(); onOpenMarket(market, side); }} onKeyDown={(event) => event.stopPropagation()}>{label}</button>
       : <span className={`market-card-pick-${side}`}>{label}</span>;
+    // AssetClaw Genesis markets (owner, 14 Dec 2026): the blue Genesis card, at the size of every other card.
+    const genesisModel = mini ? null : genesisCardModel(market.resolutionRule as Parameters<typeof genesisCardModel>[0], (iso) =>
+      new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: displayTimeZone(currentSettings()) }));
+    if (genesisModel) {
+      const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
+      const status = cardStatus(market, liveMarketIds, settledMarketIds);
+      return (
+        <article className="genesis-card" data-kind={genesisModel.kind} key={market.id} role="button" tabIndex={0} onClick={open}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
+          <GenesisCard model={genesisModel} market={market} status={status} closes={formatClosingDateTime(market.closesAt)}
+            onPick={status !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
+        </article>
+      );
+    }
     if (regionalScene) {
       const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
       return (
