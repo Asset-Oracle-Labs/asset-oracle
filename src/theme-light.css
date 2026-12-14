@@ -41,6 +41,9 @@
     background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 24%, transparent) 0, transparent 60%),
     linear-gradient(160deg, var(--app-flow-deep), var(--background, #F7F5F0) 72%)
 }
+:root[data-theme="light"] .app-flow-closing {
+    color: #0B1F2A
+}
 :root[data-theme="light"] .app-flow-closes {
     background: rgba(11, 31, 42, 0.036);
     color: #0B1F2A

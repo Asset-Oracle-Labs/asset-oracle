@@ -39,34 +39,41 @@ export default function AppFlowBanner({ market }: { market: FlowMarket }) {
   if (!model) return null;
   const closes = closingLine(market.closesAt);
   return (
-    <div className={`app-flow-banner app-flow-${model.kind}`} role="group" aria-label="Stablecoin app market">
+    <div className={`app-flow-banner app-flow-kind-${model.kind}`} role="group" aria-label="Stablecoin app market">
       <span className="app-flow-glow" aria-hidden="true" />
-      <div className="app-flow-head">
-        <span className="app-flow-tag"><ArrowDownToLine size={11} aria-hidden="true" /> {model.kind === "race" ? "App race" : "Stablecoin app"} · Weekly</span>
-        {closes && <span className="app-flow-closes">{closes}</span>}
-      </div>
       {model.kind === "race" ? (
-        <div className="app-flow-race">
-          <span className="app-flow-side">
-            <AppDisc app={model.app} size="medium" />
-            <strong>{model.app.name}</strong>
-          </span>
-          <span className="app-flow-vs" aria-label="versus">VS</span>
-          <span className="app-flow-side">
-            <AppDisc app={model.versus} size="medium" />
-            <strong>{model.versus.name}</strong>
-          </span>
-        </div>
+        <>
+          {/* A race (owner, 14 Dec 2026): the label at the top left, both logos under it, then the closing day. */}
+          <span className="app-flow-label"><ArrowDownToLine size={12} aria-hidden="true" /> App race · Weekly</span>
+          <div className="app-flow-race">
+            <span className="app-flow-side">
+              <AppDisc app={model.app} size="medium" />
+              <strong>{model.app.name}</strong>
+            </span>
+            <span className="app-flow-vs" aria-label="versus">VS</span>
+            <span className="app-flow-side">
+              <AppDisc app={model.versus} size="medium" />
+              <strong>{model.versus.name}</strong>
+            </span>
+          </div>
+          {closes && <span className="app-flow-closing">{closes}</span>}
+        </>
       ) : (
-        <div className="app-flow-body">
-          <AppDisc app={model.app} size="large" />
-          <span className="app-flow-text">
-            <strong>{model.app.name}</strong>
-            {model.line !== null
-              ? <span><b>{compactDollars(model.line)}</b> in stablecoins over its last 7 days</span>
-              : <span>Stablecoins customers deposited this week</span>}
-          </span>
-        </div>
+        <>
+          <div className="app-flow-head">
+            <span className="app-flow-tag"><ArrowDownToLine size={11} aria-hidden="true" /> Stablecoin app · Weekly</span>
+            {closes && <span className="app-flow-closes">{closes}</span>}
+          </div>
+          <div className="app-flow-body">
+            <AppDisc app={model.app} size="large" />
+            <span className="app-flow-text">
+              <strong>{model.app.name}</strong>
+              {model.line !== null
+                ? <span><b>{compactDollars(model.line)}</b> in stablecoins over its last 7 days</span>
+                : <span>Stablecoins customers deposited this week</span>}
+            </span>
+          </div>
+        </>
       )}
       <span className="app-flow-source">Money in, in US dollars · Data: AfriFlux</span>
     </div>
