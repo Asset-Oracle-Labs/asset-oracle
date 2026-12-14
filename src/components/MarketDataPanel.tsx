@@ -419,8 +419,10 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const change = trend ? trendChangePercent(trend) : undefined;
   const up = (change ?? 0) >= 0;
   const now = trend?.[trend.length - 1];
-  // With a listing value the gauge shows it, so the big number is the latest real value; otherwise the target stays.
-  const showNow = now !== undefined && model.listingValue !== undefined;
+  // With a chart the big number is the latest real value. The target moves to the gauge when there is a listing value,
+  // and to a line under the chart when there is not (an AssetClaw token whose listing median could not be read).
+  const showNow = now !== undefined;
+  const targetLine = showNow && !model.gauge ? model.headline : null;
   const headline = showNow ? { label: "Now", value: model.formatValue(now) } : model.headline;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
@@ -456,6 +458,11 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           color={up ? "#46e39a" : "#ff7a8e"}
           label={`${model.title}: last ${fetchedTrend?.window === "1h" ? "hour, live from" : "24 hours, from"} ${fetchedTrend?.from}`}
         />
+      )}
+      {targetLine && (
+        <div className="data-panel-gauge-labels">
+          <span>{targetLine.label} <b>{targetLine.value}</b></span>
+        </div>
       )}
       {model.gauge && (
         <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
