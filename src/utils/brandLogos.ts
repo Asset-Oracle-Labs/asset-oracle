@@ -75,6 +75,9 @@ const BY_AFRIFLUX_VENUE: Record<string, BrandLogo> = {
   spenda: logo("spenda", "Spenda"),
   hyperfx: logo("hyperfx", "HyperFX"),
   flutterwave: logo("flutterwave", "Flutterwave"),
+  // Weekly markets (owner, 14 Dec 2026): each app's own mark as AfriFlux shows it, cut to our circle.
+  obiex: logo("obiex", "Obiex"),
+  greyfinance: logo("greyfinance", "Grey Finance"),
 };
 
 /** CoinMarketCap coin slugs. */
