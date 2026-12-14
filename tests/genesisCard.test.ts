@@ -6,11 +6,12 @@ const day = (iso: string) => iso.slice(0, 10);
 const rule = (metric: string, genesisCard?: Record<string, unknown>, targetValue = 0) =>
   ({ sourceId: "assetclaw", metric, targetValue, query: genesisCard ? { genesisCard } : {} });
 
-test("only the three Genesis metrics get the blue card", () => {
+test("only the Genesis metrics get the blue card", () => {
   assert.equal(genesisKindOf(rule("nft_mints_7d")), "mints");
   assert.equal(genesisKindOf(rule("chain_pulse")), "pulse");
   assert.equal(genesisKindOf(rule("whale_trades_24h")), "whales");
-  assert.equal(genesisKindOf(rule("nft_sales_7d")), null);
+  assert.equal(genesisKindOf(rule("nft_sales_7d")), "sales");
+  assert.equal(genesisKindOf(rule("median_price_change_24h_pct")), null);
   assert.equal(genesisKindOf({ sourceId: "coingecko", metric: "chain_pulse" }), null);
 });
 
@@ -45,4 +46,19 @@ test("whale card: the last trade of $500 or more, or a plain line when there is 
   const none = genesisCardModel(rule("whale_trades_24h", { kind: "whales", lastUsd: null, count7d: 0 }), day)!;
   assert.equal(none.left.text, "No trade of $500 or more in the last 7 days");
   assert.equal(none.boxDate, undefined);
+});
+
+test("the older Genesis sales markets use the blue card, with the sales they need", () => {
+  const daily = genesisCardModel({ sourceId: "assetclaw", metric: "nft_sales_24h", comparison: "ABOVE", targetValue: 0, query: {} }, (iso) => iso);
+  assert.equal(genesisKindOf({ sourceId: "assetclaw", metric: "nft_sales_7d" }), "sales");
+  assert.equal(daily?.kind, "sales");
+  assert.equal(daily?.kicker, "GENESIS 625 SALES · DAILY");
+  assert.equal(daily?.left.text, "625 Claws in the collection");
+  assert.equal(daily?.right?.strong, "1 sale");
+  const weekly = genesisCardModel({ sourceId: "assetclaw", metric: "nft_sales_7d", comparison: "ABOVE", targetValue: 5, query: {} }, (iso) => iso);
+  assert.equal(weekly?.kicker, "GENESIS 625 SALES · WEEKLY");
+  assert.equal(weekly?.right?.strong, "6 sales");
+  const atLeast = genesisCardModel({ sourceId: "assetclaw", metric: "nft_sales_7d", comparison: "AT_LEAST", targetValue: 1, query: {} }, (iso) => iso);
+  assert.equal(atLeast?.right?.strong, "1 sale");
+  assert.equal(atLeast?.bar, undefined);
 });

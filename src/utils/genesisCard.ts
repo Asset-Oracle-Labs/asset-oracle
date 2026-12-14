@@ -2,13 +2,16 @@
  * The blue AssetClaw Genesis card (owner-approved sample, 14 Dec 2026): one card style for the weekly Genesis 625 mint
  * market, the daily Asset Chain Pulse market and the daily whale trade market. The figures come from the snapshot the
  * server took when the market was listed (query.genesisCard); they are context only and never decide the market.
- * Pure, easy to test.
+ * Owner's request (14 Dec 2026): the older Genesis sales markets still open on the site use the same card, so the
+ * design can be checked on a live market. Pure, easy to test.
  */
-export type GenesisKind = "mints" | "pulse" | "whales";
+export type GenesisKind = "mints" | "pulse" | "whales" | "sales";
 
-type Rule = { sourceId?: unknown; metric?: unknown; targetValue?: unknown; query?: Record<string, unknown> | null } | null | undefined;
+type Rule = { sourceId?: unknown; metric?: unknown; comparison?: unknown; targetValue?: unknown; query?: Record<string, unknown> | null } | null | undefined;
 
-const KINDS: Record<string, GenesisKind> = { nft_mints_7d: "mints", chain_pulse: "pulse", whale_trades_24h: "whales" };
+const KINDS: Record<string, GenesisKind> = {
+  nft_mints_7d: "mints", chain_pulse: "pulse", whale_trades_24h: "whales", nft_sales_24h: "sales", nft_sales_7d: "sales",
+};
 
 export const GENESIS_SUPPLY = 625;
 /** Where Genesis 625 Claws are minted. */
@@ -62,6 +65,19 @@ export function genesisCardModel(rule: Rule, formatDate: (iso: string) => string
       left: minted === null ? { text: `${GENESIS_SUPPLY} Claws in the collection` } : { text: "", strong: `${minted} / ${supply}`, after: " minted" },
       ...(special ? { right: { text: "Next special: ", strong: special, tone: "gold" as const } } : {}),
       ...(minted === null ? {} : { bar: { fill: Math.max(1, Math.min(100, (minted / supply) * 100)) } }),
+    };
+  }
+  if (kind === "sales") {
+    // The fewest sales that make it YES: "above 5" is 6, "at least 1" is 1.
+    const comparison = String(rule?.comparison ?? "").trim().toUpperCase();
+    const needed = target === null ? null
+      : comparison === "ABOVE" || comparison === "GREATER_THAN" ? Math.floor(target) + 1
+      : comparison === "AT_LEAST" || comparison === "GREATER_THAN_OR_EQUAL" ? Math.ceil(target) : null;
+    const weekly = String(rule?.metric ?? "").trim().toLowerCase() === "nft_sales_7d";
+    return {
+      kind, kicker: `GENESIS 625 SALES · ${weekly ? "WEEKLY" : "DAILY"}`,
+      left: { text: `${GENESIS_SUPPLY} Claws in the collection` },
+      ...(needed === null || needed < 1 ? {} : { right: { text: "Needs ", strong: `${needed} ${needed === 1 ? "sale" : "sales"}`, tone: "gold" as const } }),
     };
   }
   if (kind === "pulse") {
