@@ -84,41 +84,20 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
-/* ---------- Page changes: a calm cross-fade, nothing slides (where supported) ---------- */
-/* Moving the whole page sideways read as dragging; a fade alone feels like one screen becoming the next. */
-::view-transition-group(root) {
-  animation-duration: 220ms;
+/* ---------- Page changes: a quick, light fade that never holds the page back ---------- */
+/* Pages change at once (ui/transition.ts). The new page starts mostly visible and settles in, so a tap is answered
+   on the next frame and the screen never goes blank. */
+@keyframes ao-page-soft-in {
+  from { opacity: .6; }
+  to { opacity: 1; }
 }
-::view-transition-old(root) {
-  animation: ao-view-out 140ms ease-out both;
+.page-content,
+.page-content.ao-fade-in {
+  animation: ao-page-soft-in 160ms cubic-bezier(.25, .1, .25, 1) both;
 }
-::view-transition-new(root) {
-  animation: ao-view-in 220ms cubic-bezier(.25, .1, .25, 1) both;
-}
-@keyframes ao-view-out {
-  to { opacity: 0; }
-}
-@keyframes ao-view-in {
-  from { opacity: 0; }
-}
-/* The header and bottom menu stay still while the page changes. */
-.header { view-transition-name: ao-header; }
-.bottom-navigation { view-transition-name: ao-bottom-nav; }
-
 @media (prefers-reduced-motion: reduce) {
   .globe-stage { transform: none; transition: none; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none; }
-}
-
-/* Where the browser cross-fades pages itself, the older page fade-in is not needed. */
-@supports (view-transition-name: none) {
-  .page-content { animation: none; }
-}
-
-/* Fallback for browsers without View Transitions: tabs and Back/Forward fade in the same way. */
-.page-content.ao-fade-in {
-  animation: ao-page-enter 220ms cubic-bezier(.25, .1, .25, 1) both;
+  .page-content, .page-content.ao-fade-in { animation: none; }
 }
 
 /* Touch screens: cards stay still under the finger. No lift or tilt on tap or while scrolling
@@ -137,5 +116,25 @@
   .validator-market-card, .validator-market-card:hover {
     transform: none !important;
     transition-property: border-color, box-shadow, background-color !important;
+  }
+}
+
+/* ---------- PC: a still background that is not redrawn while scrolling ---------- */
+/* The dark page background was "background-attachment: fixed", which makes the browser repaint the whole screen
+   on every step of a scroll on PC (phones already used a normal background). The same picture now sits on its own
+   fixed layer behind the page, which the graphics chip just keeps in place. It looks exactly the same. */
+@media (min-width: 761px) {
+  :root:not([data-theme="light"]) body {
+    background-attachment: scroll;
+  }
+  :root:not([data-theme="light"]) body::after {
+    position: fixed;
+    z-index: -2;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    background: inherit;
+    background-attachment: scroll;
+    will-change: transform;
   }
 }

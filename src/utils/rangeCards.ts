@@ -5,6 +5,7 @@
  * Pure helpers, easy to test.
  */
 import { outcomeKeyOf, type OutcomeMarket } from "./outcomeGroups";
+import { formatNumber, formatDateParts } from "./intlCache";
 
 export type RangeMarket = OutcomeMarket & { resolvesAt?: string | null; totalStaked?: string | null };
 
@@ -56,10 +57,10 @@ export function formatRangeValue(value: number, currency?: string | null): strin
   const code = text(currency).toUpperCase();
   const abs = Math.abs(value);
   const number = abs >= 1000
-    ? value.toLocaleString("en-US", { maximumFractionDigits: 0 })
+    ? formatNumber(value, "en-US", { maximumFractionDigits: 0 })
     : abs >= 1
-      ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
-      : value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
+      ? formatNumber(value, "en-US", { maximumFractionDigits: 2 })
+      : formatNumber(value, "en-US", { maximumSignificantDigits: 3 });
   const symbol = SYMBOLS[code];
   if (symbol) return `${symbol}${number}`;
   return code ? `${number} ${code}` : number;
@@ -69,7 +70,7 @@ export function formatRangeValue(value: number, currency?: string | null): strin
 export function rangeQuestion(title: string, decidedAt: string | null | undefined, timeZone?: string): string {
   const at = Date.parse(decidedAt ?? "");
   if (!Number.isFinite(at) || !/\s+in one week\?$/i.test(title)) return title;
-  const day = new Date(at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(timeZone ? { timeZone } : {}) });
+  const day = formatDateParts(new Date(at), "en-GB", { weekday: "short", day: "numeric", month: "short", ...(timeZone ? { timeZone } : {}) });
   return title.replace(/\s+in one week\?$/i, ` on ${day.replace(",", "")}?`);
 }
 

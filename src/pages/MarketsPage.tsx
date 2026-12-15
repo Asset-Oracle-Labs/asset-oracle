@@ -47,6 +47,7 @@ import "../marketCardTheme.css";
 import "./BrowseTop.css";
 import { currentSettings, displayTimeZone, oddsLabel } from "../settings/settingsStore";
 import { useQueryTab } from "../hooks/useRouteTab";
+import { formatNumber, formatDateParts } from "../utils/intlCache";
 
 const SORT_ORDERS = ["closing", "newest", "popular", "question"] as const;
 const STATUS_VIEWS = ["all", "live", "disputed", "refundable", "settled"] as const;
@@ -88,7 +89,7 @@ function formatClosingDateTime(value: string | undefined): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Closing time unavailable";
   const timeZone = displayTimeZone(currentSettings());
-  return `Closing: ${date.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone })}${timeZone ? "" : " (your time)"}`;
+  return `Closing: ${formatDateParts(date, "en-NG", { dateStyle: "medium", timeStyle: "short", timeZone })}${timeZone ? "" : " (your time)"}`;
 }
 type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
 
@@ -395,7 +396,7 @@ export default function MarketsPage({
   function formatPool(market: DisplayMarket): string {
     const people = market.participantCount ?? 0;
     const staked = market.totalStaked ? Number(formatUnits(BigInt(market.totalStaked), feeDecimals)) : 0;
-    return `${staked.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
+    return `${formatNumber(staked, undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
   }
 
   /** mini: the same card at the "Closing soon" size (no banner, data panel or description). */
@@ -429,7 +430,7 @@ export default function MarketsPage({
       : <span className={`market-card-pick-${side}`}>{label}</span>;
     // AssetClaw Genesis markets (owner, 14 Dec 2026): the blue Genesis card, at the size of every other card.
     const genesisModel = mini ? null : genesisCardModel(market.resolutionRule as Parameters<typeof genesisCardModel>[0], (iso) =>
-      new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: displayTimeZone(currentSettings()) }));
+      formatDateParts(new Date(iso), "en-NG", { day: "numeric", month: "short", timeZone: displayTimeZone(currentSettings()) }));
     if (genesisModel) {
       const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
       const status = cardStatus(market, liveMarketIds, settledMarketIds);
@@ -558,22 +559,23 @@ export default function MarketsPage({
     : null;
   // Multi-outcome and range markets (mainnet): the levels of one question show as one card.
   const outcomeByKey = new Map((groupMatches ? groupByOutcome(visibleMarkets).groups : []).map((group) => [group.key, group]));
-  function renderGrid() {
+  // Each entry draws one card only when it is called, so a tap re-draws the cards on screen, not all 170.
+  function renderGrid(): Array<() => ReactNode> {
     const shown = new Set<string>();
-    return visibleMarkets.flatMap((market, index) => {
+    return visibleMarkets.flatMap((market, index): Array<() => ReactNode> => {
       const outcomeKey = outcomeKeyOf(market);
       const outcome = outcomeKey ? outcomeByKey.get(outcomeKey) : undefined;
       if (outcome) {
         if (shown.has(`outcome-${outcome.key}`)) return [];
         shown.add(`outcome-${outcome.key}`);
-        return [<OutcomeCard key={`outcome-${outcome.key}`} group={outcome} kicker={categoryLine(market.label, null)} onOpenOption={(option) => onOpenMarket(option)} />];
+        return [() => <OutcomeCard key={`outcome-${outcome.key}`} group={outcome} kicker={categoryLine(market.label, null)} onOpenOption={(option) => onOpenMarket(option)} />];
       }
       const key = matchKeyOf(market);
       const group = key ? groupByKey.get(key) : undefined;
-      if (!group) return [renderMarketCard(market, index)];
+      if (!group) return [() => renderMarketCard(market, index)];
       if (shown.has(group.key)) return [];
       shown.add(group.key);
-      return [<MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />];
+      return [() => <MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />];
     });
   }
 
@@ -597,7 +599,7 @@ export default function MarketsPage({
   }
   function poolLine(markets: DisplayMarket[]): string {
     const whole = Number(formatUnits(setPool(markets), feeDecimals));
-    return `${whole.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol}`;
+    return `${formatNumber(whole, undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol}`;
   }
   function renderRangeSets(list: DisplayMarket[], settled: boolean) {
     const timeZone = displayTimeZone(currentSettings()) || undefined;
@@ -853,7 +855,7 @@ export default function MarketsPage({
         </div>
       ) : (
         <>
-          <div className="market-grid">{gridItems.slice(0, progressive.count)}</div>
+          <div className="market-grid">{gridItems.slice(0, progressive.count).map((draw) => draw())}</div>
           {!progressive.done && <div ref={progressive.sentinel} className="market-grid-more" aria-hidden="true" />}
         </>
       )}

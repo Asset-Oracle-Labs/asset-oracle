@@ -1,3 +1,5 @@
+import { formatDateParts } from "./intlCache";
+
 export function formatDate(value: string): string {
   let date: Date;
 
@@ -12,7 +14,7 @@ export function formatDate(value: string): string {
     return "Date unavailable";
   }
 
-  return date.toLocaleDateString(undefined, {
+  return formatDateParts(date, undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",

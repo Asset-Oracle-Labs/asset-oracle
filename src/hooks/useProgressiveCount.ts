@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from "react";
 
 const FIRST = 12;
 const STEP = 24;
+const SCROLL_QUIET_MS = 400;
+
+// When the page last scrolled, shared by every list on the page.
+let lastScrollAt = -Infinity;
+if (typeof window !== "undefined") {
+  window.addEventListener("scroll", () => { lastScrollAt = performance.now(); }, { passive: true, capture: true });
+}
 
 /**
  * Long lists (the Markets page has 120+ cards, each with a live chart) are put on screen a few at a time, so a tap
@@ -32,9 +39,18 @@ export function useProgressiveCount(total: number, resetKey: string) {
       }, { rootMargin: "1200px 0px" });
       observer.observe(element);
     }
-    // Keep filling in the background too, so search-in-page and quick scrolls find every card soon after.
+    // Keep filling in the background too, so search-in-page and quick scrolls find every card soon after. This waits
+    // for a quiet moment with no scrolling, so new cards are never drawn in the middle of a swipe.
     const useIdle = typeof window.requestIdleCallback === "function";
-    const handle = useIdle ? window.requestIdleCallback(grow, { timeout: 1500 }) : window.setTimeout(grow, 400);
+    let handle = 0;
+    const backgroundGrow = () => {
+      if (performance.now() - lastScrollAt < SCROLL_QUIET_MS) { schedule(); return; }
+      grow();
+    };
+    const schedule = () => {
+      handle = useIdle ? window.requestIdleCallback(backgroundGrow, { timeout: 4000 }) : window.setTimeout(backgroundGrow, 600);
+    };
+    schedule();
     return () => {
       observer?.disconnect();
       if (useIdle) window.cancelIdleCallback(handle); else window.clearTimeout(handle);

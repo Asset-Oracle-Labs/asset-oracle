@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { fitCard } from "../hooks/useFitCards";
+import { fitIfChanged } from "../hooks/useFitCards";
 import { Clock3, Flame, Zap } from "lucide-react";
 import { leftLabel, timeGonePercent, urgencyOf } from "../utils/rightNow";
 import "./RightNowRail.css";
@@ -37,7 +37,7 @@ export default function RightNowRail({ tabs }: { tabs: RightNowTab[] }) {
   // The shrunk Market of the day card fits its content the same way every card does (nothing hidden).
   const rail = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    rail.current?.querySelectorAll<HTMLElement>(".right-now-fullcard-grid > *").forEach(fitCard);
+    fitIfChanged(Array.from(rail.current?.querySelectorAll<HTMLElement>(".right-now-fullcard-grid > *") ?? []));
   });
   if (shown.length === 0) return null;
   const active = shown.find((tab) => tab.key === picked) ?? shown[0];

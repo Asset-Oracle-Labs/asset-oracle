@@ -238,8 +238,8 @@ function navigatePath(path: string, options: { replace?: boolean; transition?: b
     else window.history.pushState({}, "", path);
     inAppNavigation = true;
     try { window.dispatchEvent(new PopStateEvent("popstate")); } finally { inAppNavigation = false; }
-    // Start the new page at its top inside the same step, so the cross-fade does not jump.
-    if (options.scrollTop) window.scrollTo({ top: 0, behavior: "auto" });
+    // The new page starts at its top straight away ("instant": the page's smooth scrolling is for in-page links only).
+    if (options.scrollTop) window.scrollTo({ top: 0, behavior: "instant" });
   };
   // The same smooth change everywhere (see ui/transition).
   if (changingPage && options.transition !== false) runWithTransition(go);
@@ -695,7 +695,7 @@ export default function App() {
       // is already full height when this runs.
       const savedScroll = event ? (window.history.state as { scrollY?: unknown } | null)?.scrollY : undefined;
       if (typeof savedScroll === "number" && Number.isFinite(savedScroll)) {
-        window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: savedScroll, behavior: "auto" })));
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: savedScroll, behavior: "instant" })));
       }
     }
 
@@ -734,7 +734,7 @@ export default function App() {
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
     if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury") {
-      window.scrollTo({ top: 0, behavior: "auto" });
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [page]);
 

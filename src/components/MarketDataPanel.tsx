@@ -6,6 +6,7 @@ import {
   type ExchangeMarket, type FeedSource,
 } from "../utils/priceFeed";
 import { formatTiny } from "../utils/tinyNumber";
+import { formatNumber } from "../utils/intlCache";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -116,19 +117,19 @@ function usd(value: number, alwaysCompact: boolean): string {
   if (abs >= 1e12) return `$${(value / 1e12).toFixed(2)}T`;
   if (abs >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
   if (abs >= 1e6 && (alwaysCompact || abs >= 1e8)) return `$${(value / 1e6).toFixed(2)}M`;
-  if (abs >= 1000) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-  if (abs >= 1) return `$${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  if (abs >= 1000) return `$${formatNumber(value, "en-US", { maximumFractionDigits: 0 })}`;
+  if (abs >= 1) return `$${formatNumber(value, "en-US", { maximumFractionDigits: 2 })}`;
   const tiny = formatTiny(value, 4);
   if (tiny) return `$${tiny}`;
-  return `$${value.toLocaleString("en-US", { maximumSignificantDigits: 4 })}`;
+  return `$${formatNumber(value, "en-US", { maximumSignificantDigits: 4 })}`;
 }
 
 function plainNumber(value: number): string {
   const tiny = formatTiny(value, 5);
   if (tiny) return tiny;
   return Math.abs(value) >= 100
-    ? value.toLocaleString("en-US", { maximumFractionDigits: 2 })
-    : value.toLocaleString("en-US", { maximumSignificantDigits: 5 });
+    ? formatNumber(value, "en-US", { maximumFractionDigits: 2 })
+    : formatNumber(value, "en-US", { maximumSignificantDigits: 5 });
 }
 
 function titleFromSlug(slug: string): string {
@@ -177,7 +178,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       const unit = /\.(btc|eth|xau)$/i.exec(metric)?.[1]?.toUpperCase();
       tag = "PRICE";
       subtitle = unit ? `Price in ${unit === "BTC" ? "bitcoin" : unit === "ETH" ? "ether" : "gold (troy ounces)"}` : "Price in US dollars";
-      format = unit ? (value) => `${formatTiny(value, 5) ?? value.toLocaleString("en-US", { maximumSignificantDigits: 5 })} ${unit}` : (value) => usd(value, false);
+      format = unit ? (value) => `${formatTiny(value, 5) ?? formatNumber(value, "en-US", { maximumSignificantDigits: 5 })} ${unit}` : (value) => usd(value, false);
     }
   } else if (source === "assetchain") {
     const symbol = typeof query.tokenSymbol === "string" ? query.tokenSymbol : "";
@@ -197,7 +198,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       // NFT sales are a count of sales, not a price.
       tag = "NFT SALES";
       subtitle = `NFTs sold in ${metric === "nft_sales_24h" ? "24 hours" : "7 days"} · AssetClaw`;
-      format = (value) => Math.round(value).toLocaleString();
+      format = (value) => formatNumber(Math.round(value));
     } else if (metric === "median_price_change_24h_pct") {
       tag = "MEDIAN PRICE";
       subtitle = "24-hour median price · Asset Chain Swap";
@@ -235,7 +236,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     tag = "FX RATE";
     title = `${base} → ${CURRENCY_NAMES[quote] ?? quote}`;
     subtitle = `${base}/${quote} · daily rate`;
-    format = (value) => formatTiny(value) ?? value.toLocaleString("en-US", { maximumFractionDigits: value < 1 ? 6 : 4 });
+    format = (value) => formatTiny(value) ?? formatNumber(value, "en-US", { maximumFractionDigits: value < 1 ? 6 : 4 });
   } else if (source === "fred") {
     tag = fred?.tag ?? "MACRO";
     title = fred?.title ?? (series || "Economic series");

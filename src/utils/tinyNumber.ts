@@ -1,3 +1,5 @@
+import { formatNumber } from "./intlCache";
+
 /**
  * Short notation for tiny numbers (owner, 14 Dec 2026): when a number has 3 or more zeros straight after the decimal
  * point, the zeros are counted and the count is written small: 0.0002 → 0.₃2, 0.0000000016065 → 0.₈16065.
@@ -21,7 +23,7 @@ export function shortTinyText(plain: string): string {
 /** Pure: a number below 0.001 in short notation with up to `significant` digits, or null for any other number. */
 export function formatTiny(value: number, significant = 6): string | null {
   if (!Number.isFinite(value) || value === 0 || Math.abs(value) >= 0.001) return null;
-  const plain = value.toLocaleString("en-US", { maximumSignificantDigits: significant, useGrouping: false });
+  const plain = formatNumber(value, "en-US", { maximumSignificantDigits: significant, useGrouping: false });
   const short = shortTinyText(plain);
   return short === plain ? null : short;
 }

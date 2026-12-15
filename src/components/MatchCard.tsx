@@ -5,6 +5,7 @@ import MatchBanner from "./MatchBanner";
 import { countdownText, crowdFavourite, type MatchGroup, type MatchMarket } from "../utils/matchCards";
 import { FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
 import { useActiveFeeDecimals } from "../config/activeChain";
+import { formatNumber } from "../utils/intlCache";
 
 /** Re-renders every minute, and every second in the last hour, so the countdown runs on its own. */
 export function useCountdown(targetMs: number): string | null {
@@ -25,7 +26,7 @@ function poolText(markets: MatchMarket[], feeDecimals: number): string {
   }
   if (total === 0n) return "";
   const whole = Number(total) / 10 ** feeDecimals;
-  return ` · ${whole.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${FEE_TOKEN_SYMBOL} in pools`;
+  return ` · ${formatNumber(whole, "en-US", { maximumFractionDigits: 0 })} ${FEE_TOKEN_SYMBOL} in pools`;
 }
 
 /** Milestone 3 outside card: the match only (banner), the crowd favourite and a live countdown. The markets are inside. */

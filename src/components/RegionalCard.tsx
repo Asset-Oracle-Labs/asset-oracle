@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Activity, CloudRain, Droplet, Flame, Globe, ThermometerSun, Waves, Wind } from "lucide-react";
 import { regionalSceneLabel, type RegionalScene } from "../utils/regionalScene";
 import type { RegionalReading } from "../markets/marketApi";
+import { formatNumber } from "../utils/intlCache";
 
 /**
  * Regional market card (owner-approved samples, 5 Dec 2026, "exactly like this"): the type and place, the question,
@@ -28,7 +29,7 @@ const ART: Record<RegionalScene, ReactElement> = {
 };
 
 const pct = (value: number, max: number) => `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
-const num = (value: number, digits = 0) => value.toLocaleString(undefined, { maximumFractionDigits: digits });
+const num = (value: number, digits = 0) => formatNumber(value, undefined, { maximumFractionDigits: digits });
 const page = (article?: string) => (article ?? "").replace(/_/g, " ");
 const daysLeft = (endDate?: string) => {
   if (!endDate) return null;
