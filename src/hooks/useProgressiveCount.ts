@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const FIRST = 12;
 const STEP = 24;
@@ -16,7 +16,8 @@ if (typeof window !== "undefined") {
  * 12 show straight away; more are added, 24 at a time, as the person scrolls near the end, or while the browser is
  * idle. Changing `resetKey` (a filter or search) starts again from the top.
  *
- * Returns how many items to show and a ref to put on an empty element after the list.
+ * Returns how many items to show, a ref to put on an empty element after the list, and `showAtLeast(n)`, which draws at
+ * least n items at once (used to bring back the card someone came back to, see ui/returnToCard).
  */
 export function useProgressiveCount(total: number, resetKey: string) {
   const [count, setCount] = useState(FIRST);
@@ -57,5 +58,7 @@ export function useProgressiveCount(total: number, resetKey: string) {
     };
   }, [count, total, done]);
 
-  return { count: Math.min(count, total), sentinel, done };
+  const showAtLeast = useCallback((wanted: number) => setCount((current) => Math.max(current, wanted)), []);
+
+  return { count: Math.min(count, total), sentinel, done, showAtLeast };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
@@ -38,6 +38,7 @@ import GenesisCard from "../components/GenesisCard";
 import { genesisCardModel } from "../utils/genesisCard";
 import { useFitCards } from "../hooks/useFitCards";
 import { useProgressiveCount } from "../hooks/useProgressiveCount";
+import { forgetCard, pinCard, restoreRows, setCurrentList, spotFor, type CardSpot } from "../ui/returnToCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
 import { type RegionalReading } from "../markets/marketApi";
@@ -560,6 +561,9 @@ export default function MarketsPage({
   // Multi-outcome and range markets (mainnet): the levels of one question show as one card.
   const outcomeByKey = new Map((groupMatches ? groupByOutcome(visibleMarkets).groups : []).map((group) => [group.key, group]));
   // Each entry draws one card only when it is called, so a tap re-draws the cards on screen, not all 170.
+  // gridIds holds, for each card, the markets it opens (one, or every market of a match or multi-outcome card), so a
+  // person coming back from a market can be put back on its card (see ui/returnToCard).
+  const gridIds: string[][] = [];
   function renderGrid(): Array<() => ReactNode> {
     const shown = new Set<string>();
     return visibleMarkets.flatMap((market, index): Array<() => ReactNode> => {
@@ -568,20 +572,68 @@ export default function MarketsPage({
       if (outcome) {
         if (shown.has(`outcome-${outcome.key}`)) return [];
         shown.add(`outcome-${outcome.key}`);
+        gridIds.push(outcome.markets.map((item) => item.id));
         return [() => <OutcomeCard key={`outcome-${outcome.key}`} group={outcome} kicker={categoryLine(market.label, null)} onOpenOption={(option) => onOpenMarket(option)} />];
       }
       const key = matchKeyOf(market);
       const group = key ? groupByKey.get(key) : undefined;
-      if (!group) return [() => renderMarketCard(market, index)];
+      if (!group) { gridIds.push([market.id]); return [() => renderMarketCard(market, index)]; }
       if (shown.has(group.key)) return [];
       shown.add(group.key);
+      gridIds.push(group.markets.map((item) => item.id));
       return [() => <MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(market))} onOpen={() => setOpenMatchKey(group.key)} />];
     });
   }
 
   const gridItems = renderGrid();
   // Only the first cards are drawn when the page opens; the rest follow as you scroll (see useProgressiveCount).
-  const progressive = useProgressiveCount(gridItems.length, `${activeMarketSection}|${activeCategory}|${activeSubTab}|${statusView}|${durationTab}|${search.trim()}`);
+  const listKey = `${activeMarketSection}|${activeCategory}|${activeSubTab}|${statusView}|${durationTab}|${search.trim()}`;
+  const progressive = useProgressiveCount(gridItems.length, listKey);
+
+  // Coming back from a market (owner, 15 Dec 2026): land on the card it was opened from, at the same place on the
+  // screen, not at the top of the list. The list draws up to that card first, then scrolls it into its old place.
+  const returning = useRef<CardSpot | null | undefined>(undefined);
+  if (returning.current === undefined) {
+    const saved = typeof window === "undefined" ? null : spotFor(window.location.pathname);
+    returning.current = saved && saved.listKey === listKey ? saved : null;
+    if (saved && !returning.current) forgetCard();
+  }
+  const gridIdsRef = useRef(gridIds);
+  gridIdsRef.current = gridIds;
+  useEffect(() => { setCurrentList({ key: listKey, shown: progressive.count }); }, [listKey, progressive.count]);
+  useEffect(() => {
+    // A swipe before the list is ready means the person has moved on: leave the scroll alone.
+    const giveUp = () => { returning.current = null; };
+    window.addEventListener("wheel", giveUp, { passive: true });
+    window.addEventListener("touchmove", giveUp, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", giveUp);
+      window.removeEventListener("touchmove", giveUp);
+      setCurrentList(null);
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const saved = returning.current;
+    if (!saved || marketsLoading) return;
+    const browsing = activeMarketSection === "browse";
+    const cardIndex = browsing && saved.inGrid ? gridIds.findIndex((ids) => ids.includes(saved.marketId)) : -1;
+    // Draw every card up to the one they opened, plus a few after it (the rest keep filling in as usual), then put
+    // it back where it was, down the page and along the row of cards. Opened from elsewhere on the page: draw as many cards as before, so the page is as tall as it was.
+    const wanted = Math.min(gridItems.length, cardIndex >= 0 ? cardIndex + 1 + 8 : saved.shown);
+    if (browsing && progressive.count < wanted) { progressive.showAtLeast(wanted); return; }
+    returning.current = null;
+    forgetCard();
+    restoreRows(saved);
+    if (cardIndex >= 0 && saved.cardTop !== null) {
+      pinCard(() => {
+        const index = gridIdsRef.current.findIndex((ids) => ids.includes(saved.marketId));
+        return index >= 0 ? document.querySelector(".market-grid")?.children[index] ?? null : null;
+      }, saved.cardTop, saved.cardLeft);
+    } else {
+      // Opened from somewhere else on the page (Right now, Range markets): back to the same scroll position.
+      window.scrollTo({ top: saved.scrollY, behavior: "instant" });
+    }
+  });
 
   // Range markets (owner, 11 Dec 2026): every range set gets its own card, open sets first (soonest to close), then
   // settled ones (newest first). Owner's redesign (11 Dec 2026): each card shows the asset's own logo and name, never

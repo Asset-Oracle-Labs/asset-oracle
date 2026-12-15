@@ -1,5 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
+import { forgetCard, rememberCard, restoreRows, spotFor, spotPath } from "./ui/returnToCard";
 import { isServerWaking } from "./markets/marketApi";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
 import RoleGuidePage, { type GuideKind } from "./pages/RoleGuidePage";
@@ -684,6 +685,10 @@ export default function App() {
         window.history.replaceState({}, "", `${hashPath}${window.location.search}`);
       }
       const route = parseRoutePath(window.location.pathname);
+      // A remembered card (see ui/returnToCard) is kept while a market or its verification page is open and while
+      // coming back to the list it was opened from; going anywhere else forgets it.
+      const returningToCard = !route.marketId && !route.verificationMarketId && Boolean(spotFor(window.location.pathname));
+      if (!route.marketId && !route.verificationMarketId && !returningToCard) forgetCard();
       setPage(route.page);
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
@@ -694,7 +699,8 @@ export default function App() {
       // Back/Forward returns to where the user was on that page. Data is cached, so the page
       // is already full height when this runs.
       const savedScroll = event ? (window.history.state as { scrollY?: unknown } | null)?.scrollY : undefined;
-      if (typeof savedScroll === "number" && Number.isFinite(savedScroll)) {
+      // Coming back to a remembered card: the list puts that card back in place itself.
+      if (!returningToCard && typeof savedScroll === "number" && Number.isFinite(savedScroll)) {
         window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: savedScroll, behavior: "instant" })));
       }
     }
@@ -729,6 +735,17 @@ export default function App() {
     const next = `/markets${query ? `?${query}` : ""}`;
     if (`${window.location.pathname}${window.location.search}` !== next) window.history.replaceState(window.history.state, "", next);
   }, [page, activeCategory, selectedMarketId, verificationMarketId, marketsSection]);
+
+  // Back to Home from a market opened there: the same scroll position, before the page is shown. (The Markets list
+  // puts the card back itself, see MarketsPage.)
+  useLayoutEffect(() => {
+    if (page === "Markets" || selectedMarketId || verificationMarketId) return;
+    const saved = spotFor(window.location.pathname);
+    if (!saved) return;
+    forgetCard();
+    window.scrollTo({ top: saved.scrollY, behavior: "instant" });
+    restoreRows(saved);
+  }, [page, selectedMarketId, verificationMarketId]);
 
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
@@ -787,6 +804,15 @@ export default function App() {
     : null;
 
   function navigateTo(nextPage: Page) {
+    // Tapping Markets in the menu while a market opened from the Markets list is on screen goes back to that list,
+    // at the card it was opened from (owner, 15 Dec 2026).
+    const openRoute = parseRoutePath(window.location.pathname);
+    const cardList = spotPath();
+    if (nextPage === "Markets" && (openRoute.marketId || openRoute.verificationMarketId) && cardList?.startsWith("/markets")) {
+      setMobileMenuOpen(false);
+      goBackToMarkets();
+      return;
+    }
     returnHashRef.current = null;
     if (nextPage === "Home" || nextPage === "Markets") {
       void loadMarkets();
@@ -805,7 +831,7 @@ export default function App() {
     navigatePath(pathForPage(nextPage), { scrollTop: true });
   }
 
-  function rememberReturnLocation() {
+  function rememberReturnLocation(marketId?: string) {
     const currentRoute = parseRoutePath(window.location.pathname);
     // Avoid stacking detail pages as return destinations; direct links use the Markets fallback.
     if (currentRoute.marketId || currentRoute.verificationMarketId) {
@@ -813,12 +839,14 @@ export default function App() {
       return;
     }
     returnHashRef.current = `${window.location.pathname}${window.location.search}` || "/";
+    // Remember the card that was tapped, so coming back lands on it (see ui/returnToCard).
+    if (marketId) rememberCard(marketId);
   }
 
   function openMarket(market: DisplayMarket, side?: "yes" | "no") {
     // Open details for published markets regardless of lifecycle status.
     // On-chain status and deadline checks still disable staking on closed markets.
-    rememberReturnLocation();
+    rememberReturnLocation(market.id);
     // The new page starts at its top inside the fade: no visible scrolling.
     // A YES / NO tap on a card opens the market with that side picked (?side=yes|no).
     navigatePath(`${pathForPage("Markets", marketRouteKey(market))}${side ? `?side=${side}` : ""}`, { scrollTop: true });
@@ -828,11 +856,12 @@ export default function App() {
     // Return to the actual originating route. A directly opened detail/verification link has no in-app origin.
     const returnHash = returnHashRef.current || "/markets";
     returnHashRef.current = null;
-    navigatePath(returnHash, { scrollTop: true });
+    // Back to the card it was opened from, when there is one; otherwise the list starts at its top.
+    navigatePath(returnHash, { scrollTop: !spotFor(returnHash.split("?")[0] ?? returnHash) });
   }
 
   function openVerification(market: DisplayMarket) {
-    rememberReturnLocation();
+    rememberReturnLocation(market.id);
     navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`, { scrollTop: true });
   }
 
@@ -1296,7 +1325,7 @@ export default function App() {
           onOpenMarket={openMarket}
           section={marketsSection}
           onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : "/markets")}
-          onOpenVerificationById={(marketId) => { rememberReturnLocation(); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
+          onOpenVerificationById={(marketId) => { rememberReturnLocation(marketId); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
         />
       );
     }
