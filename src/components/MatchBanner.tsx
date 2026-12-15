@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "./MatchBanner.css";
 import { isUploadedImage } from "../utils/proposalImage";
+import { formatDateParts } from "../utils/intlCache";
 
 export type MatchIdentity = {
   home: { name: string; crest: string | null };
@@ -126,8 +127,8 @@ export function teamColor(name: string, sport: "football" | "basketball" = "foot
 
 function formatKickoff(ms: number): string {
   const date = new Date(ms);
-  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" });
+  const day = formatDateParts(date, "en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const time = formatDateParts(date, "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" });
   return `${day.replace(",", "")} · ${time}`;
 }
 
@@ -187,7 +188,7 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
       ) : identity.community ? (
         // Takes the kickoff line's place, so a community card is exactly as tall as the team's match cards.
         <span className="match-banner-kickoff match-banner-community">
-          Community proposal{identity.community.closesMs !== undefined ? ` · closes ${new Date(identity.community.closesMs).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}` : ""}
+          Community proposal{identity.community.closesMs !== undefined ? ` · closes ${formatDateParts(new Date(identity.community.closesMs), "en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}` : ""}
         </span>
       ) : null}
     </div>
