@@ -19,7 +19,7 @@ export type PlansInfo = {
   note: string;
   yearly?: { months: number; charged: number; note: string };
   launchOffer?: { percent: number; until: string; plans: string[] } | null;
-  enterprise?: { label: string; contact: string; note: string };
+  enterprise?: { label: string; contact: string; note: string; fromMonthly?: number };
 };
 
 const transferAbi = [{
@@ -151,7 +151,7 @@ export default function ApiPlanPanel({ info, currentPlan, expiresAt, submit }: {
         {info.enterprise && (
           <article className="api-plan-card">
             <strong>{info.enterprise.label}</strong>
-            <span className="api-plan-price">Custom</span>
+            <span className="api-plan-price">{info.enterprise.fromMonthly ? `From ${info.enterprise.fromMonthly} ${symbol} / 30 days` : "Custom"}</span>
             <span>{info.enterprise.note}</span>
             <a className="secondary-button" href={`mailto:${info.enterprise.contact}?subject=${encodeURIComponent("Asset Oracle Data: Enterprise")}`}>Contact us</a>
           </article>
