@@ -4,9 +4,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 20px;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--secondary);
   color: var(--text);
@@ -41,19 +41,19 @@
 .range-card-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .range-card-name strong {
   font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: 1.1rem;
+  font-size: 0.98rem;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.range-card-name span { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.02em; }
+.range-card-name span { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.02em; }
 
 .range-card-status {
   flex-shrink: 0;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
   color: var(--highlight);
@@ -61,41 +61,43 @@
 }
 .range-card-status.is-done { color: var(--muted); background: var(--surface); }
 
-.range-card-question { margin: 0; font-size: 0.95rem; line-height: 1.4; font-weight: 500; }
+.range-card-question { margin: 0; font-size: 0.84rem; line-height: 1.3; font-weight: 500; }
 
-.range-card-stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Slim card (owner chose option B, 16 Dec 2026): the two figures sit on one line as chips. */
+.range-card-stats { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .range-card-stats > div {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   background: var(--surface);
   min-width: 0;
 }
-.range-card-stats dt { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.range-card-stats dt { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .range-card-stats dd {
   margin: 0;
   font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: 1.1rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.range-card-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.range-card-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 
 .range-card-level {
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
+  min-height: 30px;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 2.8em;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 12px;
+  gap: 10px;
+  padding: 3px 10px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: transparent;
   color: inherit;
@@ -105,15 +107,15 @@
 }
 .range-card-level:hover,
 .range-card-level:focus-visible { border-color: var(--range-accent); }
-.range-card-level-label { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.range-card-level-label { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .range-card-level-value {
   text-align: right;
   font-family: "Bricolage Grotesque", Inter, sans-serif;
-  font-size: 1rem;
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
-.range-card-bar { display: block; height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.range-card-bar { display: block; height: 5px; border-radius: 999px; background: var(--surface); overflow: hidden; }
 .range-card-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--range-accent); }
 
 /* Settled: levels that came out YES are filled in the asset's colour, the rest stay plain. */
@@ -122,12 +124,12 @@
 .range-card.is-settled .range-card-level-value { font-family: inherit; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--muted); }
 .range-card.is-settled .range-card-level.is-yes .range-card-level-value { color: var(--text); }
 
-.range-card-line { display: flex; align-items: center; gap: 8px; padding: 2px; }
+.range-card-line { display: flex; align-items: center; gap: 8px; padding: 0; }
 .range-card-line::before,
 .range-card-line::after { content: ""; flex: 1; border-top: 1px dashed var(--muted); }
 .range-card-line span { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
 
-.range-card-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 0.75rem; color: var(--muted); }
+.range-card-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 0.68rem; color: var(--muted); }
 .range-card-foot span:last-child { white-space: nowrap; }
 
 /* Range markets (owner, 11 Dec 2026): one row of cards that scrolls sideways, left to right, snapping card by card.
