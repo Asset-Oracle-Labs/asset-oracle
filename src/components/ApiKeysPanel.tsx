@@ -270,13 +270,22 @@ export default function ApiKeysPanel() {
           )}
 
           <div className="api-keys-create">
-            <label htmlFor="api-key-label">Name for the new key (optional)</label>
-            <input id="api-key-label" type="text" maxLength={60} placeholder="For example: my app" value={label} onChange={(event) => setLabel(event.target.value)} disabled={busy || atLimit} />
+            <div className="api-keys-create-head">
+              <h3>Create an API key</h3>
+              <p>Your app sends this key with each request to read market data and results from the Asset Oracle API.</p>
+            </div>
+            <div className="api-keys-field">
+              <label htmlFor="api-key-label">Key name <span>(optional)</span></label>
+              <input id="api-key-label" type="text" maxLength={60} placeholder="For example: Price bot" value={label} onChange={(event) => setLabel(event.target.value)} disabled={busy || atLimit} />
+            </div>
             <label className="api-terms-check">
               <input type="checkbox" checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} disabled={busy || atLimit} />
-              <span>I accept the <a href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a> ({API_TERMS_VERSION}).</span>
+              <span>I accept the <a href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a> <small>({API_TERMS_VERSION})</small></span>
             </label>
-            <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit || !acceptTerms}>{busy ? "Working…" : "Create key"}</button>
+            <div className="api-keys-create-action">
+              <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit || !acceptTerms} aria-describedby={!acceptTerms && !atLimit ? "api-terms-hint" : undefined}>{busy ? "Working…" : "Create key"}</button>
+              {!acceptTerms && !atLimit && <p id="api-terms-hint" className="api-keys-hint">Tick the box to continue.</p>}
+            </div>
             {atLimit && plan && <p className="site-note">You have {plan.maxKeysPerWallet} active keys, the most allowed. Revoke one to create another.</p>}
           </div>
 
