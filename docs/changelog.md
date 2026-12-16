@@ -2,6 +2,11 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 16, 2026 (agent credits and new plan prices)
+- API Keys and Plans: Pro is 249 USDT per 30 days, and Enterprise starts at 499 USDT, by agreement.
+- AI agent credits: the MCP connector's richer read tools cost 0.001 to 0.01 USDT a call after 100 free calls a day,
+  paid from prepaid credits or covered by a paid plan. Credits are bought on the Developers page.
+
 ## December 12, 2026 (docs brought up to date)
 - Overview, Products and Roadmap: Markets are live on mainnet (Asset Chain, BNB Smart Chain and Base, in USDT) and on
   the Enugu testnet; Quick Rounds cover Bitcoin, Ethereum, Gold, Solana and BNB; Verify runs on testnet and mainnet.

@@ -43,8 +43,8 @@ A plan belongs to a wallet and covers all of that wallet's keys. Deployments may
 | Free | 0 | 1,000 | 30 | 3 | 7 days of history; crowd odds 1 hour behind; Verified African Indicators 24 hours behind |
 | Starter | 15 USDT | 10,000 | 120 | 5 | Live data; 90 days of history |
 | Builder | 49 USDT | 50,000 | 300 | 10 | Live data; full history |
-| Pro | 199 USDT | 250,000 | 1,200 | 25 | Live data; full history |
-| Enterprise | By agreement | Custom | Custom | Custom | Bulk history, the right to republish our data, custom feeds. Contact support@assetoracleapp.xyz |
+| Pro | 249 USDT | 250,000 | 1,200 | 25 | Live data; full history |
+| Enterprise | From 499 USDT, by agreement | Custom | Custom | Custom | Bulk history, the right to republish our data, custom feeds. Contact support@assetoracleapp.xyz |
 
 Paid plans are sold on mainnet in USDT. **12 months cost the price of 10.** A launch offer may discount Starter and
 Builder for a limited time; `GET /plans` shows it and the exact total for each length.
@@ -55,6 +55,14 @@ an `X-API-History-Limited` header. Sports results by date older than the window 
 On mainnet, feeds whose provider licence does not allow resale (CoinGecko, CoinMarketCap and ExchangeRate-API prices)
 are not served through the API. Everything Asset Oracle produces is: crowd odds, outcomes, Verified African Indicators,
 Asset Chain token data and official figures.
+
+## AI agent credits
+
+AI agents that use Asset Oracle through its MCP connector get the basic tools free. The richer read tools cost
+0.001, 0.005 or 0.01 USDT a call (`GET /credits` lists them). Each wallet gets 100 such calls a day free; after that a
+call is paid from the wallet's prepaid credits, or covered by a paid plan within its daily requests, when the agent
+connects with one of the wallet's keys. Credits come in packs of 1, 5, 25 or 100 USDT, bought on the Developers page
+like a plan (or `POST /keys/credits` with the pack and transaction hash). Credits don't expire and aren't refunded.
 
 The Enugu testnet API is free: its Free plan has 5,000 requests a day and 60 a minute, with every feed, live.
 

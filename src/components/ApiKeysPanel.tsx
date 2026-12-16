@@ -6,6 +6,8 @@ import "./apiKeys.css";
 import { API_BASE_URL } from "../config/env";
 import { ensureWalletSession, getWalletSession } from "../markets/marketApi";
 import ApiPlanPanel, { type PlansInfo } from "./ApiPlanPanel";
+import AgentCreditsPanel from "./AgentCreditsPanel";
+import type { CreditBalance, CreditsInfo } from "../utils/agentCredits";
 import { SITE } from "../config/site";
 
 /** Must match API_TERMS_VERSION on the server (docs/api-terms.md). */
@@ -82,11 +84,14 @@ export default function ApiKeysPanel() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planExpiresAt, setPlanExpiresAt] = useState<string | null>(null);
   const [plansInfo, setPlansInfo] = useState<PlansInfo | null>(null);
+  const [creditsInfo, setCreditsInfo] = useState<CreditsInfo | null>(null);
+  const [credits, setCredits] = useState<CreditBalance | null>(null);
 
-  // Plan list and prices are public.
+  // Plan list, credit packs and prices are public.
   useEffect(() => {
     let cancelled = false;
     call<PlansInfo>("/plans").then((info) => { if (!cancelled) setPlansInfo(info); }).catch(() => undefined);
+    call<CreditsInfo>("/credits").then((info) => { if (!cancelled) setCreditsInfo(info); }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
   const [label, setLabel] = useState("");
@@ -131,6 +136,8 @@ export default function ApiKeysPanel() {
       setPlan(data.plan);
       setPlanExpiresAt(data.planExpiresAt ?? null);
       setKeys(data.keys);
+      // Credits are optional: an older backend without them just leaves the panel without a balance.
+      call<CreditBalance>("/keys/credits", { session: active }).then(setCredits).catch(() => setCredits(null));
     } catch (err) {
       if (err instanceof SignInNeeded) {
         setSession(null);
@@ -224,6 +231,13 @@ export default function ApiKeysPanel() {
     return result.planExpiresAt;
   }, [session, loadKeys]);
 
+  const submitCreditPayment = useCallback(async (pack: number, txHash: `0x${string}`) => {
+    if (!session) throw new Error("Sign in again to finish buying credits.");
+    const result = await call<{ balance: string }>("/keys/credits", { method: "POST", session, body: JSON.stringify({ pack, txHash }) });
+    await loadKeys(session);
+    return result.balance;
+  }, [session, loadKeys]);
+
   const activeKeys = keys.filter((key) => !key.revokedAt);
   const atLimit = plan ? activeKeys.length >= plan.maxKeysPerWallet : false;
 
@@ -267,6 +281,8 @@ export default function ApiKeysPanel() {
           </div>
 
           <ApiPlanPanel info={plansInfo} currentPlan={plan?.name ?? "free"} expiresAt={planExpiresAt} submit={submitPlanPayment} />
+
+          <AgentCreditsPanel info={creditsInfo} balance={credits} submit={submitCreditPayment} />
 
           {keys.length === 0 ? (
             <p className="site-note">You have no keys yet.</p>
