@@ -959,8 +959,16 @@
 :root[data-theme="light"] .api-keys-new {
     border-color: rgba(9, 181, 206, 0.45)
 }
-:root[data-theme="light"] .api-keys-create input {
+:root[data-theme="light"] .api-keys-create input[type="text"] {
     background: #F6F7F8
+}
+:root[data-theme="light"] .api-keys-create input[type="text"]::placeholder {
+    color: #415258
+}
+:root[data-theme="light"] .api-keys-create .primary-button:disabled {
+    background: #EFF2F3;
+    color: #415258;
+    box-shadow: inset 0 0 0 1px rgba(11, 31, 42, 0.22)
 }
 :root[data-theme="light"] .api-keys-error {
     border: 1px solid rgba(214, 0, 0, 0.4);
