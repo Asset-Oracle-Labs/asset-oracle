@@ -1,7 +1,8 @@
-/* Stablecoin app banner (owner, 14 Dec 2026): the app's own logo as the hero of an AfriFlux market's card. */
+/* Stablecoin app banner (owner, 14 Dec 2026): the app's own logo as the hero of an AfriFlux market's card.
+   Colours follow the app's own theme (owner, 16 Dec 2026), so the banner matches the card around it in dark and light. */
 .app-flow-banner {
-  --app-flow-color: #3FD8A0;
-  --app-flow-deep: #0B3A33;
+  --app-flow-color: var(--accent, #12D9F5);
+  --app-flow-deep: var(--secondary, #0B2A35);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -11,11 +12,11 @@
   margin: 18px 0 0;
   padding: 12px 14px 12px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--app-flow-color) 35%, #1D6675);
+  border: 1px solid color-mix(in srgb, var(--app-flow-color) 22%, var(--border, #1D6675));
   border-radius: 14px;
   background:
-    radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 24%, transparent) 0, transparent 60%),
-    linear-gradient(160deg, var(--app-flow-deep), var(--background, #071A24) 72%);
+    radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 12%, transparent) 0, transparent 60%),
+    linear-gradient(145deg, var(--surface, #102F3A), var(--secondary, #0B2A35));
 }
 
 /* A slow wash of colour behind the logos. */
@@ -23,7 +24,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(55% 70% at 20% 85%, color-mix(in srgb, var(--accent, #12D9F5) 18%, transparent) 0, transparent 70%);
+  background: radial-gradient(55% 70% at 20% 85%, color-mix(in srgb, var(--highlight, #63F3FF) 8%, transparent) 0, transparent 70%);
   pointer-events: none;
 }
 
@@ -44,7 +45,7 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--app-flow-color), var(--accent, #12D9F5));
+  background: linear-gradient(90deg, var(--app-flow-color), var(--highlight, #63F3FF));
   color: #04222c;
   box-shadow: 0 0 14px color-mix(in srgb, var(--app-flow-color) 45%, transparent);
 }
@@ -105,7 +106,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--app-flow-color), var(--accent, #12D9F5), transparent 55%, var(--app-flow-color));
+  background: conic-gradient(from 0deg, var(--app-flow-color), var(--highlight, #63F3FF), transparent 55%, var(--app-flow-color));
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--app-flow-color) 55%, transparent));
   animation: app-flow-ring-turn 9s linear infinite;
 }
@@ -117,7 +118,7 @@
   width: calc(100% - 8px);
   height: calc(100% - 8px);
   overflow: hidden;
-  border: 3px solid #071A24;
+  border: 3px solid var(--secondary, #0B2A35);
   border-radius: 50%;
   background: linear-gradient(145deg, var(--app-flow-color), var(--app-flow-deep));
   color: #ffffff;
