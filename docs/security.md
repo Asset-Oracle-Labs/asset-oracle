@@ -13,7 +13,7 @@ Use the official network explorer to inspect transactions and contract addresses
 
 ## Responsible disclosure
 
-If you believe you have discovered a security vulnerability, avoid exploiting it or sharing details publicly while users may be at risk. Contact the project through its official communication channels with a clear description and steps to reproduce.
+If you believe you have discovered a security vulnerability, avoid exploiting it or sharing details publicly while users may be at risk. Email support@assetoracleapp.xyz with a clear description and steps to reproduce.
 
 ## Scope
 

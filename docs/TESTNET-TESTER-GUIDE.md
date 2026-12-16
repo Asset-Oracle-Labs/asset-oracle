@@ -2,7 +2,7 @@
 
 Asset Oracle is open for **testnet-only** participation at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz).
 You can play every market type: YES/NO markets on crypto, sports, RWA, economics and regional events
-(about 40 new each day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold, Solana and BNB. All staking uses the Enugu testnet USDC
+(testnet opens the full market set, with new markets every day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold, Solana and BNB. All staking uses the Enugu testnet USDC
 contract. Test tokens have no real-world value. (Mainnet, with real USDT, runs separately at
 [assetoracleapp.xyz](https://assetoracleapp.xyz).)
 

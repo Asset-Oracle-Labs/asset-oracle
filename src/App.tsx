@@ -1369,7 +1369,7 @@ export default function App() {
           />
           {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
           <MyParlays />
-          {/* Testnet and mainnet share one Telegram bot; personal alerts are mainnet's only. */}
+          {/* Mainnet has its own Telegram bot (13 Dec 2026); personal alerts are mainnet's only. */}
           {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
         </>
       );

@@ -34,7 +34,7 @@ Yes. In **Portfolio → Responsible play** you can set a daily stake limit, take
 
 ## How long do settled markets stay on the site?
 
-30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays on Asset Chain for good. Developers still get the result from `/v1/outcomes`.
+30 days after a market is decided (settled, refunded or cancelled), it leaves the Markets page; each settled card shows the date. Markets in a dispute or arbitration wait until they are final. Winnings and refunds are paid out automatically, your positions stay in your Portfolio (read from the chain), and the on-chain record stays for good on the chain where the market ran. Developers still get the result from `/v1/outcomes`.
 
 ## Can I see amounts in my own currency or language?
 
@@ -47,10 +47,31 @@ English for now. Settings are saved in your browser.
 ## Which Asset Chain token markets are there, and how are thin pools handled?
 
 Asset Chain token markets are settled from AssetClaw Markets data: median price over 24 hours, trading volume and
-number of trades over 24 hours (from each pool's hourly candles), and AssetClaw Genesis 625 NFT sales over 7 days.
-The bot also opens markets on the deepest verified Asset Chain tokens automatically. No new market is opened on a token
-whose pools hold less than $1,000, or that AssetClaw flags as thin, hidden, revoked or low safety: a thin pool can be
-pushed for a moment, and markets settle on medians or full-day totals rather than one price.
+number of trades over 24 hours (from each pool's hourly candles), new AssetClaw Genesis 625 mints over 7 days,
+AssetClaw's Asset Chain Pulse, and trades of $500 or more. The bot also opens markets on the deepest verified Asset
+Chain tokens automatically. SHALOM and WNT need at least $500 in their pools, both when a market opens and when it
+settles. Other tokens need at least $1,000, and no market opens on a token that AssetClaw flags as thin. No token that
+AssetClaw marks hidden, revoked or low safety gets a market. A thin pool can be pushed for a moment, so markets settle
+on medians or full-day totals rather than one price. Markets on a number people could move are labelled
+**Can be influenced** and keep stakes small.
+
+## Can I get alerts on Telegram?
+
+On mainnet, yes. Open **Portfolio**, tap **Connect Telegram** on the "Get alerts on Telegram" card, and tap **Start**
+in the bot chat. You get a private message when your markets close, settle, pay out or become
+refundable. The Asset Oracle Telegram channel also posts today's biggest question, the market of the day and the
+week's top predictors.
+
+## What does 0.₈16065 mean?
+
+It is a short way to write a very small number: the small 8 is the count of zeros after the point, so 0.₈16065 is
+0.0000000016065. The market's rule always keeps the full number.
+
+## How soon can I claim after a result?
+
+For markets published since December 13, 2026, the dispute window is 1 hour, so winners can claim about an hour after
+the validators' result, if nobody disputes it. Older markets keep the window they were created with. See
+[Resolution and Evidence](resolution.md#dispute-window).
 
 ## How do points work?
 

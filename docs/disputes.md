@@ -8,7 +8,10 @@ market's dispute window.
 - Review the market question and resolution criteria.
 - Check the evidence cited for the proposed result.
 - Make sure the concern relates to the stated criteria.
-- Check the dispute deposit for that market (testnet: 5 USDC).
+- Check the dispute deposit for that market (testnet: 5 USDC; mainnet: 5 USDT). The market page shows it before you
+  confirm.
+- Act quickly: markets published since December 13, 2026 have a 1-hour dispute window. See
+  [Resolution and Evidence](resolution.md#dispute-window).
 
 ## Dispute process
 

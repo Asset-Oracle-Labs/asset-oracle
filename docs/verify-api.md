@@ -30,7 +30,7 @@ Verify is a **testnet pilot** for invited partners and is **not switched on yet*
 | GET | `/requests/{id}` | One question, with evidence, votes, dispute and the signed result. |
 | POST | `/requests/{id}/cancel` | Cancel a question that is still `ACCEPTED`. |
 | POST | `/requests/{id}/dispute` | Dispute a `PROPOSED` result, once, inside its window. |
-| GET | `/signer` | The address that signs results, and the signing format. |
+| GET | `/signer` | The address that signs results, and the signing format (`scheme: "eip712-secp256k1"`). |
 | GET | `/callback-secret` | Your secret for checking callbacks. |
 
 ### Send a question
@@ -84,6 +84,8 @@ When a question is `PROPOSED` or `FINAL`, `GET /requests/{id}` includes an `atte
 - **Domain:** `{ name: "Asset Oracle Verify", version: "1", chainId }`. The chain ID is 42421 on testnet.
 - **Type:** `VerifyResult(string requestId, string externalId, string status, string outcome, bytes32 evidenceHash, uint64 proposedAt, uint64 finalizedAt)`.
 - **Signer:** get it from `GET /signer`. Keep a copy, and treat a signature from any other address as invalid.
+- **Scheme:** every attestation and `GET /signer` carry `scheme: "eip712-secp256k1"`. Reject any other scheme, so a
+  future signing change can't be mistaken for today's.
 
 ```ts
 import { verifyTypedData } from "viem";

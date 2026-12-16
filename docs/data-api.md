@@ -3,7 +3,7 @@
 Asset Oracle Data serves checked data to applications: crypto prices, stablecoin and regional token figures (Asset Chain tokens such as SHALOM and WNT come from our partner AssetClaw Markets), African exchange rates, real-world-asset figures, US economic releases and final football and NBA results. Every value comes with its provider, its source link, its times and a fingerprint, so you can check where it came from.
 
 {% hint style="warning" %}
-Data is a **pilot**. The feeds refresh every 1 to 12 hours while it runs on free provider plans, so do not use it for live trading or to secure funds. Faster refreshes and signed on-chain feeds come later.
+Data is a **pilot**. The feeds refresh every 1 to 24 hours while it runs on free provider plans, so do not use it for live trading or to secure funds. Faster refreshes and signed on-chain feeds come later.
 {% endhint %}
 
 ## Access
@@ -55,7 +55,11 @@ It is Asset Oracle's own dataset, tied to on-chain votes.
 | Tokenized stocks | `tesla-tokenized-market-cap`, `nvidia-tokenized-volume-24h` | CoinMarketCap | 6 hours |
 | Tokenized treasuries | `buidl-fund-value`, `usdy-yield`, `ousg-market-cap` | RWA Pipe, CoinMarketCap | 6 hours |
 | RWA | `ondo-finance-tvl`, `rwa-total-tvl`, `paxg-usd` | DeFiLlama | 1 hour |
+| Asset Chain tokens | `shalom-price`, `shalom-volume-24h`, `shalom-liquidity`, `shalom-holders`, and the same for `wnt` | AssetClaw Markets | 1 hour |
 | US economic releases | `us-cpi-yoy`, `us-core-cpi-yoy`, `us-unemployment-rate`, `us-nonfarm-payrolls-change`, `us-ppi-mom` | US Bureau of Labor Statistics | Daily |
+| US rates and commodities | `us-10y-treasury-yield`, `us-2y-treasury-yield`, `us-fed-funds-effective-rate`, `us-fed-funds-target-upper`, `wti-crude-oil-usd`, `brent-crude-oil-usd`, `vix-volatility-index`, `us-dollar-index-broad`, `us-real-gdp-growth-quarterly` | FRED (St. Louis Fed) | 6 hours |
+| IMF outlook | `imf-ng-gdp-growth`, `imf-gh-inflation`, `imf-ke-government-debt`, for Nigeria, Ghana, Kenya, South Africa (and the US for growth and inflation) | IMF World Economic Outlook | Daily |
+| African economies | `ng-gdp-growth-annual`, `gh-inflation-annual`, for Nigeria, Ghana, Kenya and South Africa | World Bank | Daily |
 
 `GET /feeds` always returns the complete, current list.
 

@@ -46,8 +46,11 @@ A plan belongs to a wallet and covers all of that wallet's keys. Deployments may
 | Pro | 249 USDT | 250,000 | 1,200 | 25 | Live data; full history |
 | Enterprise | From 499 USDT, by agreement | Custom | Custom | Custom | Bulk history, the right to republish our data, custom feeds. Contact support@assetoracleapp.xyz |
 
-Paid plans are sold on mainnet in USDT. **12 months cost the price of 10.** A launch offer may discount Starter and
+Paid plans are priced in USDT, and **12 months cost the price of 10.** A launch offer may discount Starter and
 Builder for a limited time; `GET /plans` shows it and the exact total for each length.
+
+**Mainnet:** plan purchases are not switched on yet. Mainnet's `GET /plans` returns `"enabled": false`, and the
+Developers page does not take payment there until it is. Free keys work on mainnet now.
 
 When a plan limits history, an earlier `from` or `since` is moved to the start of the window and the response carries
 an `X-API-History-Limited` header. Sports results by date older than the window return `403 PLAN_HISTORY_LIMIT`.
@@ -63,6 +66,9 @@ AI agents that use Asset Oracle through its MCP connector get the basic tools fr
 call is paid from the wallet's prepaid credits, or covered by a paid plan within its daily requests, when the agent
 connects with one of the wallet's keys. Credits come in packs of 1, 5, 25 or 100 USDT, bought on the Developers page
 like a plan (or `POST /keys/credits` with the pack and transaction hash). Credits don't expire and aren't refunded.
+
+**Mainnet:** agent payments are not switched on yet, so on mainnet the richer tools are free for now and no credits are
+sold. Testnet charges them as above. `GET /credits` shows whether payments are on for that network.
 
 The Enugu testnet API is free: its Free plan has 5,000 requests a day and 60 a minute, with every feed, live.
 
