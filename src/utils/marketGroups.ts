@@ -7,7 +7,12 @@ export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
   { key: "american-football", label: "NFL" },
-  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive when the tennis data plan is added." },
+  { key: "tennis", label: "Tennis" },
+  // Added 16 Dec 2026 (owner): the sports with the biggest audiences after football and basketball.
+  { key: "cricket", label: "Cricket" },
+  { key: "mma", label: "UFC / MMA" },
+  { key: "rugby", label: "Rugby" },
+  { key: "formula-1", label: "Formula 1" },
 ];
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
@@ -78,8 +83,17 @@ const REGIONAL_COIN_IDS = new Set([
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
 /** The game a sports market belongs to. A stored sport wins; older markets fall back to their wording. */
-export function sportOf(market: Groupable): "football" | "basketball" | "tennis" | "american-football" {
-  if (market.sport === "football" || market.sport === "basketball" || market.sport === "tennis" || market.sport === "american-football") return market.sport;
+export type SportKey = "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
+const SPORT_KEYS: readonly SportKey[] = ["football", "basketball", "tennis", "american-football", "cricket", "mma", "rugby", "formula-1"];
+const SPORT_BY_SOURCE: Record<string, SportKey> = {
+  "api-nba": "basketball", "api-american-football": "american-football", livetennisapi: "tennis",
+  cricketdata: "cricket", "api-mma": "mma", "api-rugby": "rugby", "jolpica-f1": "formula-1",
+};
+
+export function sportOf(market: Groupable): SportKey {
+  if (SPORT_KEYS.includes(market.sport as SportKey)) return market.sport as SportKey;
+  const bySource = SPORT_BY_SOURCE[(market.resolutionRule?.sourceId ?? "").trim().toLowerCase()];
+  if (bySource) return bySource;
   const words = text(market);
   if (/\b(nfl|american football|gridiron)\b/.test(words)) return "american-football";
   if (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(words)) return "basketball";

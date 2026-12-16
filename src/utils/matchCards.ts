@@ -109,6 +109,13 @@ export function matchRows<T extends MatchMarket>(group: MatchGroup<T>): MatchRow
     ] });
   };
   pair("winner", "Who will win?", "home_win", "away_win", [group.home, group.away]);
+  // One market for the winner (cricket, rugby; 16 Dec 2026): YES is the first team, NO the second; a draw is refunded.
+  yesNo("winner_side", "Who will win?", [group.home, group.away]);
+  yesNo("winner_margin", "Who will win?", [group.home, group.away]);
+  const runs = byMetric.get("home_runs");
+  if (runs) yesNo("home_runs", `${group.home} runs: over or under ${line(runs)}?`, ["Over", "Under"]);
+  const wickets = byMetric.get("total_wickets");
+  if (wickets) yesNo("total_wickets", `Wickets: over or under ${line(wickets)}?`, ["Over", "Under"]);
   const goals = byMetric.get("total_goals");
   if (goals) yesNo("total_goals", `Goals: over or under ${line(goals)}?`, ["Over", "Under"]);
   const points = byMetric.get("total_points");
@@ -119,6 +126,8 @@ export function matchRows<T extends MatchMarket>(group: MatchGroup<T>): MatchRow
   if (half) yesNo("first_half_points", `First-half points: over or under ${line(half)}?`, ["Over", "Under"]);
   yesNo("both_teams_score", "Both teams to score?");
   pair("half-time", "Who leads at half-time?", "home_lead_ht", "away_lead_ht", [group.home, group.away]);
+  // One market for the half-time leader (owner, 16 Dec 2026): YES is the home team, NO the away team; level is refunded.
+  if (!used.has("ht_margin")) yesNo("ht_margin", "Who will lead at half-time?", [group.home, group.away]);
   if (byMetric.has("home_lead_ht") && !used.has("home_lead_ht")) yesNo("home_lead_ht", `Will ${group.home} lead at half-time?`);
   yesNo("clean_sheet", "Will there be a clean sheet?");
   yesNo("overtime", "Will it go to overtime?");

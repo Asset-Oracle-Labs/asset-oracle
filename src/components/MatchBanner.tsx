@@ -8,7 +8,7 @@ export type MatchIdentity = {
   away: { name: string; crest: string | null };
   competition?: string;
   /** Football by default; "basketball" for NBA games; "american-football" for NFL games; "tennis" for tennis. */
-  sport?: "football" | "basketball" | "american-football" | "tennis";
+  sport?: "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
   /** Kickoff (tip-off) in milliseconds, when it can be worked out from the market. */
   kickoffMs?: number;
   /** A match the community proposed (owner, 13 Dec 2026): marked as such, in the same space as a kickoff line. */
@@ -60,6 +60,18 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
     const basketball = market.sport === "basketball" || sourceId === "api-nba";
     const nfl = market.sport === "american-football" || sourceId === "api-american-football";
     const tennis = market.sport === "tennis" || sourceId === "livetennisapi";
+    // Sports added 16 Dec 2026: cricket and F1 markets close 10 minutes before the start, UFC and rugby 5.
+    const extra = ({ cricketdata: "cricket", "api-mma": "mma", "api-rugby": "rugby", "jolpica-f1": "formula-1" } as const)[sourceId as "cricketdata"]
+      ?? (["cricket", "mma", "rugby", "formula-1"].includes(String(market.sport)) ? market.sport as "cricket" | "mma" | "rugby" | "formula-1" : undefined);
+    if (extra) {
+      return {
+        home: { name: home, crest: trustedCrest(query?.homeCrest) },
+        away: { name: away, crest: trustedCrest(query?.awayCrest) },
+        competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
+        sport: extra,
+        kickoffMs: kickoffFromClose(market.closesAt, extra === "cricket" || extra === "formula-1" ? KICKOFF_AFTER_CLOSE_MS : TIPOFF_AFTER_CLOSE_MS),
+      };
+    }
     return {
       home: { name: home, crest: trustedCrest(query?.homeCrest) },
       away: { name: away, crest: trustedCrest(query?.awayCrest) },
@@ -151,7 +163,9 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
   const colorSport = basketball ? "basketball" : "football";
   const homeColor = teamColor(identity.home.name, colorSport);
   const awayColor = teamColor(identity.away.name, colorSport);
-  const sportTag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS" : "MATCH";
+  const extraTags: Record<string, string> = { cricket: "CRICKET", mma: "UFC", rugby: "RUGBY", "formula-1": "FORMULA 1" };
+  const sportTag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS"
+    : extraTags[identity.sport ?? ""] ?? "MATCH";
   const tag = identity.community ? `COMMUNITY · ${sportTag}` : sportTag;
   const competition = identity.competition && identity.competition.toUpperCase() !== sportTag ? identity.competition : undefined;
   return (

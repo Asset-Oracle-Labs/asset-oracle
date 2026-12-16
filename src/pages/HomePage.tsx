@@ -38,7 +38,7 @@ export type DisplayMarket = {
   question: string;
   description: string;
   category: "Digital Assets" | "Sports" | "Economics" | "RWA" | "Regional";
-  sport?: "football" | "basketball" | "tennis" | "american-football";
+  sport?: "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
   closesAt: string;
   resolvesAt: string;
   status: string;
