@@ -11,8 +11,8 @@ own, simpler fee: see [Quick Rounds](quick-rounds.md#payouts).
 
 - **Trading fee:** 1% of the stake, charged in addition to the stake and rounded up. It is held while the market is
   open.
-- **Trading-fee refund:** if a market closes without enough stakes on both YES and NO (testnet: at least 5 USDC on
-  each side), it becomes refundable and everyone gets their stake **and** trading fee back. The same applies if the
+- **Trading-fee refund:** if a market closes without enough stakes on both YES and NO (at least 5 USDC on each side on
+  testnet, 5 USDT on mainnet), it becomes refundable and everyone gets their stake **and** trading fee back. The same applies if the
   market is cancelled while open.
 - **Trading-fee release:** when a market closes with both sides, the held trading fees go to the treasury. From then
   on the trading fee is not refundable, even if the market later ends as INVALID or becomes refundable; only the stake
@@ -23,7 +23,7 @@ own, simpler fee: see [Quick Rounds](quick-rounds.md#payouts).
 - **Settlement-fee split:** 15% goes to the validators who decided the result, 85% to the treasury.
 - **INVALID result:** everyone gets their stake back and no settlement fee is charged. The trading fee has already
   been released and is not refunded.
-- **Dispute deposit:** set per market (testnet: 5 USDC). Returned if the result changes or the dispute times out;
+- **Dispute deposit:** set per market (testnet: 5 USDC; mainnet: 5 USDT). Returned if the result changes or the dispute times out;
   otherwise it goes to the treasury. See [Disputes](disputes.md).
 
 The market's on-chain settings govern. Always check the amounts shown before you confirm.
@@ -38,6 +38,10 @@ The market's on-chain settings govern. Always check the amounts shown before you
   wallet may stake at most 50 USDT on a Base market and the whole market at most 500 USDT.
 - **"Can be influenced" markets:** markets on a number people could move themselves keep stakes small, usually 25 a
   wallet and 250 for the whole market. The market page shows the exact limits.
+- **Rolling parlays:** no extra fee. Each pick is an ordinary stake in its market, so each pick pays that market's 1%
+  trading fee (pick 1's fee is added to your stake; later picks' fees come out of the amount that rolls on), and
+  winnings carry that market's settlement fee. See [Participating in a Market](participating.md#mainnet-cash-out-trading-and-parlays).
+- **Minimums:** 2 USDT stake, 5 USDT on each side by close, 5 USDT dispute deposit, on every mainnet chain.
 
 ## Manual proposal fees
 

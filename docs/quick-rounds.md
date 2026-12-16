@@ -10,7 +10,8 @@ Each asset has its own contract (the same contract, deployed once per asset), it
 
 Every round is named by the time it locks, always on a 5-minute mark (10:00, 10:05, 10:10 …).
 
-1. **Betting (5 minutes before the lock):** pick **UP** or **DOWN** and stake 1 to 100 USDC. You can add to your
+1. **Betting (5 minutes before the lock):** pick **UP** or **DOWN** and stake 1 to 100 (test USDC on testnet, USDT
+   on mainnet). You can add to your
    stake, but only on the side you picked first.
 2. **Live (5 minutes):** betting is closed. The asset's USD price at the lock time is the **start price**.
 3. **Result:** the price 5 minutes later is the **end price**. Higher than the start: **UP** wins. Lower: **DOWN** wins.

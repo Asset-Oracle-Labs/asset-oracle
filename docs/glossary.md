@@ -16,5 +16,12 @@
 - **Asset Oracle Verify:** the contract where five validators decide market results (3 of 5).
 - **Dispute window:** the time after a proposed result during which a participant may dispute it.
 - **Gas:** blockchain transaction fee paid to the network.
+- **Trading fee:** 1% added on top of each stake; on mainnet 20% of it goes to the market's fee creator once released.
+- **Settlement fee:** 10% of the winners' profit, taken when a market settles.
+- **Cash out:** on mainnet, selling a position before the market closes, to another user at the shown price (the
+  seller pays 1%).
+- **Parlay:** on mainnet, one stake on 2 to 5 picks from different markets; it pays only if every pick wins, and a
+  rolling parlay carries winnings into the next pick.
+- **Can be influenced:** a label on markets about a number people could move; their stakes are kept small.
 - **Testnet:** a network used for testing, with tokens that have no real-world value.
 - **Mainnet:** the production blockchain network.

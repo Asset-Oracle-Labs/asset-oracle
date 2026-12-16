@@ -2,10 +2,26 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 16, 2026 (mainnet docs brought up to date)
+- Fixed the API Terms of Use link on the Developers page and the API key form, which opened "Page not found". Links
+  from the site now open each page in its docs section.
+- Resolution: markets published since December 13 have a 1-hour dispute window, day or night. Older markets keep theirs.
+- Fees, Participating and Disputes: each network's minimums (5 USDC on testnet, 5 USDT on mainnet, each side and for a
+  dispute deposit; 2 USDT minimum stake on mainnet).
+- Participating: mainnet cash out, trading at your own price, cancelling open orders, rolling parlays of 2 to 5 picks,
+  and Telegram alerts from Portfolio.
+- Markets: Regional now lists Weather, Air Sea & Rivers, Earthquakes & Fires, Wikipedia, Stablecoin Apps (AfriFlux)
+  and Community. AssetClaw markets: every SHALOM and WNT market shows, and the three Genesis markets sit side by side.
+  Tennis, Fuel Prices and Nigerian Stocks show "Not available yet". Very small numbers use short notation.
+- Mainnet setup: a section with mainnet's market rules.
+- API Keys and Plans, Developer API: plan purchases and agent payments are not switched on for mainnet yet.
+- Data API: Asset Chain token, FRED, IMF and World Bank feeds. Verify API: the `scheme` field.
+
 ## December 16, 2026 (agent credits and new plan prices)
 - API Keys and Plans: Pro is 249 USDT per 30 days, and Enterprise starts at 499 USDT, by agreement.
 - AI agent credits: the MCP connector's richer read tools cost 0.001 to 0.01 USDT a call after 100 free calls a day,
-  paid from prepaid credits or covered by a paid plan. Credits are bought on the Developers page.
+  paid from prepaid credits or covered by a paid plan. Credits are bought on the Developers page. They are charged on
+  testnet only for now.
 
 ## December 12, 2026 (docs brought up to date)
 - Overview, Products and Roadmap: Markets are live on mainnet (Asset Chain, BNB Smart Chain and Base, in USDT) and on

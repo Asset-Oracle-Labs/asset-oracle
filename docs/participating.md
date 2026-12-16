@@ -25,10 +25,32 @@ enough stakes on both sides, or is cancelled while open, the stake and the tradi
 
 For 5-minute rounds on Bitcoin, Ethereum, Gold, Solana and BNB, see [Quick Rounds](quick-rounds.md).
 
-The minimum stake (testnet: 2 USDC), the minimum on each side (testnet: 5 USDC) and other settings are fixed per market. Validator wallets cannot stake on any market.
+The minimum stake (testnet: 2 USDC; mainnet: 2 USDT), the minimum on each side (testnet: 5 USDC; mainnet: 5 USDT) and other settings are fixed per market. Validator wallets cannot stake on any market.
 
 Some markets carry stake caps: markets labelled **Can be influenced** (usually 25 a wallet and 250 for the whole
 market) and, on mainnet, every market on Base (50 USDT a wallet, 500 USDT a market). The market page shows the limit.
+
+## Mainnet: cash out, trading and parlays
+
+These run on mainnet (Markets V6) on Asset Chain, BNB Smart Chain and Base. They are not on testnet.
+
+- **Cash out early:** on a market page, **Cash out now** sells your position to another player before the result.
+  The seller pays a 1% fee from what they receive; buyers pay none.
+- **Trade at your own price:** **Sell at my price** and **Buy at my price** place an order that waits until another
+  player takes it. Your open orders are listed under **Your open orders**, and you can cancel them. Every trade is
+  between two players: Asset Oracle never takes a side. Buying a position counts towards your play limits like a stake.
+- **Rolling parlays:** **Add to a parlay** on 2 to 5 markets that close one after another, then **Place parlay**.
+  Your stake goes into pick 1; when it wins, its whole payout rolls into pick 2, and so on. One losing pick ends the
+  parlay. A refunded pick rolls its refund on. If the next market has already closed when a pick settles, the parlay
+  ends and its value is paid out. Follow them in **Portfolio → My parlays** and tap **Withdraw** once a parlay is done.
+  There is no house side: every payout comes from the markets themselves.
+
+## Telegram alerts (mainnet)
+
+On mainnet, **Portfolio → Get alerts on Telegram** links your wallet to the Asset Oracle alerts bot. Tap **Connect Telegram**, sign in with your wallet, then tap **Start** in the bot chat. You then get
+a private message when one of your markets closes, settles, pays out or becomes refundable. Turn it off on the same
+card. The Asset Oracle Telegram channel also posts today's biggest question, the market of the day and the week's top
+predictors.
 
 ## Play limits
 

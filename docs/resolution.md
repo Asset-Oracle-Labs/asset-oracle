@@ -6,7 +6,7 @@ data providers, public records, event results or other sources specified by the 
 Evidence collection or an automated recommendation does not itself decide a market. Results are decided by
 validators voting on-chain through **Asset Oracle Verify**.
 
-## How a result is decided (Markets V5 with Asset Oracle Verify)
+## How a result is decided (Markets V5 and V6 with Asset Oracle Verify)
 
 1. When a market closes with stakes on both sides, it asks Asset Oracle Verify for the result.
 2. Five validators review the evidence and vote YES, NO or INVALID, each with a fingerprint of the evidence they used.
@@ -17,7 +17,9 @@ validators voting on-chain through **Asset Oracle Verify**.
    [Disputes](disputes.md).
 7. After the window, anyone can make the result final, and winners can claim.
 
-A validator can never vote on a market it holds a position in, and validator wallets cannot stake.
+A validator can never vote on a market it holds a position in, and validator wallets cannot stake. Validators can see
+a market under **Review & vote** before its result time, but they can only vote once that time has passed, and the
+evidence for a day market is collected only after the day it measures has ended.
 
 ### Telegram alerts for validators
 
@@ -29,15 +31,14 @@ fingerprint, so validators who agree get matching votes.
 
 ## Dispute window
 
-Each market's dispute window is fixed when it is published and shown in its on-chain details:
+Each market's dispute window is fixed when it is published and shown in its on-chain details.
 
-- **3 hours** for most markets;
-- **4 hours** for football and NBA, **6 hours** for NFL and tennis;
-- **24 hours** for official announcements (for example FRED figures and central-bank decisions), which can be
-  published late;
-- markets that close late at night (Lagos time, UTC+1) get a longer window, so it does not run out overnight.
-
-A longer window also means a later payout.
+- **New markets (from December 13, 2026): 1 hour** for every market, day or night, on testnet and mainnet. This is the
+  shortest window the contracts allow. Validators already have up to 48 hours to vote, so the window only needs to
+  cover a dispute after their result. Winners can claim about an hour after the result is proposed.
+- **Markets published before then** keep the window they were created with: 3 hours for most markets, 4 hours for
+  football and NBA, 6 hours for NFL and tennis, 24 hours for official announcements such as FRED figures, and a longer
+  window for markets that closed late at night (Lagos time, UTC+1).
 
 ## Safety net
 
