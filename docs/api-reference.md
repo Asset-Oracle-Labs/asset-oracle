@@ -167,7 +167,7 @@ towards the day. Back off on 429 and 5xx: wait `Retry-After` seconds, then doubl
 | 429 | Rate limit reached |
 | 503 | A service or feature is temporarily unavailable or configuration-gated |
 
-Errors look like `{ "error": "…", "code": "…", "docs": "https://docs.assetoracleapp.xyz/api-reference" }`. Handle
+Errors look like `{ "error": "…", "code": "…", "docs": "https://docs.assetoracleapp.xyz/developers/api-reference" }`. Handle
 status codes rather than assuming every request succeeds.
 
 **Keys belong on your server.** Browser requests from other websites are not allowed (CORS), so a key is never exposed

@@ -9,7 +9,8 @@ export const SITE = {
   contactEmail: "support@assetoracleapp.xyz",
   /** How long we promise to take to reply. */
   replyTime: "3 business days",
-  /** Public documentation (user guides, contracts, developer API). */
+  /** Public documentation (user guides, contracts, developer API). GitBook keeps each page under its section, as
+   *  SUMMARY.md groups them (for example /developers/api-terms), so a link must include the section folder. */
   docsUrl: "https://docs.assetoracleapp.xyz",
   social: {
     x: "https://x.com/assetoracle",

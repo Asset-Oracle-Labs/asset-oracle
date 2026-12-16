@@ -280,7 +280,7 @@ export default function ApiKeysPanel() {
             </div>
             <label className="api-terms-check">
               <input type="checkbox" checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} disabled={busy || atLimit} />
-              <span>I accept the <a href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a> <small>({API_TERMS_VERSION})</small></span>
+              <span>I accept the <a href={`${SITE.docsUrl}/developers/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a> <small>({API_TERMS_VERSION})</small></span>
             </label>
             <div className="api-keys-create-action">
               <button className="primary-button" type="button" onClick={() => void createKey()} disabled={busy || atLimit || !acceptTerms} aria-describedby={!acceptTerms && !atLimit ? "api-terms-hint" : undefined}>{busy ? "Working…" : "Create key"}</button>

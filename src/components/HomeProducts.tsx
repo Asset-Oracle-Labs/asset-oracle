@@ -28,7 +28,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="product-status">{NETWORK.isTestnet ? "Live on testnet" : "Live"}</span>
           <h3>Asset Oracle Verify</h3>
           <p>Five independent validators decide every market result on-chain. Partner access for other apps is coming.</p>
-          <a className="site-card-action" href={`${SITE.docsUrl}/verify`} target="_blank" rel="noopener noreferrer">
+          <a className="site-card-action" href={`${SITE.docsUrl}/asset-oracle-verify/verify`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </article>
@@ -37,7 +37,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="product-status">Pilot</span>
           <h3>Asset Oracle Data</h3>
           <p>Checked data feeds for DeFi apps, focused on Asset Chain tokens and RWA. Available through the API.</p>
-          <a className="site-card-action" href={`${SITE.docsUrl}/data`} target="_blank" rel="noopener noreferrer">
+          <a className="site-card-action" href={`${SITE.docsUrl}/asset-oracle-data/data`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </article>
