@@ -41,7 +41,7 @@ test("Sports, Digital Assets, Regional and Economics have sub-tabs", () => {
   assert.deepEqual(subTabsFor("Regional", true).map((tab) => tab.key), ["weather", "environment", "earth", "culture", "apps", "fuel", "community"]);
   assert.deepEqual(subTabsFor("Economics").map((tab) => tab.key), ["african-fx", "global-fx", "global-data", "ngx"]);
   // Paid-later sources keep their tab with a "Not available yet" note (Milestone 3).
-  assert.deepEqual([...subTabsFor("Sports"), ...subTabsFor("Regional"), ...subTabsFor("Economics")].filter((tab) => tab.unavailable).map((tab) => tab.key), ["tennis", "fuel", "ngx"]);
+  assert.deepEqual([...subTabsFor("Sports"), ...subTabsFor("Regional"), ...subTabsFor("Economics")].filter((tab) => tab.unavailable).map((tab) => tab.key), ["fuel", "ngx"]);
   assert.deepEqual(subTabsFor("RWA"), []);
   assert.equal(subTabKeyOf("RWA", { question: "Q?" }), "");
 });

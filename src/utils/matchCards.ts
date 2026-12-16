@@ -119,6 +119,8 @@ export function matchRows<T extends MatchMarket>(group: MatchGroup<T>): MatchRow
   if (half) yesNo("first_half_points", `First-half points: over or under ${line(half)}?`, ["Over", "Under"]);
   yesNo("both_teams_score", "Both teams to score?");
   pair("half-time", "Who leads at half-time?", "home_lead_ht", "away_lead_ht", [group.home, group.away]);
+  // One market for the half-time leader (owner, 16 Dec 2026): YES is the home team, NO the away team; level is refunded.
+  if (!used.has("ht_margin")) yesNo("ht_margin", "Who will lead at half-time?", [group.home, group.away]);
   if (byMetric.has("home_lead_ht") && !used.has("home_lead_ht")) yesNo("home_lead_ht", `Will ${group.home} lead at half-time?`);
   yesNo("clean_sheet", "Will there be a clean sheet?");
   yesNo("overtime", "Will it go to overtime?");

@@ -7,7 +7,7 @@ export const SPORT_TABS: SubTab[] = [
   { key: "football", label: "Football" },
   { key: "basketball", label: "Basketball" },
   { key: "american-football", label: "NFL" },
-  { key: "tennis", label: "Tennis", unavailable: "Tennis markets arrive when the tennis data plan is added." },
+  { key: "tennis", label: "Tennis" },
 ];
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
