@@ -37,9 +37,9 @@
     border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #09B5CE) 28%, transparent) !important
 }
 :root[data-theme="light"] .app-flow-banner {
-    border: 1px solid color-mix(in srgb, var(--app-flow-color) 35%, #DDD7CB);
-    background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 24%, transparent) 0, transparent 60%),
-    linear-gradient(160deg, var(--app-flow-deep), var(--background, #F7F5F0) 72%)
+    border: 1px solid color-mix(in srgb, var(--app-flow-color) 22%, var(--border, #DDD7CB));
+    background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 12%, transparent) 0, transparent 60%),
+    linear-gradient(145deg, var(--surface, #F1EEE6), var(--secondary, #FFFFFF))
 }
 :root[data-theme="light"] .app-flow-closing {
     color: #0B1F2A
@@ -49,7 +49,7 @@
     color: #0B1F2A
 }
 :root[data-theme="light"] .app-flow-face {
-    border: 3px solid #D4DADD;
+    border: 3px solid var(--secondary, #D4DBDD);
     color: #0B1F2A
 }
 :root[data-theme="light"] .app-flow-text strong {
