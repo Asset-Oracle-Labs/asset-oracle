@@ -141,7 +141,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       <div className="site-actions">
         <EmailLink className="primary-button" subject="Developer API">Ask a question</EmailLink>
         <button className="text-action" type="button" onClick={onOpenContact}>Contact us</button>
-        <a className="text-action" href={`${SITE.docsUrl}/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a>
+        <a className="text-action" href={`${SITE.docsUrl}/developers/api-terms`} target="_blank" rel="noopener noreferrer">API Terms of Use</a>
       </div>
 
       <div className="terms-bottom-actions">
