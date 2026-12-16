@@ -23,6 +23,10 @@ const PROVIDER_NAMES: Record<string, string> = {
   "wikipedia": "Wikipedia page views",
   "api-american-football": "API-Sports American Football",
   "livetennisapi": "Live Tennis API",
+  "cricketdata": "CricketData.org",
+  "api-mma": "API-Sports MMA",
+  "api-rugby": "API-Sports Rugby",
+  "jolpica-f1": "Jolpica F1",
 };
 
 export function providerName(sourceId: string): string {

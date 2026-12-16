@@ -109,6 +109,13 @@ export function matchRows<T extends MatchMarket>(group: MatchGroup<T>): MatchRow
     ] });
   };
   pair("winner", "Who will win?", "home_win", "away_win", [group.home, group.away]);
+  // One market for the winner (cricket, rugby; 16 Dec 2026): YES is the first team, NO the second; a draw is refunded.
+  yesNo("winner_side", "Who will win?", [group.home, group.away]);
+  yesNo("winner_margin", "Who will win?", [group.home, group.away]);
+  const runs = byMetric.get("home_runs");
+  if (runs) yesNo("home_runs", `${group.home} runs: over or under ${line(runs)}?`, ["Over", "Under"]);
+  const wickets = byMetric.get("total_wickets");
+  if (wickets) yesNo("total_wickets", `Wickets: over or under ${line(wickets)}?`, ["Over", "Under"]);
   const goals = byMetric.get("total_goals");
   if (goals) yesNo("total_goals", `Goals: over or under ${line(goals)}?`, ["Over", "Under"]);
   const points = byMetric.get("total_points");

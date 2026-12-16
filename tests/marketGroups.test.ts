@@ -34,7 +34,7 @@ test("everything else in Digital Assets is a major coin", () => {
 });
 
 test("Sports, Digital Assets, Regional and Economics have sub-tabs", () => {
-  assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis"]);
+  assert.deepEqual(subTabsFor("Sports").map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis", "Cricket", "UFC / MMA", "Rugby", "Formula 1"]);
   assert.deepEqual(subTabsFor("Digital Assets").map((tab) => tab.label), ["Major Coins", "Stablecoins", "Regional Tokens"]);
   assert.deepEqual(subTabsFor("Regional").map((tab) => tab.key), ["weather", "environment", "earth", "culture", "apps", "fuel", "community"]);
   // Stablecoin Apps (AfriFlux) show on testnet too, now that testnet opens them (14 Dec 2026).
