@@ -55,7 +55,8 @@ const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 
 export function robotsTxt(siteUrl: string, listed: boolean): string {
   if (!listed) return "# Testnet: crawl allowed so search engines see each page's noindex tag.\nUser-agent: *\nAllow: /\n";
-  const privatePaths = Object.values(PAGE_META).filter((page) => !page.index).map((page) => `Disallow: ${page.path}`);
+  // "Not Found" has no address of its own (path "/"), so it must never become "Disallow: /", which blocks the whole site.
+  const privatePaths = [...new Set(Object.values(PAGE_META).filter((page) => !page.index && page.path !== "/").map((page) => `Disallow: ${page.path}`))];
   return ["User-agent: *", "Allow: /", ...privatePaths, "", `Sitemap: ${base(siteUrl)}/sitemap.xml`, ""].join("\n");
 }
 
