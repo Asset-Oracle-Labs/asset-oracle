@@ -15,6 +15,12 @@ test("mainnet robots.txt points to the sitemap and keeps personal pages out", ()
   assert.ok(!robots.includes("Disallow: /markets"));
 });
 
+test("mainnet robots.txt never blocks the whole site", () => {
+  const lines = robotsTxt(MAINNET, true).split("\n");
+  assert.ok(!lines.includes("Disallow: /"), "the Not Found page's path must not become Disallow: /");
+  assert.equal(lines.filter((line) => line.startsWith("Disallow:")).length, new Set(lines.filter((line) => line.startsWith("Disallow:"))).size);
+});
+
 test("testnet robots.txt has no sitemap", () => {
   assert.ok(!robotsTxt("https://testnet.assetoracleapp.xyz", false).includes("Sitemap"));
 });

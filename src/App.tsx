@@ -722,6 +722,13 @@ export default function App() {
     const setMeta = (selector: string, content: string) => document.querySelector(selector)?.setAttribute("content", content);
     setMeta('meta[name="description"]', marketQuestion ? `${marketQuestion} Predict the outcome on Asset Oracle; the result is resolved from verified data and settled on Asset Chain.` : meta.description);
     setMeta('meta[name="robots"]', NETWORK.isTestnet || !meta.index ? "noindex, nofollow" : "index, follow, max-image-preview:large");
+    // Each listed page names its own address as canonical (a market: its own /markets/... address), so search
+    // engines don't treat it as a copy of the home page.
+    const site = NETWORK.siteUrl.replace(/\/+$/, "");
+    const ownPath = window.location.pathname.replace(/\/+$/, "") || "/";
+    const canonical = `${site}${meta.index && page !== "Not Found" ? ownPath : "/"}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", canonical);
+    setMeta('meta[property="og:url"]', canonical);
   }, [page, selectedMarketId, publishedMarkets]);
 
   // Keep ?category= in the address while browsing Markets.
