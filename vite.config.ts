@@ -1,8 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { buildNetwork, networkBuildErrors } from "./src/config/network";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fillIndexHtml, pageHtml } from "./src/config/siteMeta";
 import { PAGE_META, robotsTxt, sitemapXml, structuredDataJson } from "./src/config/seo";
 import { widgetScript } from "./src/widget/widgetScript";
@@ -47,16 +45,22 @@ export default defineConfig(({ command, mode }) => {
             this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(network.siteUrl, new Date().toISOString().slice(0, 10)) });
           }
         },
-        // Mainnet: one copy of index.html per public page (markets.html, faq.html, ...) with that page's own title,
-        // description and canonical address. Cloudflare serves markets.html at /markets, so search engines see each
-        // page as itself instead of as a copy of the home page. Testnet is never listed, so it gets none.
-        writeBundle(options) {
+      },
+      // Mainnet: one copy of index.html per public page (markets.html, faq.html, ...) with that page's own title,
+      // description and canonical address. Cloudflare serves markets.html at /markets, so search engines see each
+      // page as itself instead of as a copy of the home page. Testnet is never listed, so it gets none.
+      // "post" so the finished index.html (with its script tags) is already in the bundle.
+      {
+        name: "asset-oracle-page-html",
+        enforce: "post",
+        generateBundle(_options, bundle) {
           if (network.isTestnet) return;
-          const outDir = options.dir ?? resolve("dist");
-          const built = readFileSync(resolve(outDir, "index.html"), "utf8");
+          const index = bundle["index.html"];
+          if (!index || index.type !== "asset") throw new Error("Mainnet build: index.html was not in the bundle, so the per-page HTML could not be written.");
+          const built = typeof index.source === "string" ? index.source : new TextDecoder().decode(index.source);
           for (const page of Object.values(PAGE_META)) {
             if (!page.index || page.path === "/") continue;
-            writeFileSync(resolve(outDir, `${page.path.slice(1)}.html`), pageHtml(built, network.siteUrl, page));
+            this.emitFile({ type: "asset", fileName: `${page.path.slice(1)}.html`, source: pageHtml(built, network.siteUrl, page) });
           }
         },
       },
