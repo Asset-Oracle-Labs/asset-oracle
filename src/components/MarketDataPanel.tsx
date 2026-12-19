@@ -6,6 +6,7 @@ import {
   type ExchangeMarket, type FeedSource,
 } from "../utils/priceFeed";
 import { formatTiny } from "../utils/tinyNumber";
+import { nameInitials } from "../utils/initials";
 import { formatNumber } from "../utils/intlCache";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
@@ -417,11 +418,6 @@ function Sparkline({ values, color, label }: { values: number[]; color: string; 
   );
 }
 
-function initialsOf(text: string): string {
-  const words = text.split(/[\s→/-]+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : text.slice(0, 3)).toUpperCase();
-}
-
 type PanelProps = {
   model: DataPanelModel;
   /** The logo or flag, when there is one. */
@@ -480,7 +476,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           {icon ? icon : imageUrl && !imageFailed ? (
             <img src={imageUrl} alt={imageAlt ?? model.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
           ) : (
-            <span className="data-panel-initials" aria-hidden="true">{fallbackText ?? initialsOf(model.title)}</span>
+            <span className="data-panel-initials" aria-hidden="true">{fallbackText ?? nameInitials(model.title)}</span>
           )}
         </span>
         <span className="data-panel-names">
