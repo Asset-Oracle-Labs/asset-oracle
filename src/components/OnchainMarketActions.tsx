@@ -28,6 +28,8 @@ import { productionChainById } from "../config/productionChainRegistry";
 import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
+import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
 import { influenceRoom, type MarketInfluence } from "../utils/marketInfluence";
 import { bridgedUsdtNote, chainCapMessage, chainStakeCaps, isBridgedUsdtChain } from "../utils/bridgedStablecoin";
 import { useQueryClient } from "@tanstack/react-query";
@@ -353,6 +355,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const isPaused = contractPaused.data === true;
   const isValidatorWallet = walletIsValidator.data === true;
   const isOwnerWallet = Boolean(address && contractOwner.data && contractOwner.data.toLowerCase() === address.toLowerCase());
+  const viewOnly = useViewOnlyWallet();
   const disputeBondAmount = disputeBond.data ?? 0n;
   const gasBalance = useBalance({ address, chainId: transaction.chainId, query: { enabled: Boolean(address), refetchInterval: 30_000 } });
   const hasGas = gasBalance.data === undefined || gasBalance.data.value >= MIN_GAS_WEI;
@@ -367,7 +370,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     ? influenceRoom(chainCaps, Number(formatUnits(positionYes + positionNo, decimals)), Number(formatUnits(marketData.totalStaked, decimals)))
     : null;
   const overChainCap = chainRoomLeft !== null && Number(formatUnits(parsedAmount, decimals)) > chainRoomLeft;
-  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && hasGas &&
+  const canStake = safe && managerCompatible && isConnected && Boolean(address) && !isPaused && !isValidatorWallet && !isOwnerWallet && !viewOnly && hasGas &&
     Number(marketData?.status) === MARKET_STATUS.OPEN &&
     Date.now() / 1000 < closeTime && parsedAmount >= minimumStake(decimals) && !overInfluenceCap && !overChainCap &&
     balance.data !== undefined && totalRequired <= balance.data;
@@ -389,6 +392,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                   ? "A required on-chain read failed. Check your network connection and try again."
                   : isOwnerWallet
                     ? "This is the owner wallet. Use a personal wallet to play."
+                  : viewOnly
+                    ? VIEW_ONLY_NOTE
                   : isValidatorWallet
                     ? "Validator wallets cannot stake, because validators decide results. Use a different wallet to stake."
                   : isPaused

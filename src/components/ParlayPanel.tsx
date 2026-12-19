@@ -13,6 +13,7 @@ import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { PARLAY_SLIP_EVENT, addLeg, loadSlip, orderedLegs, removeLeg, saveSlip, slipProblem, type ParlayLeg } from "../utils/parlaySlip";
 import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
@@ -36,8 +37,10 @@ export function AddToParlay({ marketId, question, closeTime }: { marketId: strin
   const [legs, setLegs] = useSlip();
   const [note, setNote] = useState("");
   const transaction = useSelectedTransactionContext();
+  const viewOnly = useViewOnlyWallet();
   const parlay = transaction.parlayAddress;
-  if (!parlay || !transaction.isReady || closeTime * 1000 <= Date.now()) return null;
+  // The Support admin wallet only looks at markets, so it gets no parlay controls.
+  if (viewOnly || !parlay || !transaction.isReady || closeTime * 1000 <= Date.now()) return null;
   const inSlip = legs.find((leg) => leg.marketId === marketId);
   const add = (yesSide: boolean) => {
     const result = addLeg(legs, { marketId, question, closesAt: closeTime * 1000, yesSide });
@@ -72,6 +75,7 @@ export function ParlaySlipBar() {
   const [agentNote, setAgentNote] = useState("");
   const markets = usePublishedMarkets();
   const ready = Boolean(transaction.parlayAddress && transaction.isReady);
+  const viewOnly = useViewOnlyWallet();
   useEffect(() => {
     if (agentApplied || !ready || agent.parlay.length === 0 || !markets.data) return;
     setAgentApplied(true);
@@ -90,7 +94,7 @@ export function ParlaySlipBar() {
     setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentApplied, ready, markets.data]);
-  if (!ready || (legs.length === 0 && !agentNote)) return null;
+  if (viewOnly || !ready || (legs.length === 0 && !agentNote)) return null;
   return (
     <>
       {!open && legs.length > 0 && <button type="button" className="parlay-bar" onClick={() => setOpen(true)}>Parlay · {legs.length} pick{legs.length === 1 ? "" : "s"}</button>}

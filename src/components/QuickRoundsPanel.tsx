@@ -1,4 +1,6 @@
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
+import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
@@ -244,6 +246,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   });
   const ownerAddress = ownerRead.data?.[0]?.status === "success" ? (ownerRead.data[0].result as string) : null;
   const isOwnerWallet = Boolean(address && ownerAddress && ownerAddress.toLowerCase() === address.toLowerCase());
+  // The Support admin wallet watches the rounds but doesn't bet.
+  const viewOnly = useViewOnlyWallet();
   const mineReads = useReadContracts({
     contracts: address ? watched.flatMap((round) => [
       { address: contract, abi: quickAbi, functionName: "positionOf" as const, args: [BigInt(round), address], chainId: CONFIGURED_CHAIN_ID },
@@ -324,7 +328,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const remaining = parseUnits("100", decimals) - (myBet?.amount ?? 0n);
 
   async function placeBet() {
-    if (!address || !publicClient || !side || isOwnerWallet) return;
+    if (!address || !publicClient || !side || isOwnerWallet || viewOnly) return;
     setMessage("");
     const up = side === "up";
     if (stakeUnits < parseUnits("1", decimals) || stakeUnits > remaining) {
@@ -521,7 +525,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               <dt>UP pool</dt><dd>{fmt(upPool)} {symbol}</dd>
               <dt>DOWN pool</dt><dd>{fmt(downPool)} {symbol}</dd>
             </dl>
-            {connectNote ? <p className="quick-round-note">{connectNote}</p> : switchButton ?? (isOwnerWallet ? <p className="quick-round-note" role="status">This is the owner wallet. Use a personal wallet to play.</p> : <>
+            {connectNote ? <p className="quick-round-note">{connectNote}</p> : switchButton ?? (isOwnerWallet ? <p className="quick-round-note" role="status">This is the owner wallet. Use a personal wallet to play.</p> : viewOnly ? <p className="quick-round-note" role="status">{VIEW_ONLY_NOTE}</p> : <>
               <label className="qr-stake" htmlFor="qr-stake-input">
                 <span>Stake (1–100 {symbol})</span>
                 <span className="qr-stake-row">
