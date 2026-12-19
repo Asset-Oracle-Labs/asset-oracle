@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { OwlletPayCard } from "./OwlletPay";
 import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
 
@@ -292,6 +293,8 @@ export default function Portfolio({
             </article>
           </div>
 
+          {/* Add money / Cash out with Owllet Pay, straight after the balances (shows only when Owllet is set up). */}
+          <OwlletPayCard />
           </>}
           {activePortfolioSection === "positions" && <>
           <section className="account-record-section portfolio-positions-section" aria-busy={accountLoading}>

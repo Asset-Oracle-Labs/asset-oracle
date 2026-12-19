@@ -1649,3 +1649,29 @@ export const supportOpenCase = (address: string, signMessage: Signer, input: { w
 export const supportListCases = (address: string, signMessage: Signer) => supportCall<{ cases: SupportCase[] }>("/cases/list/session", address, signMessage);
 export const supportCloseCase = (address: string, signMessage: Signer, id: string, note?: string) =>
   supportCall<{ message: string }>(`/cases/${encodeURIComponent(id)}/close/session`, address, signMessage, note ? { note } : {});
+
+/** Owllet Pay Add money and Cash out: whether it's available, and on which chains (BNB Smart Chain and Base). */
+export type OwlletPayConfig = { enabled: false } | { enabled: true; chains: { chainId: number; name: string }[] };
+
+export async function getOwlletPayConfig(): Promise<OwlletPayConfig> {
+  const response = await fetch(`${API_BASE_URL}/api/owllet/config`, { headers: { Accept: "application/json" } });
+  if (!response.ok) return { enabled: false };
+  const data = await response.json().catch(() => null) as OwlletPayConfig | null;
+  return data && data.enabled === true && Array.isArray(data.chains) ? data : { enabled: false };
+}
+
+/** Opens an Owllet session for the signed-in wallet. Add money always pays out to this wallet. */
+export async function startOwlletPaySession(
+  address: string, chainId: number, direction: "add" | "cashout", signMessage: (message: string) => Promise<string>, amountNaira: number | null = null,
+) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ sessionId: string; widgetUrl: string; expiresAt: number | null }>("/api/owllet/sessions/session", {
+    method: "POST", body: JSON.stringify({ address, chainId, direction, amountNaira }),
+  });
+}
+
+export async function checkOwlletPaySession(address: string, sessionId: string) {
+  return request<{ sessionId: string; status: string; fiatAmount: string | null; cryptoAmount: string | null; txHash: string | null }>(
+    `/api/owllet/sessions/${encodeURIComponent(sessionId)}/session`, { method: "POST", body: JSON.stringify({ address }) },
+  );
+}

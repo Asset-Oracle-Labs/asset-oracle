@@ -1,6 +1,7 @@
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { OwlletAddMoneyLine } from "./OwlletPay";
 import { API_BASE_URL } from "../config/env";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits, isAddress, keccak256, parseUnits, toBytes, type Address } from "viem";
@@ -679,6 +680,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 < closeTime && <>
             {new URLSearchParams(window.location.search).get("ref") && <p>Referral link detected. By continuing to stake, you can sign once to record the referral attribution; it counts only after this wallet’s first confirmed prediction.</p>}
             {agentPrefill.fromAgent && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
+            {/* Add money with Owllet Pay, right under the balance, where every staker looks (shows only when Owllet is set up). */}
+            <OwlletAddMoneyLine short={balance.data !== undefined && totalRequired > balance.data} />
             {linkAmountWarning(agentPrefill.amount, amount) && <p className="stake-influence-note" role="alert">{linkAmountWarning(agentPrefill.amount, amount)}</p>}
             {influence && <p className="stake-influence-note" role="note">
               <strong>Can be influenced.</strong> {influence.note} So this site lets each wallet stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}. The contract doesn't enforce this yet.
