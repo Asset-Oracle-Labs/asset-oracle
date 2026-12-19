@@ -1,15 +1,15 @@
 /*
- * Owllet Pay: Add money and Cash out. Owllet Pay's mint green (#03F4A7, from its logo in the footer) meets Asset Oracle's teal and cyan.
+ * Owllet Pay: Add money and Cash out. Owllet Pay's green (#006633, from its logo) meets Asset Oracle's teal and cyan.
  * Every colour comes from the --owl-* values below, set here for the dark theme and under data-theme="light" for the
  * light theme, so both themes are designed by hand (the generated light theme has nothing to change here).
  */
 .owl-scope {
-  --owl-brand: #03F4A7;
-  --owl-brand-hot: #6DFFD0;
-  --owl-brand-deep: #00A66D;
-  --owl-brand-word: #6DFFD0;
-  --owl-brand-word-2: #03F4A7;
-  --owl-on-brand: #03261B;
+  --owl-brand: #00894A;
+  --owl-brand-hot: #1DB868;
+  --owl-brand-deep: #006633;
+  --owl-brand-word: #4BE08E;
+  --owl-brand-word-2: #1DB868;
+  --owl-on-brand: #FFFFFF;
   --owl-alarm: #9B1C1C;
   --owl-teal: #00B8A9;
   --owl-cyan: #12D9F5;
@@ -33,8 +33,8 @@
 }
 :root[data-theme="light"] .owl-scope {
   --owl-on-teal: #FFFFFF;
-  --owl-brand-word: #00B377;
-  --owl-brand-word-2: #007E55;
+  --owl-brand-word: #00884A;
+  --owl-brand-word-2: #006633;
   --owl-base: #FFFFFF;
   --owl-base-2: #FBF8F3;
   --owl-copy: #0B1F2A;
@@ -51,16 +51,8 @@
   --owl-cyan: #0891AD;
 }
 
-/* Owllet Pay's mint owl on its own deep-green tile, so it reads the same on light and dark backgrounds. */
-.owl-mark {
-  display: inline-block;
-  flex: 0 0 auto;
-  box-sizing: border-box;
-  border-radius: 28%;
-  background: var(--owl-on-brand);
-  object-fit: contain;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--owl-brand) 28%, transparent);
-}
+/* Owllet Pay's logo is its own green tile, so it is shown as it is. */
+.owl-mark { display: inline-block; flex: 0 0 auto; object-fit: contain; }
 
 /* ---------- The card ---------- */
 .owl-card {
@@ -303,6 +295,7 @@
 .owl-cta:active:not(:disabled) { transform: translateY(0) scale(0.99); }
 .owl-cta:disabled { opacity: 0.55; cursor: not-allowed; }
 .owl-cta:disabled::before { display: none; }
+.owl-cta-mark .owl-mark { filter: drop-shadow(0 0 1px var(--owl-snow)) drop-shadow(0 0 1px var(--owl-snow)); }
 .owl-cta-mark { display: grid; place-items: center; margin-left: 2px; border-radius: 30%; box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--owl-coal) 45%, transparent); }
 .owl-cta.small { min-height: 38px; padding: 7px 14px; border-radius: 12px; font-size: 0.88rem; }
 
