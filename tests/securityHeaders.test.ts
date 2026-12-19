@@ -11,7 +11,9 @@ test("the Cloudflare (mainnet) site gets the same security headers as Render (te
   assert.match(file, /  X-Frame-Options: DENY/);
   assert.match(file, /  X-Content-Type-Options: nosniff/);
   assert.match(file, /  Strict-Transport-Security: max-age=31536000; includeSubDomains/);
-  assert.ok(!file.includes('"'), "values are written without YAML quotes");
+  // YAML quotes must not leak into the values. (Quotes inside a value are fine: Permissions-Policy names the one
+  // origin allowed the camera, Owllet Pay's ID check, as camera=("https://pay.owlletpay.com").)
+  assert.ok(!/:[ \t]*["']|["'][ \t]*$/m.test(file), "values are written without YAML quotes");
 });
 
 test("every header rule in render.yaml is carried over", () => {

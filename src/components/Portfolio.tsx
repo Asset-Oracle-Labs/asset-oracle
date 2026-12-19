@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { OwlletPayCard } from "./OwlletPay";
 import "../portfolioTokenCards.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
 
@@ -163,6 +164,7 @@ export default function Portfolio({
           </ResponsiveSectionTabs>
           {activePortfolioSection === "balance" && <>
           <TestUsdcClaim />
+          <OwlletPayCard />
           <div className="portfolio-token-heading">
             <div>
               <h2>Token balance</h2>

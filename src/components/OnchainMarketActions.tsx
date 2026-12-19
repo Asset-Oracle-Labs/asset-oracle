@@ -1,6 +1,7 @@
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import { OwlletAddMoneyLine } from "./OwlletPay";
 import { API_BASE_URL } from "../config/env";
 import { useEffect, useMemo, useState } from "react";
 import { formatUnits, isAddress, keccak256, parseUnits, toBytes, type Address } from "viem";
@@ -724,7 +725,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {referralPreparing ? "Confirm referral in wallet…" : isWalletPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for confirmation…" : (allowance.data ?? 0n) < totalRequired ? `Approve ${formatUnits(totalRequired, decimals)} ${FEE_TOKEN_SYMBOL} (including fee)` : `Stake ${amount || FEE_TOKEN_SYMBOL} on ${yesSide ? "YES" : "NO"}`}
             </button>
             {!canStake && stakeDisabledReason && !isWalletPending && !receipt.isLoading && <p className="stake-disabled-note" role="status">{stakeDisabledReason}</p>}
-            {balance.data !== undefined && totalRequired > balance.data && <TestUsdcClaim compact />}
+            {balance.data !== undefined && totalRequired > balance.data && <><TestUsdcClaim compact /><OwlletAddMoneyLine /></>}
           </>}
           {Number(marketData?.status) === MARKET_STATUS.OPEN && Date.now() / 1000 >= closeTime && (canManageMarkets
             ? <button className="primary-button" type="button" disabled={!canClose || isWalletPending || receipt.isLoading} onClick={() => submitAction("close")}>Close expired market</button>
