@@ -9,9 +9,10 @@ import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import { usePriceFeed } from "../hooks/usePriceFeed";
-import { contractPrice, dollars, priceMove } from "../utils/priceFeed";
+import { CHART_MINUTES, contractPrice, dollars, entryLabel, priceMove, roundEntries } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
+import type { ChartEntry } from "./QuickRoundsChart";
 import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 
@@ -277,6 +278,55 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const liveStart = contractPrice(viewAt(1)?.startPrice ?? 0n);
   const feed = usePriceFeed(asset.key);
   const priceNow = feed.price;
+
+  // ------------------------------------------------------------ entry prices on the chart
+  // Owner's request (19 Dec 2026): every predictor's entry price on the chart, accurate. The contract records one entry
+  // price per round, its start price (the price when betting closes), and every bet in that round is judged from it.
+  // So each round on the chart that has bets gets its recorded start price, with how many wallets bet each way.
+  const chartRounds = useMemo(() => {
+    const live = betting - ROUND;
+    const count = Math.ceil((CHART_MINUTES * 60) / ROUND) + 1;
+    return Array.from({ length: count }, (_, i) => live - ROUND * i);
+  }, [betting]);
+  const chartRoundReads = useReadContracts({
+    contracts: chartRounds.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
+    query: { refetchInterval: 15_000 },
+  });
+  const [roundBets, setRoundBets] = useState<Array<{ round: number; account: string; up: boolean }>>([]);
+  const loadRoundBets = useCallback(async () => {
+    if (!publicClient) return;
+    const latest = await publicClient.getBlockNumber();
+    // The last LOG_CHUNK blocks reach back well over an hour, and only the chart's rounds are asked for.
+    const logs = await publicClient.getLogs({
+      address: contract, event: betEvent, args: { round: chartRounds.map((round) => BigInt(round)) },
+      fromBlock: latest > LOG_CHUNK ? latest - LOG_CHUNK + 1n : 0n, toBlock: latest,
+    });
+    const bets = logs.flatMap((log) => log.args.round !== undefined && log.args.account && log.args.up !== undefined
+      ? [{ round: Number(log.args.round), account: log.args.account, up: log.args.up }] : []);
+    setRoundBets((previous) => previous.length === bets.length && previous.every((bet, i) => bet.round === bets[i]!.round && bet.account === bets[i]!.account) ? previous : bets);
+  }, [publicClient, contract, chartRounds]);
+  useEffect(() => {
+    void loadRoundBets().catch(() => undefined);
+    const timer = window.setInterval(() => void loadRoundBets().catch(() => undefined), 15_000);
+    return () => window.clearInterval(timer);
+  }, [loadRoundBets]);
+  const chartStates = useMemo(() => {
+    const prices = new Map<number, number>();
+    const states = new Map<number, number>();
+    chartRounds.forEach((round, index) => {
+      const r = chartRoundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
+      if (!r) return;
+      prices.set(round, contractPrice(r[3]));
+      states.set(round, r[7]);
+    });
+    return { prices, states };
+  }, [chartRounds, chartRoundReads.data]);
+  const entries = useMemo(() => roundEntries(roundBets, chartStates.prices, address), [roundBets, chartStates, address]);
+  const chartEntries = useMemo<ChartEntry[]>(() => entries.map((entry) => {
+    const state = chartStates.states.get(entry.round);
+    return { round: entry.round, price: entry.price, label: entryLabel(entry, clock(entry.round)), running: state === S.LIVE || state === S.AWAITING };
+  }), [entries, chartStates]);
+  const liveEntry = entries.find((entry) => entry.round === betting - ROUND) ?? null;
   const myBet = stakes.find((stake) => stake.round === betting);
   const upPool = bettingView?.upPool ?? 0n;
   const downPool = bettingView?.downPool ?? 0n;
@@ -483,14 +533,23 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             </div>
             {priceNow !== null && liveStart > 0 && <span className="qr-small">{moveText(liveStart, priceNow)} <span className="qr-muted">since this round started</span></span>}
           </div>
+          {liveEntry && (
+            <p className="qr-small qr-chart-entry">
+              <span className="qr-entry-dot" aria-hidden="true" />
+              <span className="qr-muted">Entry price, round {clock(liveEntry.round)}</span> <strong>{dollars(liveEntry.price)}</strong>
+              <span className="qr-muted"> · {[liveEntry.up > 0 ? `${liveEntry.up} UP` : "", liveEntry.down > 0 ? `${liveEntry.down} DOWN` : ""].filter(Boolean).join(" · ")}{liveEntry.mine ? " · you" : ""}</span>
+            </p>
+          )}
           {feed.status === "error" && feed.candles.length === 0
             ? <p className="quick-round-note" role="status">The live price can't load right now. Betting still works.</p>
             : <Suspense fallback={<div className="qr-chart-canvas" />}>
-                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 ? liveStart : null} label={`${asset.name} price, last hour, 1-minute candles`} />
+                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 && !liveEntry ? liveStart : null} entries={chartEntries} label={`${asset.name} price, last hour, 1-minute candles`} />
               </Suspense>}
           <p className="quick-round-note">
-            1-minute candles{feed.source ? ` from ${feed.source}` : ""}. Dashed line: the start price of the round that's live now. Faint bars: the minutes whose close sets each round's price.
-            {!NETWORK.isTestnet && " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."}
+            1-minute candles{feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs). Ticks along the bottom: the minutes whose close sets each round's price.
+            {!NETWORK.isTestnet
+              ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
+              : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
           </p>
         </section>
         <article className="qr-ticket">

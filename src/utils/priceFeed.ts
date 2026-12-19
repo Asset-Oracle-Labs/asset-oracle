@@ -20,6 +20,18 @@ export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: st
   bnb: { coinbase: "BNB-USD", binance: "BNBUSDT" },
 };
 
+/**
+ * Which exchange each chart reads first; the other is the backup. Gold (PAX Gold) trades far more on Binance than on
+ * Coinbase, where many minutes have no trade at all, so Gold's chart reads Binance first (owner's report, 19 Dec 2026).
+ */
+export const CHART_SOURCES: Record<QuickAssetKey, [FeedSource, FeedSource]> = {
+  btc: ["Coinbase", "Binance"],
+  eth: ["Coinbase", "Binance"],
+  gold: ["Binance", "Coinbase"],
+  sol: ["Coinbase", "Binance"],
+  bnb: ["Coinbase", "Binance"],
+};
+
 /** How many 1-minute candles the chart shows: the last hour. */
 export const CHART_MINUTES = 60;
 
@@ -69,11 +81,40 @@ export function binanceSocketUrl(asset: QuickAssetKey): string {
 const num = (value: unknown) => (typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN);
 const sane = (c: Candle) => [c.time, c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v)) && c.close > 0;
 
-/** Oldest first, one candle per minute, the last `CHART_MINUTES`. */
+/**
+ * Oldest first, one candle for every minute of the last `CHART_MINUTES` (the hour up to the newest candle).
+ *
+ * Coinbase sends no row for a minute with no trades. Gold (PAXG) trades thinly there, so its hour used to arrive with
+ * holes, and the chart drew the candles that were left side by side: the hour looked squeezed, the price jumped from one
+ * candle to the next, and the round marks fell on the wrong minutes (owner's report, 19 Dec 2026). Now a minute with no
+ * trades is filled in as a flat candle at the last price, which is what the price was during that minute.
+ */
 function tidy(list: Candle[]): Candle[] {
   const byTime = new Map<number, Candle>();
   for (const c of list) if (sane(c)) byTime.set(c.time, c);
-  return [...byTime.values()].sort((a, b) => a.time - b.time).slice(-CHART_MINUTES);
+  const sorted = [...byTime.values()].sort((a, b) => a.time - b.time);
+  const last = sorted[sorted.length - 1];
+  if (!last) return [];
+  // One candle from before the hour is kept, so a quiet first minute still has a price to start from.
+  const firstInHour = sorted.findIndex((c) => c.time > last.time - CHART_MINUTES * 60);
+  return fillMinutes(sorted.slice(Math.max(0, firstInHour - 1))).slice(-CHART_MINUTES);
+}
+
+/**
+ * Pure: the candles (oldest first) with every missing minute between the first and the last filled in as a flat candle
+ * at the previous close.
+ */
+export function fillMinutes(sorted: Candle[]): Candle[] {
+  const out: Candle[] = [];
+  for (const candle of sorted) {
+    const before = out[out.length - 1];
+    if (before) {
+      const close = before.close;
+      for (let time = before.time + 60; time + 60 <= candle.time; time += 60) out.push({ time, open: close, high: close, low: close, close });
+    }
+    out.push(candle);
+  }
+  return out;
 }
 
 /** Coinbase candles: [time, low, high, open, close, volume], newest first. */
@@ -118,7 +159,10 @@ export function applyTick(candles: Candle[], price: number, time: number): Candl
     return [...candles.slice(0, -1), { ...last, high: Math.max(last.high, price), low: Math.min(last.low, price), close: price }];
   }
   const open = last?.close ?? price;
-  return [...candles, { time: minute, open, high: Math.max(open, price), low: Math.min(open, price), close: price }].slice(-CHART_MINUTES);
+  // Minutes with no trades in between stay on the chart as flat candles, so the hour keeps its shape.
+  const quiet: Candle[] = [];
+  if (last) for (let time = Math.max(last.time + 60, minute - (CHART_MINUTES - 1) * 60); time < minute; time += 60) quiet.push({ time, open, high: open, low: open, close: open });
+  return [...candles, ...quiet, { time: minute, open, high: Math.max(open, price), low: Math.min(open, price), close: price }].slice(-CHART_MINUTES);
 }
 
 /** Dollars with cents, like the rest of Quick Rounds. */
@@ -140,4 +184,43 @@ export function priceMove(from: number, to: number): { text: string; direction: 
 /** A contract price (8 decimals) as a number of dollars; 0 when not recorded yet. */
 export function contractPrice(value: bigint): number {
   return Number(value) / 1e8;
+}
+
+/**
+ * One Quick Round's entry, for the chart (owner's request, 19 Dec 2026: show every predictor's entry price). The
+ * contract records one entry price per round, its start price: the price when betting closes, which every bet in that
+ * round is judged from. `price` is that recorded price; `up` and `down` count the wallets that bet each way.
+ */
+export type RoundEntry = { round: number; price: number; up: number; down: number; mine: boolean };
+
+/**
+ * Pure: the rounds that have at least one bet and a recorded start price, oldest first. `bets` are the contract's Bet
+ * events; a wallet that adds to its stake is counted once.
+ */
+export function roundEntries(
+  bets: Array<{ round: number; account: string; up: boolean }>,
+  startPrices: Map<number, number>,
+  me?: string | null,
+): RoundEntry[] {
+  const byRound = new Map<number, Map<string, boolean>>();
+  for (const bet of bets) {
+    const wallets = byRound.get(bet.round) ?? new Map<string, boolean>();
+    wallets.set(bet.account.toLowerCase(), bet.up);
+    byRound.set(bet.round, wallets);
+  }
+  const mine = me?.toLowerCase();
+  const out: RoundEntry[] = [];
+  for (const [round, wallets] of byRound) {
+    const price = startPrices.get(round) ?? 0;
+    if (!(price > 0)) continue;
+    const sides = [...wallets.values()];
+    out.push({ round, price, up: sides.filter(Boolean).length, down: sides.filter((up) => !up).length, mine: Boolean(mine && wallets.has(mine)) });
+  }
+  return out.sort((a, b) => a.round - b.round);
+}
+
+/** Pure: the label beside a round's entry price, like "Entry 4:05 · 2 UP · 1 DOWN · you". */
+export function entryLabel(entry: RoundEntry, time: string): string {
+  const sides = [entry.up > 0 ? `${entry.up} UP` : "", entry.down > 0 ? `${entry.down} DOWN` : ""].filter(Boolean);
+  return [`Entry ${time}`, ...sides, entry.mine ? "you" : ""].filter(Boolean).join(" · ");
 }
