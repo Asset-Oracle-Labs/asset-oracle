@@ -14,6 +14,8 @@ import {
 import { marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { NETWORK } from "../config/network";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
+import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
 import { getStakeTotalWithFee, winnerPayout } from "../utils/stakeFee";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import { friendlyError } from "../utils/friendlyError";
@@ -34,6 +36,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
   const [message, setMessage] = useState("");
   const [placed, setPlaced] = useState(false);
   const { address, isConnected } = useAccount();
+  const viewOnly = useViewOnlyWallet();
   const chainId = useChainId();
   const transaction = useSelectedTransactionContext();
   const feeTokenAddress = transaction.feeTokenAddress as Address | undefined;
@@ -88,6 +91,7 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
 
   async function place() {
     setMessage("");
+    if (viewOnly) { setMessage(VIEW_ONLY_NOTE); return; }
     if (!isConnected || !address) { setMessage("Connect your wallet first."); return; }
     if (!ready) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return; }
     if (!manager || chosen.length === 0 || amount <= 0n) return;
@@ -181,10 +185,11 @@ export default function MatchPicks<T extends MatchMarket>({ group, onClose }: { 
           <strong>{shown(totalStake)} {FEE_TOKEN_SYMBOL} total</strong>
         </p>
         <p className="match-picks-fee">Plus the 1% trading fee on each pick ({shown(totalDue - totalStake)} {FEE_TOKEN_SYMBOL}). Each pick wins or loses on its own.</p>
-        <button className="primary-button match-picks-place" type="button" disabled={busy || placed || !countdown || chosen.length === 0 || amount <= 0n} onClick={() => void place()}>
+        <button className="primary-button match-picks-place" type="button" disabled={viewOnly || busy || placed || !countdown || chosen.length === 0 || amount <= 0n} onClick={() => void place()}>
           {busy ? "Confirm in your wallet…" : placed ? "Placed" : `Place ${chosen.length || ""} ${chosen.length === 1 ? "pick" : "picks"}`.replace("  ", " ")}
         </button>
         <p className="match-picks-fee">One confirmation in your wallet{(allowance.data ?? 0n) < totalDue && chosen.length > 0 ? ", after a one-time approval" : ""}.</p>
+        {viewOnly && !message && <p className="match-picks-message" role="status">{VIEW_ONLY_NOTE}</p>}
         {message && <p className="match-picks-message" role="status">{message}</p>}
         {shareCards.map((card, index) => (
           <div className="share-card-row" key={`${card.marketId}-${index}`}>

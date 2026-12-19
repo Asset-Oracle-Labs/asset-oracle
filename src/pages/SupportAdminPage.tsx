@@ -12,6 +12,8 @@ type Section = typeof SECTIONS[number];
  * Support admin: a team wallet (listed in REGIONAL_CREATOR_WALLET_ADDRESSES) that helps the owner.
  * Duties: moderating comments; looking up a user's wallet, a market's state, Quick Rounds history, and points and
  * referrals (reading only); flagging markets, pre-checking proposals and escalating cases for the owner to decide.
+ * The wallet may also browse Markets, view only: the site turns off every stake, trade and bet control for it
+ * (utils/viewOnlyWallet.ts) and the server's stake check refuses it.
  * Anything added must stay limited to safe tasks (no contracts, funds, fees, settings or validator controls), and the
  * backend checks every permission itself.
  */

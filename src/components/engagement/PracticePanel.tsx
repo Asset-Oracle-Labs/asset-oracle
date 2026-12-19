@@ -7,6 +7,7 @@ import { getPractice, placePractice, topUpPractice } from "../../markets/marketA
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "./useWallet";
 import { AGENT_PREFILL_NOTE, readAgentAccount } from "../../utils/agentLink";
+import { useViewOnlyWallet } from "../../ui/viewOnlyWallet";
 
 /** Milestone 5 free-to-play: predict with practice points (no money) at the crowd's odds right now. */
 export default function PracticePanel({ marketId, closed }: { marketId: string; closed: boolean }) {
@@ -19,7 +20,9 @@ export default function PracticePanel({ marketId, closed }: { marketId: string; 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(agentPick !== null);
-  if (!address) return null;
+  // The Support admin wallet only looks at markets, so it makes no practice picks either.
+  const viewOnly = useViewOnlyWallet();
+  if (!address || viewOnly) return null;
   const mine = practice.data?.recent.find((pick) => pick.marketId === marketId);
   const balance = practice.data?.balance ?? 0;
 

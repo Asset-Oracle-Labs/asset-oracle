@@ -96,6 +96,8 @@ import SettingsPage from "./pages/SettingsPage";
 import { useSettings } from "./settings/SettingsContext";
 import FirstPredictionGuide from "./components/FirstPredictionGuide";
 import { siteBlockedHere } from "./markets/marketApi";
+import { isViewOnlyWalletRole, workspaceExtraPages } from "./utils/viewOnlyWallet";
+import { ViewOnlyWalletContext } from "./ui/viewOnlyWallet";
 import "./style.css";
 import "./components/Footer.css";
 
@@ -536,15 +538,18 @@ export default function App() {
   // Team wallets (validators and creators) work only in their own area; playing needs a personal wallet.
   // The owner keeps the whole site (and cannot stake or bet: see the market and Quick Rounds panels).
   // Roles come from the server and the chain; the server still checks every permission itself.
-  const workspace = useMemo<{ page: Page; kind: "validator" | "creator" } | null>(() => {
+  const workspace = useMemo<{ page: Page; kind: "validator" | "creator"; alsoOpens: readonly string[] } | null>(() => {
     if (!address || isAdmin) return null;
-    if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator" };
-    if (showVerifyPage) return { page: "Validators", kind: "validator" };
-    if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator" };
+    if (walletRole?.humanValidator === true || canAccessValidatorDashboard) return { page: "Validators", kind: "validator", alsoOpens: [] };
+    if (showVerifyPage) return { page: "Validators", kind: "validator", alsoOpens: [] };
+    if (walletRole?.role === "MARKET_CREATOR") return { page: "Market Creators", kind: "creator", alsoOpens: [] };
     // Support admin uses the wallets listed in REGIONAL_CREATOR_WALLET_ADDRESSES (the former Regional creator role).
-    if (walletRole?.role === "REGIONAL_CREATOR") return { page: "Support Admin", kind: "creator" };
+    // It may also browse Markets, view-only: every stake, trade and bet control is off for it (viewOnlyWallet).
+    if (walletRole?.role === "REGIONAL_CREATOR") return { page: "Support Admin", kind: "creator", alsoOpens: workspaceExtraPages(walletRole.role) };
     return null;
   }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  // The Support admin wallet looks at markets but can't stake, trade or bet anywhere on the site.
+  const viewOnlyWallet = Boolean(address) && isViewOnlyWalletRole(walletRole?.role, isAdmin || walletRole?.isOwner === true);
   // The guide for this wallet's role (owner or validator); other team wallets have none.
   // Everyone else gets the test-token guide, on testnet only. Team wallets never see it.
   const guideKind: GuideKind | null = isAdmin ? "owner"
@@ -572,6 +577,7 @@ export default function App() {
     if (workspace) {
       const icon = workspace.page === "Support Admin" ? LifeBuoy : ShieldCheck;
       const items: NavItem[] = [{ label: workspace.page, icon }];
+      if (workspace.alsoOpens.includes("Markets")) items.push({ label: "Markets", icon: ChartNoAxesCombined });
       if (guideKind) items.push({ label: "Guide", icon: BookOpen });
       return items;
     }
@@ -1188,11 +1194,11 @@ export default function App() {
         />
       );
     }
-    if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page)) {
+    if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page) && !workspace.alsoOpens.includes(page)) {
       return (
         <div className="empty-state">
           <h3>This is a {workspace.kind} wallet</h3>
-          <p>Use a personal wallet to play. This wallet only opens the {workspace.page} page.</p>
+          <p>Use a personal wallet to play. This wallet only opens the {workspace.page} page{workspace.alsoOpens.length > 0 ? ` and ${workspace.alsoOpens.join(", ")} (view only)` : ""}.</p>
           <button className="primary-button" type="button" onClick={() => navigateTo(workspace.page)}>
             Go to {workspace.page}
           </button>
@@ -1546,6 +1552,7 @@ export default function App() {
   }
 
   return (
+    <ViewOnlyWalletContext.Provider value={viewOnlyWallet}>
     <div className="app">
       <div
         className={navigationLoading ? "page-load-progress is-loading" : navigationDone ? "page-load-progress is-done" : "page-load-progress"}
@@ -1697,5 +1704,6 @@ export default function App() {
         </Suspense>
       )}
     </div>
+    </ViewOnlyWalletContext.Provider>
   );
 }

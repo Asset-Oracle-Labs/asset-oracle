@@ -93,8 +93,9 @@ export function BottomNav({ items, page, onNavigate }: NavProps) {
     "Portfolio",
   ];
 
-  // A role workspace (validator or creator wallet) has no public destinations: its own pages go up front.
-  const workspaceOnly = !items.some((item) => primaryLabels.includes(item.label));
+  // A role workspace (validator or creator wallet) has no Home: all its pages go up front. The Support admin's
+  // workspace also lists Markets (view only), which must not push its own page into More.
+  const workspaceOnly = !items.some((item) => item.label === "Home");
   const primaryItems = workspaceOnly
     ? items
     : items.filter((item) => primaryLabels.includes(item.label));

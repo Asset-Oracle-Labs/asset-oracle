@@ -11,6 +11,8 @@ import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
+import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
+import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
 
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this position can't be bought now. See Portfolio → Responsible play.";
 
@@ -30,6 +32,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   const activeManager = transaction.managerAddress && managerAddress.toLowerCase() === transaction.managerAddress.toLowerCase()
     ? transaction.managerAddress as Address : undefined;
   const { address, isConnected } = useAccount();
+  const viewOnly = useViewOnlyWallet();
   const chainId = useChainId();
   const onChain = transaction.isReady && chainId === transaction.chainId;
   const decimals = transaction.feeTokenDecimals;
@@ -118,12 +121,15 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   const price = parsePrice(priceText, decimals);
   const shown = (value: bigint) => formatPrice(value, decimals);
   const busy = isPending || (Boolean(txHash) && receipt.isLoading);
+  // The Support admin wallet sees the book and prices but every trade button stays off.
+  const locked = busy || viewOnly;
   const sideLabel = yesSide ? "YES" : "NO";
   const bestBuy = buys[0];
   const bestSell = sells.find((order) => !address || order.maker.toLowerCase() !== address.toLowerCase());
 
   function ready(): boolean {
     setMessage("");
+    if (viewOnly) { setMessage(VIEW_ONLY_NOTE); return false; }
     if (!isConnected || !address) { setMessage("Connect your wallet first."); return false; }
     if (!onChain) { setMessage(`Switch your wallet to ${NETWORK.label}.`); return false; }
     reset();
@@ -213,12 +219,12 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
           <span className="trade-label">Best offer to buy {sideLabel}</span>
           <strong>{bestBuy ? `${shown(bestBuy.price)} per 1 · up to ${shown(bestBuy.amount)}` : "None yet"}</strong>
           {quote && held > 0n && <small>Cash out {shown(cashTake)} now: you get {shown(quote.net)} {FEE_TOKEN_SYMBOL}</small>}
-          <button type="button" disabled={busy || !bestBuy || held === 0n} onClick={cashOut}>Cash out now</button>
+          <button type="button" disabled={locked || !bestBuy || held === 0n} onClick={cashOut}>Cash out now</button>
         </div>
         <div>
           <span className="trade-label">Cheapest {sideLabel} for sale</span>
           <strong>{bestSell ? `${shown(bestSell.price)} per 1 · ${shown(bestSell.amount)} available` : "None yet"}</strong>
-          <button type="button" disabled={busy || !bestSell} onClick={() => { void buyNow(); }}>Buy now</button>
+          <button type="button" disabled={locked || !bestSell} onClick={() => { void buyNow(); }}>Buy now</button>
         </div>
       </div>
 
@@ -236,7 +242,7 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
         {price && amount > 0n && <p className="trade-note">{mode === "sell"
           ? `If filled you get ${shown(costOf(amount, price, unit) - (costOf(amount, price, unit) * feeBps) / 10_000n)} ${FEE_TOKEN_SYMBOL} after the fee.`
           : `${shown(costOf(amount, price, unit))} ${FEE_TOKEN_SYMBOL} waits in the exchange until filled or cancelled.`}</p>}
-        <button type="button" disabled={busy} onClick={() => { void place(); }}>{mode === "sell" ? "Place sell order" : "Place buy order"}</button>
+        <button type="button" disabled={locked} onClick={() => { void place(); }}>{mode === "sell" ? "Place sell order" : "Place buy order"}</button>
       </div>
 
       {mine.length > 0 && <div className="trade-mine">
@@ -245,11 +251,12 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
           {mine.map((order) => (
             <li key={order.id.toString()}>
               <span>{order.isSell ? "Sell" : "Buy"} {order.yesSide ? "YES" : "NO"} · {shown(order.amount)} at {shown(order.price)}</span>
-              <button type="button" disabled={busy} onClick={() => cancel(order)}>Cancel</button>
+              <button type="button" disabled={locked} onClick={() => cancel(order)}>Cancel</button>
             </li>
           ))}
         </ul>
       </div>}
+      {viewOnly && <p className="stake-disabled-note" role="status">{VIEW_ONLY_NOTE}</p>}
       {busy && <p className="trade-note" role="status">Waiting for confirmation…</p>}
       {message && <p className="trade-message" role="status">{message}</p>}
     </section>
