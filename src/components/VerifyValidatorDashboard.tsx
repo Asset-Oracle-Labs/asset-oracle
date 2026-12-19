@@ -17,7 +17,7 @@ import {
 import { NETWORK, explorerTxUrl } from "../config/network";
 import { providerName } from "../utils/providerName";
 import { safeHttpUrl } from "../utils/safeUrl";
-import { checkVerifyValidator } from "../verify/verifyValidatorApi";
+import { useVerifyValidatorCheck } from "../hooks/useValidatorAccess";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { formatFigure } from "../utils/formatFigure";
 import { shortTinyInText } from "../utils/tinyNumber";
@@ -63,12 +63,7 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   const transaction = useSelectedTransactionContext();
   const { signMessageAsync } = useSignMessage();
   // Verify's five-wallet roster is the dashboard access list; the contract remains authoritative for each vote.
-  const verifyPilot = useQuery({
-    queryKey: ["verify-validator-check", address?.toLowerCase()],
-    queryFn: () => checkVerifyValidator(address!),
-    enabled: Boolean(address),
-    staleTime: 5 * 60_000,
-  });
+  const verifyPilot = useVerifyValidatorCheck(address, true);
   const allowed = Boolean(address && verifyPilot.data?.validator === true && transaction.isReady && chainId === transaction.chainId);
   const manager = transaction.managerAddress as Address;
   const [routeSection, setSection] = useRouteTab("validator-section", SECTIONS, "voting", routeDepth);
@@ -305,7 +300,10 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
 
   if (!isConnected) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Connect an authorized validator wallet to continue.</p></section>;
   if (chainId !== transaction.chainId || !transaction.isReady) return <section className="validator-dashboard page-section"><h1>Validator settlement</h1><p>Switch to {NETWORK.chainName} (Chain ID {transaction.chainId}).</p></section>;
-  if (verifyPilot.isLoading) return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking Verify validator access…</p></section>;
+  // Only the server's own "no" closes the dashboard. While it is checking, or a check failed (the server restarting
+  // after a deploy, a slow network), say so and offer a retry instead.
+  if (verifyPilot.data === undefined && !verifyPilot.isError) return <section className="validator-dashboard page-section" aria-busy="true"><h1>Validator settlement</h1><p role="status">Checking Verify validator access…</p></section>;
+  if (verifyPilot.data === undefined) return <section className="validator-dashboard page-section"><h1>Unable to check validator access</h1><p>The server did not answer. It may be restarting after an update; retry in a moment.</p><button className="secondary-button" type="button" onClick={() => void verifyPilot.refetch()}>Retry check</button></section>;
   if (!allowed) return <section className="validator-dashboard page-section"><h1>Access restricted</h1><p>This wallet is not on Asset Oracle Verify's configured five-validator roster.</p></section>;
 
   const now = Date.now();

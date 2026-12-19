@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "../config/env";
 import { clearWalletSession, getWalletSession } from "../markets/marketApi";
+import { readVerifyCheckAnswer, type VerifyCheck } from "../utils/roleCheck";
 
 /**
  * Asset Oracle Verify: the validators' side of partner questions. Uses the same wallet session as the rest of the
@@ -73,11 +74,12 @@ export function listPartnerQuestions(address: string) {
 }
 
 /** Public check: is this address one of Verify's validators (and is Verify switched on)? Needs no wallet session. */
-export async function checkVerifyValidator(address: string): Promise<{ enabled: boolean; validator: boolean }> {
+export async function checkVerifyValidator(address: string): Promise<VerifyCheck> {
   const response = await fetch(`${API_BASE_URL}/api/verify-validators/check/${encodeURIComponent(address)}`);
-  if (!response.ok) return { enabled: false, validator: false };
-  const data = await response.json().catch(() => null) as { enabled?: unknown; validator?: unknown } | null;
-  return { enabled: data?.enabled === true, validator: data?.validator === true };
+  const data = await response.json().catch(() => null);
+  // A failed answer (server restarting after a deploy, busy, rate limited) throws, so it is retried and never
+  // cached as "not a validator".
+  return readVerifyCheckAnswer(response.status, data);
 }
 
 export function votePartnerQuestion(address: string, id: string, outcome: PartnerOutcome, sourceUrl: string) {
