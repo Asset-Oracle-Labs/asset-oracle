@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useChainId, useSignMessage, useSwitchChain } from "wagmi";
 import { ArrowDownLeft, ArrowUpRight, Building2, Check, ExternalLink, Fingerprint, ShieldCheck, Wallet, X } from "lucide-react";
-import owlletLogo from "../assets/owllet.png";
 import { NETWORK } from "../config/network";
 import { SUPPORTED_CHAINS } from "../config/chains";
 import { productionChainById } from "../config/productionChainRegistry";
@@ -13,6 +12,9 @@ import {
   OWLLET_READY_TIMEOUT_MS, isOwlletWidgetUrl, owlletWidgetSrc, parseOwlletMessage, type OwlletDirection,
 } from "../utils/owlletPay";
 import "./OwlletPay.css";
+
+/** Owllet Pay's own logo, as in the site footer (not the Owllet wallet app's). */
+const OWLLET_PAY_LOGO = "/partners/owllet@2x.webp";
 
 /**
  * Add money (naira to USDT) and Cash out (USDT to naira) with Owllet Pay, official partner, on BNB Smart Chain and
@@ -27,7 +29,7 @@ const chainLogo = (chainId: number) => SUPPORTED_CHAINS.find((chain) => chain.ch
   ?? (chainId === 56 ? "/logos/bnbchain.webp" : "/partners/base-square-blue.svg");
 
 function OwlMark({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return <img className={`owl-mark ${className}`} src={owlletLogo} alt="" width={size} height={size} aria-hidden="true" />;
+  return <img className={`owl-mark ${className}`} src={OWLLET_PAY_LOGO} alt="" width={size} height={size} style={{ padding: Math.max(2, Math.round(size * 0.14)) }} aria-hidden="true" />;
 }
 
 function useOwlletPay() {
@@ -62,11 +64,24 @@ function useOwlletLauncher() {
   return { address, busy, error, open, close: () => setOpen(null), launch };
 }
 
+/** A quiet naira mark: deep green ₦ on a white disc with a fine ring. */
+function NairaIcon({ size = 26 }: { size?: number }) {
+  return (
+    <svg className="owl-naira" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="15.25" fill="#FFFFFF" stroke="#D9E3DE" strokeWidth="1.5" />
+      <g stroke="#0B6B45" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d="M11 22.5V9.5l10 13V9.5" />
+        <path d="M8.6 14.2h14.8M8.6 17.8h14.8" strokeWidth="1.8" />
+      </g>
+    </svg>
+  );
+}
+
 /** Naira → Owllet → USDT on the chosen chain, with a moving light along the line. */
 function FlowStrip({ chainId, direction }: { chainId: number | null; direction: OwlletDirection }) {
   const ngn = (
     <span className="owl-flow-end">
-      <img src="/currency/ngn.webp" alt="" width={26} height={26} />
+      <NairaIcon />
       <span><strong>NGN</strong><small>Your bank</small></span>
     </span>
   );
@@ -79,7 +94,7 @@ function FlowStrip({ chainId, direction }: { chainId: number | null; direction: 
   return (
     <div className="owl-flow" aria-hidden="true">
       {direction === "add" ? ngn : usdt}
-      <span className="owl-flow-line"><span className="owl-flow-pulse" /><span className="owl-flow-hub"><OwlMark size={20} /></span></span>
+      <span className="owl-flow-line"><span className="owl-flow-pulse" /><span className="owl-flow-hub"><OwlMark size={30} /></span></span>
       {direction === "add" ? usdt : ngn}
     </div>
   );
@@ -106,8 +121,8 @@ export function OwlletPayCard() {
       </div>
 
       <h2 id="owl-card-title">{mode === "add"
-        ? <>Fund in <em className="owl-hl-red">naira</em>, play in <em className="owl-hl-cyan">USDT</em></>
-        : <>Cash out <em className="owl-hl-cyan">USDT</em> to your <em className="owl-hl-red">bank</em></>}</h2>
+        ? <>Fund in <em className="owl-hl-brand">naira</em>, play in <em className="owl-hl-cyan">USDT</em></>
+        : <>Cash out <em className="owl-hl-cyan">USDT</em> to your <em className="owl-hl-brand">bank</em></>}</h2>
       <p className="owl-lede">{mode === "add"
         ? "Pay by bank transfer and USDT lands in your own wallet, ready to predict."
         : "Send USDT from your wallet and get naira in any Nigerian bank account."}</p>
@@ -150,7 +165,7 @@ export function OwlletPayCard() {
       >
         {mode === "add" ? <ArrowDownLeft size={19} aria-hidden="true" /> : <ArrowUpRight size={19} aria-hidden="true" />}
         <span>{busy ? "Opening Owllet Pay…" : mode === "add" ? (amount ? `Add ${naira(amount)}` : "Add money") : "Cash out"}</span>
-        <span className="owl-cta-mark"><OwlMark size={18} /></span>
+        <span className="owl-cta-mark"><OwlMark size={24} /></span>
       </button>
 
       <ul className="owl-trust">
@@ -301,7 +316,7 @@ function OwlletSheet({ direction, chainId, chainName, sessionId, widgetUrl, amou
               />
               {(stage === "loading" || stage === "slow") && (
                 <div className="owl-loading" aria-live="polite">
-                  <span className="owl-orbit"><OwlMark size={40} /></span>
+                  <span className="owl-orbit"><OwlMark size={48} /></span>
                   {stage === "loading" ? <span>Opening Owllet Pay…</span> : (
                     <>
                       <span>Owllet Pay is taking long to open.</span>

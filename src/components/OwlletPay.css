@@ -1,14 +1,18 @@
 /*
- * Owllet Pay: Add money and Cash out. Owllet's red (#DC0000, from its logo) meets Asset Oracle's teal and cyan.
+ * Owllet Pay: Add money and Cash out. Owllet Pay's mint green (#03F4A7, from its logo in the footer) meets Asset Oracle's teal and cyan.
  * Every colour comes from the --owl-* values below, set here for the dark theme and under data-theme="light" for the
  * light theme, so both themes are designed by hand (the generated light theme has nothing to change here).
  */
 .owl-scope {
-  --owl-red: #DC0000;
-  --owl-red-hot: #FF3B3B;
+  --owl-brand: #03F4A7;
+  --owl-brand-hot: #6DFFD0;
+  --owl-brand-deep: #00A66D;
+  --owl-brand-word: #6DFFD0;
+  --owl-brand-word-2: #03F4A7;
+  --owl-on-brand: #03261B;
+  --owl-alarm: #9B1C1C;
   --owl-teal: #00B8A9;
   --owl-cyan: #12D9F5;
-  --owl-on-red: #FFFFFF;
   --owl-on-teal: #04202A;
   --owl-usdt: #26A17B;
   --owl-snow: #FFFFFF;
@@ -28,6 +32,9 @@
   --owl-bad: #FF8A8A;
 }
 :root[data-theme="light"] .owl-scope {
+  --owl-on-teal: #FFFFFF;
+  --owl-brand-word: #00B377;
+  --owl-brand-word-2: #007E55;
   --owl-base: #FFFFFF;
   --owl-base-2: #FBF8F3;
   --owl-copy: #0B1F2A;
@@ -44,7 +51,16 @@
   --owl-cyan: #0891AD;
 }
 
-.owl-mark { display: inline-block; flex: 0 0 auto; border-radius: 22%; object-fit: cover; }
+/* Owllet Pay's mint owl on its own deep-green tile, so it reads the same on light and dark backgrounds. */
+.owl-mark {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-radius: 28%;
+  background: var(--owl-on-brand);
+  object-fit: contain;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--owl-brand) 28%, transparent);
+}
 
 /* ---------- The card ---------- */
 .owl-card {
@@ -68,7 +84,7 @@
   height: 420px;
   border-radius: 50%;
   background:
-    radial-gradient(closest-side, color-mix(in srgb, var(--owl-red) 30%, transparent), transparent 70%),
+    radial-gradient(closest-side, color-mix(in srgb, var(--owl-brand) 30%, transparent), transparent 70%),
     radial-gradient(closest-side at 20% 80%, color-mix(in srgb, var(--owl-cyan) 22%, transparent), transparent 70%);
   filter: blur(10px);
   animation: owl-drift 14s ease-in-out infinite alternate;
@@ -93,9 +109,9 @@
   align-items: center;
   gap: 7px;
   padding: 5px 11px 5px 5px;
-  border: 1px solid color-mix(in srgb, var(--owl-red) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--owl-brand) 40%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--owl-red) 10%, transparent);
+  background: color-mix(in srgb, var(--owl-brand) 10%, transparent);
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.01em;
@@ -140,7 +156,7 @@
   letter-spacing: -0.025em;
 }
 .owl-card h2 em { font-style: normal; -webkit-background-clip: text; background-clip: text; color: transparent; }
-.owl-hl-red { background-image: linear-gradient(100deg, var(--owl-red-hot), var(--owl-red)); }
+.owl-hl-brand { background-image: linear-gradient(100deg, var(--owl-brand-word), var(--owl-brand-word-2)); }
 .owl-hl-cyan { background-image: linear-gradient(100deg, var(--owl-cyan), var(--owl-teal)); }
 .owl-lede { margin: -8px 0 0; color: var(--owl-quiet); font-size: 0.93rem; line-height: 1.45; }
 
@@ -168,7 +184,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--owl-usdt);
-  color: var(--owl-on-red);
+  color: var(--owl-snow);
   font-weight: 800;
   font-size: 0.95rem;
 }
@@ -184,7 +200,7 @@
   height: 2px;
   margin: 0 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--owl-cyan) 40%, transparent), color-mix(in srgb, var(--owl-red) 55%, transparent), color-mix(in srgb, var(--owl-cyan) 40%, transparent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--owl-cyan) 40%, transparent), color-mix(in srgb, var(--owl-brand) 55%, transparent), color-mix(in srgb, var(--owl-cyan) 40%, transparent));
 }
 .owl-flow-pulse {
   position: absolute;
@@ -193,7 +209,7 @@
   width: 26px;
   height: 6px;
   border-radius: 6px;
-  background: radial-gradient(closest-side, var(--owl-red-hot), transparent);
+  background: radial-gradient(closest-side, var(--owl-brand-hot), transparent);
   animation: owl-travel 2.4s cubic-bezier(0.6, 0, 0.4, 1) infinite;
 }
 @keyframes owl-travel { from { left: -10%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { left: 100%; opacity: 0; } }
@@ -203,12 +219,8 @@
   left: 50%;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid color-mix(in srgb, var(--owl-red) 50%, transparent);
-  border-radius: 11px;
-  background: var(--owl-base);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--owl-red) 10%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--owl-red) 70%, transparent);
+  border-radius: 30%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--owl-brand) 14%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--owl-brand) 70%, transparent);
   transform: translate(-50%, -50%);
 }
 
@@ -259,7 +271,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 16px;
-  color: var(--owl-on-red);
+  color: var(--owl-on-brand);
   font: inherit;
   font-size: 1.02rem;
   font-weight: 800;
@@ -269,8 +281,8 @@
   transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 .owl-cta.add {
-  background: linear-gradient(135deg, var(--owl-red-hot) 0%, var(--owl-red) 55%, color-mix(in srgb, var(--owl-red) 80%, var(--owl-coal)) 100%);
-  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--owl-red) 80%, transparent), inset 0 1px 0 color-mix(in srgb, var(--owl-snow) 30%, transparent);
+  background: linear-gradient(135deg, var(--owl-brand-hot) 0%, var(--owl-brand) 50%, var(--owl-brand-deep) 100%);
+  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--owl-brand) 80%, transparent), inset 0 1px 0 color-mix(in srgb, var(--owl-snow) 30%, transparent);
 }
 .owl-cta.cashout {
   color: var(--owl-on-teal);
@@ -291,15 +303,7 @@
 .owl-cta:active:not(:disabled) { transform: translateY(0) scale(0.99); }
 .owl-cta:disabled { opacity: 0.55; cursor: not-allowed; }
 .owl-cta:disabled::before { display: none; }
-.owl-cta-mark {
-  display: grid;
-  place-items: center;
-  margin-left: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--owl-snow) 92%, transparent);
-  box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--owl-coal) 40%, transparent);
-}
+.owl-cta-mark { display: grid; place-items: center; margin-left: 2px; border-radius: 30%; box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--owl-coal) 45%, transparent); }
 .owl-cta.small { min-height: 38px; padding: 7px 14px; border-radius: 12px; font-size: 0.88rem; }
 
 .owl-trust {
@@ -325,9 +329,9 @@
   align-items: center;
   gap: 10px;
   padding: 10px 10px 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--owl-red) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--owl-brand) 30%, transparent);
   border-radius: 16px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--owl-red) 9%, var(--owl-base)), var(--owl-base) 70%);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--owl-brand) 9%, var(--owl-base)), var(--owl-base) 70%);
   color: var(--owl-copy);
   font-size: 0.88rem;
 }
@@ -359,7 +363,7 @@
   border-bottom: 0;
   border-radius: 26px 26px 0 0;
   background:
-    radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--owl-red) 14%, transparent), transparent 70%),
+    radial-gradient(90% 40% at 100% 0%, color-mix(in srgb, var(--owl-brand) 14%, transparent), transparent 70%),
     radial-gradient(70% 30% at 0% 0%, color-mix(in srgb, var(--owl-cyan) 12%, transparent), transparent 70%),
     var(--owl-base);
   color: var(--owl-copy);
@@ -426,7 +430,7 @@
   transition: background 0.4s ease;
 }
 .owl-steps li.done::before { background: var(--owl-teal); }
-.owl-steps li.now::before { background: linear-gradient(90deg, var(--owl-red), color-mix(in srgb, var(--owl-red) 20%, transparent)); }
+.owl-steps li.now::before { background: linear-gradient(90deg, var(--owl-brand), color-mix(in srgb, var(--owl-brand) 20%, transparent)); }
 .owl-steps li.now, .owl-steps li.done { color: var(--owl-copy); }
 .owl-step-dot {
   display: grid;
@@ -438,8 +442,8 @@
   background: var(--owl-tile-hi);
   font-size: 0.64rem;
 }
-.owl-steps li.now .owl-step-dot { background: var(--owl-red); color: var(--owl-on-red); box-shadow: 0 0 0 3px color-mix(in srgb, var(--owl-red) 22%, transparent); }
-.owl-steps li.done .owl-step-dot { background: var(--owl-teal); color: var(--owl-on-red); }
+.owl-steps li.now .owl-step-dot { background: var(--owl-brand); color: var(--owl-on-brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--owl-brand) 22%, transparent); }
+.owl-steps li.done .owl-step-dot { background: var(--owl-teal); color: var(--owl-snow); }
 
 .owl-stage {
   position: relative;
@@ -479,7 +483,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--owl-red), var(--owl-cyan), transparent 70%);
+  background: conic-gradient(from 0deg, var(--owl-brand), var(--owl-cyan), transparent 70%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
   animation: owl-spin 1.1s linear infinite;
@@ -503,9 +507,9 @@
   height: 78px;
   margin-bottom: 4px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--owl-red-hot), var(--owl-red) 60%, color-mix(in srgb, var(--owl-red) 75%, var(--owl-coal)));
-  color: var(--owl-on-red);
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--owl-teal) 22%, transparent), 0 0 0 14px color-mix(in srgb, var(--owl-teal) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--owl-red) 70%, transparent);
+  background: linear-gradient(135deg, var(--owl-brand-hot), var(--owl-brand) 55%, var(--owl-brand-deep));
+  color: var(--owl-on-brand);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--owl-teal) 22%, transparent), 0 0 0 14px color-mix(in srgb, var(--owl-teal) 8%, transparent), 0 18px 40px -12px color-mix(in srgb, var(--owl-brand) 70%, transparent);
   animation: owl-pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @keyframes owl-pop-in { from { transform: scale(0.4); opacity: 0; } }
@@ -515,7 +519,7 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--owl-red);
+  background: var(--owl-brand);
   animation: owl-burst 0.9s ease-out forwards;
 }
 .owl-burst span:nth-child(even) { background: var(--owl-cyan); border-radius: 50%; }
@@ -559,9 +563,9 @@
   right: 10px;
   bottom: 10px;
   margin: 0;
-  border-color: color-mix(in srgb, var(--owl-red) 50%, transparent);
-  background: color-mix(in srgb, var(--owl-red) 92%, var(--owl-coal));
-  color: var(--owl-on-red);
+  border-color: var(--owl-alarm);
+  background: var(--owl-alarm);
+  color: var(--owl-snow);
 }
 .owl-sheet-foot { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0; color: var(--owl-quiet); font-size: 0.72rem; text-align: center; }
 .owl-sheet-foot svg { flex: 0 0 auto; color: var(--owl-good); }
