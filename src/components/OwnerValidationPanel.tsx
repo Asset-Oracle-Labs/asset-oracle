@@ -10,14 +10,15 @@ import { PRODUCTION_CHAINS } from "../config/productionChainRegistry";
 import { CONFIGURED_CHAIN_ID, assetOracleMarketManagerAddress, assetOracleMarketManagerAbi } from "../contracts/assetOracle";
 import { VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { shortAddress } from "../utils/ownerHandover";
-import { splitValidationRows, validationStage, type ValidationMarket, type ValidationQuestion, type ValidationRow } from "../utils/ownerValidation";
+import { LATE_STAGE_LABEL, lateFor, lateMarkets, splitValidationRows, validationStage, type LateRow, type ValidationMarket, type ValidationQuestion, type ValidationRow } from "../utils/ownerValidation";
 import { shortTinyInText } from "../utils/tinyNumber";
 
 /**
  * Admin › Validation (owner only, read only): what the Verify validators are working on, without any vote buttons.
- * Votes and Disputes are read from the chain; Partner verify comes from the backend.
+ * Votes and Disputes are read from the chain; Partner verify comes from the backend. Stuck or late lists every market
+ * past its close or result time with no result yet: where it is stuck comes from the chain, result times from the backend.
  */
-const SUB_PAGES = ["votes", "disputes", "partner"] as const;
+const SUB_PAGES = ["votes", "disputes", "late", "partner"] as const;
 const SEATS = 5;
 const VOTES_TO_DECIDE = 3;
 const OUTCOME = ["", "YES", "NO", "INVALID"];
@@ -68,10 +69,12 @@ export default function OwnerValidationPanel({ address, authenticate }: {
     contracts: ids.map((id) => ({ address: chain.manager, abi: assetOracleMarketManagerAbi, functionName: "getMarket" as const, args: [id] as const, chainId: chain.chainId })),
     query: { enabled: ids.length > 0, ...live },
   });
+  const allMarkets = useMemo(() => (marketReads.data ?? [])
+    .flatMap((read) => (read.status === "success" ? [read.result as unknown as ValidationMarket] : [])), [marketReads.data]);
   // Only markets not settled yet: CLOSED, DISPUTED or ARBITRATION on the market contract.
-  const pending = useMemo(() => (marketReads.data ?? [])
-    .flatMap((read) => (read.status === "success" ? [read.result as unknown as ValidationMarket] : []))
-    .filter((market) => market.status === 1 || market.status === 2 || market.status === 6), [marketReads.data]);
+  const pending = useMemo(() => allMarkets.filter((market) => market.status === 1 || market.status === 2 || market.status === 6), [allMarkets]);
+  // Still OPEN on the market contract: the Stuck or late page lists those past their close time.
+  const stillOpen = useMemo(() => allMarkets.filter((market) => market.status === 0), [allMarkets]);
 
   const idReads = useReadContracts({
     contracts: pending.map((market) => ({ address: chain.manager, abi: marketManagerV5Abi, functionName: "verifyQuestionId" as const, args: [market.id] as const, chainId: chain.chainId })),
@@ -89,7 +92,35 @@ export default function OwnerValidationPanel({ address, authenticate }: {
     return { market, questionId: question ? questionIds[index] : 0n, question, stage: validationStage(market, question) };
   });
   const { votes, disputes } = splitValidationRows(rows);
-  const shownRows = page === "disputes" ? disputes : votes;
+
+  // Result times (each market's resolution time) for the Stuck or late page, from the backend, per chain.
+  const [resultTimes, setResultTimes] = useState<{ chainId: number; times: Record<string, string> } | null>(null);
+  const [resultTimesError, setResultTimesError] = useState("");
+  const [resultTimesBusy, setResultTimesBusy] = useState(false);
+  const loadResultTimes = useCallback(async () => {
+    if (!address) { setResultTimesError("Connect the owner wallet to load result times."); return; }
+    setResultTimesBusy(true); setResultTimesError("");
+    try {
+      const session = await authenticate();
+      const query = new URLSearchParams({ chainId: String(chain.chainId), manager: chain.manager });
+      const response = await fetch(`${API_BASE_URL}/api/owner/validation/result-times?${query}`, {
+        headers: { Authorization: `Bearer ${session.token}`, "X-Wallet-Address": session.address },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Result times could not be loaded.");
+      setResultTimes({ chainId: chain.chainId, times: (data.resultTimes ?? {}) as Record<string, string> });
+    } catch (err) {
+      setResultTimesError(err instanceof Error ? err.message : "Result times could not be loaded.");
+    } finally { setResultTimesBusy(false); }
+  }, [address, authenticate, chain.chainId, chain.manager]);
+  const timesForChain = resultTimes?.chainId === chain.chainId ? resultTimes.times : null;
+  useEffect(() => {
+    if (page === "late" && !timesForChain && !resultTimesBusy && !resultTimesError) void loadResultTimes();
+  }, [page, timesForChain, resultTimesBusy, resultTimesError, loadResultTimes]);
+  useEffect(() => { setResultTimesError(""); }, [chain.chainId]);
+  const late: LateRow[] = useMemo(() => lateMarkets(stillOpen, rows, timesForChain ?? {}), [stillOpen, rows, timesForChain]);
+
+  const shownRows = page === "disputes" ? disputes : page === "late" ? late.flatMap((item) => (item.row ? [item.row] : [])) : votes;
 
   // Which seats have voted in the round now running (the dispute round for a disputed market).
   const asked = shownRows.filter((row) => row.question && (row.stage === "voting" || row.stage === "disputed"));
@@ -133,6 +164,7 @@ export default function OwnerValidationPanel({ address, authenticate }: {
   const chainError = verifyRead.isError || marketCount.isError || marketReads.isError;
   const refresh = () => {
     if (page === "partner") { void loadPartner(); return; }
+    if (page === "late") void loadResultTimes();
     void marketCount.refetch(); void marketReads.refetch(); void idReads.refetch(); void questionReads.refetch(); void votedReads.refetch();
   };
 
@@ -157,7 +189,7 @@ export default function OwnerValidationPanel({ address, authenticate }: {
       <div>
         <span className="eyebrow"><ShieldCheck size={14} /> OWNER ONLY · READ ONLY</span>
         <h2>Validation</h2>
-        <p>What the five Verify validators are working on. A market leaves once it is settled or refunded. Votes shows markets that closed in the last 7 days; Disputes shows every open dispute.</p>
+        <p>What the five Verify validators are working on. A market leaves once it is settled or refunded. Votes shows markets that closed in the last 7 days; Disputes shows every open dispute; Stuck or late shows every market past its close or result time with no result yet.</p>
       </div>
       <button className="secondary-button refresh-action-button" type="button" onClick={refresh} disabled={partnerBusy}>
         <RefreshCw size={16} /> Refresh
@@ -166,10 +198,11 @@ export default function OwnerValidationPanel({ address, authenticate }: {
     <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Validation pages">
       <button type="button" className={page === "votes" ? "active" : ""} aria-pressed={page === "votes"} onClick={() => setPage("votes")}>Votes{loadingChain ? "" : ` (${votes.length})`}</button>
       <button type="button" className={page === "disputes" ? "active" : ""} aria-pressed={page === "disputes"} onClick={() => setPage("disputes")}>Disputes{loadingChain ? "" : ` (${disputes.length})`}</button>
+      <button type="button" className={page === "late" ? "active" : ""} aria-pressed={page === "late"} onClick={() => setPage("late")}>Stuck or late{loadingChain ? "" : ` (${late.length})`}</button>
       <button type="button" className={page === "partner" ? "active" : ""} aria-pressed={page === "partner"} onClick={() => setPage("partner")}>Partner verify{partner ? ` (${partnerItems.length})` : ""}</button>
     </ResponsiveSectionTabs>
 
-    {page !== "partner" && <>
+    {page !== "partner" && page !== "late" && <>
       {CHAINS.length > 1 && <ResponsiveSectionTabs as="div" className="page-section-tabs" ariaLabel="Chain">
         {CHAINS.map((option) => <button key={option.chainId} type="button" className={option.chainId === chain.chainId ? "active" : ""} aria-pressed={option.chainId === chain.chainId} onClick={() => setChainId(option.chainId)}>{option.name}</button>)}
       </ResponsiveSectionTabs>}
@@ -188,6 +221,33 @@ export default function OwnerValidationPanel({ address, authenticate }: {
               <h3>{shortTinyInText(row.market.question)}</h3>
               <p className="market-description">Closed {when(Number(row.market.closeTime) * 1000)}</p>
               <p className="validator-vote-count">{statusLine(row)}</p>
+              {voters && voters.length > 0 && <p className="market-description">Voted: {voters.map((seat) => `Seat ${roster.indexOf(seat) + 1} (${shortAddress(seat)})`).join(", ")}</p>}
+            </article>;
+          })}
+        </div>}
+    </>}
+
+    {page === "late" && <>
+      {CHAINS.length > 1 && <ResponsiveSectionTabs as="div" className="page-section-tabs" ariaLabel="Chain">
+        {CHAINS.map((option) => <button key={option.chainId} type="button" className={option.chainId === chain.chainId ? "active" : ""} aria-pressed={option.chainId === chain.chainId} onClick={() => setChainId(option.chainId)}>{option.name}</button>)}
+      </ResponsiveSectionTabs>}
+      {chainError && <p role="alert">{chain.name} could not be read just now. Press Refresh to try again.</p>}
+      {resultTimesError && <p role="alert">{resultTimesError} Close times are used until result times load.</p>}
+      {resultTimesBusy && !timesForChain && <p role="status">Loading result times…</p>}
+      {loadingChain && !chainError ? <p role="status">Reading {chain.name}…</p>
+        : late.length === 0 && !chainError ? <div className="empty-state">
+          <h3>Nothing stuck or late</h3>
+          <p>Every market on {chain.name} past its close or result time has its result.</p>
+        </div>
+        : <div className="validator-market-list">
+          {late.map((item) => {
+            const voters = item.row ? votersOf(item.row) : null;
+            return <article key={item.market.id.toString()} className="validator-market-card">
+              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{item.market.id.toString()}</strong></div>
+              <h3>{shortTinyInText(item.market.question)}</h3>
+              <p className="validator-vote-count"><strong>{LATE_STAGE_LABEL[item.stage]}</strong> · {lateFor(item.lateMs)} late</p>
+              <p className="market-description">{item.dueFrom === "result" ? "Result was due" : "Closed"} {when(item.dueMs)}</p>
+              <p className="market-description">{item.row ? statusLine(item.row) : "Still open on the market contract: the bot has not closed it yet. Check the bot's logs on Render."}</p>
               {voters && voters.length > 0 && <p className="market-description">Voted: {voters.map((seat) => `Seat ${roster.indexOf(seat) + 1} (${shortAddress(seat)})`).join(", ")}</p>}
             </article>;
           })}
