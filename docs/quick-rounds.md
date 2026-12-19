@@ -49,15 +49,15 @@ whose two prices come from different exchanges is refunded rather than compared.
 | Solana | SOL-USD | SOLUSDT |
 | BNB | BNB-USD | BNBUSDT |
 
-On mainnet the price is the middle of three exchanges' prices (**Coinbase, Binance and Kraken**), so no single exchange
-decides a round.
+On mainnet, Asset Oracle's bot records the middle of three exchanges' prices (**Coinbase, Binance and Kraken**), so
+no single exchange decides a round. The contract accepts the price the bot records if it passes the limits below.
 
 Gold uses **PAX Gold (PAXG)**, a token backed by one troy ounce of gold each, so it trades around the clock like the
 others.
 
 Safety limits, enforced by the contract: a price more than **5%** away from the price 5 minutes earlier is refused
 as a bad reading, and the wallet that records prices can only be changed **48 hours** after the change is announced.
-The bot's wallet can never bet and can never move anyone's funds.
+The bot's wallet can never bet and can never move anyone's funds, but the prices it records do decide each round.
 
 ## Your rounds
 

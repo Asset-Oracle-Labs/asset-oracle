@@ -28,7 +28,8 @@ For 5-minute rounds on Bitcoin, Ethereum, Gold, Solana and BNB, see [Quick Round
 The minimum stake (testnet: 2 USDC; mainnet: 2 USDT), the minimum on each side (testnet: 5 USDC; mainnet: 5 USDT) and other settings are fixed per market. Validator wallets cannot stake on any market.
 
 Some markets carry stake caps: markets labelled **Can be influenced** (usually 25 a wallet and 250 for the whole
-market) and, on mainnet, every market on Base (50 USDT a wallet, 500 USDT a market). The market page shows the limit.
+market) and, on mainnet, every market on Base (50 USDT a wallet, 500 USDT a market). The market page shows the limit. This site
+and the AI connector apply these caps; the contract does not enforce them yet.
 
 ## Mainnet: cash out, trading and parlays
 
@@ -38,7 +39,7 @@ These run on mainnet (Markets V6) on Asset Chain, BNB Smart Chain and Base. They
   The seller pays a 1% fee from what they receive; buyers pay none.
 - **Trade at your own price:** **Sell at my price** and **Buy at my price** place an order that waits until another
   player takes it. Your open orders are listed under **Your open orders**, and you can cancel them. Every trade is
-  between two players: Asset Oracle never takes a side. Buying a position counts towards your play limits like a stake.
+  between two wallets: the contracts never take a side. Buying a position counts towards your play limits like a stake.
 - **Rolling parlays:** **Add to a parlay** on 2 to 5 markets that close one after another, then **Place parlay**.
   Your stake goes into pick 1; when it wins, its whole payout rolls into pick 2, and so on. One losing pick ends the
   parlay. A refunded pick rolls its refund on. If the next market has already closed when a pick settles, the parlay

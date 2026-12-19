@@ -62,7 +62,7 @@ Mainnet runs Markets V6 with Asset Oracle Verify (five validators, 3 of 5 decide
 - **Fees:** 1% trading fee on top of the stake (20% of it to the market's fee creator once released), 10% of the
   winners' profit at settlement, and 1% paid by the seller when a position is sold early.
 - **Stake caps:** on Base, 50 USDT a wallet and 500 USDT a market; on "Can be influenced" markets, usually 25 a wallet
-  and 250 a market.
+  and 250 a market. These are applied by the site and the AI connector, not by the contract.
 - **Mainnet only:** cash out early, trading at your own price, rolling parlays and Telegram alerts. See
   [Participating in a Market](participating.md#mainnet-cash-out-trading-and-parlays).
 

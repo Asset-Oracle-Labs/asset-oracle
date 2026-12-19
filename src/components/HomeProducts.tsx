@@ -12,7 +12,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
     <section className="site-section home-products" aria-labelledby="home-products-title">
       <span className="eyebrow">ASSET ORACLE LABS</span>
       <h2 id="home-products-title">What we build</h2>
-      <p>One verification engine (evidence, independent validators and on-chain results) powering three products.</p>
+      <p>One verification engine (evidence, a five-validator vote and on-chain results) powering three products.</p>
       <div className="site-grid">
         <article className="site-card">
           <span className="site-card-icon"><ChartNoAxesCombined size={19} aria-hidden="true" /></span>
@@ -27,7 +27,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="site-card-icon"><ShieldCheck size={19} aria-hidden="true" /></span>
           <span className="product-status">{NETWORK.isTestnet ? "Live on testnet" : "Live"}</span>
           <h3>Asset Oracle Verify</h3>
-          <p>Five independent validators decide every market result on-chain. Partner access for other apps is coming.</p>
+          <p>Five validators appointed by Asset Oracle vote on each market's result on-chain. Partner access for other apps is coming.</p>
           <a className="site-card-action" href={`${SITE.docsUrl}/asset-oracle-verify/verify`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>
@@ -36,7 +36,7 @@ export default function HomeProducts({ onExploreMarkets }: HomeProductsProps) {
           <span className="site-card-icon"><Database size={19} aria-hidden="true" /></span>
           <span className="product-status">Pilot</span>
           <h3>Asset Oracle Data</h3>
-          <p>Checked data feeds for DeFi apps, focused on Asset Chain tokens and RWA. Available through the API.</p>
+          <p>Pilot data feeds for developers, focused on Asset Chain tokens and RWA. Available through the API.</p>
           <a className="site-card-action" href={`${SITE.docsUrl}/asset-oracle-data/data`} target="_blank" rel="noopener noreferrer">
             Learn more <ArrowUpRight size={14} aria-hidden="true" />
           </a>

@@ -71,7 +71,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       <div className="terms-hero">
         <div className="terms-hero-icon"><Code size={25} aria-hidden="true" /></div>
         <span className="eyebrow">ASSET ORACLE · DEVELOPERS</span>
-        <h1>Verify real-world outcomes with one API.</h1>
+        <h1>Real-world outcomes and their evidence, in one API.</h1>
         <p>Check market results and the evidence behind them from your own prediction market or DeFi app.</p>
         <div className="terms-meta">{IS_MAINNET
           ? <><span>Status: Mainnet</span><span>Free, Starter, Builder and Pro plans</span></>

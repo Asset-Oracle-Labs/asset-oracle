@@ -22,7 +22,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What is Asset Oracle?",
       section: "Getting started",
-      answer: `Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know exactly how it will be decided. Every result is settled on-chain${network.isTestnet ? " on the Asset Chain testnet" : ", on Asset Chain, BNB Smart Chain or Base"}.`,
+      answer: `Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know how it is meant to be decided. Every result is settled on-chain${network.isTestnet ? " on the Asset Chain testnet" : ", on Asset Chain, BNB Smart Chain or Base"}.`,
     },
     {
       question: "How do I make a prediction?",
@@ -37,7 +37,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "How is a result decided?",
       section: "Results and data",
-      answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Five independent validators review that evidence on Asset Oracle Verify, three matching votes decide the result, and there is a short challenge period before it is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
+      answer: "When a market closes, the result is read from the data source named in its rules, such as CoinGecko or DefiLlama. Five validators appointed by Asset Oracle review that evidence on Asset Oracle Verify, three matching votes decide the result, and there is a short challenge period before it is final. The evidence and the on-chain record stay public, so anyone can check them. A market whose result cannot be determined fairly can be marked refundable.",
     },
     {
       question: "Can I set limits on my predictions?",
@@ -47,7 +47,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "How long do settled markets stay on the site?",
       section: "Markets and predicting",
-      answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are paid out automatically, and your positions stay in your Portfolio, read from the chain. The on-chain record stays on the blockchain for good.",
+      answer: "30 days after a market is decided, it leaves the Markets page; each settled card shows the date. Winnings and refunds are normally sent automatically (you can also claim them yourself), and your positions stay in your Portfolio, read from the chain. The on-chain record stays on the blockchain for good.",
     },
     {
       question: "What is Asset Chain?",
@@ -69,7 +69,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What does \"Can be influenced\" mean?",
       section: "Markets and predicting",
-      answer: "Some markets ask about a number that people could move themselves, such as a token's trading volume or a page's views. They carry a Can be influenced label, only the owner can approve them, and stakes are kept small, usually up to 25 a wallet and 250 for the whole market. The market page shows its exact limits.",
+      answer: "Some markets ask about a number that people could move themselves, such as a token's trading volume or a page's views. They carry a Can be influenced label, only the owner can approve them, and this site keeps stakes small, usually up to 25 a wallet and 250 for the whole market. The market page shows its exact limits. The contract doesn't enforce these caps yet, so stakes sent from other apps can go past them.",
     },
     {
       question: "Can I suggest a market?",
@@ -91,7 +91,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "Where does the data come from?",
       section: "Results and data",
-      answer: "Every market reads its result automatically from a named source with history: CoinGecko and AssetClaw for crypto and tokenised stocks, RWA Pipe and DeFiLlama for tokenised funds, ExchangeRate-API (with the European Central Bank's rates as a second check for euro, pound and rand) for exchange rates, FRED and the US Bureau of Labor Statistics for US data, Open-Meteo for weather, air quality, waves and rivers, USGS for earthquakes, NASA FIRMS for wildfires, Wikipedia for page views, and football-data.org and API-Sports for sports. Lines such as 'above 31°C' or 'over 2.5 goals' are set from recent data, not fixed numbers.",
+      answer: "Every market names a source with history, and the bot reads it automatically where it can: CoinGecko and AssetClaw for crypto and tokenised stocks, RWA Pipe and DeFiLlama for tokenised funds, ExchangeRate-API (with the European Central Bank's rates as a second check for euro, pound and rand) for exchange rates, FRED and the US Bureau of Labor Statistics for US data, Open-Meteo for weather, air quality, waves and rivers, USGS for earthquakes, NASA FIRMS for wildfires, Wikipedia for page views, and football-data.org and API-Sports for sports. Lines such as 'above 31°C' or 'over 2.5 goals' are set from recent data, not fixed numbers.",
     },
     {
       question: "Why do some tabs say Not available yet?",
@@ -113,7 +113,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       section: "Wallets and Asset Chain",
       answer: network.isTestnet
         ? "The testnet runs on the Asset Chain testnet (Enugu, chain ID 42421) only. On mainnet the site also runs on BNB Smart Chain and Base."
-        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only. On Base, where USDT is a bridged token, stakes are capped at 50 a wallet and 500 a market.",
+        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only. On Base, where USDT is a bridged token, this site caps stakes at 50 a wallet and 500 a market (the contract doesn't enforce this yet).",
     },
     {
       question: "Can I use a light theme?",

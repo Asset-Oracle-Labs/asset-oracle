@@ -10,7 +10,7 @@ test("full audit N6: Base is labelled as bridged USDT and its stakes are capped;
   assert.deepEqual(chainStakeCaps(8453), { maxStakePerWallet: 50, maxPool: 500 });
   assert.equal(chainStakeCaps(56), null);
   assert.equal(stablecoinName("USDT", 8453), "Bridged Tether USD");
-  assert.equal(stablecoinName("USDT", 56), "Tether USD");
+  assert.equal(stablecoinName("USDT", 56), "USDT stablecoin");
   assert.match(bridgedUsdtNote("USDT"), /Tether doesn't issue or redeem it on Base/);
   assert.match(bridgedUsdtNote("USDT"), /up to 50 USDT/);
   // Room left on a Base market: a wallet with 40 staked on a market holding 480 can add 10 more.

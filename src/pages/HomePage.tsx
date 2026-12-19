@@ -479,7 +479,7 @@ export default function HomePage({
       <section className="home-developers" aria-labelledby="home-developers-title">
         <div>
           <span className="eyebrow">FOR DEVELOPERS</span>
-          <h2 id="home-developers-title">Verify outcomes with our API.</h2>
+          <h2 id="home-developers-title">Read outcomes with our API.</h2>
           <p>For prediction markets and DeFi apps. Create an API key from the Developers page.</p>
         </div>
         <button className="primary-button" type="button" onClick={onOpenDevelopers}>Developers <ArrowUpRight size={16} /></button>

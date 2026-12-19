@@ -90,7 +90,7 @@ export default function ResponsiblePlayPanel({ address }: { address: string }) {
           </div>
           {confirmBreak && (
             <div className="wallet-message" role="alertdialog" aria-label="Confirm break">
-              <p>{confirmBreak.kind === "cool-off" ? "Take a break" : "Exclude yourself"} for {breakLengthLabel(confirmBreak.days).toLowerCase()}? It can't be ended early. Open predictions still settle and pay out as normal.</p>
+              <p>{confirmBreak.kind === "cool-off" ? "Take a break" : "Exclude yourself"} for {breakLengthLabel(confirmBreak.days).toLowerCase()}? It can't be ended early. It applies to this wallet on this site; other apps and wallets aren't blocked. Open predictions still settle and pay out as normal.</p>
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="primary-button" type="button" disabled={busy} onClick={() => { const chosen = confirmBreak; setConfirmBreak(null); void run(() => startPlayBreak(address, chosen.kind, chosen.days, signMessage)); }}>Yes, start it</button>
                 <button className="secondary-button" type="button" onClick={() => setConfirmBreak(null)}>Cancel</button>
