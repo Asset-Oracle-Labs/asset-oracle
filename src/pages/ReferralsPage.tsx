@@ -264,7 +264,7 @@ export default function ReferralsPage({
             <div><strong>{title}</strong><p>{text}</p></div>
           </div>
         ))}
-        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
+        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Testnet points carry over to mainnet as all-time points (not season points). Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>When a referral counts</h2></div>
         <div className="referral-rule">
           <span>01</span>

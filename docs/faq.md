@@ -86,7 +86,11 @@ Holders of 100,000+ SHALOM held through the past week (the lowest balance over t
 AssetClaw Genesis 625 NFT, earn double. A wallet earns at most 500 points a day. Each
 month is a season with its own leaderboard; all-time points set your tier (Bronze 100, Silver 1,000, Gold 5,000,
 Diamond 20,000). See yours in **Portfolio → Points**. On testnet, wallets with 5 or more settled predictions get the
-**Early Tester** badge, which stays with them on mainnet. Points are not a token or cash payout.
+**Early Tester** badge, which stays with them on mainnet.
+
+Your testnet points also carry over to mainnet when it switches on: they count toward your all-time points and tier
+there, but not toward the monthly season board, so the first mainnet season starts at zero for everyone. Nothing else
+from testnet carries over. Points are not a token or cash payout.
 
 ## Where can I check a transaction?
 
