@@ -1,10 +1,8 @@
 import type { Address } from "viem";
-import { ASSET_CHAIN_RPC_URL } from "../config/env";
 import { NETWORK, feeTokenDecimals } from "../config/network";
 
 /** Chain this build targets: Enugu testnet (42421) or Asset Chain mainnet (42420), from VITE_NETWORK. */
 export const CONFIGURED_CHAIN_ID = NETWORK.chainId;
-export const CONFIGURED_RPC_URL = ASSET_CHAIN_RPC_URL;
 export const EXPLORER_URL = NETWORK.explorerUrl;
 export const NETWORK_LABEL = NETWORK.label;
 
@@ -19,16 +17,14 @@ export const FEE_TOKEN_STABLECOIN_INDEX = NETWORK.feeToken.stablecoinIndex;
 export { feeTokenDecimals };
 
 /**
- * Canonical Asset Oracle manager implementing the 2-of-3 human-validator flow.
- * Testnet: pinned Enugu deployment. Mainnet: VITE_MARKET_MANAGER_ADDRESS (required at build time).
+ * The Markets manager this build uses. Results come from Asset Oracle Verify (3 of 5 validators).
+ * Testnet: VITE_TESTNET_MARKET_MANAGER_ADDRESS (the active Enugu V5 manager). Mainnet: from the chain registry.
  */
 export const CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS =
   (NETWORK.marketManagerAddress ?? "") as Address;
 
 export const assetOracleMarketManagerAddress: Address =
   CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS;
-
-export const isAssetOracleContractConfigured = Boolean(CURRENT_ASSET_ORACLE_MARKET_MANAGER_ADDRESS);
 
 export const assetOracleMarketManagerAbi = [
   {

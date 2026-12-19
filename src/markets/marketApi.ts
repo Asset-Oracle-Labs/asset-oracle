@@ -486,115 +486,6 @@ export async function setHeadlineMarket(proposalId: string, pinned: boolean, add
   });
 }
 
-// ------------------------------------------------------------------ Release dates (official calendar)
-
-export type ReleaseEventOption = { event: string; officialSites: string[]; needsObservationDate: boolean; canRepeat?: boolean };
-
-export type ReleaseSubmission = {
-  id: string;
-  event: string;
-  at: string;
-  period: string;
-  observationDate: string;
-  source: string;
-  note: string | null;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  submittedBy: string;
-  submittedAt: string;
-  decidedAt: string | null;
-  reviewNote: string | null;
-};
-
-export type ReleaseSubmissionInput = { event: string; at: string; period: string; source: string; note?: string; observationDate?: string };
-
-/** The events this wallet may submit dates for (Regional creators: Regional events; the owner: all). */
-export async function getReleaseEvents(address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ events: ReleaseEventOption[] }>("/api/release-calendar/events/session", {
-    method: "POST", body: JSON.stringify({ address }),
-  });
-}
-
-export async function submitReleaseDate(entry: ReleaseSubmissionInput, address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ message: string; submission: ReleaseSubmission }>("/api/release-calendar/submissions/session", {
-    method: "POST", body: JSON.stringify({ address, entry }),
-  });
-}
-
-export async function getMyReleaseDates(address: string, signMessage: (message: string) => Promise<string>) {
-  // Signed in first: without a session this request is refused (it used to race the events request).
-  await ensureWalletSession(address, signMessage);
-  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/mine/session", {
-    method: "POST", body: JSON.stringify({ address }),
-  });
-}
-
-/** Owner only: every waiting date, then recent decisions. */
-export async function getReleaseDatesForReview(address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ submissions: ReleaseSubmission[] }>("/api/release-calendar/submissions/review/session", {
-    method: "POST", body: JSON.stringify({ address }),
-  });
-}
-
-export async function decideReleaseDate(id: string, status: "APPROVED" | "REJECTED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ message: string; submission: ReleaseSubmission }>(`/api/release-calendar/submissions/${encodeURIComponent(id)}/decision/session`, {
-    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
-  });
-}
-
-// ------------------------------------------------------------------ Repeating release schedules
-
-export type ReleaseSchedule = {
-  id: string;
-  event: string;
-  kind: "WEEKLY" | "MONTHLY";
-  weekday: number | null;
-  monthDay: number | null;
-  timeLagos: string;
-  source: string;
-  note: string | null;
-  status: "PENDING" | "APPROVED" | "REJECTED" | "STOPPED";
-  submittedBy: string;
-  submittedAt: string;
-  decidedAt: string | null;
-  reviewNote: string | null;
-};
-
-export type ReleaseScheduleInput = { event: string; kind: "WEEKLY" | "MONTHLY"; weekday?: number; monthDay?: number; timeLagos: string; source: string; note?: string };
-
-export async function submitReleaseSchedule(schedule: ReleaseScheduleInput, address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ message: string; schedule: ReleaseSchedule }>("/api/release-calendar/schedules/session", {
-    method: "POST", body: JSON.stringify({ address, schedule }),
-  });
-}
-
-export async function getMyReleaseSchedules(address: string, signMessage: (message: string) => Promise<string>) {
-  // Signed in first: without a session this request is refused (it used to race the events request).
-  await ensureWalletSession(address, signMessage);
-  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/mine/session", {
-    method: "POST", body: JSON.stringify({ address }),
-  });
-}
-
-/** Owner only: waiting schedules first, then approved, then the rest. */
-export async function getReleaseSchedulesForReview(address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ schedules: ReleaseSchedule[] }>("/api/release-calendar/schedules/review/session", {
-    method: "POST", body: JSON.stringify({ address }),
-  });
-}
-
-export async function decideReleaseSchedule(id: string, status: "APPROVED" | "REJECTED" | "STOPPED", note: string | undefined, address: string, signMessage: (message: string) => Promise<string>) {
-  await ensureWalletSession(address, signMessage);
-  return request<{ message: string; schedule: ReleaseSchedule }>(`/api/release-calendar/schedules/${encodeURIComponent(id)}/decision/session`, {
-    method: "POST", body: JSON.stringify({ address, status, ...(note ? { note } : {}) }),
-  });
-}
-
 type InjectedWalletProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };
@@ -870,14 +761,6 @@ export async function updateMarketProposal(
   });
 }
 
-export async function getMarketProposal(id: string, address: string) {
-  return request<{
-    proposal: StoredMarketProposal;
-  }>(
-    `/api/markets/proposals/${encodeURIComponent(id)}?address=${encodeURIComponent(address)}`,
-  );
-}
-
 export async function listPublishedMarkets(chainId?: number) {
   return request<{
     markets: StoredMarketProposal[];
@@ -982,17 +865,6 @@ export async function getPublicWalletRole(address: string) {
   });
 }
 
-export async function getWalletRole(address: string) {
-  const session = getWalletSession(address);
-  if (!session) {
-    throw new Error("Wallet session is not established.");
-  }
-  return request<WalletRoleResponse>("/api/markets/auth/role/session", {
-    method: "POST",
-    body: JSON.stringify({ address }),
-  });
-}
-
 
 export type ReferralLeaderboardEntry = {
   rank: number;
@@ -1073,32 +945,6 @@ export async function attributeReferral(address: string, referralCode: string) {
   });
 }
 
-
-export async function recordMarketPublication(
-  proposalId: string,
-  txHash: string,
-  marketId: string,
-  address: string,
-  signMessage: (message: string) => Promise<string>,
-) {
-  // Reuse the session created during initial wallet/role verification.
-  // A verification signature is needed only if the session is missing or expired.
-  await ensureWalletSession(address, signMessage);
-  return request<{
-    message: string;
-    proposal: StoredMarketProposal;
-    publication: {
-      marketId: string;
-      txHash: string;
-      managerAddress: string;
-      chainId: number;
-      explorerUrl: string;
-    };
-  }>(`/api/markets/admin/proposals/${encodeURIComponent(proposalId)}/publish/session`, {
-    method: "POST",
-    body: JSON.stringify({ txHash, marketId, address }),
-  });
-}
 
 
 export type ValidatorSourceLink = {
@@ -1182,18 +1028,6 @@ export type MarketResolutionVerification = {
  * The API result for one market. Market numbers restart at 1 on every new market contract, so the contract the app
  * reads is sent too; otherwise an old contract's market with the same number could be returned.
  */
-/** Closed markets on the current contract with no result recorded yet (what validators may need to vote on). */
-export async function getMarketsAwaitingResult(
-  managerAddress: string | null = NETWORK.marketManagerAddress,
-  chainId = NETWORK.chainId,
-) {
-  // Both values are required: market IDs are scoped to a chain AND manager.
-  const params = new URLSearchParams({ chainId: String(chainId) });
-  if (managerAddress && /^0x[0-9a-fA-F]{40}$/.test(managerAddress)) params.set("manager", managerAddress);
-  return request<{ manager: string | null; markets: Array<{ marketId: string; closesAt: string }> }>(
-    `/api/markets/public/awaiting-result?${params.toString()}`,
-  );
-}
 
 export async function getMarketResolutionVerification(marketId: string, managerAddress: string | null = NETWORK.marketManagerAddress, chainId = NETWORK.chainId) {
   const params = new URLSearchParams();

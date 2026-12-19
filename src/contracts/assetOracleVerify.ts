@@ -58,7 +58,5 @@ export const assetOracleVerifyAbi = [
 
 /** AssetOracleVerify.Status */
 export const VERIFY_QUESTION_STATUS = { NONE: 0, VOTING: 1, PROPOSED: 2, DISPUTED: 3, FINAL: 4 } as const;
-/** AssetOracleVerify.DecidedBy */
-export const VERIFY_DECIDED_BY = { NONE: 0, VOTES: 1, SPLIT: 2, VOTING_DEADLINE: 3, DISPUTE_TIMEOUT: 4 } as const;
 export const VERIFY_VOTING_PERIOD_SECONDS = 48 * 3600;
 export const VERIFY_DISPUTE_TIMEOUT_SECONDS = 7 * 24 * 3600;

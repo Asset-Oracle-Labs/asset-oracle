@@ -5,8 +5,6 @@
 export const OWLLET_WIDGET_ORIGIN = "https://pay.owlletpay.com";
 /** If Owllet's "ready" message hasn't arrived after this long, offer a reload (Owllet's own advice). */
 export const OWLLET_READY_TIMEOUT_MS = 30_000;
-/** Chains Owllet serves (BNB Smart Chain and Base). Asset Chain isn't supported by Owllet yet. */
-export const OWLLET_CHAIN_IDS: readonly number[] = [56, 8453];
 
 export type OwlletDirection = "add" | "cashout";
 
