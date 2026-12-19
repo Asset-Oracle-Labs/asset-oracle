@@ -22,18 +22,18 @@ export function chainStakeCaps(chainId: number): { maxStakePerWallet: number; ma
 
 /** The token's full name on a chain, for the balance card. */
 export function stablecoinName(symbol: string, chainId: number): string {
-  if (symbol === "USDT") return isBridgedUsdtChain(chainId) ? "Bridged Tether USD" : "Tether USD";
+  if (symbol === "USDT") return isBridgedUsdtChain(chainId) ? "Bridged Tether USD" : "USDT stablecoin";
   if (symbol === "USDC") return "Bridged USD Coin";
   return symbol;
 }
 
 /** The note under the stake box on a bridged-USDT chain. */
 export function bridgedUsdtNote(symbol: string): string {
-  return `On Base, stakes are paid in bridged ${symbol} (BaseScan calls it Bridged Tether USD). Tether doesn't issue or redeem it on Base, so its value depends on the bridge. To keep that risk small, each wallet can stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} on a Base market, and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, for now.`;
+  return `On Base, stakes are paid in bridged ${symbol} (BaseScan calls it Bridged Tether USD). Tether doesn't issue or redeem it on Base, so its value depends on the bridge. To keep that risk small, this site lets each wallet stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} on a Base market, and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, for now. The contract doesn't enforce this yet.`;
 }
 
 /** Plain words for a stake over the Base caps. */
 export function chainCapMessage(room: number, symbol: string): string {
-  if (room <= 0) return `This Base market is full for now: each wallet can stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, because Base uses bridged ${symbol}.`;
+  if (room <= 0) return `This Base market is full for now on this site: each wallet can stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, because Base uses bridged ${symbol}.`;
   return `You can stake up to ${Number(room.toFixed(2))} ${symbol} more on this Base market for now, because Base uses bridged ${symbol}.`;
 }

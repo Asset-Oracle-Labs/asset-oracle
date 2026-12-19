@@ -23,7 +23,7 @@ export default function TreasuryPage() {
         <div className="terms-hero-icon"><Landmark size={25} aria-hidden="true" /></div>
         <span className="eyebrow">ASSET ORACLE · FEES</span>
         <h1>How fees work.</h1>
-        <p>The fees are fixed in the Markets contract, and the contract pays them out by itself. Nobody can take other people's stakes or winnings.</p>
+        <p>Fees are set in the Markets contract under hard caps it enforces, and each market keeps the fee it was created with. The contract pays them out by itself, and the owner wallet can't withdraw people's stakes or winnings.</p>
       </div>
 
       <div className="m4-cards">
@@ -31,8 +31,8 @@ export default function TreasuryPage() {
           <span className="m4-label">Trading fee</span>
           <strong>{trading}%</strong>
           <p>{NETWORK.isTestnet
-            ? "Added on top of every stake. It goes to the treasury once the market closes with people on both sides. If the market is refunded, you get it back."
-            : "Added on top of every stake. Once the market closes with people on both sides, 20% of it goes to the market's fee creator and the rest to the treasury. If the market is refunded, you get it back."}</p>
+            ? "Added on top of every stake. It goes to the treasury once the market closes with people on both sides. If the market is cancelled, or closes without enough on both sides, you get it back."
+            : "Added on top of every stake. Once the market closes with people on both sides, 20% of it goes to the market's fee creator and the rest to the treasury. If the market is cancelled, or closes without enough on both sides, you get it back."}</p>
         </article>
         <article className="m4-card">
           <span className="m4-label">Settlement fee</span>
@@ -49,7 +49,7 @@ export default function TreasuryPage() {
         <article className="m4-card">
           <span className="m4-label">Losers and refunds</span>
           <strong>No extra fee</strong>
-          <p>If you lose, you pay nothing more. If a market is refunded, you get your stake and the trading fee back.</p>
+          <p>If you lose, you pay nothing more. If a market is cancelled or closes without enough on both sides, you get your stake and the trading fee back. If its result is INVALID, you get your stake back.</p>
         </article>
       </div>
 

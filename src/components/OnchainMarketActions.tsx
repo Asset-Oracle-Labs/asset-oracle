@@ -62,7 +62,7 @@ const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, s
 
 /** Plain words for a stake over an influenceable market's caps. */
 function influenceCapMessage(influence: MarketInfluence, room: number, symbol: string): string {
-  if (room <= 0) return `This market is full: each wallet can stake up to ${influence.maxStakePerWallet} ${symbol} and the whole market up to ${influence.maxPool} ${symbol}, because a player could move its number.`;
+  if (room <= 0) return `This market is full on this site: each wallet can stake up to ${influence.maxStakePerWallet} ${symbol} and the whole market up to ${influence.maxPool} ${symbol}, because a player could move its number.`;
   return `You can stake up to ${Number(room.toFixed(2))} ${symbol} more on this market, because a player could move its number.`;
 }
 
@@ -681,7 +681,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
             {agentPrefill.fromAgent && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
             {linkAmountWarning(agentPrefill.amount, amount) && <p className="stake-influence-note" role="alert">{linkAmountWarning(agentPrefill.amount, amount)}</p>}
             {influence && <p className="stake-influence-note" role="note">
-              <strong>Can be influenced.</strong> {influence.note} So each wallet can stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}.
+              <strong>Can be influenced.</strong> {influence.note} So this site lets each wallet stake up to {influence.maxStakePerWallet} {FEE_TOKEN_SYMBOL} here, and the whole market up to {influence.maxPool} {FEE_TOKEN_SYMBOL}. The contract doesn't enforce this yet.
             </p>}
             {isBridgedUsdtChain(transaction.chainId) && <p className="stake-influence-note" role="note">
               <strong>Bridged {FEE_TOKEN_SYMBOL}.</strong> {bridgedUsdtNote(FEE_TOKEN_SYMBOL)}

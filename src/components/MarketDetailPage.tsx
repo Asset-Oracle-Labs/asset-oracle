@@ -141,7 +141,7 @@ function MarketDetailPage({
         {influence && (
           <p className="market-influence-label" role="note">
             <CircleAlert size={16} aria-hidden="true" />
-            <span><strong>Can be influenced.</strong> {influence.note} Stakes are kept small here: up to {influence.maxStakePerWallet} {NETWORK.feeToken.symbol} a wallet and {influence.maxPool} {NETWORK.feeToken.symbol} in total.</span>
+            <span><strong>Can be influenced.</strong> {influence.note} This site keeps stakes small here: up to {influence.maxStakePerWallet} {NETWORK.feeToken.symbol} a wallet and {influence.maxPool} {NETWORK.feeToken.symbol} in total. The contract doesn't enforce this yet, so other apps can go past it.</span>
           </p>
         )}
 
@@ -236,9 +236,9 @@ function MarketDetailPage({
         <ol className="results-explainer-steps">
           <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}. If YES or NO is short of stakes, nobody wins: everyone is refunded in full, fees included.</span></li>
           <li><strong>The bot reads the source</strong><span>It fetches the result from the source named in the rules and saves a copy as evidence.</span></li>
-          <li><strong>Validators confirm</strong><span>Five independent validators check the evidence and vote on Asset Oracle Verify: three matching votes decide. Validators can never stake.</span></li>
+          <li><strong>Validators confirm</strong><span>Five validators appointed by Asset Oracle check the evidence and vote on Asset Oracle Verify: three matching votes decide. Validator wallets can't stake.</span></li>
           <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. The validators vote again; if they can't decide in 7 days, everyone gets their stake back.</span></li>
-          <li><strong>Final and paid</strong><span>The result is locked on-chain and winners are paid automatically.</span></li>
+          <li><strong>Final and paid</strong><span>The result is locked on-chain. Winners are normally paid automatically, and can always claim themselves.</span></li>
         </ol>
         {onchainManagerAddress && <p className="results-explainer-links">
           Check it yourself: <a href={`${NETWORK.explorerUrl}/address/${onchainManagerAddress}`} target="_blank" rel="noreferrer">market contract</a>

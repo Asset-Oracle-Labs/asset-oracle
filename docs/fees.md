@@ -34,10 +34,12 @@ The market's on-chain settings govern. Always check the amounts shown before you
   to the treasury. Refunds work as above.
 - **Position Exchange fee:** selling a position to another player before the result (cash out early or a limit
   order) costs 1% of the sale, taken from what the seller receives. Buyers pay no fee.
-- **Base stake caps:** on Base, stakes are paid in bridged USDT (Tether does not issue or redeem it on Base), so each
-  wallet may stake at most 50 USDT on a Base market and the whole market at most 500 USDT.
-- **"Can be influenced" markets:** markets on a number people could move themselves keep stakes small, usually 25 a
-  wallet and 250 for the whole market. The market page shows the exact limits.
+- **Base stake caps:** on Base, stakes are paid in bridged USDT (Tether does not issue or redeem it on Base), so this site
+  lets each wallet stake at most 50 USDT on a Base market and the whole market at most 500 USDT.
+- **"Can be influenced" markets:** on markets about a number people could move themselves, this site keeps stakes small,
+  usually 25 a wallet and 250 for the whole market. The market page shows the exact limits.
+- These caps are applied by this site and the AI connector. The contract does not enforce them yet, so stakes sent
+  from other apps can go past them.
 - **Rolling parlays:** no extra fee. Each pick is an ordinary stake in its market, so each pick pays that market's 1%
   trading fee (pick 1's fee is added to your stake; later picks' fees come out of the amount that rolls on), and
   winnings carry that market's settlement fee. See [Participating in a Market](participating.md#mainnet-cash-out-trading-and-parlays).

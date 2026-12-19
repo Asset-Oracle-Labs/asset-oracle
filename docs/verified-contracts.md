@@ -67,7 +67,13 @@ Compiler: Solidity 0.8.28, optimizer enabled (200 runs), viaIR enabled.
 ## Verification and safety notes
 
 Explorer source verification makes the contract source and compiler settings publicly inspectable. It does **not**
-constitute an independent security audit, nor does it guarantee that a contract is risk-free.
+constitute an independent security audit, nor does it guarantee that a contract is risk-free. The mainnet contracts
+have not had an independent external audit yet; they have been tested and checked with free automated scans.
+
+What the owner wallet can and can't do: it can pause new stakes and bets (claims and refunds keep working), cancel a
+market while it is still open (everyone is refunded), change fees for future markets within caps the contracts set,
+choose the five Verify validators and replace one 48 hours after announcing it, and grant market-creator roles. It
+cannot withdraw anyone's stakes or winnings, change a final result, or upgrade the contracts.
 
 Always confirm the network and address before interacting with a contract. Never use a mainnet address on testnet or
 a testnet address on mainnet.

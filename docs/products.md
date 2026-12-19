@@ -1,6 +1,6 @@
 # Our Products
 
-Asset Oracle Labs is one company with three product lines. They share the same core: evidence collection, independent validators, a challenge period and on-chain finalization.
+Asset Oracle Labs is one company with three product lines. They share the same core: evidence collection, validators appointed by Asset Oracle, a challenge period and on-chain finalization.
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ Partner access is not open yet.
 
 ## Asset Oracle Data — pilot
 
-Verified data for DeFi platforms, with a focus on Asset Chain tokens and RWA that general-purpose oracles serve less well.
+Pilot data feeds for developers, with a focus on Asset Chain tokens and RWA that general-purpose oracles serve less well.
 
 About 100 checked feeds (crypto, stablecoins, regional tokens, exchange rates, RWA and economic figures) refresh automatically every 1 to 24 hours and are served through the [Data API](data-api.md) with a developer key. Signed on-chain feeds come later.
 

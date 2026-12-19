@@ -8,7 +8,7 @@ Asset Oracle Verify will provide outcome verification for other prediction marke
 
 1. **Request:** a partner submits a question, its resolution rules, the evidence source and a deadline.
 2. **Evidence:** Asset Oracle collects evidence from the specified sources.
-3. **Validation:** five independent validators review the evidence and vote; three matching votes decide the outcome.
+3. **Validation:** five validators appointed by Asset Oracle review the evidence and vote; three matching votes decide the outcome.
 4. **Challenge period:** the proposed outcome can be challenged before it becomes final.
 5. **Result:** the verified outcome (YES, NO or INVALID) is returned to the partner.
 

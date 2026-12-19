@@ -27,7 +27,7 @@ History endpoints also return a spreadsheet file with `format=csv`.
 
 ### Verified African Indicators
 
-Each indicator is a number that at least three independent validators read on the publisher's own website (the CBN,
+Each indicator is a number that at least three Asset Oracle validators read on the publisher's own website (the CBN,
 the Nigerian Exchange, a statistics office, an energy regulator) and entered when they voted on the market about it.
 It carries the market's question, its close time, the agreed value, how many validators agreed and the source links.
 It is Asset Oracle's own dataset, tied to on-chain votes.

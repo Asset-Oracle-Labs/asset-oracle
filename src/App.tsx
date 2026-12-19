@@ -726,7 +726,7 @@ export default function App() {
     const marketQuestion = selectedMarketId ? publishedMarkets.find((market) => market.id === selectedMarketId || market.onchainMarketId === selectedMarketId)?.question : undefined;
     document.title = marketQuestion ? `${marketQuestion} | Asset Oracle` : meta.title;
     const setMeta = (selector: string, content: string) => document.querySelector(selector)?.setAttribute("content", content);
-    setMeta('meta[name="description"]', marketQuestion ? `${marketQuestion} Predict the outcome on Asset Oracle; the result is resolved from verified data and settled on Asset Chain.` : meta.description);
+    setMeta('meta[name="description"]', marketQuestion ? `${marketQuestion} Predict the outcome on Asset Oracle; the result follows a named data source and is settled on-chain.` : meta.description);
     setMeta('meta[name="robots"]', NETWORK.isTestnet || !meta.index ? "noindex, nofollow" : "index, follow, max-image-preview:large");
     // Each listed page names its own address as canonical (a market: its own /markets/... address), so search
     // engines don't treat it as a copy of the home page.
