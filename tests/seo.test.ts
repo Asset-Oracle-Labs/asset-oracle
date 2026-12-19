@@ -58,3 +58,17 @@ test("index.html gets its robots tag and structured data per network", () => {
 test("every public page has a title", () => {
   for (const meta of Object.values(PAGE_META)) assert.ok(meta.title.includes("Asset Oracle") && meta.title.length <= 75, meta.title);
 });
+
+test("structured data names the project Asset Oracle, with its other names and its own profiles", () => {
+  const graph = JSON.parse(structuredDataJson(MAINNET, faq))["@graph"];
+  const organization = graph.find((node: { "@type": string }) => node["@type"] === "Organization");
+  const website = graph.find((node: { "@type": string }) => node["@type"] === "WebSite");
+  assert.equal(organization.name, "Asset Oracle");
+  assert.equal(website.name, "Asset Oracle");
+  assert.ok(organization.alternateName.includes("Asset Oracle App"));
+  assert.ok(website.alternateName.includes("Asset Oracle App"));
+  assert.equal(organization.logo.url, "https://assetoracleapp.xyz/icon-512.png");
+  for (const profile of ["https://x.com/assetoracle", "https://t.me/assetoracle", "https://github.com/Asset-Oracle-Labs"]) {
+    assert.ok(organization.sameAs.includes(profile), profile);
+  }
+});

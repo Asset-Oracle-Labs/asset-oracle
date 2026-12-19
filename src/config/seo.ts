@@ -49,7 +49,11 @@ export const FOUNDER = {
   ],
 };
 
-export const ORGANIZATION_PROFILES = ["https://x.com/assetoracle", "https://t.me/assetoracle", "https://discord.gg/2HfFcsWEFq"];
+// Asset Oracle's own profiles, as linked in the site footer. Google reads them as the same project as this site.
+export const ORGANIZATION_PROFILES = ["https://x.com/assetoracle", "https://t.me/assetoracle", "https://discord.gg/2HfFcsWEFq", "https://github.com/Asset-Oracle-Labs"];
+
+/** Other names people search for, so Google ties them to this project's name "Asset Oracle". */
+export const ALTERNATE_NAMES = ["Asset Oracle App", "AssetOracle", "assetoracleapp.xyz"];
 
 const base = (siteUrl: string) => siteUrl.replace(/\/+$/, "");
 
@@ -76,8 +80,9 @@ export function structuredDataJson(siteUrl: string, faq: FaqItem[]): string {
         "@type": "Organization",
         "@id": `${site}/#organization`,
         name: "Asset Oracle",
+        alternateName: ALTERNATE_NAMES,
         url: `${site}/`,
-        logo: `${site}/icon-512.png`,
+        logo: { "@type": "ImageObject", url: `${site}/icon-512.png`, width: 512, height: 512 },
         description: DEFAULT_DESCRIPTION,
         founder: { "@id": `${site}/#founder` },
         sameAs: ORGANIZATION_PROFILES,
@@ -96,6 +101,8 @@ export function structuredDataJson(siteUrl: string, faq: FaqItem[]): string {
         "@id": `${site}/#website`,
         url: `${site}/`,
         name: "Asset Oracle",
+        alternateName: ALTERNATE_NAMES,
+        inLanguage: "en",
         publisher: { "@id": `${site}/#organization` },
       },
       {
