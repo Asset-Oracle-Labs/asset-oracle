@@ -49,11 +49,6 @@ export function fitCards(cards: HTMLElement[]): void {
   }
 }
 
-/** One card on its own (the "Closing soon" row). */
-export function fitCard(card: HTMLElement): void {
-  fitCards([card]);
-}
-
 /** What a card's fit depends on: its width and its words. Unchanged cards are not measured again. */
 const fitted = new WeakMap<HTMLElement, string>();
 function signature(card: HTMLElement): string {

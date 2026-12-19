@@ -61,8 +61,6 @@ export type FrontendNetwork = {
 
 type Env = Record<string, string | boolean | undefined>;
 
-/** No testnet proposal escrow is assumed: use only an explicitly configured, verified escrow. */
-export const TESTNET_PROPOSAL_ESCROW_ADDRESS: Address | null = null;
 export const TESTNET_API_URL = "https://asset-oracle-testnet-backend.onrender.com";
 
 const isAddressLike = (value: string | undefined): value is Address =>
@@ -285,7 +283,6 @@ export function wholeTokens(amount: bigint, decimals: number = feeTokenDecimals(
 }
 
 export const explorerTxUrl = (hash: string, network: FrontendNetwork = NETWORK) => `${network.explorerUrl}/tx/${hash}`;
-export const explorerAddressUrl = (address: string, network: FrontendNetwork = NETWORK) => `${network.explorerUrl}/address/${address}`;
 
 export type FeePayment = {
   network: string; token: string; tokenAddress: string; tokenDecimals: number; amountAtomic: string;

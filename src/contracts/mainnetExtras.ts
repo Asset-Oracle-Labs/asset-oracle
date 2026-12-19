@@ -1,14 +1,3 @@
-import type { Address } from "viem";
-import { NETWORK } from "../config/network";
-
-/**
- * Mainnet (Markets V6) extras, owner's approval 7 Dec 2026: users trade positions with each other (cash out early,
- * limit orders) and rolling parlays. Both are null on testnet, so nothing here shows there.
- */
-export const POSITION_EXCHANGE_ADDRESS: Address | null = NETWORK.positionExchangeAddress;
-export const PARLAY_ADDRESS: Address | null = NETWORK.parlayAddress;
-export const RESULTS_ADDRESS: Address | null = NETWORK.resultsAddress;
-
 /** The Markets V6 calls the exchange needs: your position, and letting the exchange move it when you sell. */
 export const marketManagerV6Abi = [
   {

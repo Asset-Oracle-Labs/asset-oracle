@@ -3,7 +3,6 @@
  * site's build variable VITE_FEATURES_OFF (comma-separated, e.g. "settings,walkthrough").
  */
 export type Feature = "settings" | "walkthrough";
-export const FEATURES: readonly Feature[] = ["settings", "walkthrough"];
 
 function list(value: unknown): Set<string> {
   return new Set(String(value ?? "").split(",").map((item) => item.trim()).filter(Boolean));

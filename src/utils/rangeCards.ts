@@ -26,9 +26,6 @@ const ASSETS: Record<string, Omit<RangeAsset, "key">> = {
   "USD-ZAR": { name: "Dollar to rand", ticker: "USD/ZAR", accent: "#16856F" },
 };
 
-/** Order of the asset filter: coins first, then currencies. */
-export const RANGE_ASSET_ORDER = Object.keys(ASSETS);
-
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** "range:BTC" or "range:BTC:2026-12-14" -> "BTC"; "" when the market is not part of a range set. */
