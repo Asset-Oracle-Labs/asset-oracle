@@ -56,3 +56,71 @@ export function splitValidationRows(rows: readonly ValidationRow[], now = Date.n
     disputes: open.filter((row) => row.stage === "disputed").sort(byClose),
   };
 }
+
+/**
+ * Admin › Validation › Stuck or late (owner, 19 Dec 2026): every market past its close or result time that has no
+ * result yet, the latest first, with where it is stuck.
+ * - Still OPEN on the market contract after its close time: the bot has not closed it (late from the close time).
+ * - Otherwise late from its result time (the proposal's resolution time, from the backend). When that time is not
+ *   known, the close time is used.
+ * A market leaves once it is settled or refunded on the market contract.
+ */
+export type LateStage = "not-closed" | ValidationStage;
+
+export type LateRow = {
+  market: ValidationMarket;
+  /** The Verify row, for markets closed on the contract; null for a market still open. */
+  row: ValidationRow | null;
+  stage: LateStage;
+  dueMs: number;
+  /** Whether the due time is the result time from the backend or the market's close time. */
+  dueFrom: "result" | "close";
+  lateMs: number;
+};
+
+/** A few minutes for the bot to act before a market counts as late. */
+export const LATE_GRACE_MS = 15 * 60_000;
+
+export const LATE_STAGE_LABEL: Record<LateStage, string> = {
+  "not-closed": "Not closed yet",
+  "not-asked": "Not sent to Verify yet",
+  voting: "Waiting on votes",
+  proposed: "Challenge window",
+  decided: "Awaiting settlement",
+  disputed: "Disputed",
+};
+
+/** Pure: the Stuck or late list, the latest first. */
+export function lateMarkets(
+  openMarkets: readonly ValidationMarket[],
+  rows: readonly ValidationRow[],
+  resultTimes: Readonly<Record<string, string>>,
+  now = Date.now(),
+): LateRow[] {
+  const late: LateRow[] = [];
+  for (const market of openMarkets) {
+    if (market.status !== 0) continue;
+    const dueMs = Number(market.closeTime) * 1000;
+    if (now - dueMs >= LATE_GRACE_MS) late.push({ market, row: null, stage: "not-closed", dueMs, dueFrom: "close", lateMs: now - dueMs });
+  }
+  for (const row of rows) {
+    if (!isUnsettled(row.market)) continue;
+    const closeMs = Number(row.market.closeTime) * 1000;
+    const result = Date.parse(resultTimes[row.market.id.toString()] ?? "");
+    const dueMs = Number.isFinite(result) ? Math.max(result, closeMs) : closeMs;
+    if (now - dueMs < LATE_GRACE_MS) continue;
+    late.push({ market: row.market, row, stage: row.stage, dueMs, dueFrom: Number.isFinite(result) ? "result" : "close", lateMs: now - dueMs });
+  }
+  return late.sort((a, b) => b.lateMs - a.lateMs || Number(a.market.id - b.market.id));
+}
+
+/** Pure: how late, in words: "45 min", "3 h 20 min", "2 days 4 h". */
+export function lateFor(ms: number): string {
+  const minutes = Math.max(0, Math.floor(ms / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  if (days > 0) return `${days} day${days === 1 ? "" : "s"}${hours ? ` ${hours} h` : ""}`;
+  if (hours > 0) return `${hours} h${mins ? ` ${mins} min` : ""}`;
+  return `${mins} min`;
+}

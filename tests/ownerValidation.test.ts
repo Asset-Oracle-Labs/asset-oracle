@@ -35,3 +35,32 @@ test("Disputes keeps every unsettled dispute, however old, and only there", () =
   assert.deepEqual(split.disputes.map((r) => Number(r.market.id)), [1, 2, 3]);
   assert.deepEqual(split.votes.map((r) => Number(r.market.id)), [4]);
 });
+
+test("Stuck or late: open past close, closed past the result time, latest first; settled and not-yet-due left out", async () => {
+  const { lateMarkets, lateFor, LATE_STAGE_LABEL } = await import("../src/utils/ownerValidation.ts");
+  const hoursAgo = (hours: number) => BigInt(Math.floor((now - hours * 3_600_000) / 1000));
+  const open = [
+    { id: 10n, question: "Open, closed on time 3 h ago", closeTime: hoursAgo(3), status: 0 },
+    { id: 11n, question: "Open, closes later", closeTime: hoursAgo(-2), status: 0 },
+    { id: 12n, question: "Open, 5 min past close", closeTime: BigInt(Math.floor((now - 5 * 60_000) / 1000)), status: 0 },
+  ];
+  const rows = [
+    row(1, 1, 2, 1), // voting, result due 1 day ago
+    row(2, 1, 1, null), // not sent, result due in 10 hours
+    row(3, 6, 4, null), // arbitration, no result time known: late from close
+    row(4, 3, 9, 4), // settled
+  ];
+  const resultTimes = {
+    "1": new Date(now - 86_400_000).toISOString(),
+    "2": new Date(now + 10 * 3_600_000).toISOString(),
+  };
+  const late = lateMarkets(open, rows, resultTimes, now);
+  assert.deepEqual(late.map((r) => Number(r.market.id)), [3, 1, 10]);
+  assert.deepEqual(late.map((r) => r.stage), ["disputed", "voting", "not-closed"]);
+  assert.deepEqual(late.map((r) => r.dueFrom), ["close", "result", "close"]);
+  assert.equal(LATE_STAGE_LABEL[late[1].stage], "Waiting on votes");
+  assert.equal(lateFor(late[1].lateMs), "1 day");
+  assert.equal(lateFor(3 * 3_600_000 + 20 * 60_000), "3 h 20 min");
+  assert.equal(lateFor(45 * 60_000), "45 min");
+  assert.equal(lateFor(2 * 86_400_000 + 4 * 3_600_000), "2 days 4 h");
+});
