@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { QuickAssetKey } from "../config/quickRoundsAssets";
 import {
-  applyTick, binanceCandlesUrl, binanceSocketUrl, coinbaseCandlesUrl, coinbaseSubscribe, COINBASE_SOCKET,
+  applyTick, binanceCandlesUrl, CHART_SOURCES, binanceSocketUrl, coinbaseCandlesUrl, coinbaseSubscribe, COINBASE_SOCKET,
   parseBinanceCandles, parseCoinbaseCandles, parseTick, type Candle, type FeedSource,
 } from "../utils/priceFeed";
 
@@ -10,7 +10,8 @@ export type PriceFeed = { candles: Candle[]; price: number | null; source: FeedS
 const POLL_MS = 5_000; // if the live socket can't open, the candles are fetched again this often
 
 /**
- * The last hour of 1-minute candles for one coin, kept live: Coinbase first, Binance if Coinbase can't be reached.
+ * The last hour of 1-minute candles for one coin, kept live: Coinbase first (Binance first for Gold), the other
+ * exchange if the first can't be reached.
  * Each coin has its own feed; switching coins closes the old one.
  */
 export function usePriceFeed(asset: QuickAssetKey): PriceFeed {
@@ -28,7 +29,7 @@ export function usePriceFeed(asset: QuickAssetKey): PriceFeed {
       pending = null;
       setFeed((previous) => ({ candles: applyTick(previous.candles, tick.price, tick.time), price: tick.price, source: tick.from, status: "live" }));
     }, 1_000);
-    let source: FeedSource = "Coinbase";
+    let source: FeedSource = CHART_SOURCES[asset][0];
     setFeed({ candles: [], price: null, source: null, status: "loading" });
 
     const fetchCandles = async (from: FeedSource): Promise<Candle[]> => {

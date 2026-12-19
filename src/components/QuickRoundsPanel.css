@@ -136,8 +136,11 @@
 .qr-chart-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; }
 .qr-chart-now { display: grid; gap: 2px; }
 .qr-chart-price { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.qr-chart-canvas { height: 240px; width: 100%; touch-action: pan-y pinch-zoom; }
-@media (max-width: 520px) { .qr-chart-canvas { height: 210px; } }
+.qr-chart-canvas { height: 280px; width: 100%; touch-action: pan-y pinch-zoom; }
+@media (max-width: 520px) { .qr-chart-canvas { height: 240px; } }
+/* The live round's entry price, above the chart, in the same amber as its line. */
+.qr-chart-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; font-variant-numeric: tabular-nums; }
+.qr-entry-dot { width: 10px; height: 2px; border-radius: 1px; background: #F0B90B; margin-right: 2px; }
 
 /* Prices on each stake card: name on the left, price on the right. */
 .qr-card-prices { gap: 2px 12px; font-size: 13px; margin-top: 2px; }
