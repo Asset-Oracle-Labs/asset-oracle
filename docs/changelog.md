@@ -2,6 +2,10 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 19, 2026 (testnet points carry over)
+- Points: each wallet's testnet points carry over to mainnet at switch-on. They count toward all-time points and the
+  tier, not toward the monthly season board. The Early Tester badge also carries over; nothing else does.
+
 ## December 16, 2026 (mainnet docs brought up to date)
 - Fixed the API Terms of Use link on the Developers page and the API key form, which opened "Page not found". Links
   from the site now open each page in its docs section.
