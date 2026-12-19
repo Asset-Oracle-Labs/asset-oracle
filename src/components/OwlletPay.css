@@ -335,6 +335,7 @@
   color: var(--owl-copy);
   font-size: 0.88rem;
 }
+.owl-line.is-short { border-color: color-mix(in srgb, var(--owl-brand) 65%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--owl-brand) 14%, transparent); }
 .owl-line-copy { flex: 1 1 160px; color: var(--owl-quiet); }
 .owl-line-copy strong { color: var(--owl-copy); }
 .owl-line .owl-error { flex-basis: 100%; text-align: left; }
@@ -576,3 +577,6 @@
 @media (min-width: 560px) {
   .owl-card { padding: 22px 22px 18px; }
 }
+
+/* Breathing room when the card follows the Portfolio balances. */
+.portfolio-token-list + .owl-card { margin-top: 16px; }

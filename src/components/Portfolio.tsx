@@ -164,7 +164,6 @@ export default function Portfolio({
           </ResponsiveSectionTabs>
           {activePortfolioSection === "balance" && <>
           <TestUsdcClaim />
-          <OwlletPayCard />
           <div className="portfolio-token-heading">
             <div>
               <h2>Token balance</h2>
@@ -294,6 +293,8 @@ export default function Portfolio({
             </article>
           </div>
 
+          {/* Add money / Cash out with Owllet Pay, straight after the balances (shows only when Owllet is set up). */}
+          <OwlletPayCard />
           </>}
           {activePortfolioSection === "positions" && <>
           <section className="account-record-section portfolio-positions-section" aria-busy={accountLoading}>

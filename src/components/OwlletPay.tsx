@@ -179,15 +179,15 @@ export function OwlletPayCard() {
   );
 }
 
-/** A one-line "Add money" for the stake panels, shown when the wallet is short of USDT. */
-export function OwlletAddMoneyLine() {
+/** A one-line "Add money" at the top of a market's stake panel. short: the wallet holds less than the stake needs. */
+export function OwlletAddMoneyLine({ short = false }: { short?: boolean }) {
   const { available, here } = useOwlletPay();
   const { address, busy, error, open, close, launch } = useOwlletLauncher();
   if (!available || !address) return null;
   return (
-    <div className="owl-scope owl-line">
+    <div className={`owl-scope owl-line${short ? " is-short" : ""}`}>
       <OwlMark size={22} />
-      <span className="owl-line-copy"><strong>Short on USDT?</strong> {here ? "Add money in naira with Owllet Pay." : "Switch to BNB or Base to add money in naira."}</span>
+      <span className="owl-line-copy"><strong>{short ? "Short on USDT?" : "Need USDT?"}</strong> {here ? "Add money in naira with Owllet Pay." : "Switch to BNB or Base to add money in naira."}</span>
       {here && (
         <button type="button" className="owl-cta add small" disabled={busy !== null} onClick={() => void launch("add", here)}>
           <span>{busy ? "Opening…" : "Add money"}</span>
