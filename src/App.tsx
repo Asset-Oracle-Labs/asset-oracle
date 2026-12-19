@@ -63,9 +63,8 @@ import AgentChainBanner from "./components/AgentChainBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import InstallPopup from "./components/InstallPopup";
 import { useWalletStatus } from "./hooks/useWalletStatus";
-import { useValidatorAccess } from "./hooks/useValidatorAccess";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { checkVerifyValidator } from "./verify/verifyValidatorApi";
+import { useValidatorAccess, useVerifyValidatorCheck } from "./hooks/useValidatorAccess";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ensureWalletSession,
   revokeStoredWalletSessionForAccountChange,
@@ -527,12 +526,8 @@ export default function App() {
   const canAccessValidatorDashboard = validatorAccess.status === "allowed";
   // Asset Oracle Verify has its own validators (some are not Markets validators). Markets validators and the owner
   // reach Verify from their dashboards; anyone else on Verify's list gets a Verify page of their own.
-  const verifyValidatorQuery = useQuery({
-    queryKey: ["verify-validator-check", address?.toLowerCase()],
-    queryFn: () => checkVerifyValidator(address!),
-    enabled: Boolean(address) && networkState === "correct",
-    staleTime: 5 * 60_000,
-  });
+  // The same shared check as validatorAccess (one request), so a failed request never reads as "not on the list".
+  const verifyValidatorQuery = useVerifyValidatorCheck(address, networkState === "correct");
   // The Verify page only has partner questions, so it is shown only while the Verify pilot is switched on.
   const showVerifyPage = verifyValidatorQuery.data?.enabled === true && verifyValidatorQuery.data?.validator === true && !canAccessValidatorDashboard && !isAdmin;
   // Team wallets (validators and creators) work only in their own area; playing needs a personal wallet.
@@ -1505,6 +1500,10 @@ export default function App() {
     if (page === "Admin") {
       if (walletReconnecting || networkState === "detecting" || (!isAdmin && !walletRole && roleQuery.fetchStatus === "fetching")) return <RoleCheckSkeleton />;
       if (!isAdmin) {
+        // A failed role check is not a "no": say the check failed and offer a retry.
+        if (roleError) {
+          return <div className="empty-state"><h3>Unable to check admin access</h3><p>{roleError}</p><button className="secondary-button" type="button" onClick={() => void roleQuery.refetch()}>Retry check</button></div>;
+        }
         return (
           <div className="empty-state">
             <h3>Admin access unavailable</h3>
