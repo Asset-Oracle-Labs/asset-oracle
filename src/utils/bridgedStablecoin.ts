@@ -34,6 +34,6 @@ export function bridgedUsdtNote(symbol: string): string {
 
 /** Plain words for a stake over the Base caps. */
 export function chainCapMessage(room: number, symbol: string): string {
-  if (room <= 0) return `This Base market is full on this site for now: each wallet can stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, because Base uses bridged ${symbol}.`;
+  if (room <= 0) return `This Base market is full for now on this site: each wallet can stake up to ${BASE_STAKE_CAPS.maxStakePerWallet} ${symbol} and the whole market up to ${BASE_STAKE_CAPS.maxPool} ${symbol}, because Base uses bridged ${symbol}.`;
   return `You can stake up to ${Number(room.toFixed(2))} ${symbol} more on this Base market for now, because Base uses bridged ${symbol}.`;
 }
