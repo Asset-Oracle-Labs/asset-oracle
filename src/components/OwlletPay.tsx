@@ -13,8 +13,9 @@ import {
 } from "../utils/owlletPay";
 import "./OwlletPay.css";
 
-/** Owllet Pay's own logo, as in the site footer (not the Owllet wallet app's). */
-const OWLLET_PAY_LOGO = "/partners/owllet@2x.webp";
+/** Owllet Pay's own logo (the green tile), the same one the site footer uses; not the Owllet wallet app's. */
+const OWLLET_PAY_LOGO = "/partners/owllet-pay.webp";
+const OWLLET_PAY_LOGO_RATIO = 286 / 344;
 
 /**
  * Add money (naira to USDT) and Cash out (USDT to naira) with Owllet Pay, official partner, on BNB Smart Chain and
@@ -29,7 +30,7 @@ const chainLogo = (chainId: number) => SUPPORTED_CHAINS.find((chain) => chain.ch
   ?? (chainId === 56 ? "/logos/bnbchain.webp" : "/partners/base-square-blue.svg");
 
 function OwlMark({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return <img className={`owl-mark ${className}`} src={OWLLET_PAY_LOGO} alt="" width={size} height={size} style={{ padding: Math.max(2, Math.round(size * 0.14)) }} aria-hidden="true" />;
+  return <img className={`owl-mark ${className}`} src={OWLLET_PAY_LOGO} alt="" width={Math.round(size * OWLLET_PAY_LOGO_RATIO)} height={size} aria-hidden="true" />;
 }
 
 function useOwlletPay() {
