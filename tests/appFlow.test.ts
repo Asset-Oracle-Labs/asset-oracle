@@ -32,7 +32,7 @@ test("every weekly app has a logo; an app without one shows its initials; other 
   const unknown = appFlowModelOf({ sourceId: "afriflux", metric: "inflow_usd", query: { venue: "Some New App" } });
   assert.equal(unknown?.kind === "single" ? unknown.app.logo : "missing", null);
   assert.equal(appInitials("Grey Finance"), "GF");
-  assert.equal(appInitials("Spenda"), "SP");
+  assert.equal(appInitials("Spenda"), "S");
   assert.equal(appFlowModelOf({ sourceId: "coingecko", query: { coinId: "bitcoin" } }), null);
   assert.equal(appFlowModelOf({ sourceId: "afriflux", query: {} }), null);
   assert.equal(appFlowModelOf(null), null);

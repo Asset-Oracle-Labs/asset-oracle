@@ -1,3 +1,4 @@
+import { nameInitials } from "./initials";
 import { brandLogoFor, type BrandLogo } from "./brandLogos";
 
 /**
@@ -16,9 +17,7 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 
 /** Pure: "Grey Finance" → "GF", "Spenda" → "SP". Shown when an app has no logo yet, or its logo fails to load. */
 export function appInitials(name: string): string {
-  const words = name.split(/[^A-Za-z0-9]+/).filter(Boolean);
-  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
-  return (words[0] ?? "?").slice(0, 2).toUpperCase();
+  return nameInitials(name);
 }
 
 function side(name: string, metric: string): AppSide {

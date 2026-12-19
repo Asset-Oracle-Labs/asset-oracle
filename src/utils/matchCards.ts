@@ -18,6 +18,8 @@ export type MatchMarket = {
     targetValue: number;
     query?: Record<string, unknown> | null;
   } | null;
+  /** Logo links the server found to be a provider's "image not available" picture, or gone: initials are shown. */
+  missingLogos?: readonly string[] | null;
 };
 
 export type MatchGroup<T extends MatchMarket> = {
@@ -37,6 +39,12 @@ export type PickOption<T extends MatchMarket> = { label: string; market: T; yesS
 export type MatchRow<T extends MatchMarket> = { key: string; title: string; options: [PickOption<T>, PickOption<T>] };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** Pure: a team's logo link, or null when there is none or the server found it missing (owner, 19 Dec 2026). */
+export function usableCrest(value: unknown, missingLogos?: readonly string[] | null): string | null {
+  const url = text(value);
+  return url && !missingLogos?.includes(url) ? url : null;
+}
 
 /** The match a market belongs to, or null for a market that is not about one match. */
 export function matchKeyOf(market: MatchMarket): string | null {
@@ -66,8 +74,8 @@ export function groupByMatch<T extends MatchMarket>(markets: readonly T[]): { gr
       sport: text(list[0].sport) || "football",
       home: text(query.homeTeam) || "Home",
       away: text(query.awayTeam) || "Away",
-      homeCrest: text(query.homeCrest) || null,
-      awayCrest: text(query.awayCrest) || null,
+      homeCrest: usableCrest(query.homeCrest, list.flatMap((market) => market.missingLogos ?? [])),
+      awayCrest: usableCrest(query.awayCrest, list.flatMap((market) => market.missingLogos ?? [])),
       competition: text(query.competition),
       closesAt: close.length ? new Date(Math.min(...close)).toISOString() : list[0].closesAt,
       markets: list,

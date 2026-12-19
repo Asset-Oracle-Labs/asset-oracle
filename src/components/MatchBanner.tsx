@@ -2,6 +2,7 @@ import { useState } from "react";
 import "./MatchBanner.css";
 import { isUploadedImage } from "../utils/proposalImage";
 import { formatDateParts } from "../utils/intlCache";
+import { nameInitials } from "../utils/initials";
 
 export type MatchIdentity = {
   home: { name: string; crest: string | null };
@@ -24,8 +25,10 @@ const TIPOFF_AFTER_CLOSE_MS = 5 * 60_000;
 // A tennis market closes 60 minutes before the scheduled start.
 const TENNIS_START_AFTER_CLOSE_MS = 60 * 60_000;
 
-function trustedCrest(value: unknown): string | null {
-  // A small picture uploaded with a person's own proposal is also accepted.
+function trustedCrest(value: unknown, missingLogos?: readonly string[] | null): string | null {
+  // A small picture uploaded with a person's own proposal is also accepted. A link the server found to be a
+  // provider's "image not available" picture, or gone, is left out so the team's initials show (owner, 19 Dec 2026).
+  if (typeof value === "string" && missingLogos?.includes(value)) return null;
   return typeof value === "string" && (TRUSTED_CREST.test(value) || isUploadedImage(value)) ? value : null;
 }
 
@@ -34,6 +37,7 @@ type MarketWithQuery = {
   sport?: unknown;
   resolutionRule?: { sourceId?: unknown; query?: unknown };
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
+  missingLogos?: readonly string[] | null;
 };
 
 function kickoffFromClose(closesAt: unknown, afterCloseMs = KICKOFF_AFTER_CLOSE_MS): number | undefined {
@@ -65,16 +69,16 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
       ?? (["cricket", "mma", "rugby", "formula-1"].includes(String(market.sport)) ? market.sport as "cricket" | "mma" | "rugby" | "formula-1" : undefined);
     if (extra) {
       return {
-        home: { name: home, crest: trustedCrest(query?.homeCrest) },
-        away: { name: away, crest: trustedCrest(query?.awayCrest) },
+        home: { name: home, crest: trustedCrest(query?.homeCrest, market.missingLogos) },
+        away: { name: away, crest: trustedCrest(query?.awayCrest, market.missingLogos) },
         competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
         sport: extra,
         kickoffMs: kickoffFromClose(market.closesAt, extra === "cricket" || extra === "formula-1" ? KICKOFF_AFTER_CLOSE_MS : TIPOFF_AFTER_CLOSE_MS),
       };
     }
     return {
-      home: { name: home, crest: trustedCrest(query?.homeCrest) },
-      away: { name: away, crest: trustedCrest(query?.awayCrest) },
+      home: { name: home, crest: trustedCrest(query?.homeCrest, market.missingLogos) },
+      away: { name: away, crest: trustedCrest(query?.awayCrest, market.missingLogos) },
       competition: typeof query?.competition === "string" ? query.competition.trim() || undefined : undefined,
       sport: tennis ? "tennis" : nfl ? "american-football" : basketball ? "basketball" : "football",
       // A person's own proposal closes whenever they chose, so its closing time says nothing about kickoff.
@@ -85,17 +89,11 @@ export function getMatchIdentity(market: MarketWithQuery): MatchIdentity | null 
   const legacy = market.teamIdentity;
   if (legacy) {
     return {
-      home: { name: legacy.home.name, crest: trustedCrest(legacy.home.logoUrl) },
-      away: { name: legacy.away.name, crest: trustedCrest(legacy.away.logoUrl) },
+      home: { name: legacy.home.name, crest: trustedCrest(legacy.home.logoUrl, market.missingLogos) },
+      away: { name: legacy.away.name, crest: trustedCrest(legacy.away.logoUrl, market.missingLogos) },
     };
   }
   return null;
-}
-
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  return name.slice(0, 3).toUpperCase();
 }
 
 function hashColor(name: string): string {
@@ -151,7 +149,7 @@ function TeamCrest({ name, crest, color }: { name: string; crest: string | null;
       {crest && !failed ? (
         <img src={crest} alt={`${name} crest`} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
       ) : (
-        <span className="match-banner-initials" role="img" aria-label={name}>{initials(name)}</span>
+        <span className="match-banner-initials" role="img" aria-label={name}>{nameInitials(name)}</span>
       )}
     </span>
   );
