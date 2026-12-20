@@ -4165,6 +4165,8 @@ html[data-theme="light"] {
 :root[data-theme="light"] .header, :root[data-theme="light"] header.header { background: rgba(255, 255, 255, 0.92) !important; }
 :root[data-theme="light"] input, :root[data-theme="light"] textarea, :root[data-theme="light"] select { background-color: #FFFFFF; color: #0B1F2A; }
 :root[data-theme="light"] .search-box input { background: transparent !important; }
+:root[data-theme="light"] .brand-wordmark-asset { color: #0B1F2A; }
+:root[data-theme="light"] .brand-wordmark-oracle { color: #005F99; }
 :root[data-theme="light"] [style*="color: rgb(242, 252, 255)"] { color: #0B1F2A !important; }
 :root[data-theme="light"] [style*="color: rgb(141, 169, 179)"] { color: #5B6B73 !important; }
 :root[data-theme="light"] [style*="color: rgb(18, 217, 245)"] { color: #0A7F99 !important; }

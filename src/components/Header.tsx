@@ -1,5 +1,6 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { LOGO_HEADER_SRC } from "../assets/logoData";
+import BrandWordmark from "./BrandWordmark";
 import { Menu, X } from "lucide-react";
 import type { Page, NavItem } from "./Nav";
 import { DesktopNav, MobileNav } from "./Nav";
@@ -46,9 +47,7 @@ export default function Header({
             height="38"
             alt="Asset Oracle"
           />
-          <span>
-            <span className="brand-name">ASSET ORACLE</span>
-          </span>
+          <BrandWordmark className="brand-wordmark" />
         </button>
 
         <DesktopNav

@@ -174,6 +174,8 @@ const INLINE = `
 ${PREFIX} .header, ${PREFIX} header.header { background: rgba(255, 255, 255, 0.92) !important; }
 ${PREFIX} input, ${PREFIX} textarea, ${PREFIX} select { background-color: #FFFFFF; color: #0B1F2A; }
 ${PREFIX} .search-box input { background: transparent !important; }
+${PREFIX} .brand-wordmark-asset { color: #0B1F2A; }
+${PREFIX} .brand-wordmark-oracle { color: #005F99; }
 ${PREFIX} [style*="color: rgb(242, 252, 255)"] { color: #0B1F2A !important; }
 ${PREFIX} [style*="color: rgb(141, 169, 179)"] { color: #5B6B73 !important; }
 ${PREFIX} [style*="color: rgb(18, 217, 245)"] { color: #0A7F99 !important; }
