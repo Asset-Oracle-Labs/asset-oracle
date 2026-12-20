@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { headersFileFromRenderYaml } from "../scripts/headersFromRender.mjs";
-import { OWLLET_WIDGET_ORIGIN, isOwlletWidgetUrl, owlletWidgetSrc, parseOwlletMessage } from "../src/utils/owlletPay.ts";
+import { OWLLET_FEE_PERCENT, OWLLET_WIDGET_ORIGIN, isOwlletWidgetUrl, owlletFeeNaira, owlletWidgetSrc, parseOwlletMessage } from "../src/utils/owlletPay.ts";
 
 test("only Owllet's own widget page may be framed", () => {
   assert.equal(isOwlletWidgetUrl("https://pay.owlletpay.com/widget?session=ses_1&key=ow_pk_live_x&token=t"), true);
@@ -26,4 +26,11 @@ test("the site's headers let Owllet's widget load and use the camera for ID chec
   const file: string = headersFileFromRenderYaml();
   assert.match(file, /frame-src [^;]*https:\/\/pay\.owlletpay\.com/);
   assert.match(file, /Permissions-Policy: camera=\("https:\/\/pay\.owlletpay\.com"\), microphone=\(\), geolocation=\(\)/);
+});
+
+test("Owllet Pay's fee is shown as 0.5%, with the naira amount it comes to", () => {
+  assert.equal(OWLLET_FEE_PERCENT, 0.5);
+  assert.equal(owlletFeeNaira(10_000), 50);
+  assert.equal(owlletFeeNaira(25_000), 125);
+  assert.equal(owlletFeeNaira(5_000), 25);
 });

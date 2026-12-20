@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useChainId, useSignMessage, useSwitchChain } from "wagmi";
-import { ArrowDownLeft, ArrowUpRight, Building2, Check, ExternalLink, Fingerprint, ShieldCheck, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BadgePercent, Building2, Check, ExternalLink, Fingerprint, ShieldCheck, Wallet, X } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { SUPPORTED_CHAINS } from "../config/chains";
 import { productionChainById } from "../config/productionChainRegistry";
 import { checkOwlletPaySession, getOwlletPayConfig, startOwlletPaySession } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
 import {
-  OWLLET_READY_TIMEOUT_MS, isOwlletWidgetUrl, owlletWidgetSrc, parseOwlletMessage, type OwlletDirection,
+  OWLLET_FEE_PERCENT, OWLLET_READY_TIMEOUT_MS, isOwlletWidgetUrl, owlletFeeNaira, owlletWidgetSrc, parseOwlletMessage, type OwlletDirection,
 } from "../utils/owlletPay";
 import "./OwlletPay.css";
 
@@ -160,6 +160,15 @@ export function OwlletPayCard() {
         </div>
       )}
 
+      <p className="owl-fee">
+        <BadgePercent size={16} aria-hidden="true" />
+        <span>
+          Owllet Pay charges <strong>{OWLLET_FEE_PERCENT}%</strong> on each {mode === "add" ? "naira to USDT exchange" : "USDT to naira exchange"}
+          {mode === "add" && amount ? <>, about <strong>{naira(owlletFeeNaira(amount))}</strong> on {naira(amount)}</> : null}.
+          {" "}You see the exact rate and total before you pay.
+        </span>
+      </p>
+
       <button
         type="button" className={`owl-cta ${mode}`} disabled={busy !== null || !here}
         onClick={() => { if (here) void launch(mode, here, mode === "add" ? amount : null); }}
@@ -188,7 +197,7 @@ export function OwlletAddMoneyLine({ short = false }: { short?: boolean }) {
   return (
     <div className={`owl-scope owl-line${short ? " is-short" : ""}`}>
       <OwlMark size={22} />
-      <span className="owl-line-copy"><strong>{short ? "Short on USDT?" : "Need USDT?"}</strong> {here ? "Add money in naira with Owllet Pay." : "Switch to BNB or Base to add money in naira."}</span>
+      <span className="owl-line-copy"><strong>{short ? "Short on USDT?" : "Need USDT?"}</strong> {here ? `Add money in naira with Owllet Pay (${OWLLET_FEE_PERCENT}% fee).` : "Switch to BNB or Base to add money in naira."}</span>
       {here && (
         <button type="button" className="owl-cta add small" disabled={busy !== null} onClick={() => void launch("add", here)}>
           <span>{busy ? "Opening…" : "Add money"}</span>
@@ -272,7 +281,7 @@ function OwlletSheet({ direction, chainId, chainName, sessionId, widgetUrl, amou
           </span>
           <div className="owl-sheet-titles">
             <h2 id="owl-sheet-title">{title}</h2>
-            <p><img src={chainLogo(chainId)} alt="" width={13} height={13} /> USDT on {chainName}</p>
+            <p><img src={chainLogo(chainId)} alt="" width={13} height={13} /> USDT on {chainName} · {OWLLET_FEE_PERCENT}% Owllet Pay fee</p>
           </div>
           <button type="button" className="owl-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
         </header>

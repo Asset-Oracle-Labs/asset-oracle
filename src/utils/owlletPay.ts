@@ -8,6 +8,14 @@ export const OWLLET_READY_TIMEOUT_MS = 30_000;
 
 export type OwlletDirection = "add" | "cashout";
 
+/** Owllet Pay's processing fee on each completed order, Add money and Cash out alike (docs.owlletpay.com/pricing). */
+export const OWLLET_FEE_PERCENT = 0.5;
+
+/** The fee on a naira amount, rounded to the naira, for the "about ₦50 on ₦10,000" hint. */
+export function owlletFeeNaira(amountNaira: number): number {
+  return Math.round((amountNaira * OWLLET_FEE_PERCENT) / 100);
+}
+
 /** Only Owllet's own widget page may be framed, whatever the backend answers. */
 export function isOwlletWidgetUrl(value: string): boolean {
   try {
