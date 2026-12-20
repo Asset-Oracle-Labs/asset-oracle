@@ -15,6 +15,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   Home: { path: "/", title: "Asset Oracle | Predict real-world outcomes, settled on-chain", description: DEFAULT_DESCRIPTION, index: true },
   Markets: { path: "/markets", title: "Markets | Asset Oracle: crypto, sports, RWA and economics", description: "Browse live prediction markets on crypto, sports, RWA and economic data. Each market names its data source, and every result is settled on-chain.", index: true },
   Developers: { path: "/developers", title: "Developer API | Asset Oracle: real-world outcomes and evidence", description: "Read published markets, final results and the evidence behind each result from your own app. Free to start, with paid plans for higher limits.", index: true },
+  Agents: { path: "/agents", title: "Connect your AI | Asset Oracle in Claude, ChatGPT, VS Code and more", description: "Add the Asset Oracle connector to your AI app to ask about markets and Quick Rounds and prepare predictions you confirm in your own wallet.", index: true },
   "Terms of Service": { path: "/terms", title: "Terms of Service | Asset Oracle", description: "The terms for using Asset Oracle.", index: true },
   Privacy: { path: "/privacy", title: "Privacy Policy | Asset Oracle", description: "How Asset Oracle handles your information.", index: true },
   Status: { path: "/status", title: "Status | Asset Oracle", description: "Live health of the Asset Oracle server, bot and on-chain settlement.", index: true },

@@ -20,6 +20,7 @@ export type Page =
   | "Settings"
   | "Terms of Service"
   | "Developers"
+  | "Agents"
   | "Privacy"
   | "Contact"
   | "FAQ"

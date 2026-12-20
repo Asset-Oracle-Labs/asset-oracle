@@ -102,7 +102,7 @@ import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Stats"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Agents", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Stats"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -132,6 +132,7 @@ const PartnerQuestionsPanel = lazyScreen(() => import("./components/PartnerQuest
 const ValidatorDashboard = lazyScreen(() => import("./components/ValidatorDashboard"));
 const TermsOfServicePage = lazyScreen(() => import("./pages/TermsOfServicePage"));
 const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
+const AgentsPage = lazyScreen(() => import("./pages/AgentsPage"));
 const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
 const SupportAdminPage = lazyScreen(() => import("./pages/SupportAdminPage"));
 const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
@@ -201,6 +202,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Settings: "/settings",
     "Terms of Service": "/terms",
     Developers: "/developers",
+    Agents: "/agents",
     Privacy: "/privacy",
     Contact: "/contact",
     FAQ: "/faq",
@@ -311,6 +313,7 @@ function parseRoutePath(pathname: string): {
     settings: "Settings",
     terms: "Terms of Service",
     developers: "Developers",
+    agents: "Agents",
     privacy: "Privacy",
     contact: "Contact",
     faq: "FAQ",
@@ -758,7 +761,8 @@ export default function App() {
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
-    if (page === "Terms of Service" || page === "Developers" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury") {
+    if (page === "Terms of Service" || page === "Developers" || page === "Agents" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury") {
+      if (page === "Agents" && window.location.hash) return;
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [page]);
@@ -1281,7 +1285,7 @@ export default function App() {
     if (page === "Home") {
       return (
         <>
-        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} />
+        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} onOpenAgents={() => navigateTo("Agents")} />
         <HomePage
           markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
@@ -1412,6 +1416,10 @@ export default function App() {
 
     if (page === "Developers") {
       return <DevelopersPage onBack={() => navigateTo("Home")} onOpenContact={() => navigateTo("Contact")} />;
+    }
+
+    if (page === "Agents") {
+      return <AgentsPage onBack={() => navigateTo("Home")} onOpenDevelopers={() => navigateTo("Developers")} />;
     }
 
     if (page === "Privacy") {
