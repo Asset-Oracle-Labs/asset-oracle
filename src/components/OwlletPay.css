@@ -587,5 +587,17 @@
   .owl-card { padding: 22px 22px 18px; }
 }
 
-/* Breathing room when the card follows the Portfolio balances. */
-.portfolio-token-list + .owl-card { margin-top: 16px; }
+/* The Portfolio's funds banner: breathing room after the balances, and the button text on one line. */
+.portfolio-token-list + .owl-funds-line { margin-top: 16px; }
+.owl-funds-line { flex-wrap: nowrap; }
+.owl-funds-line .owl-line-copy { flex: 1 1 auto; min-width: 0; }
+.owl-funds-cta { flex: 0 0 auto; padding: 7px 12px; font-size: 0.78rem; white-space: nowrap; }
+@media (max-width: 359px) {
+  .owl-funds-line { flex-wrap: wrap; }
+  .owl-funds-cta { flex: 1 1 100%; }
+}
+
+/* The pop-up that holds the Add money / Cash out card. It scrolls when the card is taller than the screen. */
+.owl-funds-sheet { height: auto; max-height: min(94dvh, 860px); }
+.owl-funds-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -14px; padding: 0 14px 4px; }
+.owl-funds-body .owl-card { border: 0; background: transparent; box-shadow: none; padding: 4px 2px 8px; }
