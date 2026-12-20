@@ -14,10 +14,9 @@ test("the risk notice is remembered per browser, and storage errors ask again", 
   assert.equal(riskNoticeAccepted(null), false);
 });
 
-test("gas dashboard labels flag low and short-lived wallets", () => {
-  assert.deepEqual(gasDaysLabel(2.5, false), { text: "About 2.5 days left", tone: "bad" });
-  assert.deepEqual(gasDaysLabel(5, false), { text: "About 5 days left", tone: "warn" });
-  assert.deepEqual(gasDaysLabel(30, false), { text: "About 30 days left", tone: "ok" });
-  assert.deepEqual(gasDaysLabel(null, false), { text: "Days left: measuring", tone: "ok" });
-  assert.deepEqual(gasDaysLabel(30, true), { text: "Low now", tone: "bad" });
+test("gas dashboard labels flag short-lived wallets", () => {
+  assert.deepEqual(gasDaysLabel(2.5), { text: "About 2.5 days left", tone: "bad" });
+  assert.deepEqual(gasDaysLabel(5), { text: "About 5 days left", tone: "warn" });
+  assert.deepEqual(gasDaysLabel(30), { text: "About 30 days left", tone: "ok" });
+  assert.deepEqual(gasDaysLabel(null), { text: "Days left: measuring", tone: "ok" });
 });
