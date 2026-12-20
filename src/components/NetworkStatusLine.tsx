@@ -4,6 +4,7 @@ import { useAccount } from "wagmi";
 import { NETWORK } from "../config/network";
 import { SUPPORTED_CHAINS } from "../config/chains";
 import { MULTI_CHAIN, shortChainName } from "../config/switchableChains";
+import ConnectAiPill from "./ConnectAiPill";
 import "./NetworkStatusLine.css";
 
 type NetworkState = "disconnected" | "detecting" | "correct" | "wrong";
@@ -162,21 +163,30 @@ export function CurrentChainLabel() {
 /**
  * The one-line network status at the top of Home. Testnet: "Asset Chain" and the pill. Mainnet on a supported chain:
  * only the current chain's label. Mainnet on any other chain: the switch pill (the wrong-network banner also offers
- * Asset Chain, BNB and Base). Hidden without a wallet.
+ * Asset Chain, BNB and Base). On the right, opposite the chain, the "Connect your AI" pill. Without a wallet the row
+ * still shows, with only that pill, so people see it as soon as they arrive.
  */
-export default function NetworkStatusLine(props: NetworkStatusPillProps) {
-  if (props.networkState === "disconnected") return null;
+export default function NetworkStatusLine({ onOpenAgents, ...props }: NetworkStatusPillProps & { onOpenAgents?: () => void }) {
+  const aiPill = onOpenAgents ? <ConnectAiPill onOpen={onOpenAgents} /> : null;
+  if (props.networkState === "disconnected") {
+    if (!aiPill) return null;
+    return <div className="network-status-line is-ai-only">{aiPill}</div>;
+  }
   if (MULTI_CHAIN && props.networkState === "correct") {
     return (
       <div className="network-status-line">
         <CurrentChainLabel />
+        {aiPill}
       </div>
     );
   }
   return (
     <div className="network-status-line">
-      <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>
-      <NetworkStatusPill {...props} />
+      <span className="network-status-left">
+        <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>
+        <NetworkStatusPill {...props} />
+      </span>
+      {aiPill}
     </div>
   );
 }

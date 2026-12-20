@@ -499,6 +499,21 @@
 :root[data-theme="light"] .chain-picker-option:focus-visible {
     outline: 2px solid var(--accent, #09B5CE)
 }
+:root[data-theme="light"] .connect-ai-pill {
+    border: 1px solid rgba(9, 181, 206, 0.5);
+    background: rgba(18, 217, 245, 0.15);
+    color: var(--accent, #0A7F99)
+}
+:root[data-theme="light"] .connect-ai-pill:hover {
+    background: rgba(18, 217, 245, 0.27);
+    border-color: rgba(9, 181, 206, 0.75)
+}
+:root[data-theme="light"] .connect-ai-pill:focus-visible {
+    outline: 2px solid var(--accent, #09B5CE)
+}
+:root[data-theme="light"] .ai-app-logo {
+    box-shadow: 0 0 0 2px rgba(11, 31, 42, 0.22)
+}
 :root[data-theme="light"] .outcome-card-option {
     border: 1px solid var(--border, #DDD7CB);
     background: var(--secondary, #FFFFFF)
@@ -1481,6 +1496,31 @@
 }
 :root[data-theme="light"] .browse-sort-button {
     color: #56666E
+}
+:root[data-theme="light"] .agents-address-row {
+    border: 1px solid rgba(9, 181, 206, 0.35);
+    background: #F6F7F8
+}
+:root[data-theme="light"] .agents-copy {
+    border: 1px solid rgba(9, 181, 206, 0.45);
+    background: rgba(18, 217, 245, 0.15);
+    color: var(--accent, #0A7F99)
+}
+:root[data-theme="light"] .agents-copy:hover {
+    background: rgba(18, 217, 245, 0.27)
+}
+:root[data-theme="light"] .agents-copy:focus-visible {
+    outline: 2px solid var(--accent, #09B5CE)
+}
+:root[data-theme="light"] .agents-tile {
+    border: 1px solid rgba(0, 198, 214, 0.14);
+    background: radial-gradient(ellipse at 100% 0%, rgba(18, 217, 245, 0.112), transparent 55%), linear-gradient(145deg, #F1EEE6, #FFFFFF)
+}
+:root[data-theme="light"] .agents-tile:target {
+    border-color: rgba(9, 181, 206, 0.55)
+}
+:root[data-theme="light"] .agents-prompts li {
+    background: rgba(11, 31, 42, 0.048)
 }
 :root[data-theme="light"] .faq-section h2 {
     color: var(--ao-muted, #5B6B73)

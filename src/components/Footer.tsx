@@ -22,6 +22,7 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
       { label: "Markets", page: "Markets" },
       { label: "Referrals", page: "Referrals" },
       { label: "Developers", page: "Developers" },
+      { label: "Connect your AI", page: "Agents" },
     ],
   },
   {
