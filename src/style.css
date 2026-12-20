@@ -11830,3 +11830,26 @@ html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hi
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
+
+/* Header wordmark (owner's pick, 20 Dec 2026): the drawn "asset oracle" beside the logo, sized to the logo
+   (letters 0.4 of the logo's height). Its colours are set in BrandWordmark.tsx and, for Light, in the light theme. */
+.header .brand-wordmark {
+  display: block;
+  height: 17px;
+  width: auto;
+  aspect-ratio: 690 / 103;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+@media (max-width: 760px) {
+  .header .brand-wordmark {
+    height: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .header .brand-wordmark {
+    height: 11px;
+  }
+}
