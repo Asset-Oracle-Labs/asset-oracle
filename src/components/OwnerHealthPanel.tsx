@@ -13,10 +13,11 @@ type Health = {
   providers: { provider: string; pausedUntil: string; reason: string; active: boolean }[];
   queues: { pendingApproval: number; changesRequested: number; awaitingPublication: number; generatedCandidates: number };
   developerApi: { requestsToday: number; activeKeys: number; paidWallets: number };
-  botWallet: { address: string | null; balanceRwa: string | null; lowGas: boolean | null };
+  botWallet: { address: string | null; balanceRwa: string | null };
   /** Every operating wallet's gas (newer backends). */
-  wallets?: { role: string; label: string; address: string; balanceRwa: string | null; lowGas: boolean | null; dailyUseRwa: string | null; daysLeft: number | null }[];
-  gasReserve?: { enabled: boolean; address: string | null; balanceRwa: string | null; targetRwa: string; dailyCapRwa: string; lowRwa: string };
+  wallets?: { role: string; label: string; address: string; balanceRwa: string | null; dailyUseRwa: string | null; daysLeft: number | null }[];
+  /** The top-up wallet that sends the scheduled gas. */
+  gasReserve?: { enabled: boolean; address: string | null; balanceRwa: string | null };
 };
 
 
@@ -114,7 +115,7 @@ export default function OwnerHealthPanel({ address, authenticate }: {
           {health.wallets && health.wallets.length > 0 ? (
             <div className="owner-health-table" role="table">
               {health.wallets.map((wallet) => {
-                const days = gasDaysLabel(wallet.daysLeft, wallet.lowGas);
+                const days = gasDaysLabel(wallet.daysLeft);
                 return (
                   <div className="owner-health-row is-gas" role="row" key={wallet.address}>
                     <span role="cell"><strong>{wallet.label}</strong><br /><code>{wallet.address.slice(0, 8)}…{wallet.address.slice(-6)}</code></span>
@@ -126,8 +127,8 @@ export default function OwnerHealthPanel({ address, authenticate }: {
             </div>
           ) : !health.botWallet.address ? <p className="site-note">The bot wallet address is not set on this backend.</p> : (
             <p>
-              <span className={`owner-health-pill is-${health.botWallet.lowGas === null ? "warn" : health.botWallet.lowGas ? "bad" : "ok"}`}>
-                {health.botWallet.balanceRwa === null ? "Could not read" : health.botWallet.lowGas ? "Low" : "OK"}
+              <span className={`owner-health-pill is-${health.botWallet.balanceRwa === null ? "warn" : "ok"}`}>
+                {health.botWallet.balanceRwa === null ? "Could not read" : "Balance"}
               </span>{" "}
               {health.botWallet.balanceRwa === null ? "" : `${Number(health.botWallet.balanceRwa).toFixed(4)} RWA`} · <code>{health.botWallet.address}</code>
             </p>
@@ -135,8 +136,8 @@ export default function OwnerHealthPanel({ address, authenticate }: {
           {health.gasReserve && (
             <p className="site-note">
               {health.gasReserve.enabled
-                ? <>Automatic top-ups are on: wallets below {health.gasReserve.lowRwa} RWA are filled to {health.gasReserve.targetRwa} RWA, at most {health.gasReserve.dailyCapRwa} RWA a day, from the gas reserve <code>{health.gasReserve.address}</code>{health.gasReserve.balanceRwa !== null ? ` (${Number(health.gasReserve.balanceRwa).toFixed(3)} RWA)` : ""}.</>
-                : <>Automatic top-ups are off. To switch them on, add a separate gas reserve wallet's key as GAS_TOPUP_PRIVATE_KEY in Render, never the Treasury's.</>}
+                ? <>Gas goes out on a schedule from the top-up wallet <code>{health.gasReserve.address}</code>{health.gasReserve.balanceRwa !== null ? ` (${Number(health.gasReserve.balanceRwa).toFixed(3)} RWA)` : ""}: every Saturday on testnet, on the 3rd of each month on mainnet.</>
+                : <>Scheduled gas is paused (GAS_WEEKLY_ENABLED=false on the bot service).</>}
             </p>
           )}
         </section>
