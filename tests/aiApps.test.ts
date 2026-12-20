@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { AI_APPS, EXAMPLE_PROMPTS, MCP_CONNECTOR_URL, PILL_LOGOS } from "../src/config/aiApps.ts";
 
 test("the connector address is Asset Oracle's own MCP endpoint", () => {
@@ -25,4 +25,8 @@ test("AI app wording never claims a partnership or endorsement", () => {
     const text = readFileSync(file, "utf8").replace(/not affiliated with or endorsed by/g, "");
     assert.doesNotMatch(text, /\bpartner(ed|s|ship)?\b|\bofficial\b|\bendorsed\b/i, file);
   }
+});
+
+test("every app tile has its logo file in public/logos/ai", () => {
+  for (const app of AI_APPS) assert.ok(existsSync(`public/logos/ai/${app.logo}.svg`), app.name);
 });

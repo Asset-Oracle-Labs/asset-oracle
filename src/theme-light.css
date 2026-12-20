@@ -1519,10 +1519,6 @@
 :root[data-theme="light"] .agents-tile:target {
     border-color: rgba(9, 181, 206, 0.55)
 }
-:root[data-theme="light"] .agents-tile-icon {
-    border: 1px solid rgba(9, 181, 206, 0.28);
-    background: rgba(18, 217, 245, 0.12)
-}
 :root[data-theme="light"] .agents-prompts li {
     background: rgba(11, 31, 42, 0.048)
 }

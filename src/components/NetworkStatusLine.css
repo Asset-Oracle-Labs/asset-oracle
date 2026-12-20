@@ -245,7 +245,7 @@
 }
 
 .connect-ai-logos .ai-app-logo + .ai-app-logo {
-  margin-left: -7px;
+  margin-left: -4px;
 }
 
 .ai-app-logo {
@@ -255,6 +255,11 @@
   flex: 0 0 auto;
   border-radius: 50%;
   box-shadow: 0 0 0 2px #071A24;
+  overflow: hidden;
+}
+
+.ai-app-logo img {
+  display: block;
 }
 
 @media (max-width: 600px) {

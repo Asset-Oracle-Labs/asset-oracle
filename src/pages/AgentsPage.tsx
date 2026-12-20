@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bot, Check, Copy, MessageSquare, ShieldCheck, Terminal } from "lucide-react";
+import { ArrowLeft, Bot, Check, Copy, ShieldCheck } from "lucide-react";
 import { AiAppLogo } from "../components/aiAppLogos";
 import { AI_APPS, EXAMPLE_PROMPTS, MCP_CONNECTOR_URL, type AiApp } from "../config/aiApps";
 import "./sitePages.css";
@@ -32,9 +32,7 @@ function AppTile({ app }: { app: AiApp }) {
   return (
     <article className="agents-tile" id={app.id}>
       <header className="agents-tile-head">
-        {app.logo
-          ? <AiAppLogo id={app.logo} size={36} />
-          : <span className="agents-tile-icon" aria-hidden="true">{app.id === "chatgpt" ? <MessageSquare size={18} /> : <Terminal size={18} />}</span>}
+        <AiAppLogo id={app.logo} size={36} />
         <span>
           <h3>{app.name}</h3>
           <small>{app.where}</small>
@@ -107,7 +105,7 @@ export default function AgentsPage({ onBack, onOpenDevelopers }: AgentsPageProps
         <p className="site-note">Prediction markets carry risk. Nothing your AI tells you is financial advice.</p>
       </div>
 
-      <p className="site-code-note agents-trademarks">Claude, Claude Code, ChatGPT, Visual Studio Code, GitHub Copilot and Grok Build are trademarks of their owners. Asset Oracle works with these apps through its connector and is not affiliated with or endorsed by them.</p>
+      <p className="site-code-note agents-trademarks">Claude, Claude Code, ChatGPT, Visual Studio Code, GitHub Copilot, Grok and Grok Build are trademarks of their owners. Asset Oracle works with these apps through its connector and is not affiliated with or endorsed by them.</p>
 
       <div className="terms-bottom-actions">
         <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>

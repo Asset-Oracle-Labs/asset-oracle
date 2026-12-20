@@ -8,7 +8,7 @@ import { PILL_LOGOS } from "../config/aiApps";
  */
 export default function ConnectAiPill({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" className="connect-ai-pill" onClick={onOpen} aria-label="Connect your AI: set up Asset Oracle in Claude, ChatGPT, VS Code and more">
+    <button type="button" className="connect-ai-pill" onClick={onOpen} aria-label="Connect your AI: set up Asset Oracle in Claude, ChatGPT, VS Code, Grok Build and more">
       <span className="connect-ai-logos" aria-hidden="true">
         {PILL_LOGOS.map((id) => <AiAppLogo key={id} id={id} size={22} />)}
       </span>

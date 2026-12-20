@@ -18,7 +18,7 @@ export type AiApp = {
   name: string;
   /** Where the app runs, in a few words. */
   where: string;
-  logo: AiAppLogoId | null;
+  logo: AiAppLogoId;
   /** Set-up steps in the app's own menu names, checked against each app's help pages in December 2026. */
   steps: string[];
   /** Something to paste, when the app is set up by a command or a settings file. */
@@ -56,7 +56,7 @@ export const AI_APPS: AiApp[] = [
     id: "chatgpt",
     name: "ChatGPT",
     where: "chatgpt.com on the web",
-    logo: null,
+    logo: "chatgpt",
     steps: [
       "Copy the connector address above.",
       "In ChatGPT on the web, open Plugins, select the plus button and choose Add custom MCP server.",
@@ -66,9 +66,9 @@ export const AI_APPS: AiApp[] = [
   },
   {
     id: "vs-code",
-    name: "VS Code with GitHub Copilot",
-    where: "Copilot agent mode",
-    logo: "github-copilot",
+    name: "VS Code",
+    where: "with GitHub Copilot agent mode",
+    logo: "vscode",
     steps: [
       "Open the Command Palette and run MCP: Add Server.",
       "Choose HTTP, paste the connector address and name it asset-oracle.",
@@ -83,7 +83,7 @@ export const AI_APPS: AiApp[] = [
     id: "grok-build",
     name: "Grok Build",
     where: "formerly Cursor",
-    logo: null,
+    logo: "grok",
     steps: [
       "Add this to ~/.cursor/mcp.json for all projects, or .cursor/mcp.json in one project.",
       "Open Customize and turn Asset Oracle on.",
@@ -96,7 +96,7 @@ export const AI_APPS: AiApp[] = [
 ];
 
 /** The marks shown overlapping in the "Connect your AI" pill. */
-export const PILL_LOGOS: AiAppLogoId[] = ["claude", "claude-code", "github-copilot"];
+export const PILL_LOGOS: AiAppLogoId[] = ["claude", "chatgpt", "vscode", "grok"];
 
 export const EXAMPLE_PROMPTS = [
   "What Asset Oracle markets close this week?",
