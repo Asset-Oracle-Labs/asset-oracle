@@ -1522,6 +1522,19 @@
 :root[data-theme="light"] .agents-prompts li {
     background: rgba(11, 31, 42, 0.048)
 }
+:root[data-theme="light"] .agent-allowance-input {
+    border: 1px solid rgba(9, 181, 206, 0.35);
+    background: #F6F7F8;
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .agent-allowance-grid input {
+    border: 1px solid rgba(0, 198, 214, 0.2);
+    background: #F6F7F8;
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .agent-allowance-warning {
+    color: #B3750F
+}
 :root[data-theme="light"] .faq-section h2 {
     color: var(--ao-muted, #5B6B73)
 }
