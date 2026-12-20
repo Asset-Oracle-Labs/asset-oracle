@@ -299,6 +299,22 @@
 .owl-cta-mark { display: grid; place-items: center; margin-left: 2px; border-radius: 30%; box-shadow: 0 2px 8px -2px color-mix(in srgb, var(--owl-coal) 45%, transparent); }
 .owl-cta.small { min-height: 38px; padding: 7px 14px; border-radius: 12px; font-size: 0.88rem; }
 
+.owl-fee {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--owl-brand) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--owl-brand) 8%, transparent);
+  color: var(--owl-copy);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.owl-fee svg { flex: 0 0 auto; margin-top: 1px; color: var(--owl-brand-word); }
+.owl-fee strong { font-weight: 800; }
+
 .owl-trust {
   display: flex;
   flex-wrap: wrap;
