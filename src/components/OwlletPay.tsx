@@ -101,7 +101,7 @@ function FlowStrip({ chainId, direction }: { chainId: number | null; direction: 
   );
 }
 
-/** The Add money / Cash out card on the Portfolio's balance tab. */
+/** The Add money / Cash out card, shown in the pop-up that the Portfolio's funds banner opens. */
 export function OwlletPayCard() {
   const { available, chains, here } = useOwlletPay();
   const { switchChain, isPending: switching } = useSwitchChain();
@@ -186,6 +186,50 @@ export function OwlletPayCard() {
       {error && <p className="owl-error" role="alert">{error}</p>}
       {open && <OwlletSheet {...open} address={address} onClose={close} />}
     </section>
+  );
+}
+
+/** The Portfolio's small "Add / Withdraw funds" banner. The full Add money / Cash out card opens in a pop-up from it. */
+export function OwlletFundsBanner() {
+  const { available } = useOwlletPay();
+  const { address } = useAccount();
+  const [open, setOpen] = useState(false);
+  if (!available || !address) return null;
+  return (
+    <div className="owl-scope owl-line owl-funds-line">
+      <OwlMark size={22} />
+      <span className="owl-line-copy"><strong>Need USDT?</strong> Add money in naira with Owllet Pay ({OWLLET_FEE_PERCENT}% fee).</span>
+      <button type="button" className="owl-cta add small owl-funds-cta" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span>Add / Withdraw funds</span>
+      </button>
+      {open && <OwlletFundsDialog onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function OwlletFundsDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    // Escape closes Owllet's own payment sheet first when it is open on top of this one.
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector(".owl-sheet:not(.owl-funds-sheet)")) onClose(); };
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
+  }, [onClose]);
+
+  return createPortal(
+    // Only a tap on this backdrop itself closes it, not one that bubbles up from Owllet's payment sheet.
+    <div className="owl-scope owl-backdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="owl-sheet owl-funds-sheet" role="dialog" aria-modal="true" aria-labelledby="owl-funds-title">
+        <span className="owl-grabber" aria-hidden="true" />
+        <header className="owl-sheet-head">
+          <div className="owl-sheet-titles"><h2 id="owl-funds-title">Add / Withdraw funds</h2></div>
+          <button type="button" className="owl-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
+        </header>
+        <div className="owl-funds-body"><OwlletPayCard /></div>
+      </section>
+    </div>,
+    document.body,
   );
 }
 
