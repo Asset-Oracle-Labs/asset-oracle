@@ -1630,7 +1630,7 @@ export default function App() {
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
       {/* The 18+ real-money notice is mainnet only (owner, 21 Dec 2026). */}
       {/* The setup page carries the same 18+ box, so the separate notice waits until setup is done. */}
-      {!NETWORK.isTestnet && !showProfileSetup && (walletProfile || walletProfileQuery.isError) && <RiskNotice />}
+      {!showProfileSetup && (walletProfile || walletProfileQuery.isError) && !NETWORK.isTestnet && <RiskNotice />}
       {showProfileSetup && address && walletProfile && (
         <ProfileSetupPage
           key={address.toLowerCase()}
