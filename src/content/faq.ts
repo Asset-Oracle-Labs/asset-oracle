@@ -84,6 +84,11 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
         : `Yes. On mainnet Asset Oracle runs on Asset Chain, BNB Smart Chain and Base, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
     },
     {
+      question: "Has Asset Oracle been audited?",
+      section: "Getting started",
+      answer: "An independent security reviewer checked the code of the site, the server and the smart contracts on 21 December 2026 and found no new critical or high-risk issues. Its smaller findings are fixed in the next contract version, along with an earlier known issue in how a dispute ends if the validators don't decide it within 7 days. That version isn't live yet. A full audit of the exact contracts that go live is still to come, so only stake what you can afford to lose.",
+    },
+    {
       question: "How many markets open each day?",
       section: "Markets and predicting",
       answer: "Up to 7 new daily markets in each of Crypto, RWA, Economics and Regional, taking turns so every market type comes back within a few days. Asset Chain token markets from AssetClaw open one at a time: when one closes, the next one opens. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",
