@@ -43,54 +43,64 @@ const partners = [
   { name: "Shalom", title: "Shalom, official partner of Asset Oracle", href: "https://x.com/Shalom_Token", logo: "/partners/shalom.webp", logo2x: "/partners/shalom@2x.webp" },
 ];
 
-/** Networks first, followed by the existing partner credits, all in one continuous moving strip. */
-type Credit = { key: string; label: string; name: string; href: string; title: string; logo: string; logo2x?: string; separatorBefore?: string };
+/**
+ * Chains and partners are shown on mainnet only (owner, 21 Dec 2026); the testnet footer shows neither.
+ * Chains: one slim bar beside the copyright line, Asset Chain first as the home network, then each other chain
+ * this site runs on, each linking to its explorer. Adding a chain adds one cell to the bar.
+ */
+type Chain = { name: string; href: string; title: string; logo: string };
+const homeChain: Chain = { name: "Asset Chain", href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp" };
+const otherChains: Chain[] = [
+  { name: "BNB Smart Chain", href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp" },
+  { name: "Base", href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg" },
+];
+
+function ChainBar() {
+  return (
+    <div className="site-footer-chains" aria-label="Networks Asset Oracle runs on">
+      <a className="site-footer-chain site-footer-chain-home" href={homeChain.href} target="_blank" rel="noopener noreferrer" title={homeChain.title}>
+        <img src={homeChain.logo} alt="" width={24} height={24} loading="lazy" decoding="async" />
+        <span className="site-footer-chain-home-text">
+          <span className="site-footer-chain-label">Home network</span>
+          <strong>{homeChain.name}</strong>
+        </span>
+      </a>
+      {otherChains.map((chain) => (
+        <a key={chain.name} className="site-footer-chain" href={chain.href} target="_blank" rel="noopener noreferrer" title={chain.title}>
+          <img src={chain.logo} alt="" width={19} height={19} loading="lazy" decoding="async" />
+          <span>{chain.name}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 /**
- * The chains this site really runs on. Mainnet: Asset Chain, BNB Smart Chain and Base (their mainnet explorers).
- * Testnet: only the Asset Chain Enugu testnet, so the testnet footer no longer names BNB Smart Chain or Base.
+ * Partners: a thin band across the top of the footer that keeps sliding right to left in an endless loop. The track
+ * holds the list several times (copies after the first hidden from screen readers), so moving it by half brings it
+ * back exactly where it started. Hover or a held finger pauses it; "reduce motion" keeps it still.
  */
-const networkCredits: Credit[] = NETWORK.isTestnet
-  ? [{
-    key: "chain-assetchain", label: "Built on", name: NETWORK.customChain ? NETWORK.brandName : `${NETWORK.brandName} testnet`,
-    href: NETWORK.explorerUrl, title: NETWORK.explorerName, logo: NETWORK.brandLogo,
-  }]
-  : [
-    {
-      key: "chain-assetchain", label: "Built on", name: "Asset Chain",
-      href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp",
-    },
-    {
-      key: "chain-bnb", label: "Supports", name: "BNB Smart Chain",
-      href: "https://bscscan.com", title: "BNB Smart Chain explorer", logo: "/partners/bnbchain-mark.webp",
-    },
-    {
-      key: "chain-base", label: "", name: "Base", separatorBefore: "•",
-      href: "https://basescan.org", title: "Base explorer", logo: "/partners/base-square-blue.svg",
-    },
-  ];
+/** Enough copies that one half of the band is always wider than a wide screen (cells are 190px). */
+const PARTNER_COPIES = Math.max(1, Math.ceil(11 / Math.max(1, partners.length)));
+/** About 2.4 seconds per logo, so the speed feels the same as more partners join. */
+const PARTNER_SECONDS = Math.max(20, Math.round(partners.length * PARTNER_COPIES * 2.4));
 
-const credits: Credit[] = [
-  ...networkCredits,
-  // Owllet Pay is mainnet only (owner, 21 Dec 2026), so the testnet footer leaves out its credit.
-  ...partners.filter((partner) => !(NETWORK.isTestnet && partner.name === "Owllet Pay")).map((partner) => ({
-    key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
-  })),
-];
-/** Enough copies that one half of the strip is always wider than the screen. */
-const CREDIT_COPIES = Math.max(1, Math.ceil(8 / Math.max(1, credits.length)));
-/** About 4 seconds per logo on screen, so the speed feels the same as more partners join. */
-const CREDIT_SECONDS = Math.max(20, credits.length * CREDIT_COPIES * 4);
-
-function CreditChip({ credit, hidden }: { credit: Credit; hidden?: boolean }) {
+function PartnerBand() {
   return (
-    <a className={`site-footer-credit${credit.key === "chain-bnb" ? " site-footer-credit-before-base" : ""}`} href={credit.href} target="_blank" rel="noopener noreferrer" title={credit.title}
-      tabIndex={hidden ? -1 : undefined} aria-hidden={hidden || undefined}>
-      {credit.separatorBefore && <span className="site-footer-credit-separator" aria-hidden="true">{credit.separatorBefore}</span>}
-      {credit.label && <span className="site-footer-credit-label">{credit.label}</span>}
-      <img src={credit.logo} srcSet={credit.logo2x ? `${credit.logo} 1x, ${credit.logo2x} 2x` : undefined} alt="" height={18} loading="lazy" decoding="async" />
-      <strong>{credit.name}</strong>
-    </a>
+    <div className="site-footer-partners">
+      <h2 className="site-footer-partners-title">Official partners</h2>
+      <div className="site-footer-partners-window" style={{ ["--partner-seconds" as string]: `${PARTNER_SECONDS}s` }}>
+        <div className="site-footer-partners-track">
+          {Array.from({ length: PARTNER_COPIES * 2 }, (_, copy) => partners.map((partner) => (
+            <a key={`${copy}-${partner.name}`} className="site-footer-partner" href={partner.href} target="_blank" rel="noopener noreferrer" title={partner.title}
+              tabIndex={copy > 0 ? -1 : undefined} aria-hidden={copy > 0 || undefined}>
+              <img src={partner.logo} srcSet={`${partner.logo} 1x, ${partner.logo2x} 2x`} alt="" width={28} height={28} loading="lazy" decoding="async" />
+              <span>{partner.name}</span>
+            </a>
+          )))}
+        </div>
+      </div>
+    </div>
   );
 }
 const socials = [
@@ -131,6 +141,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
 
   return (
     <footer className="site-footer">
+      {!NETWORK.isTestnet && <PartnerBand />}
       <div className="site-footer-main">
         <div className="site-footer-brand">
           <strong>ASSET ORACLE</strong>
@@ -199,14 +210,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
 
       <div className="site-footer-bottom">
         <div className="site-footer-bottom-text">
-          {credits.length > 0 && (
-            <div className="site-footer-credits" aria-label="Supported networks and official partners" style={{ ["--credit-seconds" as string]: `${CREDIT_SECONDS}s` }}>
-              <div className="site-footer-credits-track">
-                {Array.from({ length: CREDIT_COPIES * 2 }, (_, copy) =>
-                  credits.map((credit) => <CreditChip key={`${copy}-${credit.key}`} credit={credit} hidden={copy > 0} />))}
-              </div>
-            </div>
-          )}
+          {!NETWORK.isTestnet && <ChainBar />}
           <p>© {new Date().getFullYear()} {SITE.legalName}. {NETWORK.isTestnet
             ? "Testnet: test tokens only, with no real value. Nothing here is financial advice."
             : "Prediction markets carry risk. Nothing here is financial advice."}</p>

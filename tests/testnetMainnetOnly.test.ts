@@ -20,6 +20,8 @@ test("mainnet-only features stay hidden on testnet", () => {
   assert.match(source("src/pages/AgentsPage.tsx"), /!NETWORK\.isTestnet && \(\s*<div className="site-section">\s*<h2>No tap for every action/);
   const footer = source("src/components/Footer.tsx");
   assert.match(footer, /NETWORK\.isTestnet \? \[\] : \[\{ label: "Connect your AI"/);
-  assert.match(footer, /!\(NETWORK\.isTestnet && partner\.name === "Owllet Pay"\)/);
+  // Chains bar and partners band: mainnet only (owner, 21 Dec 2026).
+  assert.match(footer, /\{!NETWORK\.isTestnet && <PartnerBand \/>\}/);
+  assert.match(footer, /\{!NETWORK\.isTestnet && <ChainBar \/>\}/);
   assert.match(source("src/components/engagement/PredictorBoards.tsx"), /!NETWORK\.isTestnet && competition\.data\.prizes/);
 });
