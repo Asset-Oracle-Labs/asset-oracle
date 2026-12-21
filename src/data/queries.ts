@@ -18,12 +18,14 @@ import {
   getRegionalReadings,
   getTotalLeaderboard,
   getWalletAccountData,
+  getWalletProfile,
   getWalletSession,
   getWalletSessionVersion,
   listPublishedMarkets,
   subscribeWalletSession,
   type RegionalReading,
   type StoredMarketProposal,
+  type WalletProfile,
 } from "../markets/marketApi";
 import { readMarketInfluence } from "../utils/marketInfluence";
 import type { DisplayMarket } from "../pages/HomePage";
@@ -52,6 +54,7 @@ export const queryKeys = {
   myProposals: (address: string) => ["my-proposals", SCOPE, address.toLowerCase()] as const,
   referralStats: (address: string) => ["referral-stats", SCOPE, address.toLowerCase()] as const,
   walletRole: (address: string) => ["wallet-role", SCOPE, address.toLowerCase()] as const,
+  walletProfile: (address: string) => ["wallet-profile", SCOPE, address.toLowerCase()] as const,
   marketOfTheDay: ["market-of-the-day", SCOPE] as const,
   regionalReadings: (ids: string) => ["regional-readings", SCOPE, ids] as const,
 };
@@ -409,6 +412,26 @@ export function usePersonalReferralStats(address: string | undefined, enabled: b
     queryFn: () => getPersonalReferralStats(address!),
     enabled: enabled && Boolean(address) && hasSession,
     staleTime: 30_000,
+  });
+}
+
+/**
+ * The wallet's username and referral code (public, no signature). needsSetup sends a newly connected wallet to the
+ * setup page; once saved, the answer is kept in the browser so later visits go straight in.
+ */
+export function useWalletProfile(address: string | undefined) {
+  const storage = `wallet-profile:${SCOPE}:${(address ?? "").toLowerCase()}`;
+  return useQuery({
+    queryKey: queryKeys.walletProfile(address ?? ""),
+    queryFn: async () => {
+      const profile = await getWalletProfile(address!);
+      if (!profile.needsSetup) writePersisted(storage, profile);
+      return profile;
+    },
+    enabled: Boolean(address),
+    staleTime: 5 * 60_000,
+    retry: 2,
+    ...persistedStart<WalletProfile>(storage, 30 * 86_400_000),
   });
 }
 

@@ -70,7 +70,9 @@ import {
   revokeStoredWalletSessionForAccountChange,
   createReferralCode,
   attributeReferral,
+  changeWalletUsername,
   type StoredMarketProposal,
+  type WalletProfile,
   type WalletRole,
 } from "./markets/marketApi";
 import {
@@ -80,6 +82,7 @@ import {
   useMyProposals,
   usePersonalReferralStats,
   usePublicWalletRole,
+  useWalletProfile,
   useMarketActivity,
   usePublishedMarkets,
   useWalletAccount,
@@ -91,6 +94,7 @@ import { formatDate } from "./utils/format";
 import type { MarketFilter } from "./types";
 import { friendlyError } from "./utils/friendlyError";
 import RiskNotice from "./components/RiskNotice";
+import ProfileSetupPage from "./components/ProfileSetupPage";
 import SettingsPage from "./pages/SettingsPage";
 import { useSettings } from "./settings/SettingsContext";
 import FirstPredictionGuide from "./components/FirstPredictionGuide";
@@ -633,6 +637,55 @@ export default function App() {
     ? friendlyError(leaderboardsQuery.error, "Leaderboard unavailable.")
     : "";
   const personalReferralStats = usePersonalReferralStats(address, page === "Referrals").data ?? null;
+  // Username and referral code (owner, 21 Dec 2026): a wallet without them passes the setup page once, right after
+  // connecting, before it can use the site.
+  const walletProfileQuery = useWalletProfile(address);
+  const walletProfile = walletProfileQuery.data && walletProfileQuery.data.address === address?.toLowerCase() ? walletProfileQuery.data : null;
+  const showProfileSetup = Boolean(address && walletProfile?.needsSetup && networkState !== "wrong");
+
+  // The shared link uses the personal code (…?ref=CHIDI) once there is one; links already shared keep working.
+  useEffect(() => {
+    const code = walletProfile?.referralCode;
+    if (!address || !code) return;
+    const url = new URL(window.location.origin);
+    url.pathname = "/referrals";
+    url.searchParams.set("ref", code);
+    setReferralLink(url.toString());
+    try { window.localStorage.setItem("asset-oracle-referral-link:" + address.toLowerCase(), url.toString()); } catch { /* storage unavailable */ }
+  }, [address, walletProfile?.referralCode]);
+
+  async function handleChangeUsername(username: string): Promise<string | null> {
+    const requestedAddress = addressRef.current;
+    if (!requestedAddress) return "Connect your wallet first.";
+    try {
+      await ensureWalletSession(requestedAddress, signWalletMessage, () => addressRef.current?.toLowerCase() === requestedAddress.toLowerCase());
+      const { profile } = await changeWalletUsername(requestedAddress, username);
+      queryClient.setQueryData(queryKeys.walletProfile(requestedAddress), profile);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.walletProfile(requestedAddress) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboards });
+      return null;
+    } catch (error) {
+      return friendlyError(error, "Couldn't save your username. Try again.");
+    }
+  }
+
+  function handleProfileSaved(profile: WalletProfile, referralNote: string | null, referrerSent: boolean) {
+    if (!address || profile.address !== address.toLowerCase()) return;
+    queryClient.setQueryData(queryKeys.walletProfile(address), profile);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.walletProfile(address) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.referralStats(address) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboards });
+    if (referralNote) setReferralMessage(referralNote);
+    if (referrerSent && !referralNote) {
+      try { window.localStorage.removeItem(PENDING_REFERRAL_KEY); } catch { /* storage unavailable */ }
+      setPendingReferralCode("");
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("ref")) {
+        url.searchParams.delete("ref");
+        window.history.replaceState(null, "", url.toString());
+      }
+    }
+  }
 
   const accountQuery = useWalletAccount(address, page === "Claims" || page === "History");
   const accountData = accountQuery.data ?? null;
@@ -1097,9 +1150,9 @@ export default function App() {
     }
   }
 
-  async function handleAttributeReferral() {
+  async function handleAttributeReferral(typedCode?: string) {
     const requestedAddress = addressRef.current;
-    const referralCode = new URLSearchParams(window.location.search).get("ref") || pendingReferralCode;
+    const referralCode = typedCode?.trim() || new URLSearchParams(window.location.search).get("ref") || pendingReferralCode;
     if (!requestedAddress || !wallet) {
       setReferralMessage("Sign in to continue to register this referral.");
       return;
@@ -1109,7 +1162,7 @@ export default function App() {
       return;
     }
     if (!referralCode) {
-      setReferralMessage("No referral code was found in this link.");
+      setReferralMessage("Enter the referral code of the person who invited you.");
       return;
     }
 
@@ -1123,6 +1176,7 @@ export default function App() {
       );
       const result = await attributeReferral(requestedAddress, referralCode);
       void queryClient.invalidateQueries({ queryKey: queryKeys.referralStats(requestedAddress) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.walletProfile(requestedAddress) });
       // Do not show a message for one wallet after the user switched to another.
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
       setReferralMessage(result.message);
@@ -1404,7 +1458,9 @@ export default function App() {
           leaderboardError={referralLeaderboardError}
           actionLoading={referralActionLoading}
           onGetReferralLink={() => void handleGetReferralLink()}
-          onAttributeReferral={() => void handleAttributeReferral()}
+          onAttributeReferral={(code) => void handleAttributeReferral(code)}
+          profile={walletProfile}
+          onChangeUsername={handleChangeUsername}
           onRetryLeaderboard={() => void leaderboardsQuery.refetch()}
         />
       );
@@ -1573,7 +1629,21 @@ export default function App() {
       </div>
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
       {/* The 18+ real-money notice is mainnet only (owner, 21 Dec 2026). */}
-      {!NETWORK.isTestnet && <RiskNotice />}
+      {/* The setup page carries the same 18+ box, so the separate notice waits until setup is done. */}
+      {!NETWORK.isTestnet && !showProfileSetup && (walletProfile || walletProfileQuery.isError) && <RiskNotice />}
+      {showProfileSetup && address && walletProfile && (
+        <ProfileSetupPage
+          key={address.toLowerCase()}
+          address={address}
+          profile={walletProfile}
+          isOwner={Boolean(walletRole?.isOwner || isAdmin)}
+          linkReferralCode={new URLSearchParams(window.location.search).get("ref") || pendingReferralCode}
+          signWalletMessage={signWalletMessage}
+          isCurrentWallet={() => addressRef.current?.toLowerCase() === address.toLowerCase()}
+          onSaved={handleProfileSaved}
+          onDisconnect={() => void handleDisconnectWallet()}
+        />
+      )}
       <Header
         page={page}
         navItems={navItems}

@@ -1,0 +1,38 @@
+/* The one-time setup page after connecting a wallet (owner, 21 Dec 2026). It covers the site until saved. */
+.profile-setup-backdrop { position: fixed; inset: 0; z-index: 1100; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start; padding: 40px 16px; background: rgba(3, 12, 17, 0.86); backdrop-filter: blur(6px); }
+.profile-setup { width: 100%; max-width: 500px; display: grid; gap: 10px; padding: 26px; border-radius: 22px; background: var(--secondary, #0B2A35); border: 1px solid var(--border, #1D6675); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
+.profile-setup-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 6px; }
+.profile-setup-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(18, 217, 245, 0.12); color: var(--accent, #12D9F5); }
+.profile-setup-head h2 { margin: 4px 0; font-size: 26px; letter-spacing: -0.02em; }
+.profile-setup-head p { margin: 0; color: var(--muted, #8DA9B3); line-height: 1.5; font-size: 14px; }
+.profile-setup label { font-size: 13px; font-weight: 700; color: var(--muted, #8DA9B3); margin-top: 6px; }
+.profile-setup-optional { font-weight: 400; }
+.profile-setup input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border, #1D6675); background: var(--background, #071A24); color: var(--text, #F2FCFF); font-size: 16px; font-family: Inter, system-ui, sans-serif; letter-spacing: 0.01em; }
+.profile-setup input:not([type="checkbox"]):focus { outline: none; border-color: var(--accent, #12D9F5); box-shadow: 0 0 0 3px rgba(18, 217, 245, 0.18); }
+.profile-setup-hint { display: flex; gap: 6px; align-items: center; margin: -2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted, #8DA9B3); }
+.profile-setup-hint.is-good { color: #5DF2BE; }
+.profile-setup-hint.is-bad { color: #FF9B8A; }
+.profile-setup-risk { display: grid; gap: 8px; margin-top: 8px; padding: 14px; border-radius: 14px; background: var(--background, #071A24); border: 1px solid var(--border, #1D6675); }
+.profile-setup-risk-title { display: flex; gap: 8px; align-items: center; color: var(--highlight, #63F3FF); }
+.profile-setup-risk ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.45; }
+.profile-setup .profile-setup-check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; color: var(--text, #F2FCFF); font-size: 14px; font-weight: 700; cursor: pointer; }
+.profile-setup-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent, #12D9F5); }
+.profile-setup .primary-button { margin-top: 10px; width: 100%; border: 0; cursor: pointer; }
+.profile-setup .primary-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.profile-setup-error { margin: 4px 0 0; color: #FF9B8A; font-size: 14px; }
+.profile-setup-foot { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #8DA9B3); text-align: center; }
+.profile-setup-foot .text-action { font-size: 12px; }
+@media (max-width: 520px) { .profile-setup-backdrop { padding: 16px 10px; } .profile-setup { padding: 20px; } }
+/* Light theme (Settings → Theme). Written by hand: the generated theme-light.css needs a rebuild to include these. */
+:root[data-theme="light"] .profile-setup { background: #FFFFFF; border-color: rgba(0, 198, 214, 0.3); box-shadow: 0 30px 80px rgba(11, 31, 42, 0.25); color: #0B1F2A; }
+:root[data-theme="light"] .profile-setup input:not([type="checkbox"]),
+:root[data-theme="light"] .profile-setup-risk { background: #F4F8F9; color: #0B1F2A; border-color: rgba(11, 31, 42, 0.18); }
+:root[data-theme="light"] .profile-setup-head p,
+:root[data-theme="light"] .profile-setup label,
+:root[data-theme="light"] .profile-setup-hint,
+:root[data-theme="light"] .profile-setup-foot { color: #44606B; }
+:root[data-theme="light"] .profile-setup .profile-setup-check { color: #0B1F2A; }
+:root[data-theme="light"] .profile-setup-risk-title { color: #007E8C; }
+:root[data-theme="light"] .profile-setup-hint.is-good { color: #0A7A55; }
+:root[data-theme="light"] .profile-setup-hint.is-bad,
+:root[data-theme="light"] .profile-setup-error { color: #B3261E; }

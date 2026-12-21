@@ -872,6 +872,8 @@ export async function getPublicWalletRole(address: string) {
 export type ReferralLeaderboardEntry = {
   rank: number;
   wallet: string;
+  /** Shown in place of the address once the wallet has set one. */
+  username?: string | null;
   referrals: number;
   referralPoints: number;
 };
@@ -879,12 +881,16 @@ export type ReferralLeaderboardEntry = {
 export type PointsLeaderboardEntry = {
   rank: number;
   wallet: string;
+  /** Shown in place of the address once the wallet has set one. */
+  username?: string | null;
   points: number;
 };
 
 export type TotalLeaderboardEntry = {
   rank: number;
   wallet: string;
+  /** Shown in place of the address once the wallet has set one. */
+  username?: string | null;
   referrals: number;
   referralPoints: number;
   activityPoints: number;
@@ -901,6 +907,11 @@ export async function createReferralCode(address: string) {
 export type PersonalReferralStats = {
   address: string;
   code: string | null;
+  username?: string | null;
+  referredBy?: { username: string | null; code: string | null; wallet: string } | null;
+  canAddReferrer?: boolean;
+  addReferrerUntil?: string | null;
+  addReferrerClosedReason?: string | null;
   verifiedReferrals: number;
   pendingReferrals: number;
   flaggedReferrals: number;
@@ -935,6 +946,71 @@ export async function getTotalLeaderboard() {
     period: "ALL_TIME";
     leaderboard: TotalLeaderboardEntry[];
   }>("/api/referrals/total-leaderboard");
+}
+
+/** A wallet's username and referral code, and whether it still has to pass the setup page (owner, 21 Dec 2026). */
+export type WalletProfile = {
+  address: string;
+  needsSetup: boolean;
+  username: string | null;
+  referralCode: string | null;
+  teamWallet: boolean;
+  joinedAt: string | null;
+  usernameChangeAvailableAt: string | null;
+  referrerSet: boolean;
+  canAddReferrer: boolean;
+  addReferrerUntil: string | null;
+  adultConfirmationNeeded: boolean;
+};
+
+export async function getWalletProfile(address: string) {
+  return request<WalletProfile>("/api/profiles/" + encodeURIComponent(address));
+}
+
+export type NameCheck = { ok: boolean; error?: string; username?: string };
+
+/** Live check while typing on the setup page: is the username, code or referrer's code usable? */
+export async function checkProfileNames(input: { address: string; username?: string; code?: string; referrer?: string }) {
+  const params = new URLSearchParams({ address: input.address });
+  if (input.username !== undefined) params.set("username", input.username);
+  if (input.code !== undefined) params.set("code", input.code);
+  if (input.referrer !== undefined) params.set("referrer", input.referrer);
+  return request<{ username?: NameCheck; code?: NameCheck; referrer?: NameCheck }>("/api/profiles/check?" + params.toString());
+}
+
+export type ProfileSetupResult =
+  | { ok: true; profile: WalletProfile; referralNote: string | null }
+  | { ok: false; field: "username" | "code" | "referrer" | "adult" | null; error: string; status: number };
+
+/** Saves the setup page. Errors come back with the field they belong to, so the page can show them in place. */
+export async function saveProfileSetup(input: {
+  address: string; username: string; referralCode: string | null; referrerCode: string | null; adultConfirmed: boolean;
+}): Promise<ProfileSetupResult> {
+  const activeSession = getStoredWalletSession();
+  const options: RequestInit = { method: "POST", body: JSON.stringify(input) };
+  const response = await fetch(`${API_BASE_URL}/api/profiles/setup/session`, {
+    ...options,
+    headers: {
+      ...jsonBodyHeader(options),
+      ...(activeSession && activeSession.expiresAt > Date.now() ? { Authorization: `Bearer ${activeSession.token}` } : {}),
+    },
+  });
+  const data = await response.json().catch(() => null) as
+    { profile?: WalletProfile; referralNote?: string | null; field?: string; error?: string } | null;
+  if (response.status === 401 && activeSession && isExpiredWalletSessionResponse(data)) clearWalletSession();
+  if (response.ok && data?.profile) return { ok: true, profile: data.profile, referralNote: data.referralNote ?? null };
+  // Already set up (another tab, or a double tap): treat as saved.
+  if (response.status === 409 && data?.profile) return { ok: true, profile: data.profile, referralNote: null };
+  const field = data?.field === "username" || data?.field === "code" || data?.field === "referrer" || data?.field === "adult" ? data.field : null;
+  return { ok: false, field, error: compactErrorMessage(data?.error, `Saving failed (${response.status}). Try again.`), status: response.status };
+}
+
+/** Change the username (once every 30 days). */
+export async function changeWalletUsername(address: string, username: string) {
+  return request<{ profile: WalletProfile }>("/api/profiles/username/session", {
+    method: "POST",
+    body: JSON.stringify({ address, username }),
+  });
 }
 
 export async function attributeReferral(address: string, referralCode: string) {
@@ -1359,7 +1435,7 @@ export type WalletStats = {
   badges: Array<{ id: string; label: string; detail: string }>;
   practice: { balance: number; picks: number; settled: number; wins: number };
 };
-export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number };
+export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number; username?: string | null };
 export type PredictorBoard = { period: "week" | "all"; week: string; weekEndsAt: string; category: string | null; minimumSettled: number; leaderboard: PredictorRow[] };
 export type Competition = {
   week: string; endsAt: string; prizes: string | null; sponsor: string | null; top: PredictorRow[];
