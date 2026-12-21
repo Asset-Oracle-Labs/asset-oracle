@@ -24,6 +24,7 @@ import LocalAmount from "./LocalAmount";
 import { useFitCards } from "../hooks/useFitCards";
 import { useMaskedAmount } from "../settings/SettingsContext";
 import { stablecoinName } from "../utils/bridgedStablecoin";
+import { describePosition } from "../utils/positionStatus";
 
 const PORTFOLIO_SECTIONS = ["balance", "positions"] as const;
 
@@ -306,25 +307,20 @@ export default function Portfolio({
               : accountError ? <div className="empty-state" role="alert"><h3>Positions unavailable</h3><p>{accountError}</p></div>
               : !accountData || accountData.positions.length === 0 ? <div className="empty-state"><h3>No market positions found</h3><p>Predictions placed by this wallet will appear here once found by the account data service.</p></div>
               : <div className="market-grid">{accountData.positions.slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime() || b.marketId - a.marketId).map((position) => {
-                  const stake = Number(position.yesStake || 0) + Number(position.noStake || 0);
-                  const payout = Number(position.claimableAmount || 0);
-                  const settled = [3, 4, 5].includes(position.status);
-                  const profit = payout - stake;
-                  const outcome = position.outcome === 1 ? "YES" : position.outcome === 2 ? "NO" : position.outcome === 3 ? "INVALID / REFUND" : "Pending";
+                  const view = describePosition(position);
                   return <article className="market-card" key={(position.managerAddress ?? "unknown").toLowerCase() + ":" + position.marketId}>
-                    {/* Status 0 stays on-chain until the bot records the close, so "Open" would be wrong for a market past its closing time. */}
-                    <span className="market-category">Market #{position.marketId} · {settled ? "Settled" : position.status === 0 ? "Awaiting result" : "In progress"}</span>
+                    <span className="market-category">Market #{position.marketId} · {view.headline}</span>
                     <h3>{position.question}</h3>
                     <div className="market-meta"><span>YES stake</span><span>{position.yesStake}</span></div>
                     <div className="market-meta"><span>NO stake</span><span>{position.noStake}</span></div>
-                    <div className="market-meta"><span>Final outcome</span><span>{outcome}</span></div>
-                    <div className="market-meta"><span>Total payout available</span><strong>{settled ? position.claimableAmount : "Pending settlement"}</strong></div>
-                    {settled && <div className="market-meta"><span>Net profit / loss*</span><strong>{profit.toLocaleString(undefined, {maximumFractionDigits: 6})}</strong></div>}
-                    <div className="market-meta"><span>Claim status</span><span>{position.claimed ? "Claimed" : settled && payout > 0 ? "Claim available — open Claims" : settled ? "No payout available" : "Not settled"}</span></div>
+                    <div className="market-meta"><span>Final outcome</span><span>{view.outcomeLabel}</span></div>
+                    <div className="market-meta"><span>{view.payoutLabel}</span><strong>{view.payoutValue}</strong></div>
+                    {view.profit !== null && <div className="market-meta"><span>Net profit / loss*</span><strong>{view.profit.toLocaleString(undefined, {maximumFractionDigits: 6})}</strong></div>}
+                    <div className="market-meta"><span>Claim status</span><span>{view.claimLabel}</span></div>
                   </article>;
                 })}</div>}
             {accountData?.positionsStatus === "PARTIAL_ONCHAIN_POSITIONS" && <p className="portfolio-token-error" role="status">Some manager data could not be read. Refresh before relying on this list.</p>}
-            <p className="portfolio-disclaimer">*Profit/loss is shown as available payout minus recorded YES/NO stake. Token amounts follow the original market's settlement token units.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}</p>
+            <p className="portfolio-disclaimer">*Profit/loss is the payout minus your YES/NO stake. A refund returns your stake, so it shows 0. Token amounts follow the original market's settlement token units.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}</p>
           </section>
 
           </>}
