@@ -51,9 +51,9 @@ export function suggestCode(username: string): string {
   return letters.length >= CODE_MIN ? letters : "";
 }
 
-/** How a wallet shows on a leaderboard: "@chidi" when it has a username, else the short address. */
+/** How a wallet shows on a leaderboard: just its username ("Chidi", no @ and no address) once it has one, else the short address. */
 export function displayName(username: string | null | undefined, shortAddress: string): string {
-  return username ? `@${username}` : shortAddress;
+  return username || shortAddress;
 }
 
 /** "6 days left" / "1 day left" / "less than a day left" until the deadline. */
