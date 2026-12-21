@@ -14,6 +14,7 @@ const LABELS: Record<string, string> = {
   QUALIFIED_PAID_SUBMISSION: "Published proposals",
   MARKET_PARTICIPATION: "Predictions (earlier rule)",
   HOLDER_BOOST: "Holder booster (×2)",
+  AMBASSADOR_BOOST: "Ambassador boost",
   ADJUSTMENT: "Adjustments",
 };
 

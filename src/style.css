@@ -11853,3 +11853,14 @@ html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hi
     height: 13px;
   }
 }
+
+/* Ambassador tag on the leaderboards and the admin page (owner's request, 21 Dec 2026). */
+.leaderboard-wallet { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ambassador-tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px solid #12D9F5; color: #12D9F5; background: rgba(18, 217, 245, .1); font-size: .72rem; font-weight: 700; letter-spacing: .02em; line-height: 1.5; white-space: nowrap; }
+.ambassadors-form { display: grid; gap: 8px; max-width: 520px; margin: 12px 0; }
+.ambassadors-boost { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.ambassadors-boost small { flex-basis: 100%; color: #8DA9B3; }
+.ambassadors-note { display: block; color: #8DA9B3; font-size: .78rem; margin-top: 2px; }
+.ambassadors-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.ambassadors-table { min-width: 860px; }
+.ambassadors-referred { margin-top: 16px; }
