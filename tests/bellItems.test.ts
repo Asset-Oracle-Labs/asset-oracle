@@ -19,3 +19,24 @@ test("points show the amount and what they were for", () => {
   assert.equal(item.detail, "For refunded predictions");
   assert.equal(item.page, "Portfolio");
 });
+
+test("a refund says why the market was refunded, under the refund line", () => {
+  const cases = [
+    ["one_sided", "The market didn't get enough predictions on both sides, so there was nobody to win from."],
+    ["invalid", "The validators couldn't confirm a YES or NO result."],
+    ["cancelled", "The market was cancelled before it closed."],
+    ["timed_out", "No final result came within 30 days of the market closing."],
+  ] as const;
+  for (const [refundReason, words] of cases) {
+    const item = feedItem({ ...base, kind: "refunded", amount: "10", refundReason });
+    assert.match(item.title, /^Refunded: 10 \S+ back in your wallet$/);
+    assert.equal(item.reason, words);
+    assert.equal(item.marketId, 357, "tapping it opens the market");
+  }
+});
+
+test("a refund without a known reason, and a win, show no reason line", () => {
+  assert.equal(feedItem({ ...base, kind: "refunded", amount: "3", refundReason: null }).reason, undefined);
+  assert.equal(feedItem({ ...base, kind: "refunded", amount: "3" }).reason, undefined);
+  assert.equal(feedItem({ ...base, kind: "paid", amount: "12.5", refundReason: "invalid" }).reason, undefined);
+});
