@@ -23,16 +23,3 @@
 .profile-setup-foot { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #8DA9B3); text-align: center; }
 .profile-setup-foot .text-action { font-size: 12px; }
 @media (max-width: 520px) { .profile-setup-backdrop { padding: 16px 10px; } .profile-setup { padding: 20px; } }
-/* Light theme (Settings → Theme). Written by hand: the generated theme-light.css needs a rebuild to include these. */
-:root[data-theme="light"] .profile-setup { background: #FFFFFF; border-color: rgba(0, 198, 214, 0.3); box-shadow: 0 30px 80px rgba(11, 31, 42, 0.25); color: #0B1F2A; }
-:root[data-theme="light"] .profile-setup input:not([type="checkbox"]),
-:root[data-theme="light"] .profile-setup-risk { background: #F4F8F9; color: #0B1F2A; border-color: rgba(11, 31, 42, 0.18); }
-:root[data-theme="light"] .profile-setup-head p,
-:root[data-theme="light"] .profile-setup label,
-:root[data-theme="light"] .profile-setup-hint,
-:root[data-theme="light"] .profile-setup-foot { color: #44606B; }
-:root[data-theme="light"] .profile-setup .profile-setup-check { color: #0B1F2A; }
-:root[data-theme="light"] .profile-setup-risk-title { color: #007E8C; }
-:root[data-theme="light"] .profile-setup-hint.is-good { color: #0A7A55; }
-:root[data-theme="light"] .profile-setup-hint.is-bad,
-:root[data-theme="light"] .profile-setup-error { color: #B3261E; }

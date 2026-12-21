@@ -14,9 +14,3 @@
 .referral-referred-by { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(46, 230, 166, 0.35); background: rgba(46, 230, 166, 0.07); color: var(--text); font-size: 14px; }
 .referral-referred-by svg { color: #5DF2BE; }
 .leaderboard-wallet-address { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); font-weight: 400; }
-/* Light theme, by hand (the generated theme-light.css needs a rebuild to include these). */
-:root[data-theme="light"] .referral-code-box,
-:root[data-theme="light"] .referral-share-text { background: rgba(11, 31, 42, 0.04); border-color: rgba(0, 198, 214, 0.2); }
-:root[data-theme="light"] .referral-code-value { color: #007E8C; }
-:root[data-theme="light"] .referral-referred-by { background: rgba(10, 122, 85, 0.07); border-color: rgba(10, 122, 85, 0.3); }
-:root[data-theme="light"] .referral-referred-by svg { color: #0A7A55; }
