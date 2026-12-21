@@ -89,6 +89,11 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       answer: "An independent security reviewer checked the code of the site, the server and the smart contracts on 21 December 2026 and found no new critical or high-risk issues. Its smaller findings are fixed in the next contract version, along with an earlier known issue in how a dispute ends if the validators don't decide it within 7 days. That version isn't live yet. A full audit of the exact contracts that go live is still to come, so only stake what you can afford to lose.",
     },
     {
+      question: "Why do I pick a username and a referral code?",
+      section: "Getting started",
+      answer: "The first time you connect a wallet, you pick a username (3 to 15 letters, numbers or underscores) and your own referral code (5 to 8 letters or numbers, such as CHIDI). Your username shows on the leaderboards in place of your wallet address, and you can change it once every 30 days. Your code can't be changed. Share it, or your link, and anyone who uses it when they join counts as your referral. If someone invited you, type their code on the same page, or later on the Referrals page, until your first prediction or 7 days after joining. Saving asks your wallet to sign a short message once. There's no transaction and no fee.",
+    },
+    {
       question: "How many markets open each day?",
       section: "Markets and predicting",
       answer: "Up to 7 new daily markets in each of Crypto, RWA, Economics and Regional, taking turns so every market type comes back within a few days. Asset Chain token markets from AssetClaw open one at a time: when one closes, the next one opens. Sports follow the match calendar with no limit, and weekly, monthly and yearly markets open on their own schedule. Use the Today, This week, This month and This year filters to find them.",

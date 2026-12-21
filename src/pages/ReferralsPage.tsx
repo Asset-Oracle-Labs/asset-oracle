@@ -1,6 +1,8 @@
-import { useState } from "react";
+import "./referralProfile.css";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getAmbassadorWallets } from "../markets/marketApi";
+import { getAmbassadorWallets, type PersonalReferralStats, type WalletProfile } from "../markets/marketApi";
+import { displayName, timeLeft, usernameProblem } from "../utils/profileRules";
 import { ambassadorSet, isAmbassadorWallet, shortWallet } from "../utils/ambassadors";
 import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
@@ -24,6 +26,7 @@ const LEADERBOARDS = ["season", "referral", "points", "total"] as const;
 type ReferralLeaderboardEntry = {
   rank: number;
   wallet: string;
+  username?: string | null;
   referrals: number;
   referralPoints: number;
 };
@@ -31,12 +34,14 @@ type ReferralLeaderboardEntry = {
 type PointsLeaderboardEntry = {
   rank: number;
   wallet: string;
+  username?: string | null;
   points: number;
 };
 
 type TotalLeaderboardEntry = {
   rank: number;
   wallet: string;
+  username?: string | null;
   referrals: number;
   referralPoints: number;
   activityPoints: number;
@@ -47,7 +52,7 @@ type ReferralsPageProps = {
   address?: string;
   /** Team wallets (owner, market creators, validators) do not take part in referrals: who it is. */
   teamRole?: "owner" | "market creator" | "validator" | null;
-  personalStats: { verifiedReferrals: number; pendingReferrals: number; flaggedReferrals: number; referralPoints: number; totalPoints: number; leaderboardRank: number | null; rewardsEarned: number | null; rewardsAvailable: boolean } | null;
+  personalStats: Pick<PersonalReferralStats, "verifiedReferrals" | "pendingReferrals" | "flaggedReferrals" | "referralPoints" | "totalPoints" | "leaderboardRank" | "rewardsEarned" | "rewardsAvailable" | "referredBy" | "canAddReferrer" | "addReferrerUntil" | "addReferrerClosedReason"> | null;
   message: string;
   referralLink: string;
   referralCode: string;
@@ -60,8 +65,13 @@ type ReferralsPageProps = {
   leaderboardError: string;
   actionLoading: boolean;
   onGetReferralLink: () => void;
-  onAttributeReferral: () => void;
+  /** Registers who referred this wallet, with the code typed or taken from a link. */
+  onAttributeReferral: (code: string) => void;
   onRetryLeaderboard: () => void;
+  /** Username and personal referral code (owner, 21 Dec 2026). */
+  profile?: WalletProfile | null;
+  /** Saves a new username; resolves to an error to show, or null when saved. */
+  onChangeUsername?: (username: string) => Promise<string | null>;
 };
 
 export default function ReferralsPage({
@@ -81,6 +91,8 @@ export default function ReferralsPage({
   onGetReferralLink,
   onAttributeReferral,
   onRetryLeaderboard,
+  profile = null,
+  onChangeUsername,
 }: ReferralsPageProps) {
   // The chosen board is part of the address: /referrals/leaderboards?board=points.
   const [activeLeaderboard, setActiveLeaderboard] = useQueryTab("referrals-board", "board", LEADERBOARDS, "season");
@@ -94,13 +106,50 @@ export default function ReferralsPage({
   // Ambassador tag beside picked wallets (public list, owner switches it on from the admin page).
   const ambassadorsQuery = useQuery({ queryKey: ["ambassador-wallets"], queryFn: getAmbassadorWallets, staleTime: 60_000, retry: 1 });
   const ambassadors = ambassadorSet(ambassadorsQuery.data?.wallets);
-  const walletCell = (wallet: string) => (
-    <span className="leaderboard-wallet">
-      {shortWallet(wallet)}{wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}
+  const walletCell = (wallet: string, username?: string | null) => (
+    <span className="leaderboard-wallet" title={wallet}>
+      {displayName(username, shortWallet(wallet))}{wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}
+      {username && <small className="leaderboard-wallet-address">{shortWallet(wallet)}</small>}
       {isAmbassadorWallet(ambassadors, wallet) && <span className="ambassador-tag" title="Official Asset Oracle ambassador">Ambassador</span>}
     </span>
   );
 
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [nameSaving, setNameSaving] = useState(false);
+  const [nameMessage, setNameMessage] = useState("");
+  const [referrerDraft, setReferrerDraft] = useState(referralCode.toUpperCase());
+  useEffect(() => { if (referralCode) setReferrerDraft(referralCode.toUpperCase()); }, [referralCode]);
+  // The signed-in stats name the referrer; the public profile is enough to know whether the box is open.
+  const referredBy = personalStats?.referredBy ?? null;
+  const referrerKnown = Boolean(referredBy) || Boolean(profile?.referrerSet);
+  const canAddReferrer = !referrerKnown && Boolean(personalStats ? personalStats.canAddReferrer : profile?.canAddReferrer);
+  const addReferrerLeft = timeLeft(personalStats?.addReferrerUntil ?? profile?.addReferrerUntil);
+  const shareText = profile?.referralCode && referralLink
+    ? `Join me on Asset Oracle. Connect your wallet and use my code ${profile.referralCode}, or open ${referralLink}`
+    : "";
+  async function copyText(text: string, done: string) {
+    if (!text) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setCopyMessage(done);
+    } catch {
+      setCopyMessage("Copy unavailable. Select the text to copy.");
+    }
+  }
+  async function submitUsername() {
+    if (!onChangeUsername || usernameProblem(nameDraft)) return;
+    setNameSaving(true);
+    setNameMessage("");
+    try {
+      const error = await onChangeUsername(nameDraft.trim());
+      if (error) setNameMessage(error);
+      else { setEditingName(false); setNameMessage("Username saved."); }
+    } finally {
+      setNameSaving(false);
+    }
+  }
   async function copyReferralLink() {
     if (!referralLink) return;
     try {
@@ -111,12 +160,14 @@ export default function ReferralsPage({
       setCopyMessage("Copy unavailable. Select the link to copy.");
     }
   }
-  const searchTerm = walletSearch.trim().toLowerCase();
-  const filteredReferrals = leaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
-  const filteredPoints = pointsLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
-  const filteredSeason = seasonLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
+  const searchTerm = walletSearch.trim().toLowerCase().replace(/^@/, "");
+  const matches = (entry: { wallet: string; username?: string | null }) =>
+    entry.wallet.toLowerCase().includes(searchTerm) || Boolean(entry.username?.toLowerCase().includes(searchTerm));
+  const filteredReferrals = leaderboard.filter(matches);
+  const filteredPoints = pointsLeaderboard.filter(matches);
+  const filteredSeason = seasonLeaderboard.filter(matches);
   const seasonName = new Date(Date.now() + 3_600_000).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
-  const filteredTotals = totalLeaderboard.filter((entry) => entry.wallet.toLowerCase().includes(searchTerm));
+  const filteredTotals = totalLeaderboard.filter(matches);
   const walletEntry = totalLeaderboard.find(
     (entry) => entry.wallet.toLowerCase() === address?.toLowerCase(),
   );
@@ -168,10 +219,42 @@ export default function ReferralsPage({
         <div className="referral-link-heading">
           <div className="referral-link-icon"><Link2 size={21} /></div>
           <div>
-            <h2>Your referral link</h2>
-            <p>Create your link once: your wallet asks you to sign a short message (no transaction, no fee). After that it is saved here.</p>
+            <h2>{profile?.referralCode ? "Your code and link" : "Your referral link"}</h2>
+            <p>{profile?.referralCode
+              ? "Share your code or your link. Anyone who types your code when they connect, or opens your link, counts as your referral."
+              : "Create your link once: your wallet asks you to sign a short message (no transaction, no fee). After that it is saved here."}</p>
           </div>
         </div>
+        {profile?.username && (
+          <div className="referral-username-row">
+            <span>Username <strong>@{profile.username}</strong></span>
+            {!editingName && (
+              <button type="button" className="text-action" onClick={() => { setEditingName(true); setNameDraft(profile.username ?? ""); setNameMessage(""); }}>Change</button>
+            )}
+          </div>
+        )}
+        {editingName && profile?.username && (
+          <form className="referral-username-form" onSubmit={(event) => { event.preventDefault(); void submitUsername(); }}>
+            <label htmlFor="referral-username-input">New username</label>
+            <div className="referral-link-field">
+              <input id="referral-username-input" value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={20} />
+              <button className="referral-copy-button" type="submit" disabled={actionLoading || nameSaving || Boolean(usernameProblem(nameDraft))}>{nameSaving ? "Check your wallet…" : "Save"}</button>
+            </div>
+            <p className="referral-message">{usernameProblem(nameDraft) ?? "You can change your username once every 30 days."} <button type="button" className="text-action" onClick={() => setEditingName(false)}>Cancel</button></p>
+          </form>
+        )}
+        {nameMessage && <p className="referral-message" role="status">{nameMessage}</p>}
+        {profile?.referralCode && (
+          <div className="referral-code-box">
+            <div>
+              <span className="referral-code-label">YOUR REFERRAL CODE</span>
+              <strong className="referral-code-value">{profile.referralCode}</strong>
+            </div>
+            <button className="referral-copy-button" type="button" onClick={() => { void copyText(profile.referralCode ?? "", "Code copied."); }}>
+              <Copy size={16} /><span>{copyMessage === "Code copied." ? "Copied" : "Copy code"}</span>
+            </button>
+          </div>
+        )}
         <div className="referral-link-field">
           <span>{referralLink || (address ? `${address.slice(0, 8)}…${address.slice(-6)} · No link yet` : "Connect your wallet to get started")}</span>
           {referralLink ? (
@@ -188,17 +271,45 @@ export default function ReferralsPage({
                   </button>
           )}
         </div>
-        {copyMessage && <p className="referral-message" role="status">{copyMessage}</p>}
-        {referralCode && (
-          <div className="referral-link-field">
-            <span>Referral code detected: {referralCode}</span>
-            <button className="referral-copy-button" type="button" onClick={onAttributeReferral} disabled={!address || actionLoading}>
-              <Link2 size={16} /><span>{actionLoading ? "Working…" : "Register referral"}</span>
-            </button>
+        {profile?.referralCode && referralLink && (
+          <div className="referral-share-text">
+            <p>“{shareText}”</p>
+            <button type="button" className="text-action" onClick={() => { void copyText(shareText, "Message copied."); }}>{copyMessage === "Message copied." ? "Copied" : "Copy this message to share"}</button>
           </div>
         )}
-        {message && <p className="referral-message" role="status">{message}</p>}
+        {copyMessage && copyMessage !== "Referral link copied." && copyMessage !== "Code copied." && copyMessage !== "Message copied." && <p className="referral-message" role="status">{copyMessage}</p>}
       </section>
+      {address && !teamRole && (profile || personalStats) && (
+        <section className="referral-link-card">
+          <div className="referral-link-heading">
+            <div className="referral-link-icon"><Users size={21} /></div>
+            <div>
+              <h2>Who referred you?</h2>
+              <p>{referrerKnown
+                ? "You joined through someone's code or link. They get 20 points when your first prediction settles."
+                : canAddReferrer
+                  ? `Missed it when you connected? Type the code of the person who invited you. You can add it until your first prediction, or 7 days after joining${addReferrerLeft ? ` (${addReferrerLeft})` : ""}.`
+                  : personalStats?.addReferrerClosedReason ?? "Adding who referred you has closed for this wallet, because it has already predicted or joined more than 7 days ago."}</p>
+            </div>
+          </div>
+          {referredBy && (
+            <p className="referral-referred-by"><CheckCircle2 size={16} aria-hidden="true" /> <strong>{referredBy.username ? `@${referredBy.username}` : shortWallet(referredBy.wallet)}</strong>{referredBy.code ? ` · code ${referredBy.code}` : ""}. This can't be changed.</p>
+          )}
+          {canAddReferrer && (
+            <form onSubmit={(event) => { event.preventDefault(); if (referrerDraft.trim()) onAttributeReferral(referrerDraft.trim()); }}>
+              <label htmlFor="referrer-code-input" className="referral-input-label">Their referral code</label>
+              <div className="referral-link-field">
+                <input id="referrer-code-input" value={referrerDraft} onChange={(event) => setReferrerDraft(event.target.value.toUpperCase())} placeholder="e.g. CHIDI" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={64} />
+                <button className="referral-copy-button" type="submit" disabled={!address || actionLoading || !referrerDraft.trim()}>
+                  <Link2 size={16} /><span>{actionLoading ? "Working…" : "Add referrer"}</span>
+                </button>
+              </div>
+            </form>
+          )}
+          {message && <p className="referral-message" role="status">{message}</p>}
+        </section>
+      )}
+      {(!address || teamRole || !(profile || personalStats)) && message && <p className="referral-message" role="status">{message}</p>}
 
       </>}
       {activeReferralSection === "leaderboards" && <>
@@ -215,13 +326,13 @@ export default function ReferralsPage({
         </ResponsiveSectionTabs>
         <label className="leaderboard-search">
           <Search size={17} aria-hidden="true" />
-          <span className="leaderboard-search-label">Find a wallet</span>
+          <span className="leaderboard-search-label">Find a name or wallet</span>
           <input
             type="search"
             value={walletSearch}
             onChange={(event) => setWalletSearch(event.target.value)}
-            placeholder="Type the first 4 characters of a wallet address"
-            aria-label="Search leaderboard by wallet address"
+            placeholder="Type a username or the start of a wallet address"
+            aria-label="Search leaderboard by username or wallet address"
             autoComplete="off"
             spellCheck={false}
           />
@@ -236,23 +347,23 @@ export default function ReferralsPage({
           <div className="referral-table-wrap">
             {activeLeaderboard === "season" ? (
               filteredSeason.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : `No points yet in ${seasonName}`}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "The season board starts at zero on the 1st of each month (Lagos time). All-time totals never reset."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Points in {seasonName}</th></tr></thead><tbody>
-                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.points}</td></tr>)}
+              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Points in {seasonName}</th></tr></thead><tbody>
+                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.points}</td></tr>)}
               </tbody></table>
             ) : activeLeaderboard === "referral" ? (
               filteredReferrals.length === 0 ? <div className="referral-table-empty"><Users size={30} /><h3>{searchTerm ? "No matching wallet" : "No qualified referrals yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Qualified referrers will appear here after an invited wallet completes a qualifying prediction."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Total referrals</th><th>Points earned</th></tr></thead><tbody>
-                {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
+              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Total referrals</th><th>Points earned</th></tr></thead><tbody>
+                {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
               </tbody></table>
             ) : activeLeaderboard === "points" ? (
               filteredPoints.length === 0 ? <div className="referral-table-empty"><Medal size={30} /><h3>{searchTerm ? "No matching wallet" : "No points earned yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Wallets appear here after recorded proposals or qualifying trades earn points."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Points</th></tr></thead><tbody>
-                {filteredPoints.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.points}</td></tr>)}
+              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Points</th></tr></thead><tbody>
+                {filteredPoints.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.points}</td></tr>)}
               </tbody></table>
             ) : (
               filteredTotals.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : "No leaderboard activity yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Combined totals will appear once wallets earn points or qualify referrals."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Referrals</th><th>Referral points</th><th>Activity points</th><th>Total points</th></tr></thead><tbody>
-                {filteredTotals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td><td>{entry.activityPoints}</td><td><strong>{entry.totalPoints}</strong></td></tr>)}
+              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Referrals</th><th>Referral points</th><th>Activity points</th><th>Total points</th></tr></thead><tbody>
+                {filteredTotals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td><td>{entry.activityPoints}</td><td><strong>{entry.totalPoints}</strong></td></tr>)}
               </tbody></table>
             )}
           </div>

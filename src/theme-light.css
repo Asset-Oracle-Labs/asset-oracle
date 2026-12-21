@@ -565,6 +565,61 @@
 :root[data-theme="light"] .points-card-breakdown li {
     border-bottom: 1px solid var(--ao-border, rgba(217, 217, 217, 0.2))
 }
+:root[data-theme="light"] .profile-setup-backdrop {
+    background: rgba(249, 250, 250, 0.86)
+}
+:root[data-theme="light"] .profile-setup {
+    background: var(--secondary, #FFFFFF);
+    border: 1px solid var(--border, #DDD7CB);
+    box-shadow: 0 30px 80px rgba(11, 31, 42, 0.099)
+}
+:root[data-theme="light"] .profile-setup-icon {
+    background: rgba(18, 217, 245, 0.18);
+    color: var(--accent, #0A7F99)
+}
+:root[data-theme="light"] .profile-setup-head p {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .profile-setup label {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .profile-setup input:not([type="checkbox"]) {
+    border: 1px solid var(--border, #DDD7CB);
+    background: var(--background, #F7F5F0);
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .profile-setup input:not([type="checkbox"]):focus {
+    border-color: var(--accent, #09B5CE);
+    box-shadow: 0 0 0 3px rgba(9, 194, 220, 0.09)
+}
+:root[data-theme="light"] .profile-setup-hint {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .profile-setup-hint.is-good {
+    color: #0FB37A
+}
+:root[data-theme="light"] .profile-setup-hint.is-bad {
+    color: #B3260F
+}
+:root[data-theme="light"] .profile-setup-risk {
+    background: var(--background, #F7F5F0);
+    border: 1px solid var(--border, #DDD7CB)
+}
+:root[data-theme="light"] .profile-setup-risk-title {
+    color: var(--highlight, #0A7F99)
+}
+:root[data-theme="light"] .profile-setup .profile-setup-check {
+    color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .profile-setup-check input {
+    accent-color: var(--accent, #0A7F99)
+}
+:root[data-theme="light"] .profile-setup-error {
+    color: #B3260F
+}
+:root[data-theme="light"] .profile-setup-foot {
+    color: var(--muted, #5B6B73)
+}
 :root[data-theme="light"] .proposal-image-label {
     color: #5B6B73
 }
@@ -1572,6 +1627,20 @@
 }
 :root[data-theme="light"] .status-light.unknown {
     color: var(--ao-muted, #5B6B73)
+}
+:root[data-theme="light"] .referral-code-box {
+    background: rgba(11, 31, 42, 0.052)
+}
+:root[data-theme="light"] .referral-share-text {
+    border: 1px solid rgba(212, 219, 221, 0.2);
+    background: rgba(18, 217, 245, 0.075)
+}
+:root[data-theme="light"] .referral-referred-by {
+    border: 1px solid rgba(23, 191, 133, 0.35);
+    background: rgba(46, 230, 166, 0.105)
+}
+:root[data-theme="light"] .referral-referred-by svg {
+    color: #0FB37A
 }
 :root[data-theme="light"] .settings-head p {
     color: var(--muted, #4C5464)

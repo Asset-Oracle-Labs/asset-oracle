@@ -1,0 +1,16 @@
+/* Username, personal referral code and "who referred you" on the Referrals page (owner, 21 Dec 2026). */
+.referral-username-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+.referral-username-row strong { color: var(--text); }
+.referral-username-form { display: grid; gap: 8px; margin-bottom: 14px; }
+.referral-username-form label,
+.referral-input-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.referral-link-field > input { flex: 1 1 auto; min-width: 0; min-height: 40px; border: 0; background: transparent; color: var(--text); font-size: 16px; font-family: Inter, system-ui, sans-serif; outline: none; }
+.referral-code-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 16px 16px 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: rgba(7, 26, 36, 0.65); }
+.referral-code-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--muted); }
+.referral-code-value { display: block; margin-top: 2px; font-size: 32px; font-weight: 800; letter-spacing: 0.04em; color: var(--highlight); overflow-wrap: anywhere; }
+.referral-share-text { display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(141, 169, 179, 0.2); background: rgba(18, 217, 245, 0.05); }
+.referral-share-text p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.referral-share-text .text-action { justify-self: start; }
+.referral-referred-by { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(46, 230, 166, 0.35); background: rgba(46, 230, 166, 0.07); color: var(--text); font-size: 14px; }
+.referral-referred-by svg { color: #5DF2BE; }
+.leaderboard-wallet-address { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); font-weight: 400; }

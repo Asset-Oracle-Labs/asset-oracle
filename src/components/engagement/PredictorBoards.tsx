@@ -8,7 +8,9 @@ import BrandedSelect from "../BrandedSelect";
 import { NETWORK } from "../../config/network";
 
 const CATEGORIES = ["Digital Assets", "Sports", "Economics", "Regional", "RWA"] as const;
-const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+const shortAddress = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+/** "@chidi" when the wallet has a username (owner, 21 Dec 2026), else the short address. */
+const short = (wallet: string, username?: string | null) => username ? `@${username}` : shortAddress(wallet);
 function left(iso: string, now: number): string {
   const ms = Date.parse(iso) - now;
   if (ms <= 0) return "ending now";
@@ -34,7 +36,7 @@ export default function PredictorBoards({ address }: { address?: string }) {
             <strong>Weekly prediction competition</strong>
             <p>Best win rate this week wins, with at least {competition.data.minimumSettled ?? 10} settled predictions{!NETWORK.isTestnet && competition.data.prizes ? `: ${competition.data.prizes}` : "."}{!NETWORK.isTestnet && competition.data.sponsor ? ` Sponsored by ${competition.data.sponsor}.` : ""}{NETWORK.isTestnet ? "" : " The owner checks the top 10 before prizes are paid."}</p>
             {competition.data.top.length > 0 && (
-              <p className="competition-left">Leading now: {competition.data.top.slice(0, 3).map((row) => `${short(row.wallet)} ${row.winRate}% (${row.wins} of ${row.settled})`).join(" · ")}</p>
+              <p className="competition-left">Leading now: {competition.data.top.slice(0, 3).map((row) => `${short(row.wallet, row.username)} ${row.winRate}% (${row.wins} of ${row.settled})`).join(" · ")}</p>
             )}
             <p className="competition-left">{left(competition.data.endsAt, now)} · ends Sunday midnight, Lagos time</p>
           </div>
@@ -56,7 +58,7 @@ export default function PredictorBoards({ address }: { address?: string }) {
           {rows.map((row) => (
             <li key={row.wallet} className={address && row.wallet === address.toLowerCase() ? "mine" : ""}>
               <span className="predictor-rank">{row.rank}</span>
-              <a href={`/stats?wallet=${row.wallet}`}>{short(row.wallet)}</a>
+              <a href={`/stats?wallet=${row.wallet}`} title={row.wallet}>{short(row.wallet, row.username)}</a>
               <span className="predictor-score"><strong>{row.wins}</strong> of {row.settled} · {row.winRate}%</span>
             </li>
           ))}
