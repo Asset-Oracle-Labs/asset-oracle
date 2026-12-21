@@ -14,6 +14,20 @@ import { chainNameFor, REWARDS_POT_ABI, rewardsPotFor, rewardTokenDecimals } fro
 
 type Sign = (message: string) => Promise<string>;
 
+/** The ambassadors' Telegram group (owner, 21 Dec 2026). */
+export const AMBASSADOR_TELEGRAM_URL = "https://t.me/+I4Y7SlcXkjFkZjZk";
+const TELEGRAM_PATH = "M21.9 3.4 18.7 20c-.2 1.2-.9 1.5-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6.1 13.6l-5-1.6c-1.1-.3-1.1-1.1.2-1.6L20.8 2c.9-.3 1.7.2 1.1 1.4Z";
+
+function JoinTelegramGroup() {
+  return (
+    <a className="primary-button ambassador-telegram" href={AMBASSADOR_TELEGRAM_URL} target="_blank" rel="noopener noreferrer"
+      style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none", width: "fit-content" }}>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d={TELEGRAM_PATH} /></svg>
+      Join ambassadors group
+    </a>
+  );
+}
+
 /**
  * "Become an ambassador" and, once approved, the Ambassador dashboard (agreed by the founder on 21 Dec 2026).
  * Applying needs a connected wallet. The dashboard shows status, targets, points, content, weekly earnings with a
@@ -69,6 +83,7 @@ export default function AmbassadorPage({ address, signMessage, onConnect }: { ad
         </div>
       )}
       {address && dashboard && <Dashboard address={address} signMessage={signMessage} data={dashboard} onChange={() => void load()} />}
+      <div className="account-record-section"><JoinTelegramGroup /></div>
       <ProgrammeRules />
     </section>
   );
@@ -105,6 +120,7 @@ function ApplicationForm({ address, signMessage, onDone }: { address: string; si
   const field = { width: "100%", minHeight: 42, padding: "8px 10px", borderRadius: 10, font: "inherit" } as const;
 
   async function submit() {
+    if (!questions?.filter((q) => q.kind === "confirm").every((q) => answers[q.id] === true)) return;
     setBusy(true); setError("");
     try {
       await applyAmbassador(address, signMessage, answers);
@@ -115,6 +131,8 @@ function ApplicationForm({ address, signMessage, onDone }: { address: string; si
   }
 
   if (!questions) return error ? <p role="alert">{error}</p> : <p role="status">Loading the form…</p>;
+  // Send application stays unavailable until both confirmations (age and rules) are ticked.
+  const confirmed = questions.filter((q) => q.kind === "confirm").every((q) => answers[q.id] === true);
   return (
     <form className="account-record-section ambassador-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <p>Applying as {shortWallet(address)}. Every question is required unless it says optional.</p>
@@ -155,7 +173,8 @@ function ApplicationForm({ address, signMessage, onDone }: { address: string; si
         </div>
       ))}
       {error && <p role="alert">{error}</p>}
-      <button className="primary-button" type="submit" disabled={busy}>{busy ? "Sending…" : "Send application"}</button>
+      <button className="primary-button" type="submit" disabled={busy || !confirmed}>{busy ? "Sending…" : "Send application"}</button>
+      {!confirmed && <p className="disabled-note">Tick both boxes above to send your application.</p>}
     </form>
   );
 }
