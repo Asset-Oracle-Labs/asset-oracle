@@ -22,7 +22,8 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
       { label: "Markets", page: "Markets" },
       { label: "Referrals", page: "Referrals" },
       { label: "Developers", page: "Developers" },
-      { label: "Connect your AI", page: "Agents" },
+      // Connect your AI is mainnet only (owner, 21 Dec 2026).
+      ...(NETWORK.isTestnet ? [] : [{ label: "Connect your AI", page: "Agents" as Page }]),
     ],
   },
   {
@@ -69,7 +70,8 @@ const networkCredits: Credit[] = NETWORK.isTestnet
 
 const credits: Credit[] = [
   ...networkCredits,
-  ...partners.map((partner) => ({
+  // Owllet Pay is mainnet only (owner, 21 Dec 2026), so the testnet footer leaves out its credit.
+  ...partners.filter((partner) => !(NETWORK.isTestnet && partner.name === "Owllet Pay")).map((partner) => ({
     key: `partner-${partner.name}`, label: "Partner", name: partner.name, href: partner.href, title: partner.title, logo: partner.logo, logo2x: partner.logo2x,
   })),
 ];

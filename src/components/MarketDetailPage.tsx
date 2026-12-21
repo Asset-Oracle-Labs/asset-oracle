@@ -215,7 +215,8 @@ function MarketDetailPage({
         <PositionTrade marketId={BigInt(validOnchainMarketId)} managerAddress={NETWORK.marketManagerAddress} closeTime={validCloseTime} />
         <AddToParlay marketId={validOnchainMarketId} question={question} closeTime={validCloseTime} />
       </>}
-      {validOnchainMarketId && <PracticePanel marketId={validOnchainMarketId} closed={marketClosed} />}
+      {/* Free practice is mainnet only (owner, 21 Dec 2026): testnet tokens are already free. */}
+      {!NETWORK.isTestnet && validOnchainMarketId && <PracticePanel marketId={validOnchainMarketId} closed={marketClosed} />}
 
       {!validOnchainMarketId && (
         <div className="market-detail-status market-detail-status-setup">

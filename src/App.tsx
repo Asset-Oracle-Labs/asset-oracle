@@ -1285,7 +1285,7 @@ export default function App() {
     if (page === "Home") {
       return (
         <>
-        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} onOpenAgents={() => navigateTo("Agents")} />
+        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} onOpenAgents={NETWORK.isTestnet ? undefined : () => navigateTo("Agents")} />
         <HomePage
           markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
@@ -1572,7 +1572,8 @@ export default function App() {
         <span />
       </div>
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
-      <RiskNotice />
+      {/* The 18+ real-money notice is mainnet only (owner, 21 Dec 2026). */}
+      {!NETWORK.isTestnet && <RiskNotice />}
       <Header
         page={page}
         navItems={navItems}

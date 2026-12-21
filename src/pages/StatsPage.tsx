@@ -7,6 +7,7 @@ import { getWalletStats } from "../markets/marketApi";
 import "./sitePages.css";
 import "../components/engagement/engagement.css";
 import "./milestone4Pages.css";
+import { NETWORK } from "../config/network";
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
@@ -53,7 +54,7 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
           <article><span><Target size={15} aria-hidden="true" /> Win rate</span><strong>{data.winRate === null ? "–" : `${data.winRate}%`}</strong><p>{data.wins} of {data.settled} results right</p></article>
           <article><span><BarChart3 size={15} aria-hidden="true" /> Predictions</span><strong>{data.predictions}</strong><p>{data.predictions - data.settled} still open or refunded</p></article>
           <article><span><Flame size={15} aria-hidden="true" /> Streak</span><strong>{data.currentStreak}</strong><p>Best: {data.bestStreak} in a row</p></article>
-          <article><span><Award size={15} aria-hidden="true" /> Practice</span><strong>{data.practice.balance.toLocaleString()}</strong><p>{data.practice.wins} of {data.practice.settled} practice picks right</p></article>
+          {!NETWORK.isTestnet && <article><span><Award size={15} aria-hidden="true" /> Practice</span><strong>{data.practice.balance.toLocaleString()}</strong><p>{data.practice.wins} of {data.practice.settled} practice picks right</p></article>}
         </div>
 
         <section className="stats-section">

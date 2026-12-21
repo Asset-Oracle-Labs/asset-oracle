@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { getCompetition, getPredictorBoard } from "../../markets/marketApi";
 import BrandedSelect from "../BrandedSelect";
+import { NETWORK } from "../../config/network";
 
 const CATEGORIES = ["Digital Assets", "Sports", "Economics", "Regional", "RWA"] as const;
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
@@ -31,7 +32,7 @@ export default function PredictorBoards({ address }: { address?: string }) {
           <Trophy size={20} aria-hidden="true" />
           <div>
             <strong>Weekly prediction competition</strong>
-            <p>Best win rate this week wins, with at least {competition.data.minimumSettled ?? 10} settled predictions{competition.data.prizes ? `: ${competition.data.prizes}` : "."}{competition.data.sponsor ? ` Sponsored by ${competition.data.sponsor}.` : ""} The owner checks the top 10 before prizes are paid.</p>
+            <p>Best win rate this week wins, with at least {competition.data.minimumSettled ?? 10} settled predictions{!NETWORK.isTestnet && competition.data.prizes ? `: ${competition.data.prizes}` : "."}{!NETWORK.isTestnet && competition.data.sponsor ? ` Sponsored by ${competition.data.sponsor}.` : ""}{NETWORK.isTestnet ? "" : " The owner checks the top 10 before prizes are paid."}</p>
             {competition.data.top.length > 0 && (
               <p className="competition-left">Leading now: {competition.data.top.slice(0, 3).map((row) => `${short(row.wallet)} ${row.winRate}% (${row.wins} of ${row.settled})`).join(" · ")}</p>
             )}

@@ -4,6 +4,7 @@ import { AiAppLogo } from "../components/aiAppLogos";
 import { AI_APPS, EXAMPLE_PROMPTS, MCP_CONNECTOR_URL, type AiApp } from "../config/aiApps";
 import "./sitePages.css";
 import "./agentsPage.css";
+import { NETWORK } from "../config/network";
 
 // Agent allowances (next contract version): loaded only on /agents/allowance, so the Agents page itself stays light.
 const AgentAllowancePanel = lazy(() => import("../components/AgentAllowancePanel"));
@@ -115,10 +116,13 @@ export default function AgentsPage({ onBack, onOpenDevelopers }: AgentsPageProps
         </div>
       </div>
 
-      <div className="site-section">
-        <h2>No tap for every action</h2>
-        <p className="site-note">With Asset Oracle's next contract version, you can give your AI an allowance: a daily budget and the actions it may take, confirmed once in your wallet and cancelled any time. <a href="/agents/allowance">Set up or manage an allowance</a>.</p>
-      </div>
+      {/* Agent allowances are mainnet only (owner, 21 Dec 2026). */}
+      {!NETWORK.isTestnet && (
+        <div className="site-section">
+          <h2>No tap for every action</h2>
+          <p className="site-note">With Asset Oracle's next contract version, you can give your AI an allowance: a daily budget and the actions it may take, confirmed once in your wallet and cancelled any time. <a href="/agents/allowance">Set up or manage an allowance</a>.</p>
+        </div>
+      )}
 
       <div className="site-section">
         <h2>Things to ask</h2>
