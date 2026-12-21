@@ -22,6 +22,8 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
       { label: "Markets", page: "Markets" },
       { label: "Referrals", page: "Referrals" },
       { label: "Developers", page: "Developers" },
+      // The Ambassador page is linked only here, so people who apply came looking for it (owner, 21 Dec 2026).
+      { label: "Ambassadors", page: "Ambassador" },
       // Connect your AI is mainnet only (owner, 21 Dec 2026).
       ...(NETWORK.isTestnet ? [] : [{ label: "Connect your AI", page: "Agents" as Page }]),
     ],

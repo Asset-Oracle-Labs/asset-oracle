@@ -11,7 +11,6 @@ import {
   House,
   ShieldCheck,
   Trophy,
-  Megaphone,
   CircleHelp,
   LifeBuoy,
   BookOpen,
@@ -594,10 +593,6 @@ export default function App() {
       { label: "Portfolio", icon: BriefcaseBusiness },
       { label: "Referrals", icon: Trophy },
     ];
-    // Rewards programme: any connected wallet outside the team can apply; approved ambassadors see their dashboard here.
-    if (address && !isAdmin && walletRole?.role !== "MARKET_CREATOR" && walletRole?.role !== "REGIONAL_CREATOR" && !canAccessValidatorDashboard) {
-      items.push({ label: "Ambassador", icon: Megaphone });
-    }
 
     if (isAdmin) {
       items.push({ label: "Admin", icon: ShieldCheck }, { label: "Guide", icon: BookOpen });
@@ -617,7 +612,7 @@ export default function App() {
     if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
-  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage, address]);
+  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();

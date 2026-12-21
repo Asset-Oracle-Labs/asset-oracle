@@ -18,7 +18,7 @@ Points track contribution. They have no set value and are not a token, cash or a
 
 ## Ambassadors
 
-1. **Apply** on the Ambassador page with a connected wallet. Your application shows as under review until the
+1. **Apply** on the Ambassador page (linked in the site footer) with a connected wallet. Your application shows as under review until the
    founder approves or declines it. After a decline you can apply again in 30 days.
 2. **Trial:** 30 days, points only. Bring 10 real users to pass.
 3. **Levels:** each month's level comes from the real users you brought the month before.
