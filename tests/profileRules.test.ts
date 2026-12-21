@@ -15,10 +15,12 @@ test("referral codes are 5 to 8 letters or numbers", () => {
 });
 
 test("team-like names are refused, but the owner may use them as a username", () => {
-  for (const name of ["admin", "Asset_Oracle", "official1", "support", "owner", "dreazy"]) assert.equal(isReservedName(name), true, name);
-  for (const name of ["steam", "teamwork", "chidi"]) assert.equal(isReservedName(name), false, name);
+  for (const name of ["admin", "Asset_Oracle", "official1", "support", "owner"]) assert.equal(isReservedName(name), true, name);
+  for (const name of ["steam", "teamwork", "chidi", "dreazy"]) assert.equal(isReservedName(name), false, name);
   assert.notEqual(codeProblem("ADMIN1"), null);
-  assert.equal(usernameProblem("Dreazy", true), null);
+  assert.equal(usernameProblem("Admin", true), null);
+  assert.equal(usernameProblem("Dreazy"), null, "free for anyone");
+  assert.equal(codeProblem("CHIDI"), null);
 });
 
 test("the code starts as the username's letters and numbers, in capitals, at most 8", () => {
