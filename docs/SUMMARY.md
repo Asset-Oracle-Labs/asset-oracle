@@ -19,6 +19,7 @@
 * [Market Categories](market-categories.md)
 * [Participating in a Market](participating.md)
 * [Fees](fees.md)
+* [Ambassadors and affiliates](ambassadors.md)
 * [Market Lifecycle](market-lifecycle.md)
 * [Market Proposals](market-proposals.md)
 * [Resolution and Evidence](resolution.md)

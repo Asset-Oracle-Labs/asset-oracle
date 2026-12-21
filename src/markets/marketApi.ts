@@ -1633,3 +1633,105 @@ export async function checkOwlletPaySession(address: string, sessionId: string) 
     `/api/owllet/sessions/${encodeURIComponent(sessionId)}/session`, { method: "POST", body: JSON.stringify({ address }) },
   );
 }
+
+// ----- Rewards programme (agreed by the founder on 21 Dec 2026) -----
+
+export type ApplicationQuestion = {
+  id: string; label: string; kind: "text" | "email" | "choice" | "multi" | "long" | "confirm";
+  required: boolean; max?: number; options?: readonly string[];
+};
+export type ApplicationStatus =
+  | { state: "NONE" }
+  | { state: "PENDING"; submittedAt: string }
+  | { state: "DECLINED"; decidedAt: string; canApplyAgainAt: string }
+  | { state: "AMBASSADOR" };
+export type AmbassadorReferral = {
+  wallet: string; username: string | null; state: "flagged" | "waiting" | "active" | "quiet";
+  lastActiveAt: string | null; predictions: number;
+  /** Per chain id, in that chain's USDT smallest unit. */
+  earnedThisWeek: Record<string, string>;
+};
+export type AmbassadorDashboard = {
+  status: "TRIAL" | "ACTIVE";
+  trialEndsAt: string | null; trialDaysLeft: number | null; trialRealUsers: number | null; trialTarget: number;
+  month: string; realUsersThisMonth: number; monthlyTarget: number; missedMonths: number;
+  level: string | null; levelShareBps: number; nextLevel: { level: string; needed: number } | null;
+  points: { earned: number; held: number; cancelled: number };
+  content: Array<{ id: string; url: string; note: string; status: string; points: number; submittedAt: string }>;
+  earnings: { thisWeek: Record<string, string>; weeks: Array<{ chainId: number; weekId: string; weekStart: string; amount: string; status: string }> };
+  referrals: AmbassadorReferral[];
+};
+export type RewardWeek = { chainId: number; weekId: string; weekStart: string; amount: string; status: string; claimableFrom: string | null; proof: string[] };
+
+export async function getApplicationQuestions() {
+  return request<{ questions: ApplicationQuestion[] }>("/api/ambassadors/application-questions");
+}
+
+export async function getMyAmbassador(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ application: ApplicationStatus; dashboard: AmbassadorDashboard | null }>("/api/ambassadors/me/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+export async function applyAmbassador(address: string, signMessage: (message: string) => Promise<string>, answers: Record<string, unknown>) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ status: ApplicationStatus }>("/api/ambassadors/apply/session", {
+    method: "POST", body: JSON.stringify({ address, answers }),
+  });
+}
+
+export async function submitAmbassadorContent(address: string, signMessage: (message: string) => Promise<string>, input: { url: string; note: string }) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/ambassadors/content/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+
+export async function getRewardClaims(address: string) {
+  return request<{ wallet: string; weeks: RewardWeek[] }>(`/api/rewards/claims/${address}`);
+}
+
+export async function getMonthlyReferralBoard(month?: string) {
+  return request<{ month: string | null; leaderboard: Array<{ rank: number; wallet: string; username: string | null; realUsers: number; ambassador: boolean }> }>(
+    `/api/rewards/referral-leaderboard/monthly${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+  );
+}
+
+export type AmbassadorApplication = {
+  wallet: string; username: string | null; status: string; submittedAt: string; decidedAt: string | null;
+  answers: Record<string, string | string[] | boolean>;
+  activity: { predictions: number; firstPredictionAt: string | null; lastPredictionAt: string | null; points: number; verifiedReferrals: number };
+};
+
+export async function getAmbassadorApplications(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ applications: AmbassadorApplication[] }>("/api/ambassadors/admin/applications/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function decideAmbassadorApplication(address: string, signMessage: (message: string) => Promise<string>, wallet: string, decision: "APPROVE" | "DECLINE") {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/ambassadors/admin/applications/decide/session", {
+    method: "POST", body: JSON.stringify({ address, wallet, decision }),
+  });
+}
+
+export type AmbassadorContentItem = { id: string; wallet: string; username: string | null; url: string; note: string; status: string; points: number; submittedAt: string };
+
+export async function getAmbassadorContentQueue(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ content: AmbassadorContentItem[] }>("/api/ambassadors/admin/content/session", { method: "POST", body: JSON.stringify({ address }) });
+}
+
+export async function decideAmbassadorContent(address: string, signMessage: (message: string) => Promise<string>, input: { id: string; decision: "APPROVE" | "DECLINE"; points?: number }) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/ambassadors/admin/content/decide/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+
+export async function flagAmbassadorReferral(address: string, signMessage: (message: string) => Promise<string>, input: { invitedWallet: string; reason: string }) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/ambassadors/admin/flag/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+
+export async function removeAmbassadorForAbuse(address: string, signMessage: (message: string) => Promise<string>, input: { wallet: string; reason: string }) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true; pointsWiped: number }>("/api/ambassadors/admin/remove-abuse/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}

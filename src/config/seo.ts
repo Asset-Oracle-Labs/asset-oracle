@@ -29,6 +29,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   History: { path: "/history", title: "History | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   "My Proposals": { path: "/my-proposals", title: "My Proposals | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   Referrals: { path: "/referrals", title: "Referrals | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
+  Ambassador: { path: "/ambassador", title: "Ambassador | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   Admin: { path: "/admin", title: "Admin | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   "Market Creators": { path: "/market-creators", title: "Market Creators | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },
   "Support Admin": { path: "/support-admin", title: "Support Admin | Asset Oracle", description: DEFAULT_DESCRIPTION, index: false },

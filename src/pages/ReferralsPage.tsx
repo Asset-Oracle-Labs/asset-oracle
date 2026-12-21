@@ -1,6 +1,7 @@
 import "./referralProfile.css";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import MonthlyReferralBoard from "../components/MonthlyReferralBoard";
 import { getAmbassadorWallets, type PersonalReferralStats, type WalletProfile } from "../markets/marketApi";
 import { displayName, timeLeft, usernameProblem } from "../utils/profileRules";
 import { ambassadorSet, isAmbassadorWallet, shortWallet } from "../utils/ambassadors";
@@ -210,7 +211,7 @@ export default function ReferralsPage({
           <span className="referral-stat-icon"><Gift size={19} /></span>
           <span>Referral points earned</span>
           <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : address ? "0" : "—"}</strong>
-          <small>{personalStats ? "20 points when a referral's first prediction settles." : teamRole ? "Not available for team wallets." : address ? "20 points when a referral's first prediction settles." : "Connect your wallet to see your points."}</small>
+          <small>{personalStats ? "20 points per real user, held 14 days." : teamRole ? "Not available for team wallets." : address ? "20 points per real user, held 14 days." : "Connect your wallet to see your points."}</small>
         </article>
       </div>
 
@@ -285,7 +286,7 @@ export default function ReferralsPage({
             <div>
               <h2>Who referred you?</h2>
               <p>{referrerKnown
-                ? "You joined through someone's code or link. They get 20 points when your first prediction settles."
+                ? "You joined through someone's code or link. Once you've made 3 predictions on 3 different days, you get 50 bonus points and they get 20."
                 : canAddReferrer
                   ? `Missed it when you connected? Type the code of the person who invited you. You can add it until your first prediction, or 7 days after joining${addReferrerLeft ? ` (${addReferrerLeft})` : ""}.`
                   : personalStats?.addReferrerClosedReason ?? "Adding who referred you has closed for this wallet, because it has already predicted or joined more than 7 days ago."}</p>
@@ -369,6 +370,7 @@ export default function ReferralsPage({
         )}
         <div className="referral-table-footer"><ShieldCheck size={16} />Only qualified referrals and verified activity earn points.</div>
       </section>
+      <MonthlyReferralBoard />
       <section className="referral-rules-card">
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>Points schedule</h2></div>
         {[
@@ -377,7 +379,9 @@ export default function ReferralsPage({
           ["+10", "Being right", "Plus 10 when your side wins."],
           ["+35", "Daily streak", "5 points for each day in a row you predict, up to 35 (7 days)."],
           ["2 + 3", "Quick Rounds", "2 for each round that ends UP or DOWN, plus 3 when you called it right. Stake at least 1 unit. At most 100 a day."],
-          ["20", "Refer a participant", "When the invited wallet's first prediction settles."],
+          ["20", "Refer a real user", "When the person you invited has made 3 predictions on 3 different days. Held for 14 days, and cancelled if the referral is flagged."],
+          ["+10", "Referral's 10th prediction", "When a real user you referred makes their 10th prediction."],
+          ["50", "Join with a code", "For the new user, once they've made 3 predictions on 3 different days."],
           ["50", "Paid market proposal published", "When your proposal goes live on-chain."],
           ["15", "Validator vote", "For each vote that matches the final result."],
           ["×2", "Holder booster", "Hold 100,000+ SHALOM through the past week, or an AssetClaw Genesis 625 NFT, and every point above counts double."],
@@ -395,11 +399,11 @@ export default function ReferralsPage({
         </div>
         <div className="referral-rule">
           <span>02</span>
-          <div><strong>The invited wallet makes its first qualifying prediction</strong><p>The referral is registered only after the first qualifying prediction is confirmed. Link clicks and wallet connections alone do not count.</p></div>
+          <div><strong>The invited wallet becomes a real user</strong><p>It counts once it has made 3 predictions on 3 different days. Link clicks and wallet connections alone do not count. Each wallet can have only one referrer, and it can't be changed.</p></div>
         </div>
         <div className="referral-rule">
           <span>03</span>
-          <div><strong>Anti-abuse checks pass</strong><p>The system rejects self-referrals and flags suspicious repeated activity. IP signals may support abuse detection, but shared networks alone should not automatically disqualify users.</p></div>
+          <div><strong>Anti-abuse checks pass</strong><p>Self-referrals and your own linked wallets don't count. Shared networks are flagged for review. Wallets funded from the referrer's own wallet are flagged, and an ambassador who does this is removed and loses all points.</p></div>
         </div>
       </section>
 
