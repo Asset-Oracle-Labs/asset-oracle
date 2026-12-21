@@ -165,7 +165,7 @@ function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolea
 
 const PICKED_KEY = "ao-quick-asset";
 /** Under the stake cards: how the player's own start price and the round's result price differ. */
-const START_PRICE_NOTE = "Your start price is the price when your bet went through. Every bet in a round is judged from the same price, the one when betting closes, so a bet made earlier in the round can start a little away from it.";
+const START_PRICE_NOTE = "Your start price is the price when your bet went through. The result is judged from the round's own price when betting closes (\"Judged from\"), the same for every bet in the round, so it can be a little away from your start price.";
 
 /** The asset picker (when more than one asset is on) and the rounds for the picked asset. */
 export default function QuickRoundsPanel() {
@@ -564,10 +564,10 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     const sourceTitle = stake.view?.startSource ? `From ${sourceName(stake.view.startSource)}` : undefined;
     const rows: [string, ReactNode][] = [["Your start price", yours !== null ? dollars(yours) : <span className="qr-muted">{feed.status === "error" ? "Not available" : "Finding it…"}</span>]];
     if (state === S.AWAITING) rows.push(["Close price", <span className="qr-muted">Coming in about a minute</span>]);
-    else if (priceNow !== null) rows.push(["Price now", <>{dollars(priceNow)}{yours !== null ? <> {moveText(yours, priceNow)}</> : null}</>]);
-    rows.push(["Result judged from", state === S.BETTING || judged === 0
-      ? <span className="qr-muted">Price at {clock(stake.round)}, when betting closes</span>
-      : <span title={sourceTitle}>{dollars(judged)} <span className="qr-muted">at {clock(stake.round)}</span></span>]);
+    else if (priceNow !== null) rows.push(["Price now", <>{dollars(priceNow)}{yours !== null ? <span className="qr-card-move">{moveText(yours, priceNow)}</span> : null}</>]);
+    rows.push(["Judged from", state === S.BETTING || judged === 0
+      ? <span className="qr-muted">Set at {clock(stake.round)}</span>
+      : <span title={sourceTitle}>{dollars(judged)}</span>]);
     const ahead = state === S.LIVE && priceNow !== null ? aheadSoFar(stake.up, judged, priceNow) : null;
     const right = state === S.BETTING ? countdown(stake.round - now) : state === S.LIVE ? countdown(stake.round + ROUND - now) : "…";
     return (
@@ -602,8 +602,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
           {priceRows([
             ["Your start price", yours !== null ? dollars(yours) : <span className="qr-muted">—</span>],
-            ["Close price", <>{usd(view.endPrice)}{yours !== null && view.endPrice !== 0n ? <> {moveText(yours, contractPrice(view.endPrice))}</> : null}</>],
-            ["Result judged from", <>{usd(view.startPrice)} <span className="qr-muted">at {clock(stake.round)}</span></>],
+            ["Close price", <>{usd(view.endPrice)}{yours !== null && view.endPrice !== 0n ? <span className="qr-card-move">{moveText(yours, contractPrice(view.endPrice))}</span> : null}</>],
+            ["Judged from", usd(view.startPrice)],
             ["Round move", same ? <span className="qr-muted">Same price, refunded</span> : moveText(contractPrice(view.startPrice), contractPrice(view.endPrice))],
           ])}
           {stake.claimed && <span className="qr-muted qr-small">Collected</span>}
