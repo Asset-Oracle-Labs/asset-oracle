@@ -105,6 +105,7 @@
   border: 0; background: rgba(7, 26, 36, .6); color: var(--text); cursor: pointer;
 }
 .notification-panel li button span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.notification-panel li button .notification-reason { font-size: 12px; font-style: italic; }
 .notification-empty { margin: 4px; color: var(--muted); font-size: 14px; }
 
 /* ---------- Telegram alerts card ---------- */

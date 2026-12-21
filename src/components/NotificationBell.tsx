@@ -12,6 +12,7 @@ import type { Page } from "./Nav";
  * In-app notifications, with no setup. Payouts and refunds are sent automatically, so the bell says what already
  * happened (owner's request, 12 Dec 2026): a result came in, winnings or a refund were paid into the wallet, and points
  * earned. Also results under review and markets you follow. Items you have opened are remembered on this device.
+ * A refund says why under it (21 Dec 2026). Tapping an item tied to a market opens that market.
  */
 
 const SEEN_KEY = "asset-oracle:notifications-seen";
@@ -105,6 +106,7 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
                   <button type="button" onClick={() => { setOpen(false); if (item.marketId) onOpenMarket(item.marketId); else onNavigate(item.page); }}>
                     <strong>{item.title}</strong>
                     <span>{item.detail}</span>
+                    {item.reason && <span className="notification-reason">{item.reason}</span>}
                   </button>
                 </li>
               ))}

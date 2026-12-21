@@ -1409,6 +1409,8 @@ export type WalletNotification = {
   key: string; kind: "paid" | "refunded" | "result" | "points"; at: string; chainId: number;
   marketId: string | null; question: string | null; amount: string | null; outcome: "YES" | "NO" | null;
   points: number | null; pointsFor: string | null;
+  /** Refunds only: why the market was refunded (absent from older servers, null when unknown). */
+  refundReason?: "one_sided" | "invalid" | "cancelled" | "timed_out" | null;
 };
 /** The bell: results, winnings and refunds paid into the wallet, and points earned (public data, no signature). */
 export async function getWalletNotifications(address: string) {
