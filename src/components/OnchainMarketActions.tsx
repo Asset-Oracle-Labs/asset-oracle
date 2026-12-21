@@ -30,6 +30,7 @@ import { disputeWindowText, durationLeft } from "../utils/disputeWindow";
 import { VERIFY_QUESTION_STATUS, assetOracleVerifyAbi, marketManagerV5Abi } from "../contracts/assetOracleVerify";
 import { ensureWalletSession, stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
+import { checkManager, managerCheckMessage, managerRetryDelayMs, type ManagerCheck } from "../utils/managerCheck";
 import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
 import { influenceRoom, type MarketInfluence } from "../utils/marketInfluence";
 import { bridgedUsdtNote, chainCapMessage, chainStakeCaps, isBridgedUsdtChain } from "../utils/bridgedStablecoin";
@@ -87,7 +88,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   // A YES / NO tap on a market card arrives as ?side=yes|no: that side is picked.
   const [yesSide, setYesSide] = useState(() => new URLSearchParams(window.location.search).get("side") !== "no");
   const [codeVerified, setCodeVerified] = useState(false);
-  const [managerCompatible, setManagerCompatible] = useState(false);
+  // "checking" until the manager answers; a failed read is "unreachable" and is tried again (21 Dec 2026).
+  const [managerCheck, setManagerCheck] = useState<ManagerCheck>("checking");
+  const [managerRetry, setManagerRetry] = useState(0);
+  const managerCompatible = managerCheck === "compatible";
   // The Asset Oracle Verify contract that decides this market (null until the contract check finishes).
   const [verifyAddress, setVerifyAddress] = useState<Address | null>(null);
   const [codeCheckDone, setCodeCheckDone] = useState(false);
@@ -112,14 +116,22 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
   const managerCode = useMemo(() => manager, [manager]);
   useEffect(() => {
     let cancelled = false;
+    let retryTimer: number | undefined;
     setCodeCheckDone(false);
     setCodeVerified(false);
-    setManagerCompatible(false);
+    setManagerCheck("checking");
     setVerifyAddress(null);
     if (!client || !managerCode || chainId !== transaction.chainId || !transaction.isReady || !isAddress(feeTokenAddress!)) {
       setCodeCheckDone(true);
       return;
     }
+    // A read that fails (busy RPC, phone switching networks) is tried again by itself instead of leaving Stake
+    // greyed out until the page is reloaded.
+    const tryAgainLater = () => {
+      if (cancelled) return;
+      setManagerCheck("unreachable");
+      retryTimer = window.setTimeout(() => { if (!cancelled) setManagerRetry((attempt) => attempt + 1); }, managerRetryDelayMs(managerRetry));
+    };
     Promise.all([
       client.getBytecode({ address: managerCode }),
       client.getBytecode({ address: feeTokenAddress! as Address }),
@@ -128,31 +140,26 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       const codeExists = Boolean(managerBytecode && managerBytecode !== "0x" && tokenBytecode && tokenBytecode !== "0x");
       setCodeVerified(codeExists);
       setCodeCheckDone(true);
-      if (!codeExists) return;
+      if (!codeExists) { setManagerCheck("incompatible"); return; }
       // Markets V5 and V6 have verify(): the Asset Oracle Verify contract decides their results.
-      const verifyOfManager = await client.readContract({ address: managerCode, abi: marketManagerV5Abi, functionName: "verify" })
-        .then((value) => (/^0x0{40}$/i.test(value) ? null : value), () => null);
-      if (!verifyOfManager) {
-        if (!cancelled) setManagerCompatible(false);
-        return;
-      }
-      try {
-        const shape = await client.readContract({ address: managerCode, abi: assetOracleMarketManagerAbi, functionName: "getMarket", args: [marketId] });
-        if (!cancelled) {
-          setVerifyAddress(verifyOfManager);
-          setManagerCompatible(Boolean(shape && typeof shape === "object" && "marketType" in shape && "evidenceHash" in shape));
-        }
-      } catch {
-        if (!cancelled) setManagerCompatible(false);
-      }
+      const check = await checkManager(
+        () => client.readContract({ address: managerCode, abi: marketManagerV5Abi, functionName: "verify" }),
+        () => client.readContract({ address: managerCode, abi: assetOracleMarketManagerAbi, functionName: "getMarket", args: [marketId] }),
+      );
+      if (cancelled) return;
+      if (check.result === "unreachable") { tryAgainLater(); return; }
+      setVerifyAddress(check.verifyAddress as Address | null);
+      setManagerCheck(check.result);
     }).catch(() => {
       if (cancelled) return;
-      setCodeVerified(false);
-      setManagerCompatible(false);
-      setCodeCheckDone(true);
+      // The bytecode reads failed: the network, not the contract. Show "checking" and try again.
+      setCodeCheckDone(false);
+      tryAgainLater();
     });
-    return () => { cancelled = true; };
-  }, [client, managerCode, chainId, marketId]);
+    return () => { cancelled = true; if (retryTimer !== undefined) window.clearTimeout(retryTimer); };
+    // managerRetry re-runs the check after a failed read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, managerCode, chainId, marketId, transaction.chainId, transaction.isReady, feeTokenAddress, managerRetry]);
 
   const market = useReadContract({
     address: manager,
@@ -379,6 +386,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     ? "Connect your wallet to stake."
     : chainId !== transaction.chainId || !transaction.isReady
       ? `Switch your wallet to ${NETWORK.chainName} (Chain ID ${transaction.chainId}).`
+      : managerCheck === "unreachable"
+        ? managerCheckMessage(managerCheck, NETWORK.chainName)
       : !codeCheckDone
         ? `Verifying the market and ${FEE_TOKEN_SYMBOL} contracts…`
         : !codeVerified
@@ -391,6 +400,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                 ? "Staking is blocked because this market's on-chain details do not match the listing."
                 : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError || balance.isError || allowance.isError
                   ? "A required on-chain read failed. Check your network connection and try again."
+                  : !managerCompatible
+                    ? managerCheckMessage(managerCheck, NETWORK.chainName)
+                  : balance.data === undefined || allowance.data === undefined
+                    ? `Reading your ${FEE_TOKEN_SYMBOL} balance…`
                   : isOwnerWallet
                     ? "This is the owner wallet. Use a personal wallet to play."
                   : viewOnly
@@ -656,7 +669,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       : market.isError || tokenConfig.isError || tokenDecimals.isError || position.isError ? <p>Transactions blocked because one or more verification reads failed.</p>
       : !isConnected ? <p>Sign in on {NETWORK.chainName} to check your position and participate.</p>
       : <>
-          {!managerCompatible && <p role="alert">Market actions are blocked because the configured manager does not match the current Asset Oracle contract interface. Legacy contracts are not supported; verify the canonical {NETWORK.shortLabel.toLowerCase()} manager before retrying.</p>}
+          {managerCheck === "incompatible" && <p role="alert">Market actions are blocked because the configured manager does not match the current Asset Oracle contract interface. Legacy contracts are not supported; verify the canonical {NETWORK.shortLabel.toLowerCase()} manager before retrying.</p>}
           <div className="market-detail-grid">
             <article className="detail-info-card"><span>Participants</span><strong>{participantCount.data === undefined ? "Unavailable" : participantCount.data.toString()}</strong></article>
             <article className="detail-info-card"><span>Total amount staked</span><strong>{marketData?.totalStaked === undefined ? "Unavailable" : `${formatUnits(marketData.totalStaked, decimals)} ${FEE_TOKEN_SYMBOL}`}</strong></article>
