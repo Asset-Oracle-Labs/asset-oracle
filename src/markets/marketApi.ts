@@ -359,7 +359,10 @@ export type WalletPositionRecord = {
   claimed: boolean;
   timestamp: string | null;
   tokenDecimals: number;
+  /** Still to claim: 0 once claimed. */
   claimableAmount: string;
+  /** What the position was owed at settlement, claimed or not (newer account data only). */
+  payoutAmount?: string;
 };
 
 export type WalletHistoryRecord = {

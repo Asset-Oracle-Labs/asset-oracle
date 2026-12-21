@@ -15,6 +15,7 @@ import { friendlyError } from "../utils/friendlyError";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { productionChainById } from "../config/productionChainRegistry";
 import { NETWORK } from "../config/network";
+import { describePosition } from "../utils/positionStatus";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -301,14 +302,15 @@ function AccountPage({
                   {claimable.map((item) => {
                     const itemManagerAddress = item.managerAddress ?? "unknown";
                     const itemKey = `${itemManagerAddress.toLowerCase()}:${item.marketId}`;
+                    const view = describePosition(item);
                     return (
                     <article className="market-card" key={itemKey}>
-                      <span className="market-category">Market #{item.marketId} · {statusLabels[item.status] ?? "Status unavailable"}</span>
+                      <span className="market-category">Market #{item.marketId} · {view.phase === "refund" ? "Refund ready" : statusLabels[item.status] ?? "Status unavailable"}</span>
                       <h3>{item.question}</h3>
                       <p className="market-description">Verified available amount: <strong>{item.claimableAmount}</strong></p>
                       <div className="market-meta"><span>YES stake</span><span>{item.yesStake}</span></div>
                       <div className="market-meta"><span>NO stake</span><span>{item.noStake}</span></div>
-                      <div className="market-meta"><span>Outcome</span><span>{outcomeLabels[item.outcome] ?? "Pending"}</span></div>
+                      <div className="market-meta"><span>Outcome</span><span>{view.outcomeLabel}</span></div>
                       <small>Original manager: {itemManagerAddress === "unknown" ? "Unavailable" : `${itemManagerAddress.slice(0, 8)}…${itemManagerAddress.slice(-6)}`}</small>
                       {(item.status === 4 || item.status === 5 || (item.status === 3 && Number.parseFloat(item.claimableAmount) > 0 &&
                         ((item.outcome === 1 && Number.parseFloat(item.yesStake) > 0) || (item.outcome === 2 && Number.parseFloat(item.noStake) > 0)))) && (
