@@ -29,8 +29,8 @@ test("the code starts as the username's letters and numbers, in capitals, at mos
   assert.equal(suggestCode("ada"), "", "too short to be a code");
 });
 
-test("leaderboards show @username, else the short address", () => {
-  assert.equal(displayName("chidi", "0x12ab…cd34"), "@chidi");
+test("leaderboards show just the username, else the short address", () => {
+  assert.equal(displayName("chidi", "0x12ab…cd34"), "chidi");
   assert.equal(displayName(null, "0x12ab…cd34"), "0x12ab…cd34");
 });
 

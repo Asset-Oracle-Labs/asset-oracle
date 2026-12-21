@@ -107,9 +107,8 @@ export default function ReferralsPage({
   const ambassadorsQuery = useQuery({ queryKey: ["ambassador-wallets"], queryFn: getAmbassadorWallets, staleTime: 60_000, retry: 1 });
   const ambassadors = ambassadorSet(ambassadorsQuery.data?.wallets);
   const walletCell = (wallet: string, username?: string | null) => (
-    <span className="leaderboard-wallet" title={wallet}>
+    <span className="leaderboard-wallet" title={username ? undefined : wallet}>
       {displayName(username, shortWallet(wallet))}{wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}
-      {username && <small className="leaderboard-wallet-address">{shortWallet(wallet)}</small>}
       {isAmbassadorWallet(ambassadors, wallet) && <span className="ambassador-tag" title="Official Asset Oracle ambassador">Ambassador</span>}
     </span>
   );
@@ -227,7 +226,7 @@ export default function ReferralsPage({
         </div>
         {profile?.username && (
           <div className="referral-username-row">
-            <span>Username <strong>@{profile.username}</strong></span>
+            <span>Username <strong>{profile.username}</strong></span>
             {!editingName && (
               <button type="button" className="text-action" onClick={() => { setEditingName(true); setNameDraft(profile.username ?? ""); setNameMessage(""); }}>Change</button>
             )}
@@ -293,7 +292,7 @@ export default function ReferralsPage({
             </div>
           </div>
           {referredBy && (
-            <p className="referral-referred-by"><CheckCircle2 size={16} aria-hidden="true" /> <strong>{referredBy.username ? `@${referredBy.username}` : shortWallet(referredBy.wallet)}</strong>{referredBy.code ? ` · code ${referredBy.code}` : ""}. This can't be changed.</p>
+            <p className="referral-referred-by"><CheckCircle2 size={16} aria-hidden="true" /> <strong>{referredBy.username || shortWallet(referredBy.wallet)}</strong>{referredBy.code ? ` · code ${referredBy.code}` : ""}. This can't be changed.</p>
           )}
           {canAddReferrer && (
             <form onSubmit={(event) => { event.preventDefault(); if (referrerDraft.trim()) onAttributeReferral(referrerDraft.trim()); }}>

@@ -9,8 +9,8 @@ import { NETWORK } from "../../config/network";
 
 const CATEGORIES = ["Digital Assets", "Sports", "Economics", "Regional", "RWA"] as const;
 const shortAddress = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
-/** "@chidi" when the wallet has a username (owner, 21 Dec 2026), else the short address. */
-const short = (wallet: string, username?: string | null) => username ? `@${username}` : shortAddress(wallet);
+/** Just the username once the wallet has one, with no @ and no address (owner, 21 Dec 2026); else the short address. */
+const short = (wallet: string, username?: string | null) => username || shortAddress(wallet);
 function left(iso: string, now: number): string {
   const ms = Date.parse(iso) - now;
   if (ms <= 0) return "ending now";
@@ -58,7 +58,7 @@ export default function PredictorBoards({ address }: { address?: string }) {
           {rows.map((row) => (
             <li key={row.wallet} className={address && row.wallet === address.toLowerCase() ? "mine" : ""}>
               <span className="predictor-rank">{row.rank}</span>
-              <a href={`/stats?wallet=${row.wallet}`} title={row.wallet}>{short(row.wallet, row.username)}</a>
+              <a href={`/stats?wallet=${row.wallet}`} title={row.username ? undefined : row.wallet}>{short(row.wallet, row.username)}</a>
               <span className="predictor-score"><strong>{row.wins}</strong> of {row.settled} · {row.winRate}%</span>
             </li>
           ))}

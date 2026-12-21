@@ -64,9 +64,9 @@ export default function ProfileSetupPage({ address, profile, isOwner, linkReferr
         if (ticket !== latest.current) return;
         const view = (check: NameCheck | undefined, good: string): FieldState =>
           !check ? IDLE : check.ok ? { tone: "good", text: good } : { tone: "bad", text: check.error ?? "Not available." };
-        if (query.username) setNameState(view(result.username, `@${query.username} is available.`));
+        if (query.username) setNameState(view(result.username, `${query.username} is available.`));
         if (query.code) setCodeState(view(result.code, `${query.code.toUpperCase()} is yours if you save now.`));
-        if (query.referrer) setRefState(view(result.referrer, result.referrer?.username ? `@${result.referrer.username} invited you. Thanks for joining through them.` : "Code found."));
+        if (query.referrer) setRefState(view(result.referrer, result.referrer?.username ? `${result.referrer.username} invited you. Thanks for joining through them.` : "Code found."));
       }).catch(() => {
         if (ticket !== latest.current) return;
         // The server decides on save; don't block typing if the check can't be reached.

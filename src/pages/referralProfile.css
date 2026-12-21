@@ -13,4 +13,3 @@
 .referral-share-text .text-action { justify-self: start; }
 .referral-referred-by { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(46, 230, 166, 0.35); background: rgba(46, 230, 166, 0.07); color: var(--text); font-size: 14px; }
 .referral-referred-by svg { color: #5DF2BE; }
-.leaderboard-wallet-address { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); font-weight: 400; }
