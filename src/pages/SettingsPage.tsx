@@ -5,6 +5,7 @@ import { POPULAR_CURRENCIES, currencyName, defaultCurrencyFor } from "../setting
 import { t } from "../i18n/t";
 import BrandedSelect from "../components/BrandedSelect";
 import "./settingsPage.css";
+import { NETWORK } from "../config/network";
 
 type SettingsPageProps = { onOpenPortfolio: () => void };
 
@@ -36,22 +37,25 @@ export default function SettingsPage({ onOpenPortfolio }: SettingsPageProps) {
         {savedNote && <span className="settings-saved" role="status">{t("settings.saved")}</span>}
       </header>
 
-      <div className="settings-card">
-        <label htmlFor="set-currency">{t("settings.currency")}</label>
-        <BrandedSelect
-          id="set-currency"
-          ariaLabel={t("settings.currency")}
-          value={settings.currency}
-          onChange={(value) => save({ currency: value })}
-          options={[
-            { value: "auto", label: t("settings.currencyAuto", { currency: autoCurrency }) },
-            { value: "USDT", label: "USDT" },
-            ...[...POPULAR_CURRENCIES, ...allCurrencies].map((code) => ({ value: code, label: `${code} · ${currencyName(code)}` })),
-          ]}
-        />
-        <small>{t("settings.currencyHelp")}</small>
-        <small><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{t("settings.ratesCredit")}</a></small>
-      </div>
+      {/* Local money amounts are mainnet only (owner, 21 Dec 2026), so testnet has no currency choice. */}
+      {!NETWORK.isTestnet && (
+        <div className="settings-card">
+          <label htmlFor="set-currency">{t("settings.currency")}</label>
+          <BrandedSelect
+            id="set-currency"
+            ariaLabel={t("settings.currency")}
+            value={settings.currency}
+            onChange={(value) => save({ currency: value })}
+            options={[
+              { value: "auto", label: t("settings.currencyAuto", { currency: autoCurrency }) },
+              { value: "USDT", label: "USDT" },
+              ...[...POPULAR_CURRENCIES, ...allCurrencies].map((code) => ({ value: code, label: `${code} · ${currencyName(code)}` })),
+            ]}
+          />
+          <small>{t("settings.currencyHelp")}</small>
+          <small><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{t("settings.ratesCredit")}</a></small>
+        </div>
+      )}
 
       <div className="settings-card">
         <label htmlFor="set-language">{t("settings.language")}</label>

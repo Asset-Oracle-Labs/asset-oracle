@@ -9,6 +9,7 @@ import ApiPlanPanel, { type PlansInfo } from "./ApiPlanPanel";
 import AgentCreditsPanel from "./AgentCreditsPanel";
 import type { CreditBalance, CreditsInfo } from "../utils/agentCredits";
 import { SITE } from "../config/site";
+import { NETWORK } from "../config/network";
 
 /** Must match API_TERMS_VERSION on the server (docs/api-terms.md). */
 const API_TERMS_VERSION = "v1";
@@ -289,9 +290,10 @@ export default function ApiKeysPanel() {
             {atLimit && plan && <p className="site-note">You have {plan.maxKeysPerWallet} active keys, the most allowed. Revoke one to create another.</p>}
           </div>
 
-          <ApiPlanPanel info={plansInfo} currentPlan={plan?.name ?? "free"} expiresAt={planExpiresAt} submit={submitPlanPayment} />
+          {/* Paid plans and agent credits are mainnet only (owner, 21 Dec 2026). */}
+          {!NETWORK.isTestnet && <ApiPlanPanel info={plansInfo} currentPlan={plan?.name ?? "free"} expiresAt={planExpiresAt} submit={submitPlanPayment} />}
 
-          <AgentCreditsPanel info={creditsInfo} balance={credits} submit={submitCreditPayment} />
+          {!NETWORK.isTestnet && <AgentCreditsPanel info={creditsInfo} balance={credits} submit={submitCreditPayment} />}
 
           {keys.length === 0 ? (
             <p className="site-note">You have no keys yet.</p>

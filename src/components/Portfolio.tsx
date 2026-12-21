@@ -329,7 +329,7 @@ export default function Portfolio({
           </p>
           {/* Points and Responsible play live on the Overview tab only (not Claims or History). */}
           {address && isAddress(address) && <PointsCard address={address} />}
-          {address && isAddress(address) && <ResponsiblePlayPanel address={address} />}
+          {!NETWORK.isTestnet && address && isAddress(address) && <ResponsiblePlayPanel address={address} />}
         </>
       )}
     </section>
