@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getAmbassadorWallets } from "../markets/marketApi";
+import { ambassadorSet, isAmbassadorWallet, shortWallet } from "../utils/ambassadors";
 import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import PredictorBoards from "../components/engagement/PredictorBoards";
@@ -87,6 +90,16 @@ export default function ReferralsPage({
   const [referralSlug, setReferralSlug] = useRouteTab("referrals-section", REFERRAL_SECTION_SLUGS, "my-link");
   const activeReferralSection: "my-referrals" | "leaderboards" | "predictors" = referralSlug === "leaderboards" ? "leaderboards" : referralSlug === "predictors" ? "predictors" : "my-referrals";
   const setActiveReferralSection = (section: "my-referrals" | "leaderboards" | "predictors") => setReferralSlug(section === "my-referrals" ? "my-link" : section);
+
+  // Ambassador tag beside picked wallets (public list, owner switches it on from the admin page).
+  const ambassadorsQuery = useQuery({ queryKey: ["ambassador-wallets"], queryFn: getAmbassadorWallets, staleTime: 60_000, retry: 1 });
+  const ambassadors = ambassadorSet(ambassadorsQuery.data?.wallets);
+  const walletCell = (wallet: string) => (
+    <span className="leaderboard-wallet">
+      {shortWallet(wallet)}{wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}
+      {isAmbassadorWallet(ambassadors, wallet) && <span className="ambassador-tag" title="Official Asset Oracle ambassador">Ambassador</span>}
+    </span>
+  );
 
   async function copyReferralLink() {
     if (!referralLink) return;
@@ -224,22 +237,22 @@ export default function ReferralsPage({
             {activeLeaderboard === "season" ? (
               filteredSeason.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : `No points yet in ${seasonName}`}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "The season board starts at zero on the 1st of each month (Lagos time). All-time totals never reset."}</p></div> :
               <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Points in {seasonName}</th></tr></thead><tbody>
-                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.points}</td></tr>)}
+                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.points}</td></tr>)}
               </tbody></table>
             ) : activeLeaderboard === "referral" ? (
               filteredReferrals.length === 0 ? <div className="referral-table-empty"><Users size={30} /><h3>{searchTerm ? "No matching wallet" : "No qualified referrals yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Qualified referrers will appear here after an invited wallet completes a qualifying prediction."}</p></div> :
               <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Total referrals</th><th>Points earned</th></tr></thead><tbody>
-                {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
+                {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
               </tbody></table>
             ) : activeLeaderboard === "points" ? (
               filteredPoints.length === 0 ? <div className="referral-table-empty"><Medal size={30} /><h3>{searchTerm ? "No matching wallet" : "No points earned yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Wallets appear here after recorded proposals or qualifying trades earn points."}</p></div> :
               <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Points</th></tr></thead><tbody>
-                {filteredPoints.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.points}</td></tr>)}
+                {filteredPoints.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.points}</td></tr>)}
               </tbody></table>
             ) : (
               filteredTotals.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : "No leaderboard activity yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Combined totals will appear once wallets earn points or qualify referrals."}</p></div> :
               <table className="referral-table"><thead><tr><th>Rank</th><th>Wallet address</th><th>Referrals</th><th>Referral points</th><th>Activity points</th><th>Total points</th></tr></thead><tbody>
-                {filteredTotals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{entry.wallet.slice(0, 8)}…{entry.wallet.slice(-6)}{entry.wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td><td>{entry.activityPoints}</td><td><strong>{entry.totalPoints}</strong></td></tr>)}
+                {filteredTotals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td><td>{entry.activityPoints}</td><td><strong>{entry.totalPoints}</strong></td></tr>)}
               </tbody></table>
             )}
           </div>
@@ -264,7 +277,7 @@ export default function ReferralsPage({
             <div><strong>{title}</strong><p>{text}</p></div>
           </div>
         ))}
-        <p className="leaderboard-search-hint">At most 500 points a day per wallet, booster included. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Testnet points carry over to mainnet as all-time points (not season points). Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
+        <p className="leaderboard-search-hint">At most 500 points a day per wallet, boosters included. Wallets marked Ambassador are official Asset Oracle ambassadors. Testnet wallets with 5+ settled predictions get the Early Tester badge, kept on mainnet. Testnet points carry over to mainnet as all-time points (not season points). Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.</p>
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>When a referral counts</h2></div>
         <div className="referral-rule">
           <span>01</span>

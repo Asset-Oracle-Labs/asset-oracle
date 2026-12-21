@@ -16,6 +16,7 @@ import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import SupportInboxPanel, { SupportInboxNotice } from "./support/SupportInboxPanel";
 import CommentModeration from "./engagement/CommentModeration";
 import PointsAdjustPanel from "./PointsAdjustPanel";
+import AmbassadorsPanel from "./AmbassadorsPanel";
 import ProviderEvidenceCollectionPanel from "./ProviderEvidenceCollectionPanel";
 import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
@@ -24,7 +25,7 @@ import { API_BASE_URL } from "../config/env";
 // Each section has its own address: /admin/automated, /market-creators/candidates…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "competition", "comments", "support", "points", "validation", "database", "settings"] as const;
+const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "competition", "comments", "support", "points", "ambassadors", "validation", "database", "settings"] as const;
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -434,6 +435,7 @@ export default function AdminDashboard({
               { value: "comments", label: "Comments" },
               { value: "support", label: "Support inbox (from the Support admin)" },
               { value: "points", label: "Points" },
+              { value: "ambassadors", label: "Ambassadors" },
               { value: "validation", label: "Validation" },
               { value: "database", label: "Database (read only)" },
             ] : []),
@@ -712,6 +714,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
       {role === "OWNER" && activeSection === "support" && <SupportInboxPanel />}
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
+      {role === "OWNER" && activeSection === "ambassadors" && address && <AmbassadorsPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "validation" && <OwnerValidationPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
 

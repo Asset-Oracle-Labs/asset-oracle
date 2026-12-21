@@ -1239,6 +1239,49 @@ export async function adjustWalletPoints(address: string, signMessage: (message:
   });
 }
 
+/** Public: wallets the owner made ambassadors, for the Ambassador tag on the leaderboards. */
+export async function getAmbassadorWallets() {
+  return request<{ wallets: string[] }>("/api/ambassadors");
+}
+
+export type AmbassadorRow = {
+  wallet: string; label: string; addedAt: string;
+  verifiedReferrals: number; verifiedThisMonth: number; pendingReferrals: number; flaggedReferrals: number;
+  activeReferred: number; referralPoints: number; seasonPoints: number; boostPoints: number;
+};
+export type ReferredUser = { wallet: string; status: string; joinedAt: string; verifiedAt: string | null; lastPredictionAt: string | null; active: boolean };
+
+/** Owner: every ambassador with their referrals, and the points boost (0 = off). */
+export async function getAmbassadorAdmin(address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ambassadors: AmbassadorRow[]; boostPercent: number; boostSetAt: string | null }>("/api/ambassadors/admin/session", {
+    method: "POST", body: JSON.stringify({ address }),
+  });
+}
+
+/** Owner: the wallets one ambassador brought. */
+export async function getAmbassadorReferred(address: string, signMessage: (message: string) => Promise<string>, wallet: string) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ wallet: string; referred: ReferredUser[] }>("/api/ambassadors/admin/referred/session", {
+    method: "POST", body: JSON.stringify({ address, wallet }),
+  });
+}
+
+export async function addAmbassador(address: string, signMessage: (message: string) => Promise<string>, input: { wallet: string; label: string }) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>("/api/ambassadors/admin/add/session", { method: "POST", body: JSON.stringify({ address, ...input }) });
+}
+
+export async function removeAmbassador(address: string, signMessage: (message: string) => Promise<string>, wallet: string) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ ok: true }>("/api/ambassadors/admin/remove/session", { method: "POST", body: JSON.stringify({ address, wallet }) });
+}
+
+export async function setAmbassadorBoost(address: string, signMessage: (message: string) => Promise<string>, percent: number) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ boostPercent: number }>("/api/ambassadors/admin/boost/session", { method: "POST", body: JSON.stringify({ address, percent }) });
+}
+
 /** Milestone 4 track record: one validator's latest vote on a settled market. */
 export type TrackRecordVote = { seat: number | null; wallet: string; outcome: "YES" | "NO" | "INVALID" | "UNRESOLVED"; txHash: string };
 export type TrackRecordMarket = {

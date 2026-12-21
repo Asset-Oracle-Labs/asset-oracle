@@ -4161,6 +4161,17 @@ html[data-theme="light"] {
     border: 1px solid rgba(203, 132, 11, 0.55);
     color: #B3770F
 }
+:root[data-theme="light"] .ambassador-tag {
+    border: 1px solid #09B5CE;
+    color: #0A7F99;
+    background: rgba(18, 217, 245, 0.15)
+}
+:root[data-theme="light"] .ambassadors-boost small {
+    color: #5B6B73
+}
+:root[data-theme="light"] .ambassadors-note {
+    color: #5B6B73
+}
 
 :root[data-theme="light"] .header, :root[data-theme="light"] header.header { background: rgba(255, 255, 255, 0.92) !important; }
 :root[data-theme="light"] input, :root[data-theme="light"] textarea, :root[data-theme="light"] select { background-color: #FFFFFF; color: #0B1F2A; }
