@@ -2,6 +2,14 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 21, 2026 (ambassadors, affiliates and the next mainnet fees)
+- New page: [Ambassadors and affiliates](ambassadors.md). Apply on the site, 30-day trial, monthly levels (Bronze 20%,
+  Silver 30%, Gold 40% of referrals' trading fee), weekly claims from the rewards pot on mainnet.
+- Referral points: 20 per real user (3 predictions on 3 different days), held 14 days; 10 more at a referral's 10th
+  prediction; 50 for the new user. One referrer per wallet, for good.
+- Fees: the next mainnet contracts (not deployed yet) charge a 2% trading fee and a 5% settlement fee. Only the
+  trading fee is shared. Live mainnet and testnet fees are unchanged until then.
+
 ## December 19, 2026 (testnet points carry over)
 - Points: each wallet's testnet points carry over to mainnet at switch-on. They count toward all-time points and the
   tier, not toward the monthly season board. The Early Tester badge also carries over; nothing else does.

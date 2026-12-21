@@ -45,6 +45,22 @@ The market's on-chain settings govern. Always check the amounts shown before you
   winnings carry that market's settlement fee. See [Participating in a Market](participating.md#mainnet-cash-out-trading-and-parlays).
 - **Minimums:** 2 USDT stake, 5 USDT on each side by close, 5 USDT dispute deposit, on every mainnet chain.
 
+## Next mainnet version (Markets V7, not deployed yet)
+
+The founder agreed new fees and referral rewards on 21 December 2026. They apply only to the next mainnet contracts,
+which are not deployed yet. Until they are, the fees above still apply on mainnet. Testnet is unchanged.
+
+| Fee | Markets V6 (live) | Markets V7 (next) | Shared with creators, ambassadors or affiliates? |
+| --- | --- | --- | --- |
+| Trading fee on each stake | 1% | 2% | Yes, only this fee |
+| Settlement fee | 10% of the losing side | 5% of the losing side | No |
+| Position Exchange fee | 1% | 1% | No |
+| Quick Rounds fee | 10% of winners' profit | 10% of winners' profit | No |
+
+When a V7 market's trading fee is released, 20% goes to the market's creator (if it has one), 40% to the rewards
+pot that pays ambassadors and affiliates, and the rest to the treasury. Whatever the rewards pot doesn't pay out
+goes back to the treasury each week. See [Ambassadors and affiliates](ambassadors.md).
+
 ## Manual proposal fees
 
 Submitting a manual proposal may require a fixed fee of 10 tokens in the network's configured fee token. On testnet, the fee is 10 USDC (6 decimals). On mainnet, the escrow contract derives its fee as 10 whole tokens using the configured token's decimals (USDT deployment). The fee is held in escrow:

@@ -17,7 +17,11 @@
 - **Dispute window:** the time after a proposed result during which a participant may dispute it.
 - **Gas:** blockchain transaction fee paid to the network.
 - **Trading fee:** 1% added on top of each stake; on mainnet 20% of it goes to the market's fee creator once released.
-- **Settlement fee:** 10% of the winners' profit, taken when a market settles.
+  The next mainnet contracts (not deployed yet) charge 2% and share it with creators, ambassadors and affiliates.
+- **Settlement fee:** 10% of the winners' profit, taken when a market settles (5% on the next mainnet contracts). Never shared.
+- **Real user:** someone referred with a code who has made at least 3 predictions on 3 different days.
+- **Ambassador:** an approved promoter who earns 20%, 30% or 40% of their referrals' trading fee by monthly level. See [Ambassadors and affiliates](ambassadors.md).
+- **Rewards pot:** the next mainnet contract that holds the shared part of trading fees and pays ambassadors and affiliates weekly.
 - **Cash out:** on mainnet, selling a position before the market closes, to another user at the shown price (the
   seller pays 1%).
 - **Parlay:** on mainnet, one stake on 2 to 5 picks from different markets; it pays only if every pick wins, and a

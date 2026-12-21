@@ -11,6 +11,7 @@ import {
   House,
   ShieldCheck,
   Trophy,
+  Megaphone,
   CircleHelp,
   LifeBuoy,
   BookOpen,
@@ -51,6 +52,7 @@ import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import { readAgentProposal } from "./utils/agentLink";
 import MyProposalsPage from "./pages/MyProposalsPage";
 import ReferralsPage from "./pages/ReferralsPage";
+import AmbassadorPage from "./pages/AmbassadorPage";
 import AccountPage from "./pages/AccountPage";
 import { MyParlays, ParlaySlipBar } from "./components/ParlayPanel";
 import ContactPage from "./pages/ContactPage";
@@ -197,6 +199,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Claims: "/claims",
     History: "/history",
     Referrals: "/referrals",
+    Ambassador: "/ambassador",
     Admin: "/admin",
     "Market Creators": "/market-creators",
     "Support Admin": "/support-admin",
@@ -306,6 +309,7 @@ function parseRoutePath(pathname: string): {
     claims: "Claims",
     history: "History",
     referrals: "Referrals",
+    ambassador: "Ambassador",
     admin: "Admin",
     "market-creators": "Market Creators",
     "support-admin": "Support Admin",
@@ -590,6 +594,10 @@ export default function App() {
       { label: "Portfolio", icon: BriefcaseBusiness },
       { label: "Referrals", icon: Trophy },
     ];
+    // Rewards programme: any connected wallet outside the team can apply; approved ambassadors see their dashboard here.
+    if (address && !isAdmin && walletRole?.role !== "MARKET_CREATOR" && walletRole?.role !== "REGIONAL_CREATOR" && !canAccessValidatorDashboard) {
+      items.push({ label: "Ambassador", icon: Megaphone });
+    }
 
     if (isAdmin) {
       items.push({ label: "Admin", icon: ShieldCheck }, { label: "Guide", icon: BookOpen });
@@ -609,7 +617,7 @@ export default function App() {
     if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
-  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
+  }, [settingsEnabled, workspace, guideKind, isAdmin, walletRole?.role, canAccessValidatorDashboard, showVerifyPage, address]);
 
   const loadMarkets = useCallback((force = false) => {
     if (force || marketsQuery.isStale) void marketsQuery.refetch();
@@ -1439,6 +1447,10 @@ export default function App() {
           {!NETWORK.isTestnet && <TelegramAlertsCard address={address} />}
         </>
       );
+    }
+
+    if (page === "Ambassador") {
+      return <AmbassadorPage address={address ?? null} signMessage={signWalletMessage} onConnect={openWalletHelp} />;
     }
 
     if (page === "Referrals") {

@@ -6,6 +6,7 @@ import {
 } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
 import { boostInput, shortWallet } from "../utils/ambassadors";
+import AmbassadorProgrammeAdmin from "./AmbassadorProgrammeAdmin";
 
 type Sign = (message: string) => Promise<string>;
 
@@ -65,7 +66,9 @@ export default function AmbassadorsPanel({ address, signMessage }: { address: st
   return (
     <section className="account-record-section ambassadors-panel">
       <h2><Megaphone size={20} aria-hidden="true" /> Ambassadors</h2>
-      <p>Adding a wallet shows the Ambassador tag beside it on the leaderboards and an Ambassador badge on its stats page. Team wallets can't be ambassadors. Removing a wallet takes the tag and the boost away; points already earned stay.</p>
+      <AmbassadorProgrammeAdmin address={address} signMessage={signMessage} onChanged={() => void load()} />
+      <h3>All ambassadors</h3>
+      <p>Approving an application adds the wallet here with a 30-day trial. You can still add a wallet by hand; it starts the same trial. Adding a wallet shows the Ambassador tag beside it on the leaderboards and an Ambassador badge on its stats page. Team wallets can't be ambassadors. Removing a wallet takes the tag and the boost away; points already earned stay.</p>
 
       <div className="ambassadors-form">
         <input style={field} placeholder="Wallet (0x…)" value={wallet} onChange={(event) => setWallet(event.target.value)} aria-label="Ambassador wallet" />
