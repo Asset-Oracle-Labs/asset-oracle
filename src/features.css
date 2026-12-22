@@ -164,21 +164,10 @@
 }
 .bottom-nav-link { font-size: max(11px, 0.7rem); }
 /* The smallest labels were 9–10px: raised so they stay readable on phones. */
-.globe-caption { font-size: 11px; letter-spacing: 1.5px; }
-.globe-category { font-size: max(11px, 0.7rem); }
 @media (max-width: 640px) {
   .stake-steps li { font-size: 12px; padding: 8px; }
   .starter-guide { padding: 18px; border-radius: 20px; }
 }
-
-/* ---------- Home: compact "Get started" call to action ---------- */
-.starter-cta {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
-  margin: 24px auto; padding: 20px 22px; border-radius: 22px;
-  border: 1px solid rgba(99, 243, 255, .2); background: linear-gradient(160deg, rgba(16, 47, 58, .92), rgba(7, 26, 36, .96));
-}
-.starter-cta div { display: grid; gap: 6px; flex: 999 1 260px; }
-.starter-cta strong { font-size: 18px; line-height: 1.35; }
 
 /* ---------- Install help ---------- */
 .install-help h2 { margin: 4px 48px 4px 4px; font-size: 22px; }
@@ -196,9 +185,6 @@
 
 .telegram-manual { font-size: 13px; line-height: 1.5; margin: 8px 0 0; color: var(--muted, inherit); }
 .telegram-manual code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; user-select: all; }
-
-/* Home: Quick Rounds invitation under the live-market spotlight. */
-.home-quick-rounds { margin-top: 18px; }
 /* Portfolio · Claims · History tabs sit just above their page. */
 .page-section.portfolio-tabs { padding-bottom: 0; }
 

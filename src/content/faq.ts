@@ -1,13 +1,10 @@
 /**
- * The FAQ: the FAQ page shows every question by section; the Home page shows the HOME_FAQ ones. The same text is
+ * The FAQ: the FAQ page shows every question by section. The same text is
  * given to search engines (FAQPage structured data, added to index.html at build time), so the two always match.
  */
 export const FAQ_SECTIONS = ["Getting started", "Markets and predicting", "Results and data", "Wallets and Asset Chain", "For developers"] as const;
 export type FaqSection = typeof FAQ_SECTIONS[number];
 export type FaqItem = { question: string; answer: string; section?: FaqSection };
-
-/** The four questions the Home page shows; the rest are on the FAQ page. */
-export const HOME_FAQ = ["What is Asset Oracle?", "How do I make a prediction?", "How is a result decided?", "Is this real money?"] as const;
 
 /** Pure: items whose question or answer contains every word of the search (case and accents ignored). */
 export function searchFaq(items: readonly FaqItem[], query: string): FaqItem[] {

@@ -13,5 +13,5 @@
 .settings-link { text-align: left; background: none; border: 0; padding: 8px 0; font: inherit; color: var(--accent, #4f8cff); cursor: pointer; }
 .local-amount { color: var(--muted, #8a93a6); font-size: 0.9em; white-space: nowrap; }
 /* Data saver: no decorative images or charts. */
-html.data-saver .market-identity-image, html.data-saver .hero-globe, html.data-saver .data-panel-spark { display: none !important; }
+html.data-saver .market-identity-image, html.data-saver .data-panel-spark { display: none !important; }
 html.data-saver * { animation-duration: 0s !important; transition-duration: 0s !important; }
