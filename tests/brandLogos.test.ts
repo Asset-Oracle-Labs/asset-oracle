@@ -24,6 +24,7 @@ const cases: Array<[Parameters<typeof brandLogoFor>[0], string]> = [
   [{ sourceId: "coingecko", query: { coinId: "apple-xstock" } }, "apple"],
   [{ sourceId: "coingecko", query: { coinId: "sp500-xstock" } }, "spy"],
   [{ sourceId: "coingecko", query: { coinId: "spacex-xstock" } }, "spacex"],
+  [{ sourceId: "coingecko", query: { coinId: "spacex-xstocks" } }, "spacex"],
   [{ query: { chain: "ethereum", tokenAddress: "0x45804880De22913dAFE09f4980848ECE6EcbAf78" } }, "paxg"],
   [{ query: { fundSymbol: "BENJI" } }, "benji"],
   [{ query: { fundSymbol: "BUIDL", cmcSlug: "blackrock-usd-institutional-digital-liquidity-fund" } }, "blackrock"],
