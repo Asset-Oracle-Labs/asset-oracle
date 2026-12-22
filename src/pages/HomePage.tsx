@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { ALL_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
+import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, homeSubcategoriesFor, isFxRateMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
@@ -82,7 +82,7 @@ type HomePageProps = {
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
   /** Mainnet: the "Connect your AI" row, at the top of Home. */
   onOpenAgents?: () => void;
-  /** For Crypto > Range Markets. */
+  /** For Crypto > Range (FX range sets go to Economics > FX rate). */
   rangeMarkets: DisplayMarket[];
   settledMarketIds: Set<string>;
   marketOutcomes: Map<string, number>;
@@ -90,20 +90,22 @@ type HomePageProps = {
   onRetryMarkets: () => void;
 };
 
-/** A category's subcategories (owner, 22 Dec 2026), a second row under the categories. A second tap clears it. */
-function HomeSubcategoryStrip({ category, active, onSelect }: { category: HomeCategory; active: string | null; onSelect: (key: string | null) => void }) {
-  if (category.subcategories.length === 0) return null;
+/**
+ * A category's subcategories (owner, 22 Dec 2026), a second row under the categories. There is no "All" tab: one tab is
+ * always picked, so a second tap on it keeps it.
+ */
+function HomeSubcategoryStrip({ category, tabs, active, onSelect }: { category: HomeCategory; tabs: HomeSubcategory[]; active: string | null; onSelect: (key: string) => void }) {
+  if (tabs.length === 0) return null;
   return (
     <nav className="home-category-strip home-subcategory-strip" aria-label={`${category.label} subcategories`}>
-      {category.subcategories.map((sub) => (
+      {tabs.map((sub) => (
         <button
           key={sub.key}
           type="button"
           className={`home-subcategory${sub.icon ? " has-icon" : ""}${sub.key === active ? " is-on" : ""}`}
           aria-pressed={sub.key === active}
           onClick={(event) => {
-            // Tapping the picked tab again goes back to All (or to no tab where there is no All).
-            onSelect(sub.key === active ? defaultSubcategoryKey(category.key) : sub.key);
+            onSelect(sub.key);
             event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
           }}
         >
@@ -205,8 +207,8 @@ export default function HomePage({
   onVerify,
   onRetryMarkets,
 }: HomePageProps) {
-  // "All markets" opens on Crypto > All (owner, 22 Dec 2026: Live left the category row for the top row's Live tab).
-  // An old Markets link (/markets/quick-rounds, /markets/range-markets) opens Crypto > Quick Rounds or Range Markets.
+  // "All markets" opens on Crypto's first tab, Quick Rounds (owner, 22 Dec 2026: no "All" tab; Live left the category
+  // row for the top row's Live tab). An old Markets link (/markets/range-markets) opens Crypto > Range.
   const [start] = useState(() => homeStartFromSearch(typeof window === "undefined" ? "" : window.location.search));
   const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>(start.categoryKey);
   const [subKey, setSubKey] = useState<string | null>(start.subKey);
@@ -215,9 +217,15 @@ export default function HomePage({
     if (start.fromLink) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [start.fromLink]);
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
-  const sub = subKey ? category.subcategories.find((item) => item.key === subKey) ?? null : null;
+  // Its tabs, plus "Other" while some live market fits none of them. A tab that has gone (Other, once empty) falls back
+  // to the first, since there is no All.
+  const tabs = homeSubcategoriesFor(category, markets);
+  const sub = (subKey ? tabs.find((item) => item.key === subKey) : undefined) ?? tabs[0] ?? null;
   const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
-  const placeLabel = sub && sub.key !== ALL_SUBCATEGORY_KEY ? `${category.label} ${sub.label}` : category.label;
+  const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;
+  // Exchange-rate range sets show under Economics > FX rate (owner, 22 Dec 2026), the rest under Crypto > Range.
+  const fxRangeMarkets = rangeMarkets.filter(isFxRateMarket);
+  const showFxRange = sub?.key === FX_RATE_SUBCATEGORY_KEY && fxRangeMarkets.length > 0;
   // Every card on Home is fitted to its size.
   useFitCards();
 
@@ -230,8 +238,8 @@ export default function HomePage({
 
       <section className="home-all-markets" aria-labelledby="home-all-markets-title" ref={allMarketsRef}>
         <h2 id="home-all-markets-title" className="home-all-markets-title">All markets</h2>
-        <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(defaultSubcategoryKey(key)); }} />
-        <HomeSubcategoryStrip category={category} active={sub?.key ?? null} onSelect={setSubKey} />
+        <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(defaultSubcategoryKey(key, markets)); }} />
+        <HomeSubcategoryStrip category={category} tabs={tabs} active={sub?.key ?? null} onSelect={setSubKey} />
 
         {sub?.view === "quick-rounds" ? (
           <section className="home-sub-view" aria-label="Quick Rounds">
@@ -241,21 +249,31 @@ export default function HomePage({
           </section>
         ) : sub?.view === "range" ? (
           <section className="home-sub-view" aria-label="Range markets">
-            <RangeMarketsSection rangeMarkets={rangeMarkets} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
+            <RangeMarketsSection rangeMarkets={rangeMarkets.filter((market) => !isFxRateMarket(market))} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
               marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onVerify={onVerify} onOpenMarket={onOpenMarket} />
           </section>
         ) : marketsLoading ? (
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : inCategory.length === 0 ? (
+        ) : inCategory.length === 0 && !showFxRange ? (
           <div className="featured-market-placeholder" role="status"><strong>{`No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
           // Sports markets live here (owner, 22 Dec 2026): each match as one card.
           <HomeSportsMarkets markets={inCategory} onOpenMarket={onOpenMarket} />
         ) : (
-          <MarketCardRow markets={inCategory} listKey={`category:${categoryKey}:${sub?.key ?? ""}`} liveMarketIds={liveMarketIds}
-            settledMarketIds={settledMarketIds} onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${placeLabel} markets`} />
+          <>
+            {inCategory.length > 0 && (
+              <MarketCardRow markets={inCategory} listKey={`category:${categoryKey}:${sub?.key ?? ""}`} liveMarketIds={liveMarketIds}
+                settledMarketIds={settledMarketIds} onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${placeLabel} markets`} />
+            )}
+            {showFxRange && (
+              <section className="home-sub-view" aria-label="FX rate range markets">
+                <RangeMarketsSection rangeMarkets={fxRangeMarkets} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
+                  marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onVerify={onVerify} onOpenMarket={onOpenMarket} />
+              </section>
+            )}
+          </>
         )}
       </section>
 

@@ -25,7 +25,7 @@ type RangeMarketsSectionProps = {
   onOpenMarket: (market: DisplayMarket) => void;
 };
 
-/** The range markets, under Home's Crypto > Range Markets (moved here from the removed Markets page, 22 Dec 2026). */
+/** The range markets, under Home's Crypto > Range and Economics > FX rate (moved here from the removed Markets page, 22 Dec 2026). */
 export default function RangeMarketsSection({ rangeMarkets, settledMarketIds, marketOutcomes, marketsLoading, marketsError, onRetryMarkets, onVerify, onOpenMarket }: RangeMarketsSectionProps) {
   const feeDecimals = useActiveFeeDecimals();
   const activity = useMarketActivity();

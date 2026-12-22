@@ -47,7 +47,7 @@ import HomePage, {
 } from "./pages/HomePage";
 import DiscoverPage from "./pages/DiscoverPage";
 import SearchPage from "./pages/SearchPage";
-// Range sets keep their own cards (Home > Crypto > Range Markets), so other lists leave them out.
+// Range sets keep their own cards (Home > Crypto > Range, and Economics > FX rate for exchange rates), so other lists leave them out.
 import { isRangeMarket } from "./utils/outcomeGroups";
 import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import { readAgentProposal } from "./utils/agentLink";
@@ -1650,7 +1650,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p><strong>Home</strong> shows trending markets and every live market by category; <strong>Crypto</strong> holds <strong>Quick Rounds</strong> (5-minute up/down rounds on coin and gold prices) and <strong>Range Markets</strong>. <strong>Discover</strong> lists every market by category, with markets waiting for a result at the end. Once your wallet is connected, every page is in the menu under the wallet button. <strong>My Proposals</strong> lets you suggest a market.</p>
+                  <p><strong>Home</strong> shows trending markets and every live market by category; <strong>Crypto</strong> holds <strong>Quick Rounds</strong> (5-minute up/down rounds on coin and gold prices) and <strong>Range</strong>; exchange-rate markets are under <strong>Economics</strong> &gt; <strong>FX rate</strong>. <strong>Discover</strong> lists every market by category, with markets waiting for a result at the end. Once your wallet is connected, every page is in the menu under the wallet button. <strong>My Proposals</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">
