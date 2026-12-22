@@ -63,10 +63,11 @@ test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days and NFT (no 
   ];
   const sub = (key: string) => marketsInHomeCategory(markets, "crypto", key).map((market) => `${market.question}:${market.resolutionRule.sourceId}`);
   // Owner, 22 Dec 2026: SHALOM and WNT are regional tokens (24 hours) though AssetClaw supplies their data.
-  assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw", "volume_change_24h_pct:assetclaw"]);
+  // One market per token (owner, 22 Dec 2026): SHALOM's volume market is no longer a 24-hour market.
+  assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw"]);
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
-  // NFT: only AssetClaw's own markets (Genesis NFTs, the Pulse, whale trades).
-  assert.deepEqual(sub("nft"), ["nft_mints_24h:assetclaw", "chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
+  // NFT: AssetClaw's Genesis 7-day sales, the Pulse and whale trades; the mint market is no longer one of them.
+  assert.deepEqual(sub("nft"), ["chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
   // The earlier Bitcoin price market has no Home tab: it shows on Discover's other side (owner, 22 Dec 2026).
   assert.equal(isOlderMarket(markets[0]), true);
   assert.equal(isOlderMarket(markets[1]), false);
@@ -237,7 +238,7 @@ const RWA_MARKETS = [
 
 test("RWA tabs: Stock, Commodities, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Stock", "Commodities", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
   assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "total value locked"]);
@@ -317,4 +318,39 @@ test("the daily VIX markets sit under RWA > Stock beside the S&P 500 and Nasdaq,
   assert.deepEqual(marketsInHomeCategory([vix, treasury], "rwa", "stock"), [vix]);
   assert.deepEqual(marketsInHomeCategory([vix, treasury], "economics", "treasury"), [treasury]);
   assert.deepEqual(discoverSections([vix, treasury]).map((row) => [row.key, row.markets.length]), [["rwa", 1], ["economics", 1]]);
+});
+
+test("RWA: Nigerian stocks comes right after Stock and holds NGX markets (owner, 22 Dec 2026)", async () => {
+  const { isNigerianStockMarket } = await import("../src/content/homeCategories.ts");
+  const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
+  assert.deepEqual(tabs.slice(0, 2), ["Stock", "Nigerian stocks"]);
+  const ngx = { question: "Will the NGX All-Share Index close the week above 105,000?", category: "Regional", resolutionRule: { sourceId: "official-release", query: { host: "ngxgroup.com" } } };
+  const dangote = { question: "Will Dangote Cement close above N480 on Friday?", category: "Economics", resolutionRule: { sourceId: "official-release", query: {} } };
+  const nvidia = { question: "Will tokenized Nvidia (NVDAX) trade below 131 USD?", category: "RWA", resolutionRule: { sourceId: "coingecko", query: { coinId: "nvidia-xstock" } } };
+  assert.equal(isNigerianStockMarket(ngx), true);
+  assert.deepEqual(marketsInHomeCategory([ngx, dangote, nvidia], "rwa", "nigerian-stocks"), [ngx, dangote]);
+  assert.deepEqual(marketsInHomeCategory([ngx, dangote, nvidia], "rwa", "stock"), [nvidia]);
+  assert.deepEqual(marketsInHomeCategory([ngx, dangote], "economics"), []);
+  assert.equal(isNigerianStockMarket({ question: "Will Cuba's inflation rise?", category: "Economics", resolutionRule: { sourceId: "imf", query: {} } }), false);
+});
+
+test("one market per token: 24 hours keeps the median and 'beat its last-day average' markets; NFT keeps sales, Pulse, whales", () => {
+  const rule = (sourceId: string, metric: string, query: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
+    ({ question: `${sourceId} ${metric}`, category: "Digital Assets", resolutionRule: { sourceId, metric, query, ...extra } });
+  const shalom = { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989caf263c513f9183b4fed88f14fc04c8db" };
+  const median = rule("assetclaw", "median_price_change_24h_pct", shalom, { refundIfUnchanged: true });
+  const volume = rule("assetclaw", "volume_change_24h_pct", shalom);
+  const trades = rule("assetclaw", "trades_change_24h_pct", shalom);
+  const oldAverage = rule("coingecko", "market_data.average_price_24h.usd", { coinId: "wiki-cat" });
+  const newAverage = rule("coingecko", "market_data.average_price_24h.usd", { coinId: "wiki-cat" }, { refundIfUnchanged: true });
+  const mints = rule("assetclaw", "nft_mints_24h", { tokenSymbol: "CLAW" });
+  const sales = rule("assetclaw", "nft_sales_7d", { tokenSymbol: "CLAW" });
+  const pulse = rule("assetclaw", "chain_pulse", { tokenSymbol: "CLAW" });
+  const whales = rule("assetclaw", "whale_trades_24h", { tokenSymbol: "CLAW" });
+  const all = [median, volume, trades, oldAverage, newAverage, mints, sales, pulse, whales];
+  assert.deepEqual(marketsInHomeCategory(all, "crypto", "24h"), [median, newAverage]);
+  assert.deepEqual(marketsInHomeCategory(all, "crypto", "nft"), [sales, pulse, whales]);
+  // The dropped types wait on Discover's Older markets until they settle.
+  for (const market of [volume, trades, oldAverage, mints]) assert.equal(isOlderMarket(market), true, market.question);
+  for (const market of [median, newAverage, sales, pulse, whales]) assert.equal(isOlderMarket(market), false, market.question);
 });
