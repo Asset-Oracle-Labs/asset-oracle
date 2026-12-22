@@ -272,8 +272,10 @@ test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemp
   assert.deepEqual(under("unemployment"), [markets[6].question]);
   // FX rate: every exchange-rate market, and only those.
   assert.deepEqual(under("fx-rate"), [markets[7].question, markets[9].question]);
-  // VIX fits no Economics tab, so it would show on Discover's other side.
-  assert.equal(isOlderMarket(markets[8]), true);
+  // VIX is under RWA > Stock, not Economics (owner, 22 Dec 2026).
+  assert.equal(marketsInHomeCategory([markets[8]], "economics").length, 0);
+  assert.deepEqual(marketsInHomeCategory([markets[8]], "rwa", "stock"), [markets[8]]);
+  assert.equal(isOlderMarket(markets[8]), false);
   // The FX range sets go with them, not with Crypto > Range.
   assert.equal(isFxRateMarket(rule("Will 1 USD buy more than 1,359 NGN on the daily rate a week from now?", "Economics", "exchangerate", { groupKey: "range:USD-NGN" })), true);
   assert.equal(isFxRateMarket(rule("Will Bitcoin be above $48,000?", "Digital Assets", "coingecko", { coinId: "bitcoin", groupKey: "range:btc" })), false);
@@ -306,4 +308,13 @@ test("RWA > Fintech holds the AfriFlux markets, also while they wait for a resul
   assert.match(home, /sub\?\.key === FINTECH_SUBCATEGORY_KEY\s*\? railMarkets\.filter\(\(market\) => isStablecoinAppMarket\(market\) && !liveMarketIds\.has\(market\.id\) && !settledMarketIds\.has\(market\.id\)/);
   assert.match(home, /const homeRailMarkets = railMarkets\.filter\(\(market\) => !isOlderMarket\(market\)\);/);
   assert.match(home, /<HomeMarketRail markets=\{homeRailMarkets\}/);
+});
+
+test("the daily VIX markets sit under RWA > Stock beside the S&P 500 and Nasdaq, and on Discover in the RWA row", async () => {
+  const { discoverSections } = await import("../src/content/discover.ts");
+  const vix = { question: "Will the VIX close higher than 17.39 on Tue 22 Dec?", category: "Economics", resolutionRule: { sourceId: "fred", metric: "observations.0.value", query: { seriesId: "VIXCLS" } } };
+  const treasury = { question: "Will the US 10-year Treasury yield for Tue 22 Dec be higher than 4.98%?", category: "Economics", resolutionRule: { sourceId: "fred", query: { seriesId: "DGS10" } } };
+  assert.deepEqual(marketsInHomeCategory([vix, treasury], "rwa", "stock"), [vix]);
+  assert.deepEqual(marketsInHomeCategory([vix, treasury], "economics", "treasury"), [treasury]);
+  assert.deepEqual(discoverSections([vix, treasury]).map((row) => [row.key, row.markets.length]), [["rwa", 1], ["economics", 1]]);
 });
