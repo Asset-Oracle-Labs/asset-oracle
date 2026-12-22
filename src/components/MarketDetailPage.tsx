@@ -14,6 +14,8 @@ import PositionTrade from "./PositionTrade";
 import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
+import { ActivityPanel, HoldersPanel, OddsChartPanel, OrderBookPanel, StickyTradeBar } from "./MarketTabs";
+import { useMarketLogs } from "../hooks/useMarketLogs";
 import ResolutionPanel from "./ResolutionPanel";
 import { NETWORK } from "../config/network";
 import { isUploadedImage } from "../utils/proposalImage";
@@ -23,7 +25,7 @@ import WatchButton from "./engagement/WatchButton";
 import MarketComments from "./engagement/MarketComments";
 import PracticePanel from "./engagement/PracticePanel";
 
-const MARKET_DETAIL_SECTIONS = ["status", "rules", "resolution", "discussion"] as const;
+const MARKET_DETAIL_SECTIONS = ["status", "book", "chart", "rules", "holders", "activity", "resolution", "discussion"] as const;
 
 type ResolutionRule = {
   sourceId: string;
@@ -102,6 +104,14 @@ function MarketDetailPage({
   const explorerTxUrl = (hash: string) => `${activeChain.explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
   // The section is part of the address: /markets/12?section=rules.
   const [activeMarketDetailSection, setActiveMarketDetailSection] = useQueryTab("market-detail-section", "section", MARKET_DETAIL_SECTIONS, "status");
+  // Mainnet (Markets V6): positions trade on the exchange, so the market has an order book.
+  const tradable = Boolean(validOnchainMarketId && validCloseTime !== undefined && onchainManagerAddress && NETWORK.marketManagerAddress
+    && onchainManagerAddress.toLowerCase() === NETWORK.marketManagerAddress.toLowerCase());
+  const marketLogs = useMarketLogs(validOnchainMarketId, onchainManagerAddress, onchainTxHash,
+    activeMarketDetailSection === "book" || activeMarketDetailSection === "holders" || activeMarketDetailSection === "activity");
+  const tabButton = (section: typeof MARKET_DETAIL_SECTIONS[number], label: string) => (
+    <button type="button" className={activeMarketDetailSection === section ? "active" : ""} aria-pressed={activeMarketDetailSection === section} onClick={() => setActiveMarketDetailSection(section)}>{label}</button>
+  );
 
   return (
     <section className="market-detail-page page-section">
@@ -185,10 +195,14 @@ function MarketDetailPage({
       </section>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">
-        <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>
-        <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Rules</button>
-        <button type="button" className={activeMarketDetailSection === "resolution" ? "active" : ""} aria-pressed={activeMarketDetailSection === "resolution"} onClick={() => setActiveMarketDetailSection("resolution")}>Resolution</button>
-        {validOnchainMarketId && <button type="button" className={activeMarketDetailSection === "discussion" ? "active" : ""} aria-pressed={activeMarketDetailSection === "discussion"} onClick={() => setActiveMarketDetailSection("discussion")}>Discussion</button>}
+        {tabButton("status", "Market status")}
+        {tradable && tabButton("book", "Order book")}
+        {validOnchainMarketId && tabButton("chart", "Chart")}
+        {tabButton("rules", "Rules")}
+        {validOnchainMarketId && tabButton("holders", "Holders")}
+        {validOnchainMarketId && tabButton("activity", "Activity")}
+        {tabButton("resolution", "Resolution")}
+        {validOnchainMarketId && tabButton("discussion", "Comments")}
       </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
       <MarketInsights
@@ -241,6 +255,18 @@ function MarketDetailPage({
         />
       )}
       {activeMarketDetailSection === "discussion" && validOnchainMarketId && <MarketComments marketId={validOnchainMarketId} />}
+      {activeMarketDetailSection === "book" && tradable && validOnchainMarketId && <OrderBookPanel marketId={validOnchainMarketId} logs={marketLogs} />}
+      {activeMarketDetailSection === "chart" && validOnchainMarketId && <OddsChartPanel marketId={validOnchainMarketId} />}
+      {activeMarketDetailSection === "holders" && validOnchainMarketId && <HoldersPanel logs={marketLogs} explorerUrl={activeChain.explorerUrl} />}
+      {activeMarketDetailSection === "activity" && validOnchainMarketId && <ActivityPanel logs={marketLogs} explorerUrl={activeChain.explorerUrl} />}
+      {activeMarketDetailSection === "status" && validOnchainMarketId && !marketClosed && (
+        <StickyTradeBar
+          marketId={validOnchainMarketId}
+          yesPercent={stakeSplit?.hasSideStake ? stakeSplit.yesPercent : null}
+          noPercent={stakeSplit?.hasSideStake ? stakeSplit.noPercent : null}
+          showTradeMenu={tradable}
+        />
+      )}
       {activeMarketDetailSection === "rules" && <section className="resolution-preview">
         <div className="market-detail-section-heading">
           <span className="eyebrow">RESOLUTION CRITERIA</span>
