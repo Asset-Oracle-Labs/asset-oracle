@@ -1,31 +1,10 @@
 import { useRef, useState } from "react";
 import { Users } from "lucide-react";
 import "./CommunityBanner.css";
-import { isUploadedImage } from "../utils/proposalImage";
+import { proposerPicture, isCommunityMarket, type CommunityMarket } from "../utils/communityMarket";
 import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 
-type CommunityMarket = {
-  question: string;
-  closesAt?: string;
-  origin?: string;
-  resolutionRule?: { sourceId?: unknown; query?: unknown } | null;
-};
-
-/** The picture a proposer attached, when it is a safe small PNG, JPEG or WebP. */
-export function proposerPicture(market: CommunityMarket): string | null {
-  const image = (market.resolutionRule?.query as { image?: unknown } | null | undefined)?.image;
-  return isUploadedImage(image) ? image : null;
-}
-
-/**
- * A market the community proposed: it carries a picture, or it is decided by validators rather than a data feed
- * (owner, 13 Dec 2026: "the community card should be one of the most beautiful cards").
- */
-export function isCommunityMarket(market: CommunityMarket): boolean {
-  if (proposerPicture(market)) return true;
-  const source = String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
-  return source === "human-validation";
-}
+export { proposerPicture, isCommunityMarket };
 
 /** A steady hue per market, so a card without a picture still gets its own colour. */
 function hueOf(text: string): number {

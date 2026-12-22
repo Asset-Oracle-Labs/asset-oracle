@@ -1518,11 +1518,6 @@
 :root[data-theme="light"] .market-theme .data-panel-change.is-down {
     background: rgba(255, 122, 142, 0.27)
 }
-@media (max-width: 860px) {
-    :root[data-theme="light"] .bottom-navigation {
-        background: #F7F5F0
-    }
-}
 :root[data-theme="light"] .ao-depth .ao-tilting {
     box-shadow: 0 18px 40px rgba(11, 31, 42, 0.062), 0 0 0 1px rgba(9, 194, 220, 0.07)
 }
@@ -1599,6 +1594,22 @@
 }
 :root[data-theme="light"] .faq-section h2 {
     color: var(--ao-muted, #5B6B73)
+}
+:root[data-theme="light"] .home-category {
+    border: 1px solid #E4E0D6;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .home-category:hover {
+    border-color: #DDD7CB
+}
+:root[data-theme="light"] .home-category.is-on {
+    border-color: #17BFA4
+}
+:root[data-theme="light"] .home-category:focus-visible {
+    outline: 2px solid #09B5CE
+}
+:root[data-theme="light"] .home-category-live-dot {
+    box-shadow: 0 0 0 3px rgba(35, 194, 120, 0.11)
 }
 :root[data-theme="light"] .m4-card {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7));
@@ -1940,23 +1951,6 @@
         box-shadow: 0 16px 36px rgba(11, 31, 42, 0.066)
     }
 }
-@media (max-width: 650px) {
-    :root[data-theme="light"] .bottom-navigation {
-        border-top: 1px solid rgba(9, 181, 206, 0.18);
-        background: rgba(245, 246, 247, 0.97)
-    }
-}
-@media (max-width: 650px) {
-    :root[data-theme="light"] .bottom-nav-link {
-        color: #5B6B73
-    }
-}
-@media (max-width: 650px) {
-    :root[data-theme="light"] .bottom-nav-link.active {
-        background: rgba(18, 217, 245, 0.12);
-        color: #0A7F99
-    }
-}
 :root[data-theme="light"] .market-detail-page > .text-action {
     color: #0A7F99
 }
@@ -2232,16 +2226,6 @@
 :root[data-theme="light"] .portfolio-refresh-button:not(:disabled):active {
     background: #E4EAEB !important
 }
-:root[data-theme="light"] .more-sheet-backdrop {
-    background: rgba(11, 31, 42, 0.21)
-}
-:root[data-theme="light"] .more-navigation-sheet {
-    background: var(--surface, #FFFFFF);
-    box-shadow: 0 -8px 32px rgba(11, 31, 42, 0.04)
-}
-:root[data-theme="light"] .more-navigation-sheet .nav-link.active {
-    background: rgba(37, 99, 235, 0.15)
-}
 :root[data-theme="light"] {
     color-scheme: light;
     --background: #F7F5F0;
@@ -2257,13 +2241,6 @@
 :root[data-theme="light"] input::placeholder,
 :root[data-theme="light"] textarea::placeholder {
     color: #0B1F2A
-}
-:root[data-theme="light"] .more-navigation-sheet {
-    background: var(--surface, #F1EEE6);
-    color: var(--text, #0B1F2A)
-}
-:root[data-theme="light"] .more-navigation-sheet .nav-link.active {
-    background: rgba(18, 217, 245, 0.18)
 }
 :root[data-theme="light"] .dashboard-stat-card-wide {
     background: radial-gradient(ellipse at 100% 0%, rgba(18, 217, 245, 0.12), transparent 55%), var(--background);
@@ -2821,13 +2798,7 @@
     background: radial-gradient(ellipse at 100% 0%, rgba(18, 217, 245, 0.195), transparent 56%),
     linear-gradient(135deg, #F1EEE6, #F7F5F0)
 }
-:root[data-theme="light"] .more-navigation-sheet {
-    border: 1px solid rgba(0, 198, 214, 0.22);
-    background: linear-gradient(145deg, #ECE8DF, #F7F5F0);
-    box-shadow: 0 22px 65px rgba(11, 31, 42, 0.084)
-}
-:root[data-theme="light"] .nav-link:hover,
-:root[data-theme="light"] .bottom-nav-link:hover {
+:root[data-theme="light"] .nav-link:hover {
     background: linear-gradient(120deg, rgba(18, 217, 245, 0.12), rgba(0, 184, 169, 0.105))
 }
 :root[data-theme="light"] .resolution-preview {
@@ -3084,8 +3055,7 @@ html[data-theme="light"] {
 :root[data-theme="light"] .mobile-menu-button {
     background: linear-gradient(145deg, #F1EEE6, #FFFFFF)
 }
-:root[data-theme="light"] .mobile-navigation,
-:root[data-theme="light"] .more-navigation-sheet {
+:root[data-theme="light"] .mobile-navigation {
     background: linear-gradient(145deg, rgba(239, 242, 243, 0.98), rgba(245, 246, 247, 0.98))
 }
 :root[data-theme="light"] .primary-button {
@@ -3305,15 +3275,6 @@ html[data-theme="light"] {
 }
 :root[data-theme="light"] .footer {
     border-color: rgba(0, 198, 214, 0.13)
-}
-:root[data-theme="light"] .bottom-navigation {
-    border-color: rgba(0, 198, 214, 0.18);
-    background: rgba(245, 246, 247, 0.92);
-    box-shadow: 0 -10px 34px rgba(11, 31, 42, 0.044)
-}
-:root[data-theme="light"] .bottom-nav-link.active,
-:root[data-theme="light"] .bottom-nav-link[aria-current="page"] {
-    background: linear-gradient(145deg, rgba(18, 217, 245, 0.195), rgba(0, 184, 169, 0.09))
 }
 :root[data-theme="light"] .market-category-select {
     background: #FFFFFF
