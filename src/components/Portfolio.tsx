@@ -40,6 +40,7 @@ import { shortWallet } from "../utils/ambassadors";
 import { badgeShowcase, moveLabel, PNL_RANGES, pnlPath, pnlSeries, pnlShareText, signedDollars, tradingSummary, type PnlRange } from "../utils/portfolioStats";
 import type { Page } from "./Nav";
 import WalletAvatar from "./WalletAvatar";
+import BadgeArt from "./art/BadgeArt";
 
 type PortfolioProps = {
   address?: Address;
@@ -174,7 +175,7 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
   return (
     <section className="page-section account-page pf-page">
       <div className="pf-hello">
-        <WalletAvatar name={name} className="pf-avatar" />
+        <WalletAvatar wallet={wallet} name={name} className="pf-avatar" />
         <div className="pf-hello-text">
           <h1>Hello, <span>{name}</span></h1>
           <button type="button" className="pf-chip" onClick={() => void copyWallet()} aria-label={copied ? "Wallet address copied" : "Copy wallet address"}>
@@ -188,7 +189,7 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
         <ul className="pf-badge-row">
           {badges.map((badge) => (
             <li key={badge.id} className={badge.earned ? `pf-badge is-${badge.tone}` : "pf-badge is-locked"} title={`${badge.label}: ${badge.detail}${badge.earned ? "" : " (not earned yet)"}`}>
-              <span className="pf-badge-mark" aria-hidden="true">{badge.mark}</span>
+              <span className="pf-badge-mark"><BadgeArt id={badge.id} earned={badge.earned} /></span>
               <span className="pf-badge-name">{badge.label}<span className="visually-hidden">{badge.earned ? ", earned" : ", not earned yet"}</span></span>
             </li>
           ))}

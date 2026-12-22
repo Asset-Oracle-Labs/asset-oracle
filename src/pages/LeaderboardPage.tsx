@@ -40,7 +40,7 @@ export default function LeaderboardPage({ address, onBack }: { address?: string;
     return (
       <li key={(mine ? "you:" : "") + item.wallet} className={mine ? "board-row is-you" : "board-row"}>
         {medal ? <span className="board-medal"><MedalIcon tier={medal} place={item.rank} size={30} /></span> : <span className="board-rank">{item.rank}</span>}
-        <WalletAvatar name={name} className="board-avatar" />
+        <WalletAvatar wallet={item.wallet} name={name} className="board-avatar" />
         <span className="board-who">
           <strong title={item.username ? undefined : item.wallet}>{name}{mine && <em> You</em>}</strong>
           <span className="board-sub">

@@ -83,8 +83,8 @@ test("the Leaderboard has its own page, periods, categories, your row once and d
   assert.match(page, /\{pinned && row\(pinned, true\)\}/);
   assert.match(page, /\["gold", "silver", "bronze"\]/);
   assert.match(page, /<MedalIcon tier=\{medal\}/);
-  assert.match(page, /<WalletAvatar name=\{name\} className="board-avatar"/);
-  assert.match(read("src/components/Portfolio.tsx"), /<WalletAvatar name=\{name\} className="pf-avatar"/);
+  assert.match(page, /<WalletAvatar wallet=\{item\.wallet\} name=\{name\} className="board-avatar"/);
+  assert.match(read("src/components/Portfolio.tsx"), /<WalletAvatar wallet=\{wallet\} name=\{name\} className="pf-avatar"/);
   const app = read("src/App.tsx");
   assert.match(app, /Leaderboard: "\/leaderboard"/);
   assert.match(app, /leaderboard: "Leaderboard"/);
@@ -105,4 +105,12 @@ test("leaderboard shows you once: in place when listed, pinned only when outside
   const outside = { wallet: "0xCCC", rank: 140 };
   assert.deepEqual(boardRowsWithYou(rows, outside), { pinned: outside, inList: false });
   assert.deepEqual(boardRowsWithYou(rows, null), { pinned: null, inList: false });
+});
+
+test("every showcase badge has Shields artwork", () => {
+  const art = read("src/components/art/BadgeArt.tsx");
+  for (const id of ["early-tester", "ambassador", "tier-bronze", "tier-silver", "tier-gold", "tier-diamond", "first", "regular", "veteran", "hot", "underdog", "sharp", "ace", "graduate"]) {
+    assert.match(art, new RegExp(`"?${id}"?: \\{ icon:`));
+  }
+  assert.match(read("src/components/Portfolio.tsx"), /<BadgeArt id=\{badge\.id\} earned=\{badge\.earned\} \/>/);
 });

@@ -18,15 +18,8 @@
 .pf-badge-row { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
 .pf-badge-row::-webkit-scrollbar { display: none; }
 .pf-badge { flex: 0 0 58px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.pf-badge-mark { width: 46px; height: 46px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; border: 1px solid currentColor; }
+.pf-badge-mark { width: 52px; height: 52px; display: inline-flex; }
 .pf-badge-name { font-size: 0.66rem; line-height: 1.2; color: #f2fcff; }
-.pf-badge.is-cyan .pf-badge-mark { color: #12d9f5; background: #0f3a47; }
-.pf-badge.is-gold .pf-badge-mark { color: #f5c542; background: #3a2f12; }
-.pf-badge.is-silver .pf-badge-mark { color: #c9d3d8; background: #26343a; }
-.pf-badge.is-bronze .pf-badge-mark { color: #e0a060; background: #3a2715; }
-.pf-badge.is-diamond .pf-badge-mark { color: #9fe8ff; background: #123a4a; }
-.pf-badge.is-green .pf-badge-mark { color: #2fd98a; background: #0e3b31; }
-.pf-badge.is-locked .pf-badge-mark { color: #4e6a74; background: #071a24; border-color: #16485a; }
 .pf-badge.is-locked .pf-badge-name { color: #6f8a94; }
 
 .pf-balance { background: linear-gradient(140deg, #0e6f80 0%, #0b4756 100%); border: 1px solid #1d8a9c; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; color: #f2fcff; }
@@ -96,3 +89,9 @@
 /* Owllet Pay on computers only: phones fund from the bottom bar (owner, 22 Dec 2026). */
 .pf-owllet-desktop { display: none; }
 @media (min-width: 901px) { .pf-owllet-desktop { display: block; } }
+
+/* Badge artwork: a drawn hexagon with the badge's icon on top (owner's pick, 22 Dec 2026). */
+.badge-art { --badge-glyph: #FFFFFF; position: relative; display: inline-flex; width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3)); }
+.badge-art svg { display: block; }
+.badge-art-icon { position: absolute; top: 50%; left: 50%; width: 42%; height: 42%; transform: translate(-50%, -48%); color: var(--badge-glyph); }
+.badge-art.is-locked { opacity: 0.4; }
