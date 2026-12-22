@@ -895,6 +895,12 @@
 :root[data-theme="light"] .qr-coin-logo.is-inverse {
     border: 2px solid #DDD9D4
 }
+:root[data-theme="light"] .resolution-bot-late {
+    color: #B3560F
+}
+:root[data-theme="light"] .resolution-facts .resolution-fact-highlight {
+    background: var(--accent-soft, rgba(18, 217, 245, 0.12))
+}
 :root[data-theme="light"] .right-now {
     border: 1px solid #D7D4DD;
     background: linear-gradient(160deg, #F2F1F5 0%, #FFFFFF 60%)
