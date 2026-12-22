@@ -41,6 +41,9 @@ if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.rep
 // The saved theme (Light unless the visitor picked Dark) goes on the page before anything is drawn.
 try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "light"); } catch { applyTheme("light"); }
 
+/** Marks RainbowKit's "What is a Wallet?" Learn More link so walletPopup.css can hide that box on phones. */
+const WALLET_INTRO_MARKER = "wallet-intro";
+
 /** Shown under the wallet list: opens the "open Asset Oracle inside your wallet" sheet. */
 function WalletTroubleLink() {
   return (
@@ -106,9 +109,13 @@ function renderApp() {
         <QueryClientProvider client={queryClient}>
           <RainbowKitProvider
             theme={rainbowKitTheme}
+            // No "What is a Wallet?" box (owner, 22 Dec 2026). Computers: the compact window is the wallet list alone
+            // with "Wallet not connecting?" under it. Phones have no such setting, so walletPopup.css hides the box by
+            // its Learn More link, which carries the #wallet-intro marker for that.
+            modalSize="compact"
             appInfo={{
               appName: "Asset Oracle",
-              learnMoreUrl: SITE_URL,
+              learnMoreUrl: `${SITE_URL}#${WALLET_INTRO_MARKER}`,
               disclaimer: WalletTroubleLink,
             }}
           >

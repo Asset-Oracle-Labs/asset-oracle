@@ -98,7 +98,9 @@
 
 /* Positions filters and open orders (22 Dec 2026). */
 .pf-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
-.pf-filter-chips { display: flex; gap: 6px; }
+.pf-filter-chips { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pf-filter-chips::-webkit-scrollbar { display: none; }
+.pf-filter-chips .pf-chip { flex: none; white-space: nowrap; }
 .pf-chip { min-height: 36px; padding: 6px 12px; border: 1px solid #1d6675; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .pf-chip.is-on { border-color: #12d9f5; color: #12d9f5; background: rgba(18, 217, 245, 0.1); }
 .pf-filter-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #8da9b3; }

@@ -7,3 +7,9 @@
 /* Status tabs (All, Live, Disputed, Refundable, Settled): five buttons wrap instead of squeezing. */
 .market-status-filters { width: 100%; max-width: 560px; flex-wrap: wrap; }
 .market-status-filters .status-filter-button { flex: 1 1 auto; white-space: nowrap; }
+
+/* No "What is a Wallet?" box (Get a Wallet / Learn More) under the phone wallet list (owner, 22 Dec 2026). RainbowKit
+   has no setting for it on phones, so the box is found by its Learn More link (learnMoreUrl ends in #wallet-intro,
+   main.tsx): the row holding the two buttons, and the title and text just before it. "Wallet not connecting?" stays. */
+[data-rk] div:has(> div > a[href$="#wallet-intro"]),
+[data-rk] div:has(+ div > div > a[href$="#wallet-intro"]) { display: none !important; }

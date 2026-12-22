@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useDashboardStats } from "../data/queries";
-import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
+import { MarketGridSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
 import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
@@ -12,13 +12,7 @@ import { useFitCards } from "../hooks/useFitCards";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
-import {
-  Activity,
-  CircleCheckBig,
-  LayoutGrid,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Lightbulb } from "lucide-react";
 
 export type DisplayResolutionRule = {
   sourceId: string;
@@ -90,6 +84,8 @@ type HomePageProps = {
   marketOutcomes: Map<string, number>;
   onVerify: (market: DisplayMarket) => void;
   onRetryMarkets: () => void;
+  /** Opens the proposal form, from the "Propose a market" box under All markets. */
+  onPropose?: () => void;
 };
 
 /**
@@ -142,55 +138,58 @@ function HomeCategoryStrip({ active, onSelect }: { active: HomeCategory["key"]; 
 }
 
 
-function formatCount(value: number | null | undefined) {
+/** "Propose a market" right after All markets (owner, 22 Dec 2026): one slim line that opens the proposal form. */
+function HomeProposeMarket({ onPropose }: { onPropose: () => void }) {
+  return (
+    <section className="home-propose" aria-labelledby="home-propose-title">
+      <span className="home-propose-icon" aria-hidden="true"><Lightbulb size={20} /></span>
+      <div className="home-propose-text">
+        <h2 id="home-propose-title">Propose a market</h2>
+        <p>Have a question the crowd should predict? Send it in with its rules and a source. It's reviewed before it goes live.</p>
+      </div>
+      <button type="button" className="home-propose-button" onClick={onPropose}>
+        Propose a market <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </section>
+  );
+}
+
+function formatCount(value: number | null | undefined): string {
   return value === undefined || value === null ? "—" : value.toLocaleString();
 }
 
-function formatVolume(value: string | number | null | undefined) {
+function formatVolume(value: string | number | null | undefined): string {
   if (value === undefined || value === null || value === "") return "—";
   const amount = Number(value);
-  return Number.isFinite(amount)
-    ? `$ ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-    : String(value);
+  if (!Number.isFinite(amount)) return String(value);
+  return `$${amount.toLocaleString(undefined, { maximumFractionDigits: amount >= 1 ? 0 : 2 })}`;
 }
 
-function DashboardOverview() {
+/**
+ * Platform statistics as one slim strip under "Propose a market" (owner, 22 Dec 2026), in place of the five-card
+ * section: five labelled figures side by side on phones and computers. A phone too narrow for all five swipes the
+ * strip sideways; it never wraps. Hidden when the figures can't be loaded.
+ */
+function HomeStatsStrip() {
   // Cached and saved between visits: the numbers show at once and update quietly.
   const statsQuery = useDashboardStats();
   const stats = statsQuery.data ?? null;
-  const loading = stats === null && !statsQuery.isError;
-  const unavailable = stats === null && statsQuery.isError;
-
+  if (stats === null && statsQuery.isError) return null;
   const items = [
-    { label: "Total Users", value: stats ? formatCount(stats.totalUsers) : "—", icon: Users },
-    { label: "24h Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: Activity },
-    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—", icon: LayoutGrid },
-    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: CircleCheckBig },
-    { label: "Total Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: TrendingUp },
+    { label: "Total users", value: stats ? formatCount(stats.totalUsers) : "—" },
+    { label: "24h volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—" },
+    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—" },
+    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—" },
+    { label: "Total volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—" },
   ];
-
   return (
-    <section className="dashboard-overview" aria-labelledby="dashboard-overview-title">
-      <div className="section-heading dashboard-overview-heading">
-        <div>
-          <span className="eyebrow">ASSET ORACLE AT A GLANCE</span>
-          <h2 id="dashboard-overview-title">Platform statistics</h2>
+    <section className="home-stats-strip" aria-label="Platform statistics">
+      {items.map(({ label, value }) => (
+        <div className="home-stat" key={label}>
+          <span className="home-stat-label">{label}</span>
+          <strong className="home-stat-value">{value}</strong>
         </div>
-      </div>
-      <div className="dashboard-stats-grid">
-        {items.map(({ label, value, icon: Icon }) => (
-          <article className="dashboard-stat-card" key={label}>
-            <span className="dashboard-stat-icon"><Icon size={19} aria-hidden="true" /></span>
-            <span className="dashboard-stat-label">{label}</span>
-            <strong>{loading ? <ValueSkeleton /> : value}</strong>
-          </article>
-        ))}
-      </div>
-      {unavailable && (
-        <p className="dashboard-stats-note" role="status">
-          Live statistics are unavailable right now.
-        </p>
-      )}
+      ))}
     </section>
   );
 }
@@ -208,6 +207,7 @@ export default function HomePage({
   marketOutcomes,
   onVerify,
   onRetryMarkets,
+  onPropose,
 }: HomePageProps) {
   // "All markets" opens on Crypto's first tab, Quick Rounds (owner, 22 Dec 2026: no "All" tab; Live left the category
   // row for the top row's Live tab). An old Markets link (/markets/range-markets) opens Crypto > Range.
@@ -289,7 +289,9 @@ export default function HomePage({
         )}
       </section>
 
-      <DashboardOverview />
+      {onPropose && <HomeProposeMarket onPropose={onPropose} />}
+
+      <HomeStatsStrip />
     </>
   );
 }
