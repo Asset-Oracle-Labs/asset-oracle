@@ -250,9 +250,10 @@ export default function HomePage({
 
   return (
     <>
+      {/* Mainnet only: the wallet's chain and "Connect your AI", above the categories. */}
+      {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
       <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(null); }} />
       <HomeSubcategoryStrip category={category} active={sub?.key ?? null} onSelect={setSubKey} />
-      {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
 
       {sub?.view === "quick-rounds" ? (
         <section className="home-sub-view" aria-label="Quick Rounds">

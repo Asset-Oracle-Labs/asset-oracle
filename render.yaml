@@ -33,10 +33,7 @@ services:
       - path: /*
         name: Content-Security-Policy
         value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https://verify.walletconnect.org https://verify.walletconnect.com https://secure.walletconnect.org https://secure.walletconnect.com https://pay.owlletpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
-      # The app manifest and service worker: correct type, and the worker is always re-checked.
-      - path: /manifest.json
-        name: Content-Type
-        value: application/manifest+json
+      # The old service worker file (it now removes itself): always re-checked, so installed copies pick it up.
       - path: /sw.js
         name: Cache-Control
         value: no-cache
