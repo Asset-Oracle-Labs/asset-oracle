@@ -198,9 +198,9 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("Weather tabs: Temperature, Climate, Earthquake and Wind (owner, 22 Dec 2026)", () => {
+test("Weather tabs: Temperature, Climate, Earthquake and Wave, with every wave market under Wave (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wind"]);
+  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wave"]);
   const markets = [
     market("Regional", "open-meteo", { kind: "temperature_max" }),
     market("Regional", "open-meteo", { kind: "precipitation" }),
@@ -213,9 +213,10 @@ test("Weather tabs: Temperature, Climate, Earthquake and Wind (owner, 22 Dec 202
   ];
   const under = (sub: string) => marketsInHomeCategory(markets, "weather", sub).map((item) => `${item.resolutionRule.sourceId}:${String(item.resolutionRule.query.kind ?? "")}`);
   assert.deepEqual(under("temperature"), ["open-meteo:temperature_max"]);
-  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "open-meteo:wave_height", "nasa-firms:"]);
+  // The tab was Wind: no wind markets exist, so any that come later sit under Climate.
+  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "nasa-firms:", "open-meteo:wind_speed_max"]);
   assert.deepEqual(under("earthquake"), ["usgs:"]);
-  assert.deepEqual(under("wind"), ["open-meteo:wind_speed_max"]);
+  assert.deepEqual(under("wave"), ["open-meteo:wave_height"]);
 });
 
 // Markets as the generator makes them (testnet, 22 Dec 2026).

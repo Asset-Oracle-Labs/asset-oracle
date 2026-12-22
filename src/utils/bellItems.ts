@@ -26,6 +26,7 @@ export function feedItem(item: WalletNotification): BellItem {
       return { key: item.key, title: `Refunded: ${money(item.amount)} back in your wallet`, detail: market, page: "Portfolio", marketId, at: item.at, ...(reason ? { reason } : {}) };
     }
     case "result": return { key: item.key, title: `Result in: ${item.outcome ?? ""}. Not your pick this time`, detail: market, page: "Markets", marketId, at: item.at };
-    default: return { key: item.key, title: `+${item.points ?? 0} points`, detail: `For ${item.pointsFor ?? "your activity"}`, page: "Portfolio", at: item.at };
+    // Points are on My stats since 22 Dec 2026 (owner).
+    default: return { key: item.key, title: `+${item.points ?? 0} points`, detail: `For ${item.pointsFor ?? "your activity"}`, page: "Stats", at: item.at };
   }
 }

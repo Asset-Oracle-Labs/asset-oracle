@@ -17,7 +17,7 @@ test("points show the amount and what they were for", () => {
   const item = feedItem({ ...base, kind: "points", marketId: null, question: null, points: 30, pointsFor: "refunded predictions" });
   assert.equal(item.title, "+30 points");
   assert.equal(item.detail, "For refunded predictions");
-  assert.equal(item.page, "Portfolio");
+  assert.equal(item.page, "Stats");
 });
 
 test("a refund says why the market was refunded, under the refund line", () => {

@@ -1,4 +1,4 @@
-/* Points card (Portfolio → Overview): roomy, clearly separated blocks, in the site's own colours. */
+/* Points card (Portfolio → My stats): roomy, clearly separated blocks, in the site's own colours. */
 .points-card { margin-top: 24px; padding: 22px 20px; }
 .points-card-title { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
 .points-card-note { margin: 0; color: var(--ao-muted, inherit); line-height: 1.6; }

@@ -3,7 +3,6 @@ import { OwlletFundsBanner } from "./OwlletPay";
 import "../portfolioTokenCards.css";
 import "./portfolio/portfolioPage.css";
 import { NetworkStatusPill } from "./NetworkStatusLine";
-import PointsCard from "./PointsCard";
 import ResponsiblePlayPanel from "./ResponsiblePlayPanel";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAddress, type Address } from "viem";
@@ -352,7 +351,6 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
 
       {/* Owllet Pay: computers only. On phones the bottom bar's Fund covers it (owner, 22 Dec 2026). */}
       <div className="pf-owllet-desktop"><OwlletFundsBanner /></div>
-      <PointsCard address={wallet} />
       {!NETWORK.isTestnet && <ResponsiblePlayPanel address={wallet} />}
     </section>
   );
