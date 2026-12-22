@@ -16,6 +16,7 @@ import {
   BookOpen,
   X,
   Settings as SettingsIcon,
+  Medal,
 } from "lucide-react";
 import { useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
@@ -62,6 +63,7 @@ import FaqPage from "./pages/FaqPage";
 import StatusPage from "./pages/StatusPage";
 import TreasuryPage from "./pages/TreasuryPage";
 import StatsPage from "./pages/StatsPage";
+import LeaderboardPage from "./pages/LeaderboardPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
 import AgentChainBanner from "./components/AgentChainBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
@@ -202,6 +204,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Claims: "/claims",
     History: "/history",
     Referrals: "/referrals",
+    Leaderboard: "/leaderboard",
     Ambassador: "/ambassador",
     Admin: "/admin",
     "Market Creators": "/market-creators",
@@ -314,6 +317,7 @@ function parseRoutePath(pathname: string): {
     claims: "Claims",
     history: "History",
     referrals: "Referrals",
+    leaderboard: "Leaderboard",
     ambassador: "Ambassador",
     admin: "Admin",
     "market-creators": "Market Creators",
@@ -597,6 +601,7 @@ export default function App() {
       { label: "Markets", icon: ChartNoAxesCombined },
       { label: "My Proposals", icon: FileText },
       { label: "Portfolio", icon: BriefcaseBusiness },
+      { label: "Leaderboard", icon: Medal },
       { label: "Referrals", icon: Trophy },
     ];
 
@@ -1460,6 +1465,8 @@ export default function App() {
             onConnect={openWalletHelp}
             networkState={networkState}
             onSwitchNetwork={handleSwitchNetwork}
+            onFund={() => setFundOpen(true)}
+            onNavigate={navigateTo}
           />
           {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
           <MyParlays />
@@ -1540,6 +1547,10 @@ export default function App() {
 
     if (page === "Treasury") {
       return <TreasuryPage />;
+    }
+
+    if (page === "Leaderboard") {
+      return <LeaderboardPage address={address} onBack={() => navigateTo("Portfolio")} />;
     }
 
     if (page === "Stats") {

@@ -11,6 +11,7 @@ export type Page =
   | "Claims"
   | "History"
   | "Referrals"
+  | "Leaderboard"
   | "Ambassador"
   | "Admin"
   | "Market Creators"

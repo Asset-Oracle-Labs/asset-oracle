@@ -13,7 +13,7 @@ test("mainnet-only features stay hidden on testnet", () => {
   assert.match(keys, /!NETWORK\.isTestnet && <AgentCreditsPanel/);
   assert.match(source("src/components/LocalAmount.tsx"), /if \(NETWORK\.isTestnet/);
   assert.match(source("src/pages/SettingsPage.tsx"), /!NETWORK\.isTestnet && \(\s*<div className="settings-card">\s*<label htmlFor="set-currency">/);
-  assert.match(source("src/components/Portfolio.tsx"), /!NETWORK\.isTestnet && address && isAddress\(address\) && <ResponsiblePlayPanel/);
+  assert.match(source("src/components/Portfolio.tsx"), /!NETWORK\.isTestnet && <ResponsiblePlayPanel address=\{wallet\}/);
   const app = source("src/App.tsx");
   assert.match(app, /!NETWORK\.isTestnet && <RiskNotice \/>/);
   assert.match(app, /onOpenAgents=\{NETWORK\.isTestnet \? undefined :/);

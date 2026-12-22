@@ -941,6 +941,28 @@ export async function getPointsLeaderboard(season?: "current") {
   }>(`/api/referrals/points-leaderboard${season ? `?season=${season}` : ""}`);
 }
 
+/** The Leaderboard page (owner, 22 Dec 2026): points this week, this season or all time, optionally on one category's markets. */
+export type BoardPeriod = "week" | "season" | "all";
+export type BoardCategory = "all" | "crypto" | "sports" | "rwa" | "economics" | "weather";
+export type PointsBoardRow = {
+  rank: number;
+  wallet: string;
+  username?: string | null;
+  /** Points in the chosen period. */
+  total: number;
+  /** Points over the last 7 days. */
+  lastWeek: number;
+  /** Places moved since a week ago: positive is up, null when it had no points then. */
+  move: number | null;
+};
+export type PointsBoard = { period: BoardPeriod; category: BoardCategory; weekStartsAt: string | null; leaderboard: PointsBoardRow[]; you: PointsBoardRow | null };
+
+export async function getPointsBoard(period: BoardPeriod, category: BoardCategory, wallet?: string) {
+  const params = new URLSearchParams({ period, category });
+  if (wallet) params.set("wallet", wallet);
+  return request<PointsBoard>(`/api/referrals/points-board?${params.toString()}`);
+}
+
 export async function getTotalLeaderboard() {
   return request<{
     period: "ALL_TIME";
