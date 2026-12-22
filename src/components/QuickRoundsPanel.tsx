@@ -15,7 +15,7 @@ import { TestUsdcClaim } from "./TestUsdcClaim";
 import type { ChartBet, ChartEntry } from "./QuickRoundsChart";
 import {
   ALERTS_KEY, alertsOn, freshResults, lastBetKey, liveNet, parseLastBet, parseSeen, poolSplit, quickTotals, resultsSeenKey,
-  roundOutcome, settledNet, signedAmount, type LastBet, type PlayedRound, type RoundOutcome,
+  exchangeOutcome, refundReason, roundOutcome, settledNet, signedAmount, type LastBet, type PlayedRound, type RoundOutcome,
 } from "../utils/quickRoundsPlay";
 import { playAlert } from "../utils/quickAlert";
 import { aheadSoFar, candleAtUrl, parseStartPrices, priceAt, startPricesKey, trimStartPrices, withBetPrice, yourStartPrice, type RoundBets, type SavedStartPrices } from "../utils/yourStartPrice";
@@ -117,7 +117,7 @@ const quickAbi = [
 const S = { BETTING: 1, LIVE: 2, AWAITING: 3, UP: 4, DOWN: 5, REFUND: 6 } as const;
 type Tab = "live" | "mine" | "settled";
 const TABS: Tab[] = ["live", "mine", "settled"];
-type RoundView = { upPool: bigint; downPool: bigint; feeBps: bigint; startPrice: bigint; startSource: number; endPrice: bigint; state: number };
+type RoundView = { upPool: bigint; downPool: bigint; feeBps: bigint; startPrice: bigint; startSource: number; endPrice: bigint; endSource: number; state: number };
 type Stake = { round: number; amount: bigint; up: boolean; claimed: boolean; payout: bigint; view: RoundView | null };
 
 const usd = (price: bigint) => price === 0n ? "—" : `$${(Number(price) / 1e8).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -323,7 +323,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   });
   const viewAt = (index: number): RoundView | null => {
     const r = roundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
-    return r ? { upPool: r[0], downPool: r[1], feeBps: r[2], startPrice: r[3], startSource: r[4], endPrice: r[5], state: r[7] } : null;
+    return r ? { upPool: r[0], downPool: r[1], feeBps: r[2], startPrice: r[3], startSource: r[4], endPrice: r[5], endSource: r[6], state: r[7] } : null;
   };
   const stakes: Stake[] = watched.map((round, index) => {
     const position = mineReads.data?.[index * 2]?.result as readonly [bigint, boolean, boolean] | undefined;
@@ -446,10 +446,14 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const myBet = stakes.find((stake) => stake.round === betting);
   const upPool = bettingView?.upPool ?? 0n;
   const downPool = bettingView?.downPool ?? 0n;
-  // The coin's last 10 finished rounds, oldest first (the live round is left out): how each one ended.
+  // The coin's last 10 finished rounds, oldest first (the live round is left out): how each one ended, from its
+  // recorded prices, or, for a round with none recorded, from the chart's own exchange prices (owner's report, 22 Dec
+  // 2026: the strip showed only on coins whose rounds had recorded prices).
   const recentResults = chartRounds.slice(1).flatMap((round) => {
-    const outcome = chartStates.outcomes.get(round);
-    return outcome ? [{ round, outcome }] : [];
+    const recorded = chartStates.outcomes.get(round);
+    if (recorded) return [{ round, outcome: recorded, fromChart: false }];
+    const moved = exchangeOutcome(feed.candles, step, round);
+    return moved ? [{ round, outcome: moved, fromChart: true }] : [];
   }).slice(0, 10).reverse();
 
   // ------------------------------------------------------------ the player's own bets on the chart
@@ -513,6 +517,35 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     setTab(TABS[Math.max(0, Math.min(TABS.length - 1, index + (dx < 0 ? 1 : -1)))]!);
   };
   const [shown, setShown] = useState(PAGE);
+  // Finished rounds with no recorded start or close price (they are refunded): the exchange's price at those moments,
+  // so the card still shows where the price closed and how it moved (owner's report, 22 Dec 2026).
+  const [boundaryPrices, setBoundaryPrices] = useState<Record<string, number>>({});
+  const boundaryTried = useRef(new Set<number>());
+  const boundariesNeeded = settled.slice(0, shown)
+    .filter((stake) => stake.view && (stake.view.startPrice === 0n || stake.view.endPrice === 0n))
+    .flatMap((stake) => [stake.round, stake.round + ROUND])
+    .filter((boundary) => boundaryPrices[String(boundary)] === undefined && !boundaryTried.current.has(boundary))
+    .slice(0, 6).join(",");
+  useEffect(() => {
+    if (!boundariesNeeded) return;
+    void (async () => {
+      const found: Record<string, number> = {};
+      for (const boundary of boundariesNeeded.split(",").map(Number)) {
+        boundaryTried.current.add(boundary);
+        for (const source of CHART_SOURCES[asset.key]) {
+          try {
+            // The price at a boundary: the close of the minute that ends there.
+            const response = await fetch(candleAtUrl(source, asset.key, boundary - 60), { cache: "force-cache" });
+            if (!response.ok) continue;
+            const body: unknown = await response.json();
+            const price = priceAt(source === "Coinbase" ? parseCoinbaseCandles(body) : parseBinanceCandles(body), boundary - 1);
+            if (price !== null) { found[String(boundary)] = price; break; }
+          } catch { /* try the other exchange */ }
+        }
+      }
+      if (Object.keys(found).length > 0) setBoundaryPrices((previous) => ({ ...previous, ...found }));
+    })();
+  }, [boundariesNeeded, asset.key]);
   const roundsNeedingStart = [...running, ...settled.slice(0, shown)]
     .filter((stake) => yourStartPrice(startPrices, stake.round, myBets[String(stake.round)])?.missing.length !== 0)
     .map((stake) => stake.round).join(",");
@@ -746,6 +779,11 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     const rightCls = stake.payout > 0n ? (view.state === S.REFUND ? "" : "qr-green") : "qr-muted";
     const same = view.startPrice !== 0n && view.startPrice === view.endPrice;
     const yours = yourStartPrice(startPrices, stake.round, myBets[String(stake.round)])?.price ?? null;
+    // A refunded round may have no recorded prices: the exchange's prices fill in the close and the move.
+    const startShown = view.startPrice !== 0n ? contractPrice(view.startPrice) : boundaryPrices[String(stake.round)] ?? null;
+    const endShown = view.endPrice !== 0n ? contractPrice(view.endPrice) : boundaryPrices[String(stake.round + ROUND)] ?? null;
+    const exchangeNote = <span className="qr-muted qr-small"> exchange</span>;
+    const notRecorded = <span className="qr-muted">Not recorded</span>;
     return (
       <article key={stake.round} className="qr-stake-card">
         <Coin size={32} asset={asset.key} />
@@ -754,10 +792,12 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           <span><strong className={stake.up ? "qr-green" : "qr-red"}>{stake.up ? "▲ UP" : "▼ DOWN"}</strong> <span className="qr-muted">· {fmt(stake.amount)} {symbol}</span></span>
           {priceRows([
             ["Your start price", yours !== null ? dollars(yours) : <span className="qr-muted">—</span>],
-            ["Close price", <>{usd(view.endPrice)}{yours !== null && view.endPrice !== 0n ? <span className="qr-card-move">{moveText(yours, contractPrice(view.endPrice))}</span> : null}</>],
-            ["Judged from", usd(view.startPrice)],
-            ["Round move", same ? <span className="qr-muted">Same price, refunded</span> : moveText(contractPrice(view.startPrice), contractPrice(view.endPrice))],
+            ["Close price", endShown === null ? notRecorded : <>{dollars(endShown)}{view.endPrice === 0n ? exchangeNote : null}{yours !== null ? <span className="qr-card-move">{moveText(yours, endShown)}</span> : null}</>],
+            ["Judged from", view.startPrice === 0n ? <span className="qr-muted">Not judged</span> : usd(view.startPrice)],
+            ["Round move", same ? <span className="qr-muted">Same price, refunded</span>
+              : startShown !== null && endShown !== null ? <>{moveText(startShown, endShown)}{view.startPrice === 0n || view.endPrice === 0n ? exchangeNote : null}</> : notRecorded],
           ])}
+          {view.state === S.REFUND && <span className="qr-muted qr-small">Refunded because {refundReason(view)}.</span>}
           {stake.claimed && <span className="qr-muted qr-small">Collected</span>}
         </div>
         <strong className={`qr-stake-right ${rightCls}`}>{right}</strong>
@@ -799,9 +839,11 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             <div className="qr-results" role="img" aria-label={`Last ${recentResults.length} rounds: ${recentResults.map(({ outcome }) => outcome === "up" ? "UP" : outcome === "down" ? "DOWN" : "same").join(", ")}`}>
               <span className="qr-muted qr-small">Last {recentResults.length} rounds</span>
               <span className="qr-results-dots">
-                {recentResults.map(({ round, outcome }) => (
+                {recentResults.map(({ round, outcome, fromChart }) => (
                   <span key={round} className={`qr-badge ${outcome === "up" ? "is-up" : outcome === "down" ? "is-down" : "is-waiting"}`}
-                    title={`Round ${clock(round)}: ${outcome === "up" ? "UP won" : outcome === "down" ? "DOWN won" : "same price, refunded"}`}>
+                    title={fromChart
+                      ? `Round ${clock(round)}: the price went ${outcome === "up" ? "up" : outcome === "down" ? "down" : "nowhere"} (exchange price; no round price was recorded)`
+                      : `Round ${clock(round)}: ${outcome === "up" ? "UP won" : outcome === "down" ? "DOWN won" : "same price, refunded"}`}>
                     {outcome === "up" ? "▲" : outcome === "down" ? "▼" : "="}
                   </span>
                 ))}
@@ -967,7 +1009,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             </span>
             <span className="qr-muted qr-small">
               {resultStake.view.state === S.REFUND
-                ? "Nobody bet the other way, or the price ended where it started, so your stake comes back."
+                ? `Refunded because ${refundReason(resultStake.view)}, so your stake comes back.`
                 : `Price went from ${usd(resultStake.view.startPrice)} to ${usd(resultStake.view.endPrice)}.`}
               {fresh.length > 1 ? ` ${fresh.length - 1} more ${fresh.length === 2 ? "result is" : "results are"} in Settled.` : ""}
             </span>
