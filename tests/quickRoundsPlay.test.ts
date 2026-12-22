@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   alertsOn, freshResults, highLow, lastBetKey, liveNet, parseLastBet, parseSeen, poolSplit, quickTotals, roundOutcome,
-  settledNet, signedAmount,
+  settledNet, signedAmount, whoIsWinning, resultTally, walletsPerSide, pastRounds,
 } from "../src/utils/quickRoundsPlay.ts";
 import { applyTick, binanceCandlesUrlFor, coinbaseCandlesUrlFor, fillMinutes, parseBinanceCandles } from "../src/utils/priceFeed.ts";
 
@@ -120,4 +120,32 @@ test("why a round was refunded, in the contract's order", async () => {
   assert.equal(refundReason({ ...view, endPrice: 0n }), "the round's close price wasn't recorded in time");
   assert.equal(refundReason({ ...view, endSource: 1 }), "the start and close prices came from different sources");
   assert.equal(refundReason(view), "the price ended where it started");
+});
+
+test("who is winning: the side the price is on against the price to beat, and by how much", () => {
+  assert.deepEqual(whoIsWinning(100, 100.5), { side: "up", by: 0.5 });
+  assert.deepEqual(whoIsWinning(100, 99), { side: "down", by: 1 });
+  assert.deepEqual(whoIsWinning(100, 100), { side: "level", by: 0 });
+  assert.equal(whoIsWinning(0, 100), null);
+  assert.equal(whoIsWinning(100, null), null);
+});
+
+test("result count: UP, DOWN and same-price rounds", () => {
+  assert.deepEqual(resultTally(["up", "down", "up", "same"]), { up: 2, down: 1, same: 1 });
+  assert.deepEqual(resultTally([]), { up: 0, down: 0, same: 0 });
+});
+
+test("wallets per side: each wallet once, only in the asked round", () => {
+  const bets = [
+    { round: 600, account: "0xA", up: true }, { round: 600, account: "0xa", up: true },
+    { round: 600, account: "0xB", up: false }, { round: 900, account: "0xC", up: true },
+  ];
+  assert.deepEqual(walletsPerSide(bets, 600), { up: 1, down: 1 });
+  assert.deepEqual(walletsPerSide(bets, 300), { up: 0, down: 0 });
+});
+
+test("past rounds: finished rounds before the live one, newest first, by page", () => {
+  // Betting round locks at 3000, the live round at 2700, so the newest finished round locked at 2400.
+  assert.deepEqual(pastRounds(3000, 300, 3), [2400, 2100, 1800]);
+  assert.deepEqual(pastRounds(3000, 300, 3, 1), [1500, 1200, 900]);
 });

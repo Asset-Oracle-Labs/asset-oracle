@@ -180,3 +180,36 @@ export function refundReason(view: RefundView): string {
   if (view.startSource !== view.endSource) return "the start and close prices came from different sources";
   return "the price ended where it started";
 }
+
+/**
+ * Pure: which side is ahead in the round that is running, from its price to beat (its start price) and the price now
+ * (owner's request, 22 Dec 2026: "UP is winning by $75.60 so far"). Null until both prices are known.
+ */
+export function whoIsWinning(priceToBeat: number, priceNow: number | null): { side: "up" | "down" | "level"; by: number } | null {
+  if (!(priceToBeat > 0) || priceNow === null || !(priceNow > 0)) return null;
+  const by = Math.abs(priceNow - priceToBeat);
+  if (by < 1e-9) return { side: "level", by: 0 };
+  return { side: priceNow > priceToBeat ? "up" : "down", by };
+}
+
+/** Pure: how many of the given results were UP, DOWN and the same price (refunded). */
+export function resultTally(outcomes: RoundOutcome[]): { up: number; down: number; same: number } {
+  const tally = { up: 0, down: 0, same: 0 };
+  for (const outcome of outcomes) tally[outcome] += 1;
+  return tally;
+}
+
+/** Pure: how many different wallets bet UP and DOWN in one round, from its Bet events (a wallet keeps one side). */
+export function walletsPerSide(bets: Array<{ round: number; account: string; up: boolean }>, round: number): { up: number; down: number } {
+  const wallets = new Map<string, boolean>();
+  for (const bet of bets) if (bet.round === round) wallets.set(bet.account.toLowerCase(), bet.up);
+  let up = 0;
+  for (const side of wallets.values()) if (side) up += 1;
+  return { up, down: wallets.size - up };
+}
+
+/** Pure: the lock times of `count` finished rounds before the live one, newest first, skipping `page` pages. */
+export function pastRounds(betting: number, round: number, count: number, page = 0): number[] {
+  const newest = betting - 2 * round - page * count * round;
+  return Array.from({ length: count }, (_, i) => newest - i * round);
+}
