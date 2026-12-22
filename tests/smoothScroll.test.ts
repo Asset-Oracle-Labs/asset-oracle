@@ -24,8 +24,8 @@ function onlyMoves(block: string): boolean {
   return props.length > 0 && props.every((prop) => prop === "opacity" || prop === "transform");
 }
 
-test("the live dot and the hot Right now card pulse on their own layer", () => {
-  assert.ok(onlyMoves(keyframes(style, "market-spotlight-pulse")));
+test("Home's Trending dot and the hot Right now card pulse on their own layer", () => {
+  assert.ok(onlyMoves(keyframes(css("src/pages/homeCategories.css"), "home-rail-pulse")));
   assert.ok(onlyMoves(keyframes(css("src/components/RightNowRail.css"), "right-now-glow")));
 });
 

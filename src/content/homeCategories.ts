@@ -1,7 +1,7 @@
 /**
- * The category row at the top of Home (owner, 22 Dec 2026): Live, Crypto, Sports, RWA, Economics, Culture, Weather
- * and Community, in that order, on one line that scrolls sideways. A tap shows that category's live markets in the
- * card below. A category's subcategories show as a second row once it is picked; an empty list shows none.
+ * The category row under Home's "All markets" (owner, 22 Dec 2026): Crypto, Sports, RWA, Economics, Culture, Weather
+ * and Community, in that order, on one line that scrolls sideways. Live left this row the same day for the top row's
+ * Live tab. A tap shows that category's live markets below. A category's subcategories show as a second row once it is picked; an empty list shows none.
  * Crypto (owner, 22 Dec 2026): All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
@@ -30,7 +30,7 @@ export type HomeSubcategory =
 export const ALL_SUBCATEGORY_KEY = "all";
 
 export type HomeCategory = {
-  key: "live" | "crypto" | "sports" | "rwa" | "economics" | "culture" | "weather" | "community";
+  key: "crypto" | "sports" | "rwa" | "economics" | "culture" | "weather" | "community";
   label: string;
   matches: (market: HomeCategoryMarket) => boolean;
   /** Filled in once the owner names them. */
@@ -52,7 +52,6 @@ function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory 
 }
 
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
-  { key: "live", label: "Live", matches: () => true, subcategories: [] },
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
     { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true },
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },

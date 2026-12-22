@@ -1,19 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
-  ArrowDownToLine, ArrowUpRight,
-  Search, SlidersHorizontal, ChevronDown, Users
+  ArrowUpRight,
+  Search, SlidersHorizontal, ChevronDown
 } from "lucide-react";
 import type { DisplayMarket } from "./HomePage";
 import type { MarketFilter } from "../types";
-import SportIcon, { type SportKind } from "../components/SportIcon";
-import EconomicIcon, { type EconomicIconKind } from "../components/EconomicIcon";
-import CommunityBanner, { isCommunityMarket } from "../components/CommunityBanner";
-import AppFlowBanner from "../components/AppFlowBanner";
-import { appFlowModelOf } from "../utils/appFlow";
-import MatchBanner, { getMatchIdentity } from "../components/MatchBanner";
-import MarketDataPanel, { getDataPanelModel } from "../components/MarketDataPanel";
+import EconomicIcon from "../components/EconomicIcon";
 import RightNowRail, { type RightNowItem, type RightNowTab } from "../components/RightNowRail";
 import FilterSheet from "../components/FilterSheet";
 import { useAccount } from "wagmi";
@@ -24,31 +18,27 @@ import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import { NETWORK } from "../config/network";
 import { formatUnits } from "viem";
 import { useActiveFeeDecimals } from "../config/activeChain";
-import { categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
+import { categoryLine } from "../utils/marketCard";
 import { DURATION_TABS, durationOf, sportOf, subTabKeyOf, subTabsFor, type DurationTab } from "../utils/marketGroups";
 import { groupByMatch, matchKeyOf, type MatchGroup } from "../utils/matchCards";
 import MatchCard from "../components/MatchCard";
 import MatchPicks from "../components/MatchPicks";
 import OutcomeCard from "../components/OutcomeCard";
 import RangeCard, { RangeLogoImage } from "../components/RangeCard";
+import MarketCard, { getEconomicIconKind, getMarketIdentityVisual } from "../components/MarketCard";
 import { buildRangeSets, endedBetween, formatRangeValue, ladderRows, openValueOf, rangeQuestion, setPool } from "../utils/rangeCards";
 import { groupByOutcome, outcomeKeyOf } from "../utils/outcomeGroups";
-import RegionalCard from "../components/RegionalCard";
-import GenesisCard from "../components/GenesisCard";
-import { genesisCardModel } from "../utils/genesisCard";
 import { useFitCards } from "../hooks/useFitCards";
 import { useProgressiveCount } from "../hooks/useProgressiveCount";
 import { forgetCard, pinCard, restoreRows, setCurrentList, spotFor, type CardSpot } from "../ui/returnToCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import TrackRecordPanel from "../components/TrackRecordPanel";
 import { type RegionalReading } from "../markets/marketApi";
-import { isUploadedImage } from "../utils/proposalImage";
-import { brandLogoFor } from "../utils/brandLogos";
 import "../marketCardTheme.css";
 import "./BrowseTop.css";
-import { currentSettings, displayTimeZone, oddsLabel } from "../settings/settingsStore";
+import { currentSettings, displayTimeZone } from "../settings/settingsStore";
 import { useQueryTab } from "../hooks/useRouteTab";
-import { formatNumber, formatDateParts } from "../utils/intlCache";
+import { formatNumber } from "../utils/intlCache";
 
 const SORT_ORDERS = ["closing", "newest", "popular", "question"] as const;
 const STATUS_VIEWS = ["all", "live", "disputed", "refundable", "settled"] as const;
@@ -74,151 +64,6 @@ const STATUS_EMPTY_HINTS: Record<StatusView, string> = {
   settled: "Markets move here after their on-chain settlement status is confirmed.",
 };
 
-function cardStatus(market: DisplayMarket, liveIds: Set<string>, settledIds: Set<string>): string {
-  if (settledIds.has(market.id) || market.onchainLifecycleStatus === "SETTLED") return "SETTLED";
-  const status = (market.onchainLifecycleStatus ?? "").toUpperCase();
-  if (status === "DISPUTED" || status === "ARBITRATION") return "DISPUTED";
-  if (status === "REFUNDABLE") return "REFUNDABLE";
-  if (liveIds.has(market.id) || status === "OPEN") {
-    const closes = Date.parse(market.closesAt ?? "");
-    return !Number.isNaN(closes) && closes <= Date.now() ? "CLOSED" : "OPEN";
-  }
-  return "CLOSED";
-}
-function formatClosingDateTime(value: string | undefined): string {
-  if (!value) return "Closing time unavailable";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Closing time unavailable";
-  const timeZone = displayTimeZone(currentSettings());
-  return `Closing: ${formatDateParts(date, "en-NG", { dateStyle: "medium", timeStyle: "short", timeZone })}${timeZone ? "" : " (your time)"}`;
-}
-type MarketIdentityVisual = { imageUrl: string; alt: string; kind: "asset" | "flag" | "badge" };
-
-/**
- * Economics markets (exchange rates, Treasury yield, oil, volatility) get a drawn 3D-style icon,
- * chosen from the market's own data query rather than from words in its text.
- */
-function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | null {
-  const query = market.resolutionRule?.query as Record<string, unknown> | undefined;
-  const quote = typeof query?.quote === "string" ? query.quote.trim().toUpperCase() : "";
-  const base = typeof query?.base === "string" ? query.base.trim().toUpperCase() : "";
-  // Show the currency the market is about: the non-dollar side (EUR/USD shows the euro, USD/NGN the naira).
-  if (/^[A-Z]{3}$/.test(quote)) return { type: "currency", code: quote === "USD" && /^[A-Z]{3}$/.test(base) ? base : quote };
-  const series = typeof query?.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
-  if (series === "DGS10" || series === "DFF") return { type: "yield" };
-  if (series === "DCOILWTICO" || series === "DCOILBRENTEU") return { type: "oil" };
-  if (series === "VIXCLS") return { type: "volatility" };
-  // US official releases (BLS): inflation, core inflation, unemployment, jobs and producer prices.
-  const blsTopics: Record<string, "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi"> = {
-    CUUR0000SA0: "inflation", CUUR0000SA0L1E: "core-inflation", LNS14000000: "unemployment", CES0000000001: "jobs", WPSFD4: "ppi",
-  };
-  if (blsTopics[series]) return { type: "data", topic: blsTopics[series] };
-  return null;
-}
-
-function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVisual | null {
-  const rule = market.resolutionRule;
-  const query = rule?.query;
-  // A picture the proposer attached always wins: the server's logo guess reads the market's wording and used to hide
-  // it (a proposal about "Asset Oracle" got a guessed coin logo instead of its own picture).
-  const uploadedImage = (query as { image?: unknown } | undefined)?.image;
-  if (isUploadedImage(uploadedImage)) {
-    return { imageUrl: uploadedImage, alt: "Market image", kind: "asset" };
-  }
-  // Our own circular logos fill the whole disc and win over provider logos.
-  const ownLogo = brandLogoFor(market.resolutionRule as Parameters<typeof brandLogoFor>[0]);
-  if (ownLogo) return { imageUrl: ownLogo.url, alt: ownLogo.alt, kind: "badge" };
-  if (market.assetIdentity?.logoUrl) {
-    return { imageUrl: market.assetIdentity.logoUrl, alt: market.assetIdentity.name, kind: "asset" };
-  }
-  const marketText = `${market.question} ${market.description} ${query?.search ?? ""}`.toLowerCase();
-  const coinId = query?.coinId?.trim().toLowerCase();
-
-  // Market subject identity is independent of the provider used for resolution evidence.
-  // Use the known Bitcoin image as a safe fallback when backend metadata is unavailable.
-  if (coinId === "bitcoin" || /\b(bitcoin|btc)\b/.test(marketText)) {
-    return {
-      imageUrl: "https://assets.coingecko.com/coins/images/1/small/bitcoin.png?1696501400",
-      alt: "Bitcoin",
-      kind: "asset",
-    };
-  }
-
-  const country = query?.country?.trim().toUpperCase();
-  const countryCodes: Record<string, string> = {
-    NGA: "ng", NG: "ng", GHA: "gh", GH: "gh", KEN: "ke", KE: "ke",
-    ZAF: "za", ZA: "za", USA: "us", US: "us", GBR: "gb", GB: "gb",
-  };
-  const countryCode = (country && countryCodes[country]) ||
-    (/\bnigeria\b/.test(marketText) ? "ng" : "");
-  if (countryCode) {
-    const countryName = country === "NGA" || country === "NG" || /\bnigeria\b/.test(marketText)
-      ? "Nigeria"
-      : country ?? "Country";
-    return {
-      imageUrl: `https://flagcdn.com/w80/${countryCode}.png`,
-      alt: `${countryName} flag`,
-      kind: "flag",
-    };
-  }
-
-  return null;
-}
-
-// Shown when a token logo is unavailable or fails to load, so a card never shows just a number.
-const COIN_TICKERS: Record<string, string> = {
-  bitcoin: "BTC",
-  ethereum: "ETH",
-  binancecoin: "BNB",
-  solana: "SOL",
-  ripple: "XRP",
-  "xend-finance": "RWA",
-  wicrypt: "WNT",
-  tether: "USDT",
-  "usd-coin": "USDC",
-  dai: "DAI",
-  "compliant-naira": "cNGN",
-  "zarp-stablecoin": "ZARP",
-  "celo-kenyan-shilling": "KESm",
-  cghs: "GHSm",
-  "phoenix-token-2": "PHT",
-  "wiki-cat": "WKC",
-  "ocicat-token": "OCICAT",
-  "water-rabbit": "WAR",
-  "giant-token": "GTAN",
-  "crepe-2": "CREPE",
-  tartswap: "TART",
-};
-
-function getMarketTicker(market: DisplayMarket): string | null {
-  const query = market.resolutionRule?.query as { coinId?: string; tokenSymbol?: unknown } | undefined;
-  const coinId = query?.coinId?.trim().toLowerCase();
-  if (coinId && COIN_TICKERS[coinId]) return COIN_TICKERS[coinId];
-  // Asset Chain tokens (SHALOM, WNT, …) carry their symbol in the market's query.
-  const symbol = typeof query?.tokenSymbol === "string" ? query.tokenSymbol.trim().toUpperCase() : "";
-  return /^[A-Z0-9]{2,10}$/.test(symbol) ? symbol : null;
-}
-
-/** A small category mark for the card's top-left corner when the data panel carries the logo. */
-function panelGlyph(label: string): string {
-  const lower = label.toLowerCase();
-  if (lower.includes("rwa") || lower.includes("real-world") || lower.includes("real world")) return "▦";
-  if (lower.includes("economic")) return "◔";
-  return "◈";
-}
-
-/** The colour a whole card is dressed in, chosen from the market's category. */
-function cardAccent(label: string): string | null {
-  const lower = label.toLowerCase();
-  if (lower.includes("digital") || lower.includes("crypto")) return "#12D9F5";
-  if (lower.includes("rwa") || lower.includes("real world") || lower.includes("real-world")) return "#2FD98A";
-  if (lower.includes("economic")) return "#F5B93A";
-  if (lower.includes("sport")) return "#4F8CFF";
-  if (lower.includes("regional")) return "#F26B8A";
-  return null;
-}
-
-const tickerBadgeStyle = { fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.02em" } as const;
 
 type MarketsPageProps = {
   categories: MarketFilter[];
@@ -394,147 +239,11 @@ export default function MarketsPage({
     ? "No published markets yet"
     : `No ${[statusWord, sectionName].filter(Boolean).join(" ")} markets ${statusView === "live" ? "right now" : "yet"}`;
 
-  function formatPool(market: DisplayMarket): string {
-    const people = market.participantCount ?? 0;
-    const staked = market.totalStaked ? Number(formatUnits(BigInt(market.totalStaked), feeDecimals)) : 0;
-    return `${formatNumber(staked, undefined, { maximumFractionDigits: 0 })} ${NETWORK.feeToken.symbol} · ${people} ${people === 1 ? "person" : "people"}`;
-  }
-
   /** mini: the same card at the "Closing soon" size (no banner, data panel or description). */
   function renderMarketCard(market: DisplayMarket, categoryIndex: number, mini = false) {
-    const sportsMarket = market.label.trim().toLowerCase() === "sports";
-    const sportKind: SportKind = sportOf(market);
-    const economicKind = getEconomicIconKind(market);
-    // A match market shows both teams in their own banner; it never borrows a logo or flag guessed from its wording.
-    const matchIdentity = economicKind ? null : getMatchIdentity(market);
-    // Digital Assets, RWA and Economics markets show a data panel that carries the logo, value and target.
-    const dataPanel = matchIdentity || mini ? null : getDataPanelModel(market);
-    // An Economics icon replaces any logo or flag guessed from the market's wording.
-    const identityVisual = economicKind || matchIdentity ? null : getMarketIdentityVisual(market);
-    const ticker = getMarketTicker(market);
-    // When the data panel carries the logo, the card's corner shows a small category mark instead.
-    const headerEconomicKind = dataPanel ? null : economicKind;
-    // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
-    const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
-    // Community markets (owner, 13 Dec 2026): their own banner with the proposer's picture as the hero.
-    const communityBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]);
-    // Stablecoin app markets (AfriFlux, owner 14 Dec 2026): their own banner with the app's logo, or both apps' in a race.
-    const appBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && !communityBanner && appFlowModelOf(market.resolutionRule) !== null;
-    // The banner carries the picture; the corner then shows the community or money-in mark instead of repeating it.
-    const headerVisual = dataPanel || communityBanner || appBanner ? null : identityVisual;
-    const accent = cardAccent(market.label);
-    // YES / NO on an open market's card open it with that side picked; otherwise they only show the split.
-    const canPick = !mini && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
-    const pickSide = (side: "yes" | "no", label: string) => canPick
-      ? <button type="button" className={`market-card-pick market-card-pick-${side}`} aria-label={`Pick ${side.toUpperCase()}: ${market.question}`}
-          onClick={(event) => { event.stopPropagation(); onOpenMarket(market, side); }} onKeyDown={(event) => event.stopPropagation()}>{label}</button>
-      : <span className={`market-card-pick-${side}`}>{label}</span>;
-    // AssetClaw Genesis markets (owner, 14 Dec 2026): the blue Genesis card, at the size of every other card.
-    const genesisModel = mini ? null : genesisCardModel(market.resolutionRule as Parameters<typeof genesisCardModel>[0], (iso) =>
-      formatDateParts(new Date(iso), "en-NG", { day: "numeric", month: "short", timeZone: displayTimeZone(currentSettings()) }));
-    if (genesisModel) {
-      const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
-      const status = cardStatus(market, liveMarketIds, settledMarketIds);
-      return (
-        <article className="genesis-card" data-kind={genesisModel.kind} key={market.id} role="button" tabIndex={0} onClick={open}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
-          <GenesisCard model={genesisModel} market={market} status={status} closes={formatClosingDateTime(market.closesAt)}
-            onPick={status !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
-        </article>
-      );
-    }
-    if (regionalScene) {
-      const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
-      return (
-        <article className="regional-card" data-scene={regionalScene} key={market.id} role="button" tabIndex={0} onClick={open}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
-          <RegionalCard scene={regionalScene} market={market as Parameters<typeof RegionalCard>[0]["market"]} reading={regionalReadings[market.id]} status={cardStatus(market, liveMarketIds, settledMarketIds)} closes={formatClosingDateTime(market.closesAt)}
-            onPick={cardStatus(market, liveMarketIds, settledMarketIds) !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
-        </article>
-      );
-    }
     return (
-      <article
-        className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
-        style={accent ? ({ "--theme-accent": accent } as CSSProperties) : undefined}
-        key={market.id}
-        role="button"
-        tabIndex={0}
-        onClick={() => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market)}
-        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market); } }}
-      >
-        <div className="market-card-top">
-          <span className={`market-symbol market-identity-symbol${headerVisual || headerEconomicKind ? " has-image" : ""}`}>
-            {dataPanel ? (
-              <span style={tickerBadgeStyle} aria-hidden="true">{panelGlyph(market.label)}</span>
-            ) : headerEconomicKind ? (
-              <EconomicIcon kind={headerEconomicKind} />
-            ) : matchIdentity ? (
-              <SportIcon sport={sportKind} size={25} />
-            ) : communityBanner ? (
-              <Users size={22} aria-hidden="true" />
-            ) : appBanner ? (
-              <ArrowDownToLine size={22} aria-hidden="true" />
-            ) : headerVisual ? (
-              <img
-                className={`market-identity-image market-identity-image-${headerVisual.kind}`}
-                src={headerVisual.imageUrl}
-                alt={headerVisual.alt}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                  event.currentTarget.parentElement?.classList.add("is-fallback");
-                }}
-              />
-            ) : sportsMarket ? (
-              <SportIcon sport={sportKind} size={25} />
-            ) : ticker ? (
-              <span style={tickerBadgeStyle}>{ticker}</span>
-            ) : (
-              `#${categoryIndex + 1}`
-            )}
-            {headerVisual && <span className="market-identity-fallback" aria-hidden="true">{sportsMarket ? <SportIcon sport={sportKind} size={25} /> : ticker ? <span style={tickerBadgeStyle}>{ticker}</span> : `#${categoryIndex + 1}`}</span>}
-          </span>
-          <span className="market-category market-card-kicker">{categoryLine(market.label, sportsMarket ? sportKind : null)}</span>
-          <div className="market-card-badges">
-            {market.influence && <span className="market-influence-badge" title={market.influence.note}>Can be influenced</span>}
-            <span className={`market-status market-status-${cardStatus(market, liveMarketIds, settledMarketIds).toLowerCase()}`}>
-              {cardStatus(market, liveMarketIds, settledMarketIds)}
-            </span>
-          </div>
-        </div>
-        {matchIdentity && !mini && <MatchBanner identity={matchIdentity} />}
-        {communityBanner && <CommunityBanner market={market as Parameters<typeof CommunityBanner>[0]["market"]} />}
-        {appBanner && <AppFlowBanner market={market as Parameters<typeof AppFlowBanner>[0]["market"]} />}
-        {dataPanel && (
-          <MarketDataPanel
-            model={dataPanel}
-            imageUrl={economicKind ? undefined : identityVisual?.imageUrl}
-            imageAlt={identityVisual?.alt}
-            imageKind={identityVisual?.kind}
-            icon={economicKind ? <EconomicIcon kind={economicKind} /> : undefined}
-            fallbackText={ticker ?? undefined}
-          />
-        )}
-        <h3>{market.question}</h3>
-        {!mini && <p className="market-card-decided">{decidedByLine(market.resolutionRule?.sourceId)}</p>}
-        {!mini && removalLine(market.decidedAt) && <p className="market-card-decided market-card-removal">{removalLine(market.decidedAt)}</p>}
-        {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
-          <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
-            <div className="market-card-odds-labels">
-              {pickSide("yes", `YES ${oddsLabel(market.oddsYes, currentSettings().oddsFormat)}`)}
-              <span>{formatPool(market)}</span>
-              {pickSide("no", `NO ${oddsLabel(100 - market.oddsYes, currentSettings().oddsFormat)}`)}
-            </div>
-            <div className="market-card-odds-bar"><span style={{ width: `${Math.max(3, market.oddsYes)}%` }} /></div>
-          </div>
-        )}
-        <div className="market-card-footline">
-          <span className="market-card-closes">{formatClosingDateTime(market.closesAt)}</span>
-        </div>
-      </article>
+      <MarketCard key={market.id} market={market} index={categoryIndex} mini={mini} liveMarketIds={liveMarketIds}
+        settledMarketIds={settledMarketIds} regionalReading={regionalReadings[market.id]} onOpenMarket={onOpenMarket} onVerify={onVerify} />
     );
   }
 

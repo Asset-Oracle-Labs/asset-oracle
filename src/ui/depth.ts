@@ -13,7 +13,6 @@ const TILT_SELECTOR = [
   ".market-card",
   ".dashboard-stat-card",
   ".referral-stat-card",
-  ".market-spotlight-card",
   ".account-summary-card",
   ".site-card",
   ".terms-notice",
