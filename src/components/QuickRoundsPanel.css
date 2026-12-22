@@ -183,3 +183,23 @@
 .qr-result-title { margin: 0; font: 700 22px "Space Grotesk", Inter, sans-serif; font-variant-numeric: tabular-nums; }
 .qr-result-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .qr-result-actions .qr-more { height: 52px; }
+
+/* Coins drawn with their own logo (Zcash, Hyperliquid, XRP). */
+.qr-coin-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.qr-coin-logo img {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.qr-coin-logo.is-inverse {
+  background: #FFFFFF;
+  border: 2px solid #1B0E00;
+}

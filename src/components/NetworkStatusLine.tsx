@@ -143,10 +143,36 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
 }
 
 /**
- * The "Connect your AI" row at the top of Home on mainnet: one pill on the right that opens the Agents page.
- * The network name and status pill that used to sit beside it were taken off Home (owner's request, 22 Dec 2026);
- * a wallet on the wrong network still gets the site-wide wrong-network banner.
+ * Mainnet's current-chain label: the logo and name of the chain the wallet is on (Asset Chain, BNB or Base).
+ * It only shows where you are; switching is done with the network button beside the wallet, and the label follows.
+ */
+export function CurrentChainLabel() {
+  const { chainId: walletChainId } = useAccount();
+  const chain = SUPPORTED_CHAINS.find((item) => item.chainId === walletChainId);
+  if (!chain) return null;
+  return (
+    <span className="chain-picker" role="status" aria-label={`Connected to ${chain.name}`}>
+      <span className="chain-picker-option is-active" title={chain.name}>
+        <img src={chain.logo} alt="" width="18" height="18" />
+        <span>{shortChainName(chain.chainId)}</span>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The top row of Home on mainnet: the chain the wallet is on (Asset Chain, BNB or Base) on the left and the
+ * "Connect your AI" pill on the right (owner's request, 22 Dec 2026). Without a wallet, or on a chain the site
+ * doesn't run on, only the pill shows; the site-wide wrong-network banner offers the switch. Testnet doesn't show this row.
  */
 export function ConnectAiLine({ onOpen }: { onOpen: () => void }) {
-  return <div className="network-status-line is-ai-only"><ConnectAiPill onOpen={onOpen} /></div>;
+  const { chainId: walletChainId } = useAccount();
+  const onSupportedChain = MULTI_CHAIN && SUPPORTED_CHAINS.some((chain) => chain.chainId === walletChainId);
+  if (!onSupportedChain) return <div className="network-status-line is-ai-only"><ConnectAiPill onOpen={onOpen} /></div>;
+  return (
+    <div className="network-status-line">
+      <CurrentChainLabel />
+      <ConnectAiPill onOpen={onOpen} />
+    </div>
+  );
 }

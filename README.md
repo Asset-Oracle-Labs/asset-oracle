@@ -107,8 +107,8 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
 - **Regional cards** (`RegionalCard.tsx`): type and place, question, the latest reading against the line, YES / NO,
   status and closing time. Readings come from the backend's `/api/markets/public/regional-readings` (display only).
 - **YES / NO on open cards** open the market with that side picked (`?side=yes|no`) and bring the amount box into view.
-- **Install bar** (`InstallPopup.tsx`): slides down from the top 5 seconds after opening, once per visit, in every
-  browser; swipe up or × to dismiss; never shown once the app is installed. No install link in the footer.
+- **No installable app** (22 Dec 2026): no install bar, no app manifest, and `public/sw.js` only removes the old
+  service worker and its saved files from browsers that installed it earlier.
 - **Tap effect** (`utils/tapRipple.ts`): a ripple from the finger, clipped to the button, link, card or tab tapped;
   the browser's grey tap flash is off. Off for reduced motion.
 - **Browse markets top** (6 Dec 2026): search and **Filters** first (Status, When it closes, Sort by in a panel that

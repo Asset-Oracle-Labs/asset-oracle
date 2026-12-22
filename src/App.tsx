@@ -60,7 +60,6 @@ import StatsPage from "./pages/StatsPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
 import AgentChainBanner from "./components/AgentChainBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
-import InstallPopup from "./components/InstallPopup";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess, useVerifyValidatorCheck } from "./hooks/useValidatorAccess";
 import { useQueryClient } from "@tanstack/react-query";
@@ -1663,7 +1662,6 @@ export default function App() {
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
       {networkState !== "wrong" && <AgentChainBanner onSwitch={handleSwitchNetwork} />}
       <ExtensionBrowserTip connected={Boolean(address)} />
-      <InstallPopup />
       <ParlaySlipBar />
 
       <main key={page} className="page-content">

@@ -1,4 +1,4 @@
-/* One slim line at the top of Home on mainnet: the "Connect your AI" pill. */
+/* One slim line at the top of Home on mainnet: the wallet's chain and the "Connect your AI" pill. */
 .network-status-line {
   display: flex;
   align-items: center;
@@ -179,13 +179,16 @@
 }
 
 @media (max-width: 600px) {
+  .network-status-line:has(.chain-picker) {
+    padding-left: 6px;
+  }
   .chain-picker-option {
     padding: 4px 9px 4px 5px;
     font-size: 12px;
   }
 }
 
-/* The row holds only the "Connect your AI" pill, on the right. */
+/* Without a wallet on a supported chain, the row holds only the "Connect your AI" pill, on the right. */
 .network-status-line.is-ai-only {
   justify-content: flex-end;
   padding-left: 10px;

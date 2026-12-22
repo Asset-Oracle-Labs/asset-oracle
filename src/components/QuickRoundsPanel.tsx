@@ -132,22 +132,32 @@ function startBlockFor(asset: QuickAsset): bigint {
   return asset.startBlock ?? KNOWN_START_BLOCKS[asset.address.toLowerCase()] ?? 0n;
 }
 
+/** The coins whose marks are their own logos, served by CoinGecko like the other coin logos in the app. */
+const COIN_LOGO_URLS: Partial<Record<QuickAsset["key"], string>> = {
+  zec: "https://assets.coingecko.com/coins/images/486/standard/Brandmark-Yellow_%281%29.png?1785810558",
+  hype: "https://assets.coingecko.com/coins/images/50882/standard/hyperliquid.jpg?1729431300",
+  xrp: "https://assets.coingecko.com/coins/images/44/standard/xrp-symbol-white-128.png?1696501442",
+};
+
 /** Each asset's mark, drawn in a 48×48 box (Bitcoin and Ethereum marks are public domain; the others are simple drawings). */
 function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolean; asset: QuickAsset["key"] }) {
   const label = asset === "btc" ? "Bitcoin" : asset === "eth" ? "Ethereum" : asset === "gold" ? "Gold" : asset === "bnb" ? "BNB"
     : asset === "zec" ? "Zcash" : asset === "hype" ? "Hyperliquid" : asset === "xrp" ? "XRP" : "Solana";
   const a11y = inverse ? { role: "img", "aria-label": label } : { "aria-hidden": true as const, style: { flexShrink: 0 } };
-  // Zcash, HYPE and XRP (22 Dec 2026): a plain coloured coin with the coin's letter, not the project's own logo.
-  const lettered = asset === "zec" ? { letter: "Z", fill: "#E8A93B", ink: "#1B1300" }
-    : asset === "hype" ? { letter: "H", fill: "#2BB99A", ink: "#03231C" }
-    : asset === "xrp" ? { letter: "X", fill: "#2A3138", ink: "#FFFFFF" }
-    : null;
-  if (lettered) return (
-    <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
-      <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : lettered.fill} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
-      <text x="24" y="31" textAnchor="middle" fontSize="21" fontWeight="800" fill={inverse ? lettered.fill : lettered.ink} fontFamily="Arial, sans-serif">{lettered.letter}</text>
-    </svg>
-  );
+  // Zcash, Hyperliquid and XRP use each coin's own logo, as CoinGecko shows it.
+  const logoUrl = COIN_LOGO_URLS[asset];
+  if (logoUrl) {
+    const pad = inverse ? Math.round(size * 0.14) : 0;
+    return (
+      <span
+        className={`qr-coin-logo${inverse ? " is-inverse" : ""}`}
+        style={{ width: size, height: size, padding: pad }}
+        {...(inverse ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+      >
+        <img src={logoUrl} alt="" width={size - pad * 2} height={size - pad * 2} loading="lazy" decoding="async" />
+      </span>
+    );
+  }
   if (asset === "bnb") {
     // A simple drawing: a diamond in the middle and four small diamonds around it.
     const mark = inverse ? "#F3BA2F" : "#FFFFFF";

@@ -74,9 +74,17 @@ if (!rootElement) {
 }
 
 installDepthEffects();
-// Installable app: register the service worker once the page has loaded (never blocks start-up).
-if ("serviceWorker" in navigator && window.location.protocol === "https:") {
-  window.addEventListener("load", () => { void navigator.serviceWorker.register("/sw.js").catch(() => undefined); }, { once: true });
+// The site is no longer offered as an installable app (owner's request, 22 Dec 2026): remove the service worker
+// and its saved files from browsers that installed it earlier.
+if ("serviceWorker" in navigator) {
+  void navigator.serviceWorker.getRegistrations()
+    .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+    .catch(() => undefined);
+  if ("caches" in window) {
+    void caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith("asset-oracle-")).map((key) => caches.delete(key))))
+      .catch(() => undefined);
+  }
 }
 // Milestone 5: opened from the Telegram bot's menu button? Tell Telegram we are ready and use the full height.
 installTapRipple();

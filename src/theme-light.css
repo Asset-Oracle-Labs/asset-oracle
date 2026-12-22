@@ -827,6 +827,9 @@
     border-color: #17BFA4;
     color: #0B1F2A
 }
+:root[data-theme="light"] .qr-coin-logo.is-inverse {
+    border: 2px solid #DDD9D4
+}
 :root[data-theme="light"] .right-now {
     border: 1px solid #D7D4DD;
     background: linear-gradient(160deg, #F2F1F5 0%, #FFFFFF 60%)
@@ -1022,23 +1025,6 @@
 :root[data-theme="light"] .wrong-network-manual dd button {
     border: 1px solid var(--ao-border, #DDD7CB);
     color: var(--ao-text, #0B1F2A)
-}
-:root[data-theme="light"] .install-drop {
-    background: #FFFFFF;
-    border: 1px solid rgba(23, 191, 164, 0.35);
-    box-shadow: 0 10px 30px rgba(11, 31, 42, 0.099)
-}
-:root[data-theme="light"] .install-drop-row strong {
-    color: #0B1F2A
-}
-:root[data-theme="light"] .install-drop-close {
-    color: var(--ao-muted, #5B6B73)
-}
-:root[data-theme="light"] .install-drop-hint {
-    color: var(--ao-muted, #5B6B73)
-}
-:root[data-theme="light"] .install-drop-grip {
-    background: rgba(11, 31, 42, 0.2)
 }
 :root[data-theme="light"] .api-keys-new {
     border-color: rgba(9, 181, 206, 0.45)
