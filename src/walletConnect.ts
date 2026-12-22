@@ -55,7 +55,7 @@ import {
   zealWallet,
   zerionWallet,
 } from "@rainbow-me/rainbowkit/wallets";
-import { getWalletConnectConnector, type Wallet } from "@rainbow-me/rainbowkit";
+import { getWalletConnectConnector, type Wallet, type WalletList } from "@rainbow-me/rainbowkit";
 import { createConfig, createConnector, fallback, http } from "wagmi";
 import { injected } from "wagmi/connectors";
 import type { EIP1193Provider } from "viem";
@@ -63,6 +63,7 @@ import { NETWORK } from "./config/network";
 import { assetChain } from "./config/assetChain";
 import { bnbSmartChain, baseMainnet } from "./config/mainnetChains";
 import { ASSET_CHAIN_RPC_URL, SITE_URL } from "./config/env";
+import { detectInAppWallet, type InAppWalletId } from "./utils/inAppWallet";
 
 const projectId =
   import.meta.env.VITE_REOWN_PROJECT_ID || "31b59192af5764277976dd36db7754ba";
@@ -137,13 +138,33 @@ const owlletWallet = ({ projectId: id, walletConnectParameters }: { projectId: s
   };
 };
 
+/** The wallet factory for each wallet whose own browser can be detected (src/utils/inAppWallet.ts). */
+const IN_APP_WALLETS: Record<InAppWalletId, WalletList[number]["wallets"][number]> = {
+  owllet: owlletWallet, trust: trustWallet, okx: okxWallet, bitget: bitgetWallet, coinbase: coinbaseWallet,
+  tokenpocket: tokenPocketWallet, imtoken: imTokenWallet, binance: binanceWallet, safepal: safepalWallet, metamask: metaMaskWallet,
+};
+
+/**
+ * Inside a wallet's own browser on a phone (Trust Wallet, OKX, Bitget, MetaMask…), only that wallet is offered, as
+ * Owllet already was: one tap connects. WalletConnect stays under it for anyone who wants another wallet.
+ */
+const inAppWallet: InAppWalletId | null = typeof window === "undefined" ? null : detectInAppWallet(
+  (window as Window & { ethereum?: Record<string, unknown> }).ethereum,
+  window as unknown as Record<string, unknown>,
+  navigator.userAgent,
+  Boolean(owlletInjectedProvider()),
+);
+
 /**
  * The wallet list. Installed wallets (extensions, or the wallet whose browser the site is open in) and the last
  * wallet used come first automatically; then Owllet leads the Popular group, followed by the most used wallets
  * (Bitget included); then many more, each with its own logo. WalletConnect at the end covers every other wallet.
  */
 const connectors = connectorsForWallets(
-  [
+  inAppWallet ? [
+    { groupName: "Your wallet", wallets: [IN_APP_WALLETS[inAppWallet]] },
+    { groupName: "Another wallet", wallets: [walletConnectWallet] },
+  ] : [
     {
       groupName: "Popular",
       wallets: [owlletWallet, metaMaskWallet, trustWallet, okxWallet, bitgetWallet, binanceWallet, coinbaseWallet, rabbyWallet, injectedWallet],

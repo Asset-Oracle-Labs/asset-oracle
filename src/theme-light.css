@@ -36,6 +36,12 @@
 :root[data-theme="light"] .closing-soon-list .market-card-compact h3 {
     border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #09B5CE) 28%, transparent) !important
 }
+:root[data-theme="light"] .account-dropdown {
+    box-shadow: 0 14px 38px rgba(11, 31, 42, 0.077)
+}
+:root[data-theme="light"] .account-dropdown .account-disconnect {
+    color: #B3560F
+}
 :root[data-theme="light"] .app-flow-banner {
     border: 1px solid color-mix(in srgb, var(--app-flow-color) 22%, var(--border, #DDD7CB));
     background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 12%, transparent) 0, transparent 60%),
