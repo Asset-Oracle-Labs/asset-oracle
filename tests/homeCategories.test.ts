@@ -42,21 +42,26 @@ test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays g
 test("Crypto's subcategories: All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT", () => {
   const crypto = HOME_CATEGORIES.find((category) => category.key === "crypto")!;
   assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["All", "Quick Rounds", "Range Markets", "24 hours", "7 days", "NFT"]);
-  const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}) =>
-    ({ question: coinId, category: "Digital Assets", resolutionRule: { sourceId, query: { coinId, ...query } } });
+  const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}, metric = "price") =>
+    ({ question: coinId || metric, category: "Digital Assets", resolutionRule: { sourceId, metric, query: { coinId, ...query } } });
   const markets = [
     coin("bitcoin"),
     coin("wiki-cat"),
     coin("giant-token"),
-    coin("wicrypt", "assetclaw", { tokenSymbol: "WNT" }),
+    coin("wicrypt", "assetclaw", { tokenSymbol: "WNT" }, "median_price_change_24h_pct"),
+    coin("", "assetclaw", { tokenSymbol: "SHALOM" }, "volume_change_24h_pct"),
     coin("tether"),
-    coin("", "assetclaw", { tokenSymbol: "CLAW" }),
+    coin("", "assetclaw", { tokenSymbol: "CLAW" }, "nft_mints_24h"),
+    coin("", "assetclaw", { tokenSymbol: "CLAW" }, "chain_pulse"),
+    coin("", "assetclaw", { tokenSymbol: "CLAW" }, "whale_trades_24h"),
     coin("bitcoin", "coingecko", { groupKey: "range:btc-week" }),
   ];
   const sub = (key: string) => marketsInHomeCategory(markets, "crypto", key).map((market) => `${market.question}:${market.resolutionRule.sourceId}`);
-  assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw"]);
+  // Owner, 22 Dec 2026: SHALOM and WNT are regional tokens (24 hours) though AssetClaw supplies their data.
+  assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw", "volume_change_24h_pct:assetclaw"]);
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
-  assert.deepEqual(sub("nft"), [":assetclaw"]);
+  // NFT: only AssetClaw's own markets (Genesis NFTs, the Pulse, whale trades).
+  assert.deepEqual(sub("nft"), ["nft_mints_24h:assetclaw", "chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
   // Quick Rounds and Range Markets show their own sections, so they filter nothing.
   assert.equal(marketsInHomeCategory(markets, "crypto", "quick-rounds").length, markets.length);
   assert.equal(marketsInHomeCategory(markets, "crypto").length, markets.length);
@@ -161,4 +166,9 @@ test("RWA, Economics and Weather tabs (owner, 22 Dec 2026), empty until the owne
   assert.equal(marketsInHomeCategory(markets, "economics", "inflation").length, 0);
   assert.equal(marketsInHomeCategory(markets, "weather", "all").length, 1);
   assert.equal(marketsInHomeCategory(markets, "weather", "temperature").length, 0);
+});
+
+test("Live's tab carries a blinking green dot, like Trending's (owner, 22 Dec 2026)", () => {
+  assert.match(readFileSync("src/components/HomeMarketRail.tsx", "utf8"), /key === "live" && <span className="home-rail-trending-dot is-live"/);
+  assert.match(readFileSync("src/pages/homeCategories.css", "utf8"), /\.home-rail-trending-dot\.is-live,\s*\.home-rail-trending-dot\.is-live::after \{\s*background: #2FD98A;/);
 });

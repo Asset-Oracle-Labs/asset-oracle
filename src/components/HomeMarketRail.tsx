@@ -39,6 +39,7 @@ export default function HomeMarketRail({ markets, liveMarketIds, settledMarketId
           <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? "home-rail-tab is-on" : "home-rail-tab"}
             onClick={() => setTab(key)}>
             {key === "trending" && <span className="home-rail-trending-dot" aria-hidden="true" />}
+            {key === "live" && <span className="home-rail-trending-dot is-live" aria-hidden="true" />}
             {label}
           </button>
         ))}
