@@ -145,7 +145,7 @@ export default function DevelopersPage({ onBack, onOpenContact }: DevelopersPage
       </div>
 
       <div className="terms-bottom-actions">
-        <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>
+        <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back</button>
         <span>Asset Oracle · Real-world truth, on-chain.</span>
       </div>
     </section>

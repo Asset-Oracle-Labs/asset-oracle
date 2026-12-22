@@ -80,7 +80,7 @@ export default function AgentsPage({ onBack, onOpenDevelopers }: AgentsPageProps
           <AgentAllowancePanel />
         </Suspense>
         <div className="terms-bottom-actions">
-          <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>
+          <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back</button>
         </div>
       </section>
     );
@@ -140,7 +140,7 @@ export default function AgentsPage({ onBack, onOpenDevelopers }: AgentsPageProps
       <p className="site-code-note agents-trademarks">Claude, Claude Code, ChatGPT, Visual Studio Code, GitHub Copilot, Grok and Grok Build are trademarks of their owners. Asset Oracle works with these apps through its connector and is not affiliated with or endorsed by them.</p>
 
       <div className="terms-bottom-actions">
-        <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back to home</button>
+        <button className="text-action" type="button" onClick={onBack}><ArrowLeft size={16} /> Back</button>
         <button className="text-action" type="button" onClick={onOpenDevelopers}>Building your own agent? See Developers</button>
       </div>
     </section>

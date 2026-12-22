@@ -49,6 +49,7 @@ import DiscoverPage from "./pages/DiscoverPage";
 import SearchPage from "./pages/SearchPage";
 // Range sets keep their own cards (Home > Crypto > Range, and Economics > FX rate for exchange rates), so other lists leave them out.
 import { isRangeMarket } from "./utils/outcomeGroups";
+import { goBackInApp, pushedState, replacedState } from "./utils/inAppHistory";
 import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import { readAgentProposal } from "./utils/agentLink";
 import MyProposalsPage from "./pages/MyProposalsPage";
@@ -233,8 +234,9 @@ function navigatePath(path: string, options: { replace?: boolean; transition?: b
   }
   rememberScrollPosition();
   const go = () => {
-    if (options.replace) window.history.replaceState({}, "", path);
-    else window.history.pushState({}, "", path);
+    // Each in-app page carries how many of ours sit behind it, so a Back button can step back (see utils/inAppHistory).
+    if (options.replace) window.history.replaceState(replacedState(window.history.state), "", path);
+    else window.history.pushState(pushedState(window.history.state), "", path);
     inAppNavigation = true;
     try { window.dispatchEvent(new PopStateEvent("popstate")); } finally { inAppNavigation = false; }
     // The new page starts at its top straight away ("instant": the page's smooth scrolling is for in-page links only).
@@ -662,7 +664,7 @@ export default function App() {
       const url = new URL(window.location.href);
       if (url.searchParams.has("ref")) {
         url.searchParams.delete("ref");
-        window.history.replaceState(null, "", url.toString());
+        window.history.replaceState(window.history.state, "", url.toString());
       }
     }
   }
@@ -719,7 +721,7 @@ export default function App() {
       // Preserve hash-based links such as /#/markets by moving the route into the pathname.
       if (window.location.hash.startsWith("#/")) {
         const hashPath = window.location.hash.slice(1) || "/";
-        window.history.replaceState({}, "", `${hashPath}${window.location.search}`);
+        window.history.replaceState(replacedState(window.history.state), "", `${hashPath}${window.location.search}`);
       }
       // An old Markets page address (a saved link, or Back to an old visit) moves to where that part lives now.
       const moved = legacyMarketsRedirect(window.location.pathname);
@@ -873,11 +875,20 @@ export default function App() {
   }
 
   function goBackToMarkets() {
-    // Return to the actual originating route. A directly opened detail/verification link has no in-app origin.
+    // Back to the page the market was opened from (owner, 22 Dec 2026): Home, Discover, a tab, Portfolio, My stats, the
+    // bell or another market. Stepping back through the history also restores that page's tab and scroll position.
+    // A directly opened detail/verification link has no in-app origin, so it goes to Discover in place.
     const returnHash = returnHashRef.current || "/discover";
     returnHashRef.current = null;
-    // Back to the card it was opened from, when there is one; otherwise the list starts at its top.
-    navigatePath(returnHash, { scrollTop: !spotFor(returnHash.split("?")[0] ?? returnHash) });
+    goBackInApp(() => {
+      // Back to the card it was opened from, when there is one; otherwise the list starts at its top.
+      navigatePath(returnHash, { replace: true, scrollTop: !spotFor(returnHash.split("?")[0] ?? returnHash) });
+    });
+  }
+
+  /** A page's own Back button: to the page it was opened from, or `fallback` when it was opened straight from a link. */
+  function goBackOr(fallback: Page) {
+    goBackInApp(() => navigatePath(pathForPage(fallback), { replace: true, scrollTop: true }));
   }
 
   function openVerification(market: DisplayMarket) {
@@ -1109,7 +1120,7 @@ export default function App() {
       setPendingReferralCode("");
       const url = new URL(window.location.href);
       url.searchParams.delete("ref");
-      window.history.replaceState(null, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
     } catch (error) {
       if (addressRef.current?.toLowerCase() !== requestedAddress.toLowerCase()) return;
       setReferralMessage(friendlyError(error, "Referral registration failed."));
@@ -1389,23 +1400,23 @@ export default function App() {
     }
 
     if (page === "Terms of Service") {
-      return <TermsOfServicePage onBack={() => navigateTo("Home")} />;
+      return <TermsOfServicePage onBack={() => goBackOr("Home")} />;
     }
 
     if (page === "Developers") {
-      return <DevelopersPage onBack={() => navigateTo("Home")} onOpenContact={() => navigateTo("Contact")} />;
+      return <DevelopersPage onBack={() => goBackOr("Home")} onOpenContact={() => navigateTo("Contact")} />;
     }
 
     if (page === "Agents") {
-      return <AgentsPage onBack={() => navigateTo("Home")} onOpenDevelopers={() => navigateTo("Developers")} />;
+      return <AgentsPage onBack={() => goBackOr("Home")} onOpenDevelopers={() => navigateTo("Developers")} />;
     }
 
     if (page === "Privacy") {
-      return <PrivacyPage onBack={() => navigateTo("Home")} />;
+      return <PrivacyPage onBack={() => goBackOr("Home")} />;
     }
 
     if (page === "Contact") {
-      return <ContactPage onBack={() => navigateTo("Home")} />;
+      return <ContactPage onBack={() => goBackOr("Home")} />;
     }
 
     if (page === "FAQ") {
@@ -1443,7 +1454,7 @@ export default function App() {
     }
 
     if (page === "Leaderboard") {
-      return <LeaderboardPage address={address} onBack={() => navigateTo("Portfolio")} />;
+      return <LeaderboardPage address={address} onBack={() => goBackOr("Portfolio")} />;
     }
 
     if (page === "Stats") {
