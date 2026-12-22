@@ -1347,6 +1347,11 @@ export default function App() {
           onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
           onOpenAgents={NETWORK.isTestnet ? undefined : () => navigateTo("Agents")}
+          rangeMarkets={publishedMarkets.filter(isRangeMarket).map(withChainStats)}
+          settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
+          marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
+          onVerify={openVerification}
+          onRetryMarkets={() => void loadMarkets(true)}
         />
         </>
       );
