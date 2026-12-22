@@ -61,7 +61,7 @@ function ChainBar() {
   return (
     <div className="site-footer-chains" aria-label="Networks Asset Oracle runs on">
       <a className="site-footer-chain site-footer-chain-home" href={homeChain.href} target="_blank" rel="noopener noreferrer" title={homeChain.title}>
-        <img src={homeChain.logo} alt="" width={18} height={18} loading="lazy" decoding="async" />
+        <img src={homeChain.logo} alt="" width={30} height={30} loading="lazy" decoding="async" />
         <span className="site-footer-chain-home-text">
           <span className="site-footer-chain-label">Home network</span>
           <strong>{homeChain.name}</strong>
