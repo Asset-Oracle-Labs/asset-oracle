@@ -1469,6 +1469,26 @@
 :root[data-theme="light"] .pf-position-meta b.is-no {
     color: #B30F0F
 }
+:root[data-theme="light"] .pf-chip {
+    border: 1px solid #DDD7CB
+}
+:root[data-theme="light"] .pf-chip.is-on {
+    border-color: #09B5CE;
+    color: #0A7F99;
+    background: rgba(18, 217, 245, 0.15)
+}
+:root[data-theme="light"] .pf-filter-sort {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-filter-sort select,
+:root[data-theme="light"] .pf-filter-search input {
+    border: 1px solid #DDD7CB;
+    background: #FFFFFF
+}
+:root[data-theme="light"] .pf-order-cancel {
+    border: 1px solid #CA5F0C;
+    color: #B3560F
+}
 :root[data-theme="light"] .support-field {
     color: var(--ao-muted, #5B6B73)
 }
