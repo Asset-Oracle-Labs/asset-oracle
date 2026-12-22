@@ -1,0 +1,59 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { searchMarkets } from "../src/utils/marketSearch.ts";
+
+// The bottom bar (owner, 22 Dec 2026): Home, Discover, Search, Fund and Portfolio.
+const read = (path: string) => readFileSync(path, "utf8");
+
+test("the bottom bar has the owner's five buttons in order, each with an icon", async () => {
+  const { BOTTOM_BAR_KEYS, activeBarItem } = await import("../src/content/bottomBar.ts");
+  assert.deepEqual([...BOTTOM_BAR_KEYS], ["Home", "Discover", "Search", "Fund", "Portfolio"]);
+  const bar = read("src/components/BottomBar.tsx");
+  for (const icon of ["House", "Compass", "Search", "Wallet", "CircleUserRound"]) assert.match(bar, new RegExp(`icon: ${icon} \\}`));
+  assert.equal(activeBarItem("Home", false), "Home");
+  assert.equal(activeBarItem("Discover", false), "Discover");
+  assert.equal(activeBarItem("History", false), "Portfolio");
+  assert.equal(activeBarItem("Markets", true), "Fund");
+  assert.equal(activeBarItem("Settings", false), null);
+  // Shown everywhere but a validator's or creator's workspace.
+  assert.match(read("src/App.tsx"), /\{!workspace && <BottomBar page=\{page\}/);
+});
+
+test("Search finds a market by its number first, then by words", () => {
+  const m = (id: string, onchainMarketId: string, question: string, category = "Digital Assets", extra: Record<string, unknown> = {}) =>
+    ({ id, onchainMarketId, question, category, resolutionRule: { sourceId: "coingecko", query: extra } });
+  const markets = [
+    m("a", "12", "Will Bitcoin close above $100,000?", "Digital Assets", { coinId: "bitcoin" }),
+    m("b", "7", "Will gold close above $2,500?", "RWA"),
+    m("c", "120", "Will the market have 12 trades?", "Economics"),
+    { id: "d", onchainMarketId: "30", question: "Will the home side win?", category: "Sports", sport: "football", resolutionRule: { sourceId: "football-data", query: { homeTeam: "Arsenal", awayTeam: "Chelsea" } } },
+  ];
+  assert.deepEqual(searchMarkets(markets, "12").map((market) => market.id), ["a", "c"]);
+  assert.deepEqual(searchMarkets(markets, "#7").map((market) => market.id), ["b"]);
+  assert.deepEqual(searchMarkets(markets, "bitcoin").map((market) => market.id), ["a"]);
+  assert.deepEqual(searchMarkets(markets, "crypto").map((market) => market.id), ["a"]);
+  assert.deepEqual(searchMarkets(markets, "arsenal").map((market) => market.id), ["d"]);
+  assert.deepEqual(searchMarkets(markets, "soccer").map((market) => market.id), ["d"]);
+  assert.deepEqual(searchMarkets(markets, "  "), []);
+});
+
+test("Discover lists live markets by category, with a last row for any other live market", async () => {
+  const { discoverSections } = await import("../src/content/discover.ts");
+  const m = (id: string, category: string, sourceId: string, query: Record<string, unknown> = {}) => ({ id, question: id, category, resolutionRule: { sourceId, query } });
+  const sections = discoverSections([m("btc", "Digital Assets", "coingecko"), m("gold", "RWA", "rwa"), m("quake", "Regional", "usgs")]);
+  assert.deepEqual(sections.map((section) => [section.label, section.markets.map((market) => market.id)]), [["Crypto", ["btc"]], ["RWA", ["gold"]], ["More markets", ["quake"]]]);
+  // App gives Discover the live markets only, so settled, refunded and disputed markets leave it.
+  assert.match(read("src/App.tsx"), /<DiscoverPage markets=\{homeMarkets\}/);
+});
+
+test("Fund: mainnet copies the wallet address for USDT on the site's chains and shows Owllet Pay; testnet does neither", () => {
+  const sheet = read("src/components/FundSheet.tsx");
+  assert.match(sheet, /Fund your wallet/);
+  assert.match(sheet, /navigator\.clipboard\.writeText\(address\)/);
+  assert.match(sheet, /SUPPORTED_CHAINS\.map/);
+  assert.match(sheet, /<OwlletPayCard \/>/);
+  // Testnet branch comes before the mainnet tabs and holds no address to send real USDT to.
+  const testnet = sheet.slice(sheet.indexOf(") : NETWORK.isTestnet ? ("), sheet.indexOf('<div className="fund-tabs"'));
+  assert.doesNotMatch(testnet, /clipboard|OwlletPayCard/);
+});

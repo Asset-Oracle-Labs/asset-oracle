@@ -1,0 +1,89 @@
+/* Discover and Search (owner, 22 Dec 2026), opened from the bottom bar. */
+.bar-page {
+  padding-top: 8px;
+}
+
+.bar-page-title {
+  margin: 8px 0 4px;
+  color: #F2FCFF;
+  font: 800 clamp(28px, 7vw, 38px) / 1.1 Inter, sans-serif;
+}
+
+.bar-page-lede,
+.bar-count,
+.bar-empty {
+  margin: 0 0 14px;
+  color: #8DA9B3;
+  font: 500 14px Inter, sans-serif;
+}
+
+.bar-section {
+  margin-top: 18px;
+}
+
+.bar-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: #F2FCFF;
+  font: 800 19px Inter, sans-serif;
+}
+
+.bar-section-title span {
+  color: #8DA9B3;
+  font: 600 13px Inter, sans-serif;
+}
+
+.markets-section.bar-card-grid,
+.bar-section .markets-section {
+  margin-top: 0;
+}
+
+.bar-search-box {
+  position: relative;
+  margin: 10px 0 16px;
+}
+
+.bar-search-clear {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8DA9B3;
+  cursor: pointer;
+}
+
+.bar-search-hints p {
+  margin: 0 0 10px;
+  color: #8DA9B3;
+  font: 500 14px Inter, sans-serif;
+}
+
+.bar-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bar-search-chips button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #16485A;
+  border-radius: 999px;
+  background: transparent;
+  color: #E8F6F8;
+  font: 600 13px Inter, sans-serif;
+  cursor: pointer;
+}
+
+/* Search results wrap onto lines instead of one sideways row. */
+.markets-section.bar-card-grid .market-grid {
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  overflow-x: visible !important;
+  scroll-snap-type: none !important;
+}

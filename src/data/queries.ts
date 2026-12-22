@@ -463,7 +463,7 @@ export function prefetchPageData(queryClient: QueryClient, page: PrefetchablePag
   const quiet = (promise: Promise<unknown>) => promise.catch(() => undefined);
   // Mainnet: the chain the wallet is on, so the next page opens with that chain's markets and positions.
   const chain = NETWORK.isTestnet ? undefined : productionChainById(signInChainIdFor(getWalletChainId()));
-  if (page === "Home" || page === "Markets") {
+  if (page === "Home" || page === "Markets" || page === "Discover" || page === "Search") {
     void quiet(queryClient.ensureQueryData(marketOfTheDayOptions()));
     return quiet(queryClient.ensureQueryData(chain ? publishedMarketsOptions(chain.chainId, chain.contracts.marketManager) : publishedMarketsOptions()));
   }
