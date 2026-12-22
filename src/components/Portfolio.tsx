@@ -41,6 +41,8 @@ import { displayName } from "../utils/profileRules";
 import { shortWallet } from "../utils/ambassadors";
 import { badgeShowcase, moveLabel, PNL_RANGES, pnlPath, pnlSeries, pnlShareText, signedDollars, tradingSummary, type PnlRange } from "../utils/portfolioStats";
 import type { Page } from "./Nav";
+import WalletAvatar from "./WalletAvatar";
+import BadgeArt from "./art/BadgeArt";
 
 type PortfolioProps = {
   address?: Address;
@@ -63,6 +65,8 @@ function formatBalance(value: string): string {
 }
 
 const USDT_LOGO_URL = "https://assets.coingecko.com/coins/images/325/small/Tether.png";
+/** USDC's own logo (owner, 22 Dec 2026), served from our site so it always loads. */
+const USDC_LOGO_URL = "/tokens/usdc.svg";
 const POSITIONS_SHOWN = 5;
 const CHART_W = 340;
 const CHART_H = 130;
@@ -163,8 +167,9 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
     );
   }
 
-  const feeIcon = FEE_TOKEN_SYMBOL === "USDT" && !usdtLogoFailed
-    ? <img src={USDT_LOGO_URL} width={40} height={40} alt="" onError={() => setUsdtLogoFailed(true)} />
+  const feeLogo = FEE_TOKEN_SYMBOL === "USDT" ? USDT_LOGO_URL : FEE_TOKEN_SYMBOL === "USDC" ? USDC_LOGO_URL : null;
+  const feeIcon = feeLogo && !usdtLogoFailed
+    ? <img src={feeLogo} width={40} height={40} alt="" onError={() => setUsdtLogoFailed(true)} />
     : <span className="pf-token-fallback" aria-hidden="true">{FEE_TOKEN_SYMBOL}</span>;
   const moveText = you
     ? you.move === null ? "New on the board this week"
@@ -176,7 +181,7 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
   return (
     <section className="page-section account-page pf-page">
       <div className="pf-hello">
-        <span className="pf-avatar" aria-hidden="true">{name.replace(/^0x/i, "").charAt(0).toUpperCase()}</span>
+        <WalletAvatar wallet={wallet} name={name} className="pf-avatar" />
         <div className="pf-hello-text">
           <h1>Hello, <span>{name}</span></h1>
           <button type="button" className="pf-chip" onClick={() => void copyWallet()} aria-label={copied ? "Wallet address copied" : "Copy wallet address"}>
@@ -190,7 +195,7 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
         <ul className="pf-badge-row">
           {badges.map((badge) => (
             <li key={badge.id} className={badge.earned ? `pf-badge is-${badge.tone}` : "pf-badge is-locked"} title={`${badge.label}: ${badge.detail}${badge.earned ? "" : " (not earned yet)"}`}>
-              <span className="pf-badge-mark" aria-hidden="true">{badge.mark}</span>
+              <span className="pf-badge-mark"><BadgeArt id={badge.id} earned={badge.earned} /></span>
               <span className="pf-badge-name">{badge.label}<span className="visually-hidden">{badge.earned ? ", earned" : ", not earned yet"}</span></span>
             </li>
           ))}

@@ -16,6 +16,7 @@ import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
 import ShareMarketButton from "./ShareMarketButton";
 import { useOpenedAt } from "../hooks/useOpenedAt";
+import ReferenceOdds from "./ReferenceOdds";
 import { ActivityPanel, HoldersPanel, OddsChartPanel, OrderBookPanel, StickyTradeBar } from "./MarketTabs";
 import { useMarketLogs } from "../hooks/useMarketLogs";
 import ResolutionPanel from "./ResolutionPanel";
@@ -216,6 +217,7 @@ function MarketDetailPage({
         rule={resolutionRule}
         marketClosed={marketClosed}
       />
+      {proposalId && <ReferenceOdds proposalId={proposalId} marketClosed={marketClosed} />}
       <div className="market-detail-onchain">
         {validOnchainMarketId && validCloseTime !== undefined && (
           <OnchainMarketActions

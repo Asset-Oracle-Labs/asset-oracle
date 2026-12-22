@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   QUALIFIED_REFERRAL: "Referrals (earlier rule)",
   VALIDATOR_VOTE: "Validator votes",
   QUICK_ROUND: "Quick Rounds",
+  MAKER_FILL: "Filled orders you placed",
   QUALIFIED_PAID_SUBMISSION: "Published proposals",
   MARKET_PARTICIPATION: "Predictions (earlier rule)",
   HOLDER_BOOST: "Holder booster (×2)",

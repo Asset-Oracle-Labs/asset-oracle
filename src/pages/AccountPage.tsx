@@ -90,7 +90,6 @@ function AccountPage({
 
   const isClaims = page === "Claims";
   const history = (accountData?.history ?? []).slice().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  const positions = (accountData?.positions ?? []).slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime());
   const claimable = (accountData?.claimable ?? []).slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime()).filter((item) => {
     // Winning positions alone may claim pool payouts. Cancelled/refundable
     // markets remain eligible for their separate refund path.
@@ -106,11 +105,8 @@ function AccountPage({
         ["Completed claims / refunds", String(completedClaims.length)],
         ["Zero-payout settlements to finalize", String(claimable.filter((item) => Number(item.claimableAmount) === 0).length)],
       ]
-    : [
-        ["Predictions", String(positions.length)],
-        ["Settled positions", String(positions.filter((item) => item.status === 3).length)],
-        ["Indexed transactions", accountData?.historyStatus === "VERIFIED_ONCHAIN_EVENT_INDEX" ? String(history.length) : "Indexer unavailable"],
-      ];
+    // History shows no count cards (owner, 22 Dec 2026): predictions and settled positions are on the Overview tab.
+    : [];
 
   async function handleClaim(position: WalletPositionRecord) {
     if (!address || !publicClient) {
@@ -268,11 +264,11 @@ function AccountPage({
         </div>
       ) : (
         <>
-          <div className={`account-summary-grid${summary.length === 3 ? " summary-three-up" : ""}`}>
+          {summary.length > 0 && <div className={`account-summary-grid${summary.length === 3 ? " summary-three-up" : ""}`}>
             {summary.map(([label, value]) => (
               <article className="account-summary-card" key={label}><span>{label}</span><strong>{loading ? <ValueSkeleton /> : value}</strong></article>
             ))}
-          </div>
+          </div>}
 
           <div className="proposal-actions">
             <button className="primary-button refresh-action-button" type="button" onClick={() => { void onRetry(); }} disabled={refreshing}>

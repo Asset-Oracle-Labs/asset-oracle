@@ -1,28 +1,22 @@
 import "./referralProfile.css";
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import MonthlyReferralBoard from "../components/MonthlyReferralBoard";
-import { getAmbassadorWallets, type PersonalReferralStats, type WalletProfile } from "../markets/marketApi";
-import { displayName, timeLeft, usernameProblem } from "../utils/profileRules";
-import { ambassadorSet, isAmbassadorWallet, shortWallet } from "../utils/ambassadors";
-import { useQueryTab, useRouteTab } from "../hooks/useRouteTab";
+import { type PersonalReferralStats, type WalletProfile } from "../markets/marketApi";
+import { timeLeft, usernameProblem } from "../utils/profileRules";
+import { shortWallet } from "../utils/ambassadors";
+import { useRouteTab } from "../hooks/useRouteTab";
 import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
-import PredictorBoards from "../components/engagement/PredictorBoards";
-import { TableSkeleton } from "../components/Skeletons";
 import {
   CheckCircle2,
   Copy,
   Gift,
   Link2,
   Medal,
-  Search,
-  ShieldCheck,
   Trophy,
   Users,
 } from "lucide-react";
 
-const REFERRAL_SECTION_SLUGS = ["my-link", "leaderboards", "predictors"] as const;
-const LEADERBOARDS = ["season", "referral", "points", "total"] as const;
+// The leaderboards moved to their own Leaderboard page (owner, 22 Dec 2026), so this page keeps the link and the points rules.
+const REFERRAL_SECTION_SLUGS = ["my-link", "points"] as const;
 
 type ReferralLeaderboardEntry = {
   rank: number;
@@ -82,37 +76,18 @@ export default function ReferralsPage({
   message,
   referralLink,
   referralCode,
-  leaderboard,
-  pointsLeaderboard,
-  seasonLeaderboard = [],
   totalLeaderboard,
-  leaderboardLoading,
-  leaderboardError,
   actionLoading,
   onGetReferralLink,
   onAttributeReferral,
-  onRetryLeaderboard,
   profile = null,
   onChangeUsername,
 }: ReferralsPageProps) {
-  // The chosen board is part of the address: /referrals/leaderboards?board=points.
-  const [activeLeaderboard, setActiveLeaderboard] = useQueryTab("referrals-board", "board", LEADERBOARDS, "season");
-  const [walletSearch, setWalletSearch] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
-  // Each tab has its own address: /referrals/my-link and /referrals/leaderboards.
+  // Each tab has its own address: /referrals/my-link and /referrals/points.
   const [referralSlug, setReferralSlug] = useRouteTab("referrals-section", REFERRAL_SECTION_SLUGS, "my-link");
-  const activeReferralSection: "my-referrals" | "leaderboards" | "predictors" = referralSlug === "leaderboards" ? "leaderboards" : referralSlug === "predictors" ? "predictors" : "my-referrals";
-  const setActiveReferralSection = (section: "my-referrals" | "leaderboards" | "predictors") => setReferralSlug(section === "my-referrals" ? "my-link" : section);
-
-  // Ambassador tag beside picked wallets (public list, owner switches it on from the admin page).
-  const ambassadorsQuery = useQuery({ queryKey: ["ambassador-wallets"], queryFn: getAmbassadorWallets, staleTime: 60_000, retry: 1 });
-  const ambassadors = ambassadorSet(ambassadorsQuery.data?.wallets);
-  const walletCell = (wallet: string, username?: string | null) => (
-    <span className="leaderboard-wallet" title={username ? undefined : wallet}>
-      {displayName(username, shortWallet(wallet))}{wallet.toLowerCase() === address?.toLowerCase() ? " (You)" : ""}
-      {isAmbassadorWallet(ambassadors, wallet) && <span className="ambassador-tag" title="Official Asset Oracle ambassador">Ambassador</span>}
-    </span>
-  );
+  const activeReferralSection: "my-referrals" | "points" = referralSlug === "points" ? "points" : "my-referrals";
+  const setActiveReferralSection = (section: "my-referrals" | "points") => setReferralSlug(section === "my-referrals" ? "my-link" : section);
 
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -160,14 +135,6 @@ export default function ReferralsPage({
       setCopyMessage("Copy unavailable. Select the link to copy.");
     }
   }
-  const searchTerm = walletSearch.trim().toLowerCase().replace(/^@/, "");
-  const matches = (entry: { wallet: string; username?: string | null }) =>
-    entry.wallet.toLowerCase().includes(searchTerm) || Boolean(entry.username?.toLowerCase().includes(searchTerm));
-  const filteredReferrals = leaderboard.filter(matches);
-  const filteredPoints = pointsLeaderboard.filter(matches);
-  const filteredSeason = seasonLeaderboard.filter(matches);
-  const seasonName = new Date(Date.now() + 3_600_000).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
-  const filteredTotals = totalLeaderboard.filter(matches);
   const walletEntry = totalLeaderboard.find(
     (entry) => entry.wallet.toLowerCase() === address?.toLowerCase(),
   );
@@ -176,7 +143,7 @@ export default function ReferralsPage({
       <div className="section-heading">
         <div>
           <span className="eyebrow">COMMUNITY REWARDS</span>
-          <h1>Points leaderboard</h1>
+          <h1>Referrals and points</h1>
           <p>Earn points when your predictions settle, for being right, for daily streaks, for referrals and for published market proposals. SHALOM and AssetClaw Genesis 625 holders earn double.</p>
         </div>
         <div className="referral-heading-icon"><Trophy size={28} /></div>
@@ -184,10 +151,8 @@ export default function ReferralsPage({
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Referral sections">
         <button type="button" className={activeReferralSection === "my-referrals" ? "active" : ""} aria-pressed={activeReferralSection === "my-referrals"} onClick={() => setActiveReferralSection("my-referrals")}>My referral link</button>
-        <button type="button" className={activeReferralSection === "leaderboards" ? "active" : ""} aria-pressed={activeReferralSection === "leaderboards"} onClick={() => setActiveReferralSection("leaderboards")}>Leaderboards & points</button>
-        <button type="button" className={activeReferralSection === "predictors" ? "active" : ""} aria-pressed={activeReferralSection === "predictors"} onClick={() => setActiveReferralSection("predictors")}>Top predictors</button>
+        <button type="button" className={activeReferralSection === "points" ? "active" : ""} aria-pressed={activeReferralSection === "points"} onClick={() => setActiveReferralSection("points")}>How points work</button>
       </ResponsiveSectionTabs>
-      {activeReferralSection === "predictors" && <PredictorBoards address={address} />}
       {activeReferralSection === "my-referrals" && <>
       {teamRole && (
         <p className="wallet-message" role="status">
@@ -312,65 +277,7 @@ export default function ReferralsPage({
       {(!address || teamRole || !(profile || personalStats)) && message && <p className="referral-message" role="status">{message}</p>}
 
       </>}
-      {activeReferralSection === "leaderboards" && <>
-      <section className="referral-leaderboard-card">
-        <div className="referral-table-heading">
-          <div><span className="eyebrow">COMMUNITY RANKINGS</span><h2>Leaderboard</h2></div>
-          <span className="network-label">All time</span>
-        </div>
-        <ResponsiveSectionTabs as="div" className="referral-view-tabs" ariaLabel="Leaderboard view" role="tablist">
-          <button type="button" role="tab" aria-selected={activeLeaderboard === "season"} className={activeLeaderboard === "season" ? "active" : ""} onClick={() => setActiveLeaderboard("season")}>This season</button>
-          <button type="button" role="tab" aria-selected={activeLeaderboard === "referral"} className={activeLeaderboard === "referral" ? "active" : ""} onClick={() => setActiveLeaderboard("referral")}>Referral</button>
-          <button type="button" role="tab" aria-selected={activeLeaderboard === "points"} className={activeLeaderboard === "points" ? "active" : ""} onClick={() => setActiveLeaderboard("points")}>Points</button>
-          <button type="button" role="tab" aria-selected={activeLeaderboard === "total"} className={activeLeaderboard === "total" ? "active" : ""} onClick={() => setActiveLeaderboard("total")}>Total</button>
-        </ResponsiveSectionTabs>
-        <label className="leaderboard-search">
-          <Search size={17} aria-hidden="true" />
-          <span className="leaderboard-search-label">Find a name or wallet</span>
-          <input
-            type="search"
-            value={walletSearch}
-            onChange={(event) => setWalletSearch(event.target.value)}
-            placeholder="Type a username or the start of a wallet address"
-            aria-label="Search leaderboard by username or wallet address"
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {walletSearch && <button type="button" className="leaderboard-search-clear" onClick={() => setWalletSearch("")} aria-label="Clear wallet search">Clear</button>}
-        </label>
-        <p className="leaderboard-search-hint">Search wallets in the selected leaderboard. Scroll within the list to browse more entries.</p>
-        {leaderboardLoading ? (
-          <TableSkeleton label="Loading leaderboard" />
-        ) : leaderboardError ? (
-          <div className="referral-table-empty" role="alert"><Trophy size={30} /><h3>Leaderboard unavailable</h3><p>{leaderboardError}</p><button className="text-action" type="button" onClick={onRetryLeaderboard}>Retry</button></div>
-        ) : (
-          <div className="referral-table-wrap">
-            {activeLeaderboard === "season" ? (
-              filteredSeason.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : `No points yet in ${seasonName}`}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "The season board starts at zero on the 1st of each month (Lagos time). All-time totals never reset."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Points in {seasonName}</th></tr></thead><tbody>
-                {filteredSeason.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.points}</td></tr>)}
-              </tbody></table>
-            ) : activeLeaderboard === "referral" ? (
-              filteredReferrals.length === 0 ? <div className="referral-table-empty"><Users size={30} /><h3>{searchTerm ? "No matching wallet" : "No qualified referrals yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Qualified referrers will appear here after an invited wallet completes a qualifying prediction."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Total referrals</th><th>Points earned</th></tr></thead><tbody>
-                {filteredReferrals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td></tr>)}
-              </tbody></table>
-            ) : activeLeaderboard === "points" ? (
-              filteredPoints.length === 0 ? <div className="referral-table-empty"><Medal size={30} /><h3>{searchTerm ? "No matching wallet" : "No points earned yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Wallets appear here after recorded proposals or qualifying trades earn points."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Points</th></tr></thead><tbody>
-                {filteredPoints.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.points}</td></tr>)}
-              </tbody></table>
-            ) : (
-              filteredTotals.length === 0 ? <div className="referral-table-empty"><Trophy size={30} /><h3>{searchTerm ? "No matching wallet" : "No leaderboard activity yet"}</h3><p>{searchTerm ? "Try another wallet prefix or clear your search." : "Combined totals will appear once wallets earn points or qualify referrals."}</p></div> :
-              <table className="referral-table"><thead><tr><th>Rank</th><th>Name</th><th>Referrals</th><th>Referral points</th><th>Activity points</th><th>Total points</th></tr></thead><tbody>
-                {filteredTotals.map((entry) => <tr key={entry.wallet}><td>#{entry.rank}</td><td>{walletCell(entry.wallet, entry.username)}</td><td>{entry.referrals}</td><td>{entry.referralPoints}</td><td>{entry.activityPoints}</td><td><strong>{entry.totalPoints}</strong></td></tr>)}
-              </tbody></table>
-            )}
-          </div>
-        )}
-        <div className="referral-table-footer"><ShieldCheck size={16} />Only qualified referrals and verified activity earn points.</div>
-      </section>
-      <MonthlyReferralBoard />
+      {activeReferralSection === "points" && <>
       <section className="referral-rules-card">
         <div className="referral-rules-heading"><CheckCircle2 size={21} /><h2>Points schedule</h2></div>
         {[
