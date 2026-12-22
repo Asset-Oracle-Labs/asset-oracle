@@ -83,7 +83,8 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label, 
       autoSize: true,
       layout: { background: { color: "transparent" }, textColor: "#9DB8C2", fontSize: 11, attributionLogo: true },
       grid: { vertLines: { visible: false }, horzLines: { color: "rgba(128, 128, 128, 0.12)" } },
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.1 } },
+      // Room at the bottom so the lowest-price label clears the TradingView mark in the corner.
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.18 } },
       timeScale: {
         borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 3, minBarSpacing: 3,
         tickMarkFormatter: (time: Time) => localTime(time),

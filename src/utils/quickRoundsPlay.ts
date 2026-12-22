@@ -150,3 +150,33 @@ export const ALERTS_KEY = "ao-quick-alerts";
 export function alertsOn(text: string | null): boolean {
   return text !== "off";
 }
+
+/**
+ * Pure: how the coin moved over round `round` (lock time T, from T to T+5 min), from the chart's own exchange candles:
+ * the price at a boundary is the close of the candle that ends there. Used for the last-10 strip when a round has no
+ * recorded prices (owner's report, 22 Dec 2026: the strip showed only where the bot had recorded them). Null when the
+ * chart doesn't cover the round.
+ */
+export function exchangeOutcome(candles: Candle[], step: number, round: number): RoundOutcome | null {
+  const closeAt = (boundary: number) => candles.find((candle) => candle.time === boundary - step)?.close ?? null;
+  const start = closeAt(round);
+  const end = closeAt(round + 300);
+  if (start === null || end === null) return null;
+  const cents = Math.round((end - start) * 100);
+  return cents > 0 ? "up" : cents < 0 ? "down" : "same";
+}
+
+/** A finished round's recorded data, as far as the refund reason needs it. */
+export type RefundView = { upPool: bigint; downPool: bigint; startPrice: bigint; startSource: number; endPrice: bigint; endSource: number };
+
+/**
+ * Pure: why a round was refunded, in the contract's order (QuickRoundsV2.stateOf), as the end of the sentence
+ * "Refunded because …".
+ */
+export function refundReason(view: RefundView): string {
+  if (view.upPool === 0n || view.downPool === 0n) return "nobody bet the other way";
+  if (view.startPrice === 0n) return "the round's start price wasn't recorded in time";
+  if (view.endPrice === 0n) return "the round's close price wasn't recorded in time";
+  if (view.startSource !== view.endSource) return "the start and close prices came from different sources";
+  return "the price ended where it started";
+}

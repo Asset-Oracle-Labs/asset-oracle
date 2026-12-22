@@ -100,3 +100,24 @@ test("5-minute candles: addresses, gaps filled every 5 minutes, live ticks build
   const later = applyTick(next, 13, 900, 300);
   assert.deepEqual(later.map((c) => c.time), [600, 900]);
 });
+
+test("last-10 strip from the chart's exchange candles when a round has no recorded prices", async () => {
+  const { exchangeOutcome } = await import("../src/utils/quickRoundsPlay.ts");
+  // 1-minute candles: the price at 600 is the close of the 540 candle; at 900, of the 840 candle.
+  const candles = [540, 600, 660, 720, 780, 840].map((time, i) => ({ time, open: 10, high: 12, low: 9, close: [10, 11, 11, 12, 12, 13][i]! }));
+  assert.equal(exchangeOutcome(candles, 60, 600), "up");
+  assert.equal(exchangeOutcome(candles.map((c) => ({ ...c, close: 10 })), 60, 600), "same");
+  assert.equal(exchangeOutcome(candles, 60, 900), null, "the chart doesn't reach the round's end");
+  // 5-minute candles: the 300 candle closes at 600, the 600 candle at 900.
+  assert.equal(exchangeOutcome([{ time: 300, open: 5, high: 5, low: 5, close: 5 }, { time: 600, open: 5, high: 5, low: 4, close: 4 }], 300, 600), "down");
+});
+
+test("why a round was refunded, in the contract's order", async () => {
+  const { refundReason } = await import("../src/utils/quickRoundsPlay.ts");
+  const view = { upPool: 5n, downPool: 5n, startPrice: 100n, startSource: 3, endPrice: 100n, endSource: 3 };
+  assert.equal(refundReason({ ...view, downPool: 0n, startPrice: 0n }), "nobody bet the other way");
+  assert.equal(refundReason({ ...view, startPrice: 0n }), "the round's start price wasn't recorded in time");
+  assert.equal(refundReason({ ...view, endPrice: 0n }), "the round's close price wasn't recorded in time");
+  assert.equal(refundReason({ ...view, endSource: 1 }), "the start and close prices came from different sources");
+  assert.equal(refundReason(view), "the price ended where it started");
+});
