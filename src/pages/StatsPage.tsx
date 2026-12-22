@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { categoryRing } from "../utils/positionFilters";
 import { useQuery } from "@tanstack/react-query";
 import { Award, BarChart3, Flame, Share2, Target } from "lucide-react";
 import { isAddress } from "viem";
@@ -11,6 +12,8 @@ import { NETWORK } from "../config/network";
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
+/** Ring colours, told apart by lightness as well as hue. */
+const RING_COLOURS = ["#12D9F5", "#F59E5B", "#00B8A9", "#8DA9B3", "#63F3FF", "#B57BFF"];
 
 /** Milestone 5 "My stats": anyone's public prediction record (/stats?wallet=0x…), or your own when connected. */
 export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: string) => void }) {
@@ -87,6 +90,24 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
         {data.categories.length > 0 && (
           <section className="stats-section">
             <h2>By category</h2>
+            {(() => {
+              const ring = categoryRing(data.categories);
+              if (ring.length === 0) return null;
+              return (
+                <div className="stats-ring">
+                  <svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label={ring.map((segment) => `${categoryName(segment.category)} ${Math.round(segment.share)}%`).join(", ")}>
+                    {ring.map((segment, index) => (
+                      <circle key={segment.category} cx="21" cy="21" r="15.9155" fill="none" strokeWidth="6" stroke={RING_COLOURS[index % RING_COLOURS.length]} strokeDasharray={segment.dashArray} strokeDashoffset={segment.dashOffset} />
+                    ))}
+                  </svg>
+                  <ul className="stats-ring-legend">
+                    {ring.map((segment, index) => (
+                      <li key={segment.category}><span className="stats-ring-dot" style={{ background: RING_COLOURS[index % RING_COLOURS.length] }} aria-hidden="true" />{categoryName(segment.category)} {Math.round(segment.share)}%</li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
             <ul className="stats-list">
               {data.categories.map((item) => <li key={item.category}><span>{categoryName(item.category)}</span><strong>{item.wins} of {item.settled}</strong></li>)}
             </ul>

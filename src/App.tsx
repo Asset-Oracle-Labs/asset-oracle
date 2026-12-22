@@ -1467,6 +1467,7 @@ export default function App() {
             onSwitchNetwork={handleSwitchNetwork}
             onFund={() => setFundOpen(true)}
             onNavigate={navigateTo}
+            onOpenMarket={(marketId) => navigatePath(pathForPage("Markets", marketId), { scrollTop: true })}
           />
           {/* Mainnet only (Markets V6): rolling parlays. Hidden when no parlay contract is set. */}
           <MyParlays />

@@ -1,8 +1,6 @@
 import type { MarketInfluence } from "../utils/marketInfluence";
 import {
   ArrowLeft,
-  ShieldCheck,
-  Clock3,
   CircleAlert,
   ExternalLink,
   LockKeyhole,
@@ -16,6 +14,9 @@ import PositionTrade from "./PositionTrade";
 import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
+import { ActivityPanel, HoldersPanel, OddsChartPanel, OrderBookPanel, StickyTradeBar } from "./MarketTabs";
+import { useMarketLogs } from "../hooks/useMarketLogs";
+import ResolutionPanel from "./ResolutionPanel";
 import { NETWORK } from "../config/network";
 import { isUploadedImage } from "../utils/proposalImage";
 import { useActiveChainProfile, useActiveFeeDecimals } from "../config/activeChain";
@@ -24,7 +25,7 @@ import WatchButton from "./engagement/WatchButton";
 import MarketComments from "./engagement/MarketComments";
 import PracticePanel from "./engagement/PracticePanel";
 
-const MARKET_DETAIL_SECTIONS = ["status", "timeline", "rules", "discussion"] as const;
+const MARKET_DETAIL_SECTIONS = ["status", "book", "chart", "rules", "holders", "activity", "resolution", "discussion"] as const;
 
 type ResolutionRule = {
   sourceId: string;
@@ -103,6 +104,14 @@ function MarketDetailPage({
   const explorerTxUrl = (hash: string) => `${activeChain.explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
   // The section is part of the address: /markets/12?section=rules.
   const [activeMarketDetailSection, setActiveMarketDetailSection] = useQueryTab("market-detail-section", "section", MARKET_DETAIL_SECTIONS, "status");
+  // Mainnet (Markets V6): positions trade on the exchange, so the market has an order book.
+  const tradable = Boolean(validOnchainMarketId && validCloseTime !== undefined && onchainManagerAddress && NETWORK.marketManagerAddress
+    && onchainManagerAddress.toLowerCase() === NETWORK.marketManagerAddress.toLowerCase());
+  const marketLogs = useMarketLogs(validOnchainMarketId, onchainManagerAddress, onchainTxHash,
+    activeMarketDetailSection === "book" || activeMarketDetailSection === "holders" || activeMarketDetailSection === "activity");
+  const tabButton = (section: typeof MARKET_DETAIL_SECTIONS[number], label: string) => (
+    <button type="button" className={activeMarketDetailSection === section ? "active" : ""} aria-pressed={activeMarketDetailSection === section} onClick={() => setActiveMarketDetailSection(section)}>{label}</button>
+  );
 
   return (
     <section className="market-detail-page page-section">
@@ -186,10 +195,14 @@ function MarketDetailPage({
       </section>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">
-        <button type="button" className={activeMarketDetailSection === "status" ? "active" : ""} aria-pressed={activeMarketDetailSection === "status"} onClick={() => setActiveMarketDetailSection("status")}>Market status</button>
-        <button type="button" className={activeMarketDetailSection === "timeline" ? "active" : ""} aria-pressed={activeMarketDetailSection === "timeline"} onClick={() => setActiveMarketDetailSection("timeline")}>Timeline</button>
-        <button type="button" className={activeMarketDetailSection === "rules" ? "active" : ""} aria-pressed={activeMarketDetailSection === "rules"} onClick={() => setActiveMarketDetailSection("rules")}>Resolution rules</button>
-        {validOnchainMarketId && <button type="button" className={activeMarketDetailSection === "discussion" ? "active" : ""} aria-pressed={activeMarketDetailSection === "discussion"} onClick={() => setActiveMarketDetailSection("discussion")}>Discussion</button>}
+        {tabButton("status", "Market status")}
+        {tradable && tabButton("book", "Order book")}
+        {validOnchainMarketId && tabButton("chart", "Chart")}
+        {tabButton("rules", "Rules")}
+        {validOnchainMarketId && tabButton("holders", "Holders")}
+        {validOnchainMarketId && tabButton("activity", "Activity")}
+        {tabButton("resolution", "Resolution")}
+        {validOnchainMarketId && tabButton("discussion", "Comments")}
       </ResponsiveSectionTabs>
       {activeMarketDetailSection === "status" && <>
       <MarketInsights
@@ -229,42 +242,31 @@ function MarketDetailPage({
       )}
 
       </>}
-      {activeMarketDetailSection === "timeline" && <section className="results-explainer" aria-labelledby="results-explainer-title">
-        <div className="market-detail-section-heading">
-          <span className="eyebrow">TRUST</span>
-          <h2 id="results-explainer-title">How the result is decided</h2>
-        </div>
-        <ol className="results-explainer-steps">
-          <li><strong>Market closes</strong><span>Staking stops at {closesAt || "the closing time"}. If YES or NO is short of stakes, nobody wins: everyone is refunded in full, fees included.</span></li>
-          <li><strong>The bot reads the source</strong><span>It fetches the result from the source named in the rules and saves a copy as evidence.</span></li>
-          <li><strong>Validators confirm</strong><span>Five validators appointed by Asset Oracle check the evidence and vote on Asset Oracle Verify: three matching votes decide. Validator wallets can't stake.</span></li>
-          <li><strong>Dispute window</strong><span>Anyone who staked can dispute with a refundable {NETWORK.isTestnet ? "test " : ""}{NETWORK.feeToken.symbol} deposit. The validators vote again; if they can't decide in 7 days, everyone gets their stake back.</span></li>
-          <li><strong>Final and paid</strong><span>The result is locked on-chain. Winners are normally paid automatically, and can always claim themselves.</span></li>
-        </ol>
-        {onchainManagerAddress && <p className="results-explainer-links">
-          Check it yourself: <a href={`${NETWORK.explorerUrl}/address/${onchainManagerAddress}`} target="_blank" rel="noreferrer">market contract</a>
-          {onchainTxHash ? <> · <a href={explorerTxUrl(onchainTxHash)} target="_blank" rel="noreferrer">publication transaction</a></> : null}
-        </p>}
-      </section>}
-      {activeMarketDetailSection === "timeline" && <section className="market-detail-schedule" aria-label="Market schedule and record">
-        <div className="market-detail-section-heading">
-          <span className="eyebrow">AT A GLANCE</span>
-          <h2>Market timeline</h2>
-        </div>
-        <div className="market-detail-grid">
-          <article className="detail-info-card">
-            <span className="detail-info-icon"><Clock3 size={19} aria-hidden="true" /></span>
-            <span className="detail-info-label">Market closes</span>
-            <strong>{closesAt || "Not configured"}</strong>
-          </article>
-          <article className="detail-info-card">
-            <span className="detail-info-icon"><ShieldCheck size={19} aria-hidden="true" /></span>
-            <span className="detail-info-label">Resolution deadline</span>
-            <strong>{endDate || "Not configured"}</strong>
-          </article>
-        </div>
-      </section>}
+      {activeMarketDetailSection === "resolution" && (
+        <ResolutionPanel
+          rule={resolutionRule}
+          onchainMarketId={validOnchainMarketId}
+          managerAddress={onchainManagerAddress}
+          closesAt={closesAt}
+          endDate={endDate}
+          marketClosed={marketClosed}
+          onchainTxHash={onchainTxHash}
+          explorerUrl={activeChain.explorerUrl}
+        />
+      )}
       {activeMarketDetailSection === "discussion" && validOnchainMarketId && <MarketComments marketId={validOnchainMarketId} />}
+      {activeMarketDetailSection === "book" && tradable && validOnchainMarketId && <OrderBookPanel marketId={validOnchainMarketId} logs={marketLogs} />}
+      {activeMarketDetailSection === "chart" && validOnchainMarketId && <OddsChartPanel marketId={validOnchainMarketId} />}
+      {activeMarketDetailSection === "holders" && validOnchainMarketId && <HoldersPanel logs={marketLogs} explorerUrl={activeChain.explorerUrl} />}
+      {activeMarketDetailSection === "activity" && validOnchainMarketId && <ActivityPanel logs={marketLogs} explorerUrl={activeChain.explorerUrl} />}
+      {activeMarketDetailSection === "status" && validOnchainMarketId && !marketClosed && (
+        <StickyTradeBar
+          marketId={validOnchainMarketId}
+          yesPercent={stakeSplit?.hasSideStake ? stakeSplit.yesPercent : null}
+          noPercent={stakeSplit?.hasSideStake ? stakeSplit.noPercent : null}
+          showTradeMenu={tradable}
+        />
+      )}
       {activeMarketDetailSection === "rules" && <section className="resolution-preview">
         <div className="market-detail-section-heading">
           <span className="eyebrow">RESOLUTION CRITERIA</span>

@@ -36,6 +36,12 @@
 :root[data-theme="light"] .closing-soon-list .market-card-compact h3 {
     border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #09B5CE) 28%, transparent) !important
 }
+:root[data-theme="light"] .account-dropdown {
+    box-shadow: 0 14px 38px rgba(11, 31, 42, 0.077)
+}
+:root[data-theme="light"] .account-dropdown .account-disconnect {
+    color: #B3560F
+}
 :root[data-theme="light"] .app-flow-banner {
     border: 1px solid color-mix(in srgb, var(--app-flow-color) 22%, var(--border, #DDD7CB));
     background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--app-flow-color) 12%, transparent) 0, transparent 60%),
@@ -356,6 +362,24 @@
 }
 :root[data-theme="light"] .data-panel-gauge-labels b {
     color: var(--text, #0B1F2A)
+}
+:root[data-theme="light"] .is-no {
+    color: #B3560F
+}
+:root[data-theme="light"] .order-ladder-row.is-sell span:first-child {
+    color: #B3560F
+}
+:root[data-theme="light"] .order-ladder-row.is-sell i {
+    background: rgba(245, 158, 91, 0.21)
+}
+:root[data-theme="light"] .order-ladder-row.is-buy i {
+    background: rgba(0, 184, 169, 0.24)
+}
+:root[data-theme="light"] .odds-chart-no {
+    stroke: #B3560F
+}
+:root[data-theme="light"] .sticky-trade-bar {
+    box-shadow: 0 8px 24px rgba(11, 31, 42, 0.066)
 }
 :root[data-theme="light"] .match-banner {
     border: 1px solid rgba(212, 220, 221, 0.467);
@@ -895,6 +919,12 @@
 :root[data-theme="light"] .qr-coin-logo.is-inverse {
     border: 2px solid #DDD9D4
 }
+:root[data-theme="light"] .resolution-bot-late {
+    color: #B3560F
+}
+:root[data-theme="light"] .resolution-facts .resolution-fact-highlight {
+    background: var(--accent-soft, rgba(18, 217, 245, 0.12))
+}
 :root[data-theme="light"] .right-now {
     border: 1px solid #D7D4DD;
     background: linear-gradient(160deg, #F2F1F5 0%, #FFFFFF 60%)
@@ -1412,6 +1442,26 @@
 }
 :root[data-theme="light"] .badge-art {
     filter: drop-shadow(0 3px 5px rgba(11, 31, 42, 0.066))
+}
+:root[data-theme="light"] .pf-chip {
+    border: 1px solid #DDD7CB
+}
+:root[data-theme="light"] .pf-chip.is-on {
+    border-color: #09B5CE;
+    color: #0A7F99;
+    background: rgba(18, 217, 245, 0.15)
+}
+:root[data-theme="light"] .pf-filter-sort {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-filter-sort select,
+:root[data-theme="light"] .pf-filter-search input {
+    border: 1px solid #DDD7CB;
+    background: #FFFFFF
+}
+:root[data-theme="light"] .pf-order-cancel {
+    border: 1px solid #CA5F0C;
+    color: #B3560F
 }
 :root[data-theme="light"] .support-field {
     color: var(--ao-muted, #5B6B73)

@@ -1,0 +1,54 @@
+/* Market page tabs: order book, chart, holders, activity, and the pinned Buy YES / Buy NO bar. */
+.market-tab-panel { display: grid; gap: 12px; margin-bottom: 24px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--secondary); }
+.market-tab-panel h2 { margin: 0; font-size: 18px; }
+.market-tab-panel h3 { margin: 0 0 6px; font-size: 14px; }
+.market-tab-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.market-tab-empty, .market-tab-note { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.market-tab-note { font-size: 12px; }
+.market-tab-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.market-tab-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.market-tab-chip.active { border-color: var(--accent); color: var(--accent); }
+.is-yes { color: var(--teal); }
+.is-no { color: #F59E5B; }
+
+.order-ladder { display: grid; font-variant-numeric: tabular-nums; font-size: 14px; }
+.order-ladder-row { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px 8px; }
+.order-ladder-row span { position: relative; }
+.order-ladder-row span + span { text-align: right; }
+.order-ladder-row i { position: absolute; top: 2px; right: 0; bottom: 2px; border-radius: 4px; }
+.order-ladder-head { color: var(--muted); font-size: 12px; }
+.order-ladder-row.is-sell span:first-child { color: #F59E5B; }
+.order-ladder-row.is-sell i { background: rgba(245, 158, 91, 0.14); }
+.order-ladder-row.is-buy span:first-child { color: var(--teal); }
+.order-ladder-row.is-buy i { background: rgba(0, 184, 169, 0.16); }
+.order-ladder-mid { display: flex; justify-content: space-between; padding: 8px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 13px; }
+.order-ladder-mid span:last-child { color: var(--muted); }
+
+.odds-legend { display: inline-flex; gap: 12px; font-size: 13px; font-weight: 600; }
+.odds-chart { width: 100%; height: 160px; }
+.odds-chart path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.odds-chart-yes { stroke: var(--teal); }
+.odds-chart-no { stroke: #F59E5B; }
+.odds-chart-mid { stroke: var(--border); stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+
+.holders-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.holders-grid ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.holders-grid li, .activity-list li { display: flex; justify-content: space-between; gap: 8px; }
+.activity-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; }
+.activity-list li span:last-child { text-align: right; color: var(--muted); }
+
+.sticky-trade-bar { position: sticky; bottom: 16px; z-index: 30; display: flex; gap: 8px; margin-top: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--background); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.sticky-trade-bar > button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.sticky-trade-yes { background: var(--teal); color: #03141B; }
+.sticky-trade-no { background: #F59E5B; color: #1A0E05; }
+.sticky-trade-more { position: relative; }
+.sticky-trade-more > button { width: 48px; height: 48px; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--text); cursor: pointer; }
+.sticky-trade-menu { position: absolute; right: 0; bottom: 56px; display: grid; min-width: 190px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.sticky-trade-menu button { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+
+/* The parlay slip pill moves above the bar instead of covering it. */
+body:has(.sticky-trade-bar) .parlay-bar { bottom: 96px; }
+@media (max-width: 900px) {
+  body:has(.bottom-bar) .sticky-trade-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body:has(.bottom-bar):has(.sticky-trade-bar) .parlay-bar { bottom: calc(160px + env(safe-area-inset-bottom)) !important; }
+}
