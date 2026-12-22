@@ -1655,6 +1655,13 @@ export const supportPrecheckProposal = (address: string, signMessage: Signer, id
 export const supportOpenCase = (address: string, signMessage: Signer, input: { wallet: string; marketId?: string; chainId?: number; summary: string }) =>
   supportCall<{ message: string; case: SupportCase }>("/cases/session", address, signMessage, input);
 export const supportListCases = (address: string, signMessage: Signer) => supportCall<{ cases: SupportCase[] }>("/cases/list/session", address, signMessage);
+
+/** RWA > Wealth (owner, 22 Dec 2026): each person's net-worth line, in billions of US dollars, for the coming week. */
+export type SupportWealthLine = { personKey: string; name: string; lineBillions: number | null; setBy: string | null; setAt: string | null };
+export type SupportWealthWeek = { week: string; forbesUrl: string; lines: SupportWealthLine[] };
+export const supportListWealthLines = (address: string, signMessage: Signer) => supportCall<SupportWealthWeek>("/wealth-lines/list/session", address, signMessage);
+export const supportSaveWealthLines = (address: string, signMessage: Signer, week: string, lines: Array<{ personKey: string; lineBillions: string | null }>) =>
+  supportCall<SupportWealthWeek & { message: string }>("/wealth-lines/session", address, signMessage, { week, lines });
 export const supportCloseCase = (address: string, signMessage: Signer, id: string, note?: string) =>
   supportCall<{ message: string }>(`/cases/${encodeURIComponent(id)}/close/session`, address, signMessage, note ? { note } : {});
 

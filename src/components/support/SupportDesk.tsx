@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import {
   getSupportAccess, supportFlagMarket, supportListCases, supportListFlags,
   supportListProposals, supportLookupMarket, supportLookupPoints, supportLookupQuickRounds, supportLookupWallet, supportOpenCase,
-  supportPrecheckProposal,
-  type SupportAccess, type SupportCase, type SupportFlagReason, type SupportMarketFlag,
+  supportPrecheckProposal, supportListWealthLines, supportSaveWealthLines,
+  type SupportAccess, type SupportWealthWeek, type SupportCase, type SupportFlagReason, type SupportMarketFlag,
   type SupportMarketLookup, type SupportPointsLookup, type SupportProposal, type SupportQuickLookup, type SupportVerdict, type SupportWalletLookup,
 } from "../../markets/marketApi";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
@@ -367,6 +367,58 @@ export function CaseList({ cases, error, onClose }: { cases: SupportCase[] | nul
   </>;
 }
 
+// ---------------------------------------------------------------- 11. Wealth lines
+
+/**
+ * RWA > Wealth (owner, 22 Dec 2026): each week the Support admin sets every person's line from Forbes Real-Time
+ * Billionaires. The markets open on Monday morning (Lagos) and validators settle them on Friday night.
+ */
+export function WealthLines({ address, signMessage }: ToolProps) {
+  const week = useRun<SupportWealthWeek>();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+  const load = useCallback(() => week.run(async () => {
+    const data = await supportListWealthLines(address, signMessage);
+    setDrafts(Object.fromEntries(data.lines.map((line) => [line.personKey, line.lineBillions === null ? "" : String(line.lineBillions)])));
+    return data;
+  }, "Couldn't load this week's lines."), [address, signMessage, week.run]);
+  useEffect(() => { void load(); }, [load]);
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!week.result) return;
+    setNotice(""); week.setError("");
+    const bad = week.result.lines.find((line) => (drafts[line.personKey] ?? "").trim() !== "" && !/^\d{1,4}(\.\d{1,2})?$/.test((drafts[line.personKey] ?? "").trim()));
+    if (bad) { week.setError(`${bad.name}'s line should be a number of billions, such as 28.6.`); return; }
+    setSaving(true);
+    try {
+      const saved = await supportSaveWealthLines(address, signMessage, week.result.week,
+        week.result.lines.map((line) => ({ personKey: line.personKey, lineBillions: (drafts[line.personKey] ?? "").trim() || null })));
+      week.setResult(saved);
+      setNotice(saved.message);
+    } catch (err) { week.setError(friendlyError(err, "Couldn't save the lines.")); }
+    finally { setSaving(false); }
+  }
+  const data = week.result;
+  return (
+    <Panel title="Wealth lines" note="Each week, set every person's line in billions of US dollars, read from Forbes Real-Time Billionaires. The markets ask whether each person will be worth more than the line on Friday night, after the US market closes. A person left blank gets no market that week.">
+      <ErrorLine text={week.error} />
+      {notice && <p role="status">{notice}</p>}
+      {data && <form className="support-form" onSubmit={(event) => void save(event)}>
+        <p className="m4-note support-wide">For the week starting Monday {data.week}. <a href={data.forbesUrl} target="_blank" rel="noopener noreferrer">Open Forbes Real-Time Billionaires</a></p>
+        {data.lines.map((line) => (
+          <label key={line.personKey} className="support-field">
+            <span>{line.name} ($ billion)</span>
+            <input value={drafts[line.personKey] ?? ""} onChange={(e) => setDrafts({ ...drafts, [line.personKey]: e.target.value })} inputMode="decimal" placeholder="No market" />
+          </label>
+        ))}
+        <button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save lines"}</button>
+      </form>}
+      {week.busy && !data && <p className="m4-note">Loading…</p>}
+    </Panel>
+  );
+}
+
 // ---------------------------------------------------------------- the page's switcher
 
 export const SUPPORT_TOOLS = [
@@ -377,6 +429,7 @@ export const SUPPORT_TOOLS = [
   { value: "flag", label: "Flag a market", Tool: FlagMarket },
   { value: "proposals", label: "Pre-check proposals", Tool: PrecheckProposals },
   { value: "escalate", label: "Escalate a case", Tool: EscalateCase },
+  { value: "wealth", label: "Wealth lines", Tool: WealthLines },
 ] as const;
 
 /** Loads the wallet's access once (this also signs the wallet in), then shows the chosen tool. */

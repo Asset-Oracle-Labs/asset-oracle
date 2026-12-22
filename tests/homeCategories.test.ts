@@ -220,16 +220,23 @@ test("Weather tabs: Temperature, Climate, Earthquake and Wave, with every wave m
 });
 
 // Markets as the generator makes them (testnet, 22 Dec 2026).
-const rule = (question: string, category: string, sourceId: string, query: Record<string, unknown> = {}) =>
-  ({ question, category, resolutionRule: { sourceId, query } });
+const rule = (question: string, category: string, sourceId: string, query: Record<string, unknown> = {}, metric = "") =>
+  ({ question, category, resolutionRule: { sourceId, query, metric } });
 const RWA_MARKETS = [
   rule("Will tokenized Nvidia (NVDAX) trade below 131 USD?", "RWA", "coingecko", { coinId: "nvidia-xstock" }),
   rule("Will tokenized S&P 500 ETF (SPYX) be above $709?", "RWA", "coingecko", { coinId: "sp500-xstock" }),
   rule("Will tokenized SpaceX (SPCXX) be above $155?", "RWA", "coingecko", { coinId: "spacex-xstocks" }),
   rule("Will tokenized Nasdaq 100 ETF (QQQX) be above $687?", "RWA", "coingecko", { coinId: "nasdaq-xstock" }),
   rule("Will the Tesla (TSLA) tokenized market cap be lower in 7 days?", "RWA", "coinmarketcap-rwa", { rwaSlug: "tesla" }),
-  rule("Will tokenised gold (PAXG) trade above 3,795 USD?", "RWA", "defillama", { chain: "ethereum" }),
-  rule("Will total value locked across DeFiLlama's RWA category exceed 2.87B USD?", "RWA", "defillama"),
+  rule("Will tokenised gold (PAXG) trade above 3,795 USD?", "RWA", "defillama", { chain: "ethereum" }, "price"),
+  rule("Will Tether Gold (XAUT) be above $4,310?", "RWA", "coingecko", { coinId: "tether-gold" }),
+  rule("Will silver (Kinesis KAG) be above $58.20?", "RWA", "coingecko", { coinId: "kinesis-silver" }),
+  rule("Will WTI crude oil be above $77.73 a barrel?", "RWA", "fred", { seriesId: "DCOILWTICO" }),
+  rule("Will the US petrol price be above $3.05 a gallon?", "RWA", "fred", { seriesId: "GASREGW" }),
+  rule("Will total value locked across DeFiLlama's RWA category exceed 2.87B USD?", "RWA", "defillama", {}, "rwa_total_tvl"),
+  rule("Will Ondo's tokenized treasuries (TVL) be above $1.2B?", "RWA", "defillama", { protocol: "ondo-yield-assets" }, "tvl"),
+  rule("Will Aave's USDC savings rate be higher than 3.2%?", "RWA", "defillama", { poolId: "aa70268e-4b52-42bf-a116-608b370f9501" }, "pool_apy"),
+  rule("Will Elon Musk be worth more than $640 billion on Forbes?", "RWA", "official-release", { person: "elon-musk", officialUrl: "https://www.forbes.com/real-time-billionaires/" }),
   rule("Will BlackRock BUIDL's total fund value be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "BUIDL" }),
   rule("Will Franklin BENJI's total fund value be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "BENJI" }),
   rule("Will Ondo USDY's yield be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "USDY" }),
@@ -237,24 +244,26 @@ const RWA_MARKETS = [
   rule("Will Spenda take in more than $2,910,000 in stablecoins this week?", "Regional", "afriflux", { venue: "Spenda" }),
 ];
 
-test("RWA tabs: Stock, Commodities, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
+test("RWA tabs: Stock, Commodities, Fuel, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fuel", "Fintech", "Yield", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
-  assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "total value locked"]);
+  assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "Tether Gold (XAUT)", "silver (Kinesis KAG)", "WTI crude oil"]);
+  assert.deepEqual(under("fuel"), ["the US petrol"]);
   assert.deepEqual(under("fintech"), ["Spenda take in"]);
-  assert.deepEqual(under("yield"), ["BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market"]);
-  assert.deepEqual(under("wealth"), []);
+  // DeFiLlama's total RWA value and Ondo moved here from Commodities, with the savings rates.
+  assert.deepEqual(under("yield"), ["total value locked", "Ondo's tokenized treasuries", "Aave's USDC savings", "BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market"]);
+  assert.deepEqual(under("wealth"), ["Elon Musk be"]);
   // A stock with no data feed yet still lands under Stock by its name.
   assert.equal(marketsInHomeCategory([rule("Will Anthropic's tokenized shares trade above $500?", "RWA", "human-validation")], "rwa", "stock").length, 1);
   // The stablecoin app markets stay out of the other categories.
   assert.equal(marketsInHomeCategory(RWA_MARKETS, "culture").length + marketsInHomeCategory(RWA_MARKETS, "weather").length, 0);
 });
 
-test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemployment (owner, 22 Dec 2026)", () => {
+test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemployment, Growth (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "economics")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Inflation", "Interest rate", "FX rate", "Treasury", "Unemployment"]);
+  assert.deepEqual(tabs, ["Inflation", "Interest rate", "FX rate", "Treasury", "Unemployment", "Growth"]);
   const markets = [
     rule("Will US CPI inflation be above 2.9%?", "Economics", "bls", { seriesId: "CUUR0000SA0" }),
     rule("Will Nigeria's inflation this year be above 20%?", "Economics", "imf", { indicator: "PCPIPCH", country: "NGA" }),
@@ -274,6 +283,18 @@ test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemp
   assert.deepEqual(under("unemployment"), [markets[6].question]);
   // FX rate: every exchange-rate market, and only those.
   assert.deepEqual(under("fx-rate"), [markets[7].question, markets[9].question]);
+  // Payrolls under Unemployment; US GDP and the IMF growth outlooks under Growth; African releases in their tabs.
+  const more = [
+    rule("Will US payrolls grow by more than 150k in December 2026?", "Economics", "bls", { seriesId: "CES0000000001" }),
+    rule("Will US GDP growth for Q4 2026 be above 2.1%?", "Economics", "fred", { seriesId: "A191RL1Q225SBEA" }),
+    rule("Will the IMF's April 2027 outlook put Nigeria's 2027 growth above 3.4%?", "Economics", "imf", { indicator: "NGDP_RPCH", country: "NGA" }),
+    rule("Will Kenya's inflation for December 2026 be higher than the month before? (KNBS)", "Economics", "official-release"),
+    rule("Will the SARB cut the repo rate at its January 2027 MPC meeting?", "Economics", "official-release"),
+  ];
+  assert.deepEqual(marketsInHomeCategory(more, "economics", "unemployment"), [more[0]]);
+  assert.deepEqual(marketsInHomeCategory(more, "economics", "growth"), [more[1], more[2]]);
+  assert.deepEqual(marketsInHomeCategory(more, "economics", "inflation"), [more[3]]);
+  assert.deepEqual(marketsInHomeCategory(more, "economics", "interest-rate"), [more[4]]);
   // VIX is under RWA > Stock, not Economics (owner, 22 Dec 2026).
   assert.equal(marketsInHomeCategory([markets[8]], "economics").length, 0);
   assert.deepEqual(marketsInHomeCategory([markets[8]], "rwa", "stock"), [markets[8]]);
@@ -354,4 +375,18 @@ test("one market per token: 24 hours keeps the median and 'beat its last-day ave
   // The dropped types wait on Discover's Older markets until they settle.
   for (const market of [volume, trades, oldAverage, mints]) assert.equal(isOlderMarket(market), true, market.question);
   for (const market of [median, newAverage, sales, pulse, whales]) assert.equal(isOlderMarket(market), false, market.question);
+});
+
+test("Highlightly sports land in their Home tabs: soccer, NHL under Hockey, college basketball under Basketball (22 Dec 2026)", async () => {
+  const { sportOf } = await import("../src/utils/marketGroups.ts");
+  const of = (sourceId: string) => sportOf({ question: "Will A beat B?", resolutionRule: { sourceId, query: {} } } as Parameters<typeof sportOf>[0]);
+  assert.equal(of("highlightly-soccer"), "football");
+  assert.equal(of("highlightly-nhl"), "hockey");
+  assert.equal(of("highlightly-ncaab"), "basketball");
+});
+
+test("Support admin page: the Wealth lines tool sets next week's lines (owner, 22 Dec 2026)", () => {
+  const desk = readFileSync("src/components/support/SupportDesk.tsx", "utf8");
+  assert.match(desk, /\{ value: "wealth", label: "Wealth lines", Tool: WealthLines \}/);
+  assert.match(readFileSync("src/markets/marketApi.ts", "utf8"), /"\/wealth-lines\/session"/);
 });
