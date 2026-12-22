@@ -72,3 +72,18 @@ export function removalLine(decidedAt: number | null | undefined, now = Date.now
   const date = new Date(removeAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return days === 1 ? `Leaves the site tomorrow (${date})` : `Leaves the site in ${days} days (${date})`;
 }
+
+/** The colour and effect style a market card wears. */
+export type CardLook = "community" | "economics" | "rwa";
+
+/**
+ * Owner, 22 Dec 2026, option 2 of each: Prism for community cards (the picture banner, with one picture or two),
+ * Teal-to-amber for Economics and Vault for RWA. Only colours and effects change; see marketCardLooks.css.
+ */
+export function cardLookOf(label: string, hasPictureBanner: boolean): CardLook | null {
+  if (hasPictureBanner) return "community";
+  const lower = label.toLowerCase();
+  if (lower.includes("economic")) return "economics";
+  if (lower.includes("rwa") || lower.includes("real world") || lower.includes("real-world")) return "rwa";
+  return null;
+}

@@ -15,7 +15,8 @@ import { genesisCardModel } from "../utils/genesisCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
-import { categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
+import { cardLookOf, categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
+import "../marketCardLooks.css";
 import { sportOf } from "../utils/marketGroups";
 import { type RegionalReading } from "../markets/marketApi";
 import { NETWORK } from "../config/network";
@@ -218,6 +219,7 @@ export default function MarketCard({ market, index: categoryIndex, mini = false,
   // The banner carries the picture; the corner then shows the community or money-in mark instead of repeating it.
   const headerVisual = dataPanel || communityBanner || appBanner ? null : identityVisual;
   const accent = cardAccent(market.label);
+  const look = mini ? null : cardLookOf(market.label, communityBanner || appBanner);
   // YES / NO on an open market's card open it with that side picked; otherwise they only show the split.
   const canPick = !mini && cardStatus(market, liveMarketIds, settledMarketIds) === "OPEN";
   const pickSide = (side: "yes" | "no", label: string) => canPick
@@ -252,6 +254,7 @@ export default function MarketCard({ market, index: categoryIndex, mini = false,
     <article
       className={`market-card market-card-compact${mini ? " market-card-mini" : ""}${matchIdentity && !mini ? " market-card-match" : ""}${accent ? " market-theme" : ""}`}
       style={accent ? ({ "--theme-accent": accent } as CSSProperties) : undefined}
+      data-look={look ?? undefined}
       key={market.id}
       role="button"
       tabIndex={0}
