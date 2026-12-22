@@ -1,49 +1,19 @@
 import "./MarketTabs.css";
-import { useEffect, useMemo, useState } from "react";
-import { formatUnits, type Address } from "viem";
-import { useReadContract, useReadContracts } from "wagmi";
+import { useEffect, useState } from "react";
+import { formatUnits } from "viem";
 import { ArrowLeftRight, MoreHorizontal } from "lucide-react";
-import { CONFIGURED_CHAIN_ID, FEE_TOKEN_SYMBOL, feeTokenDecimals } from "../contracts/assetOracle";
-import { positionExchangeAbi } from "../contracts/mainnetExtras";
-import { NETWORK } from "../config/network";
-import { productionChainById } from "../config/productionChainRegistry";
+import { FEE_TOKEN_SYMBOL, feeTokenDecimals } from "../contracts/assetOracle";
 import { getOddsHistory } from "../markets/marketApi";
-import { bookFor, type ExchangeOrder } from "../utils/orderBook";
+import { bookFor } from "../utils/orderBook";
 import { activityFor, centsText, holdersFor, ladderFor, lastPriceFor, pointsInRange, spreadOf, type OddsRange } from "../utils/marketTrading";
 import { shortAddress } from "../utils/ownerHandover";
 import type { MarketLogs } from "../hooks/useMarketLogs";
+import { useExchangeOrders } from "../hooks/useExchangeOrders";
 import { PICK_SIDE_EVENT } from "../ui/pickSide";
 
-const RECENT_ORDERS = 300n;
 
 function amountText(units: bigint, decimals: number): string {
   return Number(formatUnits(units, decimals)).toLocaleString("en-US", { maximumFractionDigits: 2 });
-}
-
-/** The exchange's live orders for one market, on the site's own chain (mainnet only). */
-function useExchangeOrders(enabled: boolean) {
-  const exchange = NETWORK.isTestnet ? undefined : productionChainById(CONFIGURED_CHAIN_ID)?.contracts.positionExchange as Address | undefined;
-  const on = enabled && Boolean(exchange);
-  const count = useReadContract({ address: exchange, abi: positionExchangeAbi, functionName: "orderCount", chainId: CONFIGURED_CHAIN_ID, query: { enabled: on, refetchInterval: 15_000 } });
-  const unitRead = useReadContract({ address: exchange, abi: positionExchangeAbi, functionName: "unit", chainId: CONFIGURED_CHAIN_ID, query: { enabled: on } });
-  const ids = useMemo(() => {
-    const total = (count.data as bigint | undefined) ?? 0n;
-    const list: bigint[] = [];
-    for (let id = total; id > 0n && total - id < RECENT_ORDERS; id--) list.push(id);
-    return list;
-  }, [count.data]);
-  const reads = useReadContracts({
-    contracts: exchange ? ids.map((id) => ({ address: exchange, abi: positionExchangeAbi, functionName: "orders" as const, args: [id] as const, chainId: CONFIGURED_CHAIN_ID })) : [],
-    query: { enabled: on && ids.length > 0, refetchInterval: 15_000 },
-  });
-  const orders: ExchangeOrder[] = (reads.data ?? []).flatMap((read, index) => {
-    if (read.status !== "success") return [];
-    const [maker, market, side, isSell, amount, price, deposit] = read.result as readonly [string, bigint, boolean, boolean, bigint, bigint, bigint];
-    return [{ id: ids[index], maker, marketId: market, yesSide: side, isSell, amount, price, deposit }];
-  });
-  const decimals = feeTokenDecimals();
-  const unit = (unitRead.data as bigint | undefined) ?? 10n ** BigInt(decimals);
-  return { orders, unit, decimals, loading: count.isPending || reads.isPending, available: Boolean(exchange) };
 }
 
 /** Order book: sells above, buys below, with running totals, depth bars, the last trade and the spread. */

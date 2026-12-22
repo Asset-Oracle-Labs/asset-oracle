@@ -35,6 +35,8 @@ import LocalAmount from "./LocalAmount";
 import { useMaskedAmount } from "../settings/SettingsContext";
 import { stablecoinName } from "../utils/bridgedStablecoin";
 import { describePosition } from "../utils/positionStatus";
+import { filterPositions, type PositionFilter, type PositionSort } from "../utils/positionFilters";
+import MyOpenOrders from "./MyOpenOrders";
 import { displayName } from "../utils/profileRules";
 import { shortWallet } from "../utils/ambassadors";
 import { badgeShowcase, moveLabel, PNL_RANGES, pnlPath, pnlSeries, pnlShareText, signedDollars, tradingSummary, type PnlRange } from "../utils/portfolioStats";
@@ -48,6 +50,8 @@ type PortfolioProps = {
   /** Opens the same Fund panel as the bottom bar's Fund button. */
   onFund: () => void;
   onNavigate: (page: Page) => void;
+  /** Opens a market page by its on-chain number (from an open order). */
+  onOpenMarket?: (marketId: string) => void;
 };
 
 function formatBalance(value: string): string {
@@ -69,7 +73,7 @@ const CHART_H = 130;
  * computers can fund from here too), profit and loss over 1d / 7d / 30d / All, trading stats, win rate and streak,
  * this week's rank, a Share on X button and the positions. Owllet Pay stays on computers only; on phones Fund covers it.
  */
-export default function Portfolio({ address, onConnect, networkState, onSwitchNetwork, onFund, onNavigate }: PortfolioProps) {
+export default function Portfolio({ address, onConnect, networkState, onSwitchNetwork, onFund, onNavigate, onOpenMarket }: PortfolioProps) {
   const hide = useMaskedAmount();
   // Mainnet: the chain the wallet is on (Asset Chain, BNB Smart Chain or Base), with that chain's USDT and explorer.
   const chain = useActiveChainProfile();
@@ -81,6 +85,7 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
   const [range, setRange] = useState<PnlRange>("7d");
   const [copied, setCopied] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [filter, setFilter] = useState<PositionFilter>({ state: "All", sort: "Newest", query: "", hideSmall: true });
   const wallet = address && isAddress(address) ? address : undefined;
 
   // Balances refresh every 15 seconds in the background; the last value stays on screen meanwhile.
@@ -110,7 +115,8 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
   const trading = useMemo(() => tradingSummary(positions), [positions]);
   const badges = badgeShowcase((stats.data?.badges ?? []).map((badge) => badge.id), points.data?.allTime ?? 0);
   const earnedCount = badges.filter((badge) => badge.earned).length;
-  const sortedPositions = useMemo(() => positions.slice().sort((a, b) => new Date(b.timestamp ?? 0).getTime() - new Date(a.timestamp ?? 0).getTime() || b.marketId - a.marketId), [positions]);
+  const filtered = useMemo(() => filterPositions(positions, filter), [positions, filter]);
+  const sortedPositions = filtered.shown;
   const you = board.data?.you ?? null;
   const name = wallet ? displayName(profile.data?.username, shortWallet(wallet)) : "";
   const winRate = stats.data?.winRate ?? null;
@@ -284,9 +290,29 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
             <RefreshCw size={15} className={accountRefreshing ? "refresh-action-spinning" : ""} />
           </button>
         </div>
+        {positions.length > 0 && (
+          <div className="pf-filters">
+            <div className="pf-filter-chips" role="group" aria-label="Show positions">
+              {(["All", "Open", "Resolved"] as const).map((state) => (
+                <button key={state} type="button" className={`pf-chip${filter.state === state ? " is-on" : ""}`} aria-pressed={filter.state === state} onClick={() => setFilter({ ...filter, state })}>{state}</button>
+              ))}
+            </div>
+            <label className="pf-filter-sort">Sort
+              <select value={filter.sort} onChange={(event) => setFilter({ ...filter, sort: event.target.value as PositionSort })}>
+                <option value="Newest">Newest</option>
+                <option value="Value">Value</option>
+              </select>
+            </label>
+            <label className="pf-filter-search"><span className="visually-hidden">Search your positions</span>
+              <input type="search" value={filter.query} placeholder="Search your markets" onChange={(event) => setFilter({ ...filter, query: event.target.value })} />
+            </label>
+            <button type="button" className={`pf-chip${filter.hideSmall ? " is-on" : ""}`} aria-pressed={filter.hideSmall} onClick={() => setFilter({ ...filter, hideSmall: !filter.hideSmall })}>Hide under $1</button>
+          </div>
+        )}
         {accountLoading ? <MarketGridSkeleton count={2} />
           : accountError ? <div className="empty-state" role="alert"><h3>Positions unavailable</h3><p>{accountError}</p></div>
-          : sortedPositions.length === 0 ? <div className="empty-state"><h3>No market positions yet</h3><p>Your predictions show here once you place one.</p></div>
+          : positions.length === 0 ? <div className="empty-state"><h3>No market positions yet</h3><p>Your predictions show here once you place one.</p></div>
+          : sortedPositions.length === 0 ? <p className="pf-muted">No positions match these filters.</p>
           : <ul className="pf-position-list">
               {(showAll ? sortedPositions : sortedPositions.slice(0, POSITIONS_SHOWN)).map((position) => {
                 const view = describePosition(position);
@@ -312,9 +338,12 @@ export default function Portfolio({ address, onConnect, networkState, onSwitchNe
         {sortedPositions.length > POSITIONS_SHOWN && (
           <button type="button" className="text-action pf-show-all" onClick={() => setShowAll((value) => !value)}>{showAll ? "Show fewer" : `Show all ${sortedPositions.length}`}</button>
         )}
+        {filter.hideSmall && filtered.hiddenSmall > 0 && <p className="pf-muted">{filtered.hiddenSmall} position{filtered.hiddenSmall > 1 ? "s" : ""} under $1 hidden.</p>}
         {accountData?.positionsStatus === "PARTIAL_ONCHAIN_POSITIONS" && <p className="pf-error" role="status">Some manager data could not be read. Refresh before relying on this list.</p>}
         <p className="portfolio-disclaimer">Profit and loss is the payout minus your YES/NO stake; a refund returns your stake, so it counts as 0. Claim payouts on the Claims tab. Balances are read from {chain.name}.{NETWORK.isTestnet ? " Testnet tokens may have no monetary value." : ""}</p>
       </section>
+
+      {wallet && <MyOpenOrders address={wallet} positions={positions} onOpenMarket={(marketId) => onOpenMarket?.(marketId)} />}
 
       {/* Owllet Pay: computers only. On phones the bottom bar's Fund covers it (owner, 22 Dec 2026). */}
       <div className="pf-owllet-desktop"><OwlletFundsBanner /></div>

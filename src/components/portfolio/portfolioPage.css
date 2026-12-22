@@ -96,3 +96,17 @@
 /* Owllet Pay on computers only: phones fund from the bottom bar (owner, 22 Dec 2026). */
 .pf-owllet-desktop { display: none; }
 @media (min-width: 901px) { .pf-owllet-desktop { display: block; } }
+
+/* Positions filters and open orders (22 Dec 2026). */
+.pf-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.pf-filter-chips { display: flex; gap: 6px; }
+.pf-chip { min-height: 36px; padding: 6px 12px; border: 1px solid #1d6675; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.pf-chip.is-on { border-color: #12d9f5; color: #12d9f5; background: rgba(18, 217, 245, 0.1); }
+.pf-filter-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #8da9b3; }
+.pf-filter-sort select, .pf-filter-search input { min-height: 36px; border: 1px solid #1d6675; border-radius: 10px; background: #0b2a35; color: inherit; font: inherit; font-size: 13px; padding: 0 10px; }
+.pf-filter-search { flex: 1 1 160px; display: flex; }
+.pf-filter-search input { width: 100%; }
+.pf-orders { margin-top: 20px; }
+.pf-order-market { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pf-order-cancel { min-height: 36px; padding: 6px 12px; border: 1px solid #f59e5b; border-radius: 10px; background: transparent; color: #f59e5b; font: inherit; font-size: 13px; cursor: pointer; }
+.pf-order-cancel:disabled { opacity: 0.5; cursor: default; }
