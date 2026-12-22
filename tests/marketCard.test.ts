@@ -38,7 +38,7 @@ test("sourceName maps provider ids to readable names", () => {
 });
 
 test("categoryLine adds the sport for sports markets", () => {
-  assert.equal(categoryLine("Sports", "football"), "SPORTS · FOOTBALL");
+  assert.equal(categoryLine("Sports", "football"), "SPORTS · SOCCER");
   assert.equal(categoryLine("Sports", "basketball"), "SPORTS · BASKETBALL");
   assert.equal(categoryLine("Economics", null), "ECONOMICS");
   assert.equal(categoryLine("RWA", null), "RWA");

@@ -45,6 +45,7 @@ import HomePage, {
 import MarketsPage from "./pages/MarketsPage";
 // Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
 import { isRangeMarket } from "./utils/outcomeGroups";
+import { isHomeSportsMarket } from "./utils/marketGroups";
 import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import { readAgentProposal } from "./utils/agentLink";
 import MyProposalsPage from "./pages/MyProposalsPage";
@@ -1362,8 +1363,9 @@ export default function App() {
           categories={categories}
           activeCategory={activeCategory}
           search={search}
-          markets={filteredMarkets.filter((market) => !isRangeMarket(market))}
-          closingSoonMarkets={activeMarkets.filter((market) => !isRangeMarket(market))}
+          // Soccer, basketball, NFL, hockey, UFC and tennis markets live on Home's Sports tabs (owner, 22 Dec 2026).
+          markets={filteredMarkets.filter((market) => !isRangeMarket(market) && !isHomeSportsMarket(market))}
+          closingSoonMarkets={activeMarkets.filter((market) => !isRangeMarket(market) && !isHomeSportsMarket(market))}
           rangeMarkets={publishedMarkets.filter(isRangeMarket).map(withChainStats)}
           liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))}

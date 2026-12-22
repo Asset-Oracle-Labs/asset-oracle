@@ -2,11 +2,12 @@
  * The category row at the top of Home (owner, 22 Dec 2026): Live, Crypto, Sports, RWA, Economics, Culture, Weather
  * and Community, in that order, on one line that scrolls sideways. A tap shows that category's live markets in the
  * card below. A category's subcategories show as a second row once it is picked; an empty list shows none.
- * Crypto (owner, 22 Dec 2026): Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped the
- * same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
+ * Crypto (owner, 22 Dec 2026): All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped
+ * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
+ * Sports (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
  */
 import { isCommunityMarket } from "../utils/communityMarket";
-import { digitalAssetGroupOf, regionalGroupOf } from "../utils/marketGroups";
+import { digitalAssetGroupOf, regionalGroupOf, sportOf, type SportKey } from "../utils/marketGroups";
 
 export type HomeCategoryMarket = {
   question: string;
@@ -22,8 +23,11 @@ export type HomeCategoryMarket = {
  * page (`view`: Quick Rounds or the range markets).
  */
 export type HomeSubcategory =
-  | { key: string; label: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
-  | { key: string; label: string; view: "quick-rounds" | "range"; matches?: undefined };
+  | { key: string; label: string; icon?: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
+  | { key: string; label: string; icon?: string; view: "quick-rounds" | "range"; matches?: undefined };
+
+/** The "All" tab that opens a category's subcategory row: every market in the category. Picked when the category is. */
+export const ALL_SUBCATEGORY_KEY = "all";
 
 export type HomeCategory = {
   key: "live" | "crypto" | "sports" | "rwa" | "economics" | "culture" | "weather" | "community";
@@ -42,9 +46,15 @@ const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetc
 const isRegionalGroup = (market: HomeCategoryMarket, group: ReturnType<typeof regionalGroupOf>) =>
   market.category === "Regional" && regionalGroupOf(market as Parameters<typeof regionalGroupOf>[0]) === group;
 
+/** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
+function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
+  return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
+}
+
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "live", label: "Live", matches: () => true, subcategories: [] },
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
+    { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true },
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },
     { key: "range", label: "Range Markets", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
@@ -55,7 +65,15 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // AssetClaw: its NFT, chain and pool markets. WNT's own markets are a regional token's, under 24 hours.
     { key: "nft", label: "NFT", matches: (market) => isNftMarket(market) },
   ] },
-  { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [] },
+  { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
+    { key: ALL_SUBCATEGORY_KEY, label: "All", icon: "/sports/all.webp", matches: () => true },
+    sportTab("soccer", "Soccer", "football"),
+    sportTab("basketball", "Basketball", "basketball"),
+    sportTab("nfl", "NFL", "american-football"),
+    sportTab("hockey", "Hockey", "hockey"),
+    sportTab("ufc", "UFC", "mma"),
+    sportTab("tennis", "Tennis", "tennis"),
+  ] },
   { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA", subcategories: [] },
   { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [] },
   // Culture: Wikipedia page-view markets. Weather: Open-Meteo temperature and rain markets.
@@ -64,6 +82,12 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   // Community: markets people proposed, decided by validators or carrying the proposer's picture, in any category.
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },
 ];
+
+/** The subcategory picked when a category is tapped: its All tab if it has one, else none. */
+export function defaultSubcategoryKey(key: HomeCategory["key"]): string | null {
+  const category = HOME_CATEGORIES.find((item) => item.key === key);
+  return category?.subcategories.some((sub) => sub.key === ALL_SUBCATEGORY_KEY) ? ALL_SUBCATEGORY_KEY : null;
+}
 
 /** Pure: the markets a category (and, if given, one of its filtering subcategories) shows, in the order given. */
 export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: readonly T[], key: HomeCategory["key"], subKey?: string | null): T[] {

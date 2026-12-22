@@ -31,10 +31,10 @@ export function sourceName(sourceId: string | undefined): string {
   return SOURCE_NAMES[key] ?? "";
 }
 
-/** The small line at the top of a card, such as "SPORTS · FOOTBALL" or "ECONOMICS". */
+/** The small line at the top of a card, such as "SPORTS · SOCCER" or "ECONOMICS". */
 export function categoryLine(label: string, sport: string | null): string {
   const base = label.trim().toUpperCase();
-  const names: Record<string, string> = { "american-football": "NFL", mma: "UFC", "formula-1": "FORMULA 1" };
+  const names: Record<string, string> = { football: "SOCCER", "american-football": "NFL", mma: "UFC", "formula-1": "FORMULA 1" };
   return sport ? `${base} · ${names[sport] ?? sport.toUpperCase()}` : base;
 }
 

@@ -3,10 +3,8 @@ import assert from "node:assert/strict";
 import { SPORT_TABS } from "../src/utils/marketGroups.ts";
 import { matchRows } from "../src/utils/matchCards.ts";
 
-test("tennis is a live tab, not a paid-plan placeholder (owner, 16 Dec 2026)", () => {
-  const tennis = SPORT_TABS.find((tab) => tab.key === "tennis");
-  assert.ok(tennis);
-  assert.equal(tennis.unavailable, undefined);
+test("no Markets page sports tab is a paid-plan placeholder", () => {
+  assert.ok(SPORT_TABS.every((tab) => tab.unavailable === undefined));
 });
 
 test("NFL half-time leader: one market, the two team names as options", () => {
@@ -21,11 +19,12 @@ test("NFL half-time leader: one market, the two team names as options", () => {
   assert.ok(rows.some((row) => row.key === "home_win"));
 });
 
-test("Sports tabs (owner, 16 Dec 2026): eight sports in one row; new sports found by their source", async () => {
+test("Markets page Sports tabs: the sports Home doesn't cover (owner, 22 Dec 2026); sports found by their source", async () => {
   const { sportOf } = await import("../src/utils/marketGroups.ts");
-  assert.deepEqual(SPORT_TABS.map((tab) => tab.label), ["Football", "Basketball", "NFL", "Tennis", "Cricket", "UFC / MMA", "Rugby", "Formula 1"]);
+  assert.deepEqual(SPORT_TABS.map((tab) => tab.label), ["Cricket", "Rugby", "Formula 1"]);
   const market = (sourceId: string) => ({ question: "Will X win?", resolutionRule: { sourceId, query: {} } });
   assert.equal(sportOf(market("cricketdata")), "cricket");
+  assert.equal(sportOf(market("api-hockey")), "hockey");
   assert.equal(sportOf(market("api-mma")), "mma");
   assert.equal(sportOf(market("api-rugby")), "rugby");
   assert.equal(sportOf(market("jolpica-f1")), "formula-1");
