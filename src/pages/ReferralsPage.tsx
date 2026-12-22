@@ -8,9 +8,7 @@ import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import {
   CheckCircle2,
   Copy,
-  Gift,
   Link2,
-  Medal,
   Trophy,
   Users,
 } from "lucide-react";
@@ -76,7 +74,6 @@ export default function ReferralsPage({
   message,
   referralLink,
   referralCode,
-  totalLeaderboard,
   actionLoading,
   onGetReferralLink,
   onAttributeReferral,
@@ -135,9 +132,6 @@ export default function ReferralsPage({
       setCopyMessage("Copy unavailable. Select the link to copy.");
     }
   }
-  const walletEntry = totalLeaderboard.find(
-    (entry) => entry.wallet.toLowerCase() === address?.toLowerCase(),
-  );
   return (
     <section className="page-section referral-page">
       <div className="section-heading">
@@ -159,27 +153,6 @@ export default function ReferralsPage({
           Team wallets ({teamRole === "owner" ? "the owner" : `${teamRole}s`}) don't take part in referrals, so the leaderboard stays fair. To invite people and earn points, use a personal wallet.
         </p>
       )}
-      <div className="referral-overview-grid">
-        <article className="referral-stat-card">
-          <span className="referral-stat-icon"><Users size={19} /></span>
-          <span>Your verified referrals</span>
-          <strong>{personalStats ? personalStats.verifiedReferrals : walletEntry ? walletEntry.referrals : address ? "0" : "—"}</strong>
-          <small>{personalStats ? `${personalStats.pendingReferrals} pending · ${personalStats.flaggedReferrals} flagged` : teamRole ? "Not available for team wallets." : address ? "Create your link to start earning." : "Connect your wallet to see your referrals."}</small>
-        </article>
-        <article className="referral-stat-card">
-          <span className="referral-stat-icon"><Medal size={19} /></span>
-          <span>Your leaderboard rank</span>
-          <strong>{walletEntry ? `#${walletEntry.rank}` : teamRole ? "—" : address ? "Not ranked yet" : "—"}</strong>
-          <small>{"Your all-time rank by earned activity points"}</small>
-        </article>
-        <article className="referral-stat-card">
-          <span className="referral-stat-icon"><Gift size={19} /></span>
-          <span>Referral points earned</span>
-          <strong>{personalStats ? personalStats.referralPoints.toLocaleString() : address ? "0" : "—"}</strong>
-          <small>{personalStats ? "20 points per real user, held 14 days." : teamRole ? "Not available for team wallets." : address ? "20 points per real user, held 14 days." : "Connect your wallet to see your points."}</small>
-        </article>
-      </div>
-
       <section className="referral-link-card">
         <div className="referral-link-heading">
           <div className="referral-link-icon"><Link2 size={21} /></div>

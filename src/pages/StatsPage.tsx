@@ -10,11 +10,11 @@ import "../components/engagement/engagement.css";
 import "./milestone4Pages.css";
 import { NETWORK } from "../config/network";
 import PointsCard from "../components/PointsCard";
+import { statsByCategory } from "../utils/statsCategories";
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
-const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
 /** Ring colours, told apart by lightness as well as hue. */
-const RING_COLOURS = ["#12D9F5", "#F59E5B", "#00B8A9", "#8DA9B3", "#63F3FF", "#B57BFF"];
+const RING_COLOURS = ["#12D9F5", "#F59E5B", "#00B8A9", "#B57BFF", "#63F3FF", "#8DA9B3", "#7BD88F", "#FF7A90"];
 
 /** Milestone 5 "My stats": anyone's public prediction record (/stats?wallet=0x…), or your own when connected. */
 export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: string) => void }) {
@@ -26,6 +26,8 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
   const stats = useQuery({ queryKey: ["wallet-stats", wallet.toLowerCase()], queryFn: () => getWalletStats(wallet), enabled: isAddress(wallet) });
   const [shared, setShared] = useState("");
   const data = stats.data;
+  // By the Home categories (owner, 22 Dec 2026): Crypto, Sports, RWA, Economics, Culture, Weather and Community.
+  const byCategory = data ? statsByCategory(data) : [];
 
   async function share() {
     if (!data) return;
@@ -70,34 +72,44 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
           )}
         </section>}
 
-        {own && data.bestCalls.length === 0 && data.categories.length === 0 && (
+        {own && data.bestCalls.length === 0 && byCategory.length === 0 && (
           <p className="m4-note">Your results by category and best calls show here once your predictions settle. Win rate, streak and badges are on Overview.</p>
         )}
 
         {/* Order on your own My stats (owner, 22 Dec 2026): By category, then Points (moved here from Overview), then Best calls. */}
-        {data.categories.length > 0 && (
+        {byCategory.length > 0 && (
           <section className="stats-section">
             <h2>By category</h2>
             {(() => {
-              const ring = categoryRing(data.categories);
+              const ring = categoryRing(byCategory.map((item) => ({ category: item.label, settled: item.settled })));
               if (ring.length === 0) return null;
               return (
                 <div className="stats-ring">
-                  <svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label={ring.map((segment) => `${categoryName(segment.category)} ${Math.round(segment.share)}%`).join(", ")}>
+                  <svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label={ring.map((segment) => `${segment.category} ${Math.round(segment.share)}%`).join(", ")}>
                     {ring.map((segment, index) => (
                       <circle key={segment.category} cx="21" cy="21" r="15.9155" fill="none" strokeWidth="6" stroke={RING_COLOURS[index % RING_COLOURS.length]} strokeDasharray={segment.dashArray} strokeDashoffset={segment.dashOffset} />
                     ))}
                   </svg>
                   <ul className="stats-ring-legend">
                     {ring.map((segment, index) => (
-                      <li key={segment.category}><span className="stats-ring-dot" style={{ background: RING_COLOURS[index % RING_COLOURS.length] }} aria-hidden="true" />{categoryName(segment.category)} {Math.round(segment.share)}%</li>
+                      <li key={segment.category}><span className="stats-ring-dot" style={{ background: RING_COLOURS[index % RING_COLOURS.length] }} aria-hidden="true" />{segment.category} {Math.round(segment.share)}%</li>
                     ))}
                   </ul>
                 </div>
               );
             })()}
-            <ul className="stats-list">
-              {data.categories.map((item) => <li key={item.category}><span>{categoryName(item.category)}</span><strong>{item.wins} of {item.settled}</strong></li>)}
+            <ul className="stats-list stats-category-list">
+              {byCategory.map((item) => (
+                <li key={item.label}>
+                  <span>{item.label}</span>
+                  <strong>{item.wins} of {item.settled} right</strong>
+                  {item.subcategories.length > 0 && (
+                    <span className="stats-subcats">
+                      {item.subcategories.map((sub) => <span key={sub.key} className="stats-subcat">{sub.label} <b>{sub.wins}/{sub.settled}</b></span>)}
+                    </span>
+                  )}
+                </li>
+              ))}
             </ul>
           </section>
         )}

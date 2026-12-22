@@ -78,7 +78,8 @@ test("Portfolio keeps the USDT and gas balances with one Add / Withdraw funds bu
 
 test("the Leaderboard has its own page, periods, categories, your row once and drawn medals", () => {
   assert.deepEqual(BOARD_PERIOD_TABS.map((tab) => tab.label), ["This week", "This season", "All time"]);
-  assert.deepEqual(BOARD_CATEGORY_TABS.map((tab) => tab.label), ["All", "Crypto", "Sports", "RWA", "Economics", "Weather"]);
+  assert.deepEqual(BOARD_CATEGORY_TABS.map((tab) => tab.label), ["All", "Referral", "On-chain"]);
+  assert.deepEqual(BOARD_CATEGORY_TABS.map((tab) => tab.key), ["all", "referral", "onchain"]);
   const page = read("src/pages/LeaderboardPage.tsx");
   assert.match(page, /\{pinned && row\(pinned, true\)\}/);
   assert.match(page, /\["gold", "silver", "bronze"\]/);

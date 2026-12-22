@@ -455,3 +455,10 @@ h1, h2, h3, h1 *, h2 *, h3 * {
   overflow: hidden !important; box-sizing: border-box !important; flex: 0 0 min(92vw, 360px) !important;
 }
 .account-page .market-grid > .card-fit > * { zoom: var(--fit, 1); flex-shrink: 0 !important; }
+
+/* My Proposals (owner, 22 Dec 2026): two tabs, Propose a market and My submissions, half the row each on phones and
+   computers, so both always show in full. */
+.proposal-section-tabs.responsive-section-tabs-row > * { flex: 1 1 0 !important; min-width: 0 !important; }
+@media (max-width: 360px) {
+  .proposal-section-tabs.responsive-section-tabs-row > * { font-size: 12px !important; padding: 8px 6px !important; }
+}

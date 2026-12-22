@@ -7,7 +7,8 @@ import { categoryLabel, formatDate } from "../utils/format";
 import { NETWORK } from "../config/network";
 import { useRouteTab } from "../hooks/useRouteTab";
 
-const PROPOSAL_SECTIONS = ["propose", "submissions", "permissions"] as const;
+// Wallet permissions left this page (owner, 22 Dec 2026), so the two tabs share one row, half each, on every screen.
+const PROPOSAL_SECTIONS = ["propose", "submissions"] as const;
 
 type MyProposalsPageProps = {
   /** Opens the proposal form ("Propose a market" moved here from Markets, 6 Dec 2026). */
@@ -69,10 +70,8 @@ export default function MyProposalsPage({
   onEdit,
   walletRole,
   roleError,
-  verifyRosterStatus,
-  verifyRosterEnabled,
 }: MyProposalsPageProps) {
-  // Each section has its own address: /my-proposals/propose, /my-proposals/submissions and /my-proposals/permissions.
+  // Each section has its own address: /my-proposals/propose and /my-proposals/submissions.
   const [activeProposalsSection, setActiveProposalsSection] = useRouteTab("proposals-section", PROPOSAL_SECTIONS, "propose");
   const [now, setNow] = useState(() => Date.now());
   const hasOpenChangeRequest = proposals.some((proposal) => changesTimeLeftMs(proposal, now) > 0);
@@ -96,10 +95,9 @@ export default function MyProposalsPage({
         </div>
       </div>
 
-      <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="My proposals sections">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs proposal-section-tabs" ariaLabel="My proposals sections">
         <button type="button" className={activeProposalsSection === "propose" ? "active" : ""} aria-pressed={activeProposalsSection === "propose"} onClick={() => setActiveProposalsSection("propose")}>Propose a market</button>
         <button type="button" className={activeProposalsSection === "submissions" ? "active" : ""} aria-pressed={activeProposalsSection === "submissions"} onClick={() => setActiveProposalsSection("submissions")}>My submissions</button>
-        <button type="button" className={activeProposalsSection === "permissions" ? "active" : ""} aria-pressed={activeProposalsSection === "permissions"} onClick={() => setActiveProposalsSection("permissions")}>Wallet permissions</button>
       </ResponsiveSectionTabs>
       {activeProposalsSection === "propose" ? (
         <>
@@ -129,37 +127,6 @@ export default function MyProposalsPage({
         </div>
       ) : (
         <>
-          {activeProposalsSection === "permissions" && <>
-          <div className="account-summary-grid">
-            <article className="account-summary-card">
-              <span>Wallet role</span>
-              <strong>{walletRole
-                ? walletRole.humanValidator
-                  ? (walletRole.isOwner ? "OWNER · HUMAN VALIDATOR 1" : `HUMAN VALIDATOR ${walletRole.validatorNumber}`)
-                  : walletRole.role.replace(/_/g, " ")
-                : "Not verified"}</strong>
-            </article>
-            <article className="account-summary-card">
-              <span>Proposal review</span>
-              <strong>
-                {walletRole?.isOwner || walletRole?.role === "MARKET_CREATOR" || walletRole?.permissions.approveOrRejectProposals
-                  ? "Can approve, reject or request changes"
-                  : "Owner or market creator approval required"}
-              </strong>
-            </article>
-            <article className="account-summary-card">
-              <span>Verify validator roster</span>
-              <strong>
-                {verifyRosterEnabled === true && verifyRosterStatus === true
-                  ? "On the configured five-wallet roster"
-                  : verifyRosterStatus === false
-                    ? "Not on the configured five-wallet roster"
-                    : "Checking Verify roster"}
-              </strong>
-            </article>
-          </div>
-
-          </>}
           {activeProposalsSection === "submissions" && <>
           <div className="proposal-actions">
             <button
@@ -171,18 +138,6 @@ export default function MyProposalsPage({
               {loading ? "Loading…" : loaded ? "Refresh my proposals" : hasSession ? "Load my proposals" : "Sign in to see my proposals"}
             </button>
           </div>
-
-          {walletRole && (
-            <p className="wallet-message" role="status">
-              {walletRole.humanValidator
-                ? `Human validator ${walletRole.validatorNumber} recognized by the backend. ${verifyRosterStatus === true ? "The backend recognizes this wallet on the configured five-wallet Verify roster; the Verify contract enforces every vote." : verifyRosterStatus === false ? "This wallet is not on the configured five-wallet Verify roster." : "Checking the Verify validator roster."}`
-                : walletRole.isOwner
-                  ? "Owner permissions: review, approve, reject and request changes on proposals, and publish approved markets."
-                  : walletRole.role === "MARKET_CREATOR"
-                    ? "Market creator permissions: submit proposals, and approve, reject or request changes on other people's proposals. Publishing is owner-only."
-                    : "Standard wallet: submit proposals and track your own submissions. Approval and rejection are done by the owner or a market creator."}
-            </p>
-          )}
 
           {serverWaking && (
             <p className="wallet-message" role="status">Waking up the server… This can take up to a minute. Your proposals will appear by themselves.</p>

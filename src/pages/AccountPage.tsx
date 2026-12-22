@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
-import { CircleHelp, History, WalletCards, ExternalLink, RefreshCw } from "lucide-react";
+import { CheckCircle2, CircleHelp, History, WalletCards, ExternalLink, RefreshCw, Gift, Undo2 } from "lucide-react";
 import { useChainId, usePublicClient, useWriteContract } from "wagmi";
 import {
   assetOracleMarketManagerAbi,
@@ -16,6 +15,7 @@ import { useSelectedTransactionContext } from "../config/useSelectedTransactionC
 import { productionChainById } from "../config/productionChainRegistry";
 import { NETWORK } from "../config/network";
 import { describePosition } from "../utils/positionStatus";
+import "./claimsPage.css";
 
 type AccountPageProps = {
   page: "Claims" | "History";
@@ -99,14 +99,14 @@ function AccountPage({
       (item.outcome === 2 && Number.parseFloat(item.noStake) > 0);
   });
   const completedClaims = history.filter((item) => item.type === "Claimed" || item.type === "Refunded");
-  const summary = isClaims
-    ? [
-        ["Claimable markets", String(claimable.length)],
-        ["Completed claims / refunds", String(completedClaims.length)],
-        ["Zero-payout settlements to finalize", String(claimable.filter((item) => Number(item.claimableAmount) === 0).length)],
-      ]
-    // History shows no count cards (owner, 22 Dec 2026): predictions and settled positions are on the Overview tab.
-    : [];
+  // Claims shows one summary panel instead of three count cards (owner, 22 Dec 2026): what is ready to claim now,
+  // how many claims are ready and how many were paid. History shows no count cards (owner, 22 Dec 2026).
+  const toFinalize = claimable.filter((item) => Number(item.claimableAmount) === 0).length;
+  const readyTotal = claimable.reduce((sum, item) => {
+    const value = Number.parseFloat(item.claimableAmount);
+    return Number.isFinite(value) ? sum + value : sum;
+  }, 0);
+  const readyTotalLabel = readyTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 
   async function handleClaim(position: WalletPositionRecord) {
     if (!address || !publicClient) {
@@ -244,16 +244,42 @@ function AccountPage({
 
   return (
     <section className="page-section account-page">
-      <div className="section-heading">
-        <div>
-          <span className="eyebrow">{isClaims ? "YOUR REWARDS" : "YOUR RECORDS"}</span>
-          <h1>{page}</h1>
-          <p>{isClaims
-            ? "Review verified claimable payouts and submit claims or refunds through your wallet."
-            : "Every stake, claim and refund transaction recorded for your wallet."}</p>
+      {isClaims ? (
+        <div className="claims-hero">
+          <div className="claims-hero-top">
+            <span className="claims-hero-icon" aria-hidden="true"><WalletCards size={22} /></span>
+            <div className="claims-hero-title">
+              <span className="eyebrow">YOUR REWARDS</span>
+              <h1>Claims</h1>
+            </div>
+            {walletConnected && (
+              <button className="claims-refresh" type="button" onClick={() => { void onRetry(); }} disabled={refreshing} aria-label={refreshing ? "Refreshing your claims" : "Refresh your claims"} title="Refresh">
+                <RefreshCw size={17} className={refreshing ? "refresh-action-spinning" : ""} />
+              </button>
+            )}
+          </div>
+          <span className="claims-hero-label">Ready to claim</span>
+          <strong className="claims-hero-amount">{!walletConnected ? "—" : loading ? <ValueSkeleton /> : readyTotalLabel}</strong>
+          <p className="claims-hero-note">Winnings and refunds from settled markets. Claiming sends them to your wallet.</p>
+          {walletConnected && (
+            <div className="claims-hero-stats">
+              <span><b>{loading ? "…" : claimable.length}</b> ready</span>
+              <span><b>{loading ? "…" : completedClaims.length}</b> paid so far</span>
+              {toFinalize > 0 && <span><b>{toFinalize}</b> to finalize</span>}
+            </div>
+          )}
+          {walletConnected && refreshing && !loading && <p className="claims-hero-refreshing" role="status">Refreshing…</p>}
         </div>
-        <div className="account-page-icon">{isClaims ? <WalletCards size={25} /> : <History size={25} />}</div>
-      </div>
+      ) : (
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">YOUR RECORDS</span>
+            <h1>{page}</h1>
+            <p>Every stake, claim and refund transaction recorded for your wallet.</p>
+          </div>
+          <div className="account-page-icon"><History size={25} /></div>
+        </div>
+      )}
 
       {!walletConnected ? (
         <div className="account-empty-state">
@@ -264,17 +290,11 @@ function AccountPage({
         </div>
       ) : (
         <>
-          {summary.length > 0 && <div className={`account-summary-grid${summary.length === 3 ? " summary-three-up" : ""}`}>
-            {summary.map(([label, value]) => (
-              <article className="account-summary-card" key={label}><span>{label}</span><strong>{loading ? <ValueSkeleton /> : value}</strong></article>
-            ))}
-          </div>}
-
-          <div className="proposal-actions">
+          {!isClaims && <div className="proposal-actions">
             <button className="primary-button refresh-action-button" type="button" onClick={() => { void onRetry(); }} disabled={refreshing}>
               <RefreshCw size={16} className={refreshing ? "refresh-action-spinning" : ""} /> {refreshing ? "Refreshing account data…" : "Refresh account data"}
             </button>
-          </div>
+          </div>}
 
           {error && !accountData && <div className="empty-state" role="alert"><h3>Account data unavailable</h3><p>{error}</p></div>}
           {error && accountData && <p className="wallet-message" role="status">Showing your last loaded records. The latest refresh failed: {error}</p>}
@@ -283,37 +303,50 @@ function AccountPage({
           {actionMessage && <p className="wallet-message" role="status">{actionMessage}</p>}
           {actionError && <p className="wallet-message" role="alert">{actionError}</p>}
 
-          {isClaims && <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Claims sections">
-            <button type="button" className={activeAccountSection === "primary" ? "active" : ""} aria-pressed={activeAccountSection === "primary"} onClick={() => setActiveAccountSection("primary")}>Available claims</button>
-            <button type="button" className={activeAccountSection === "secondary" ? "active" : ""} aria-pressed={activeAccountSection === "secondary"} onClick={() => setActiveAccountSection("secondary")}>Completed claims</button>
-          </ResponsiveSectionTabs>}
+          {isClaims && <div className="claims-tabs" role="tablist" aria-label="Claims sections">
+            <button type="button" role="tab" aria-selected={activeAccountSection === "primary"} className={activeAccountSection === "primary" ? "is-on" : ""} onClick={() => setActiveAccountSection("primary")}>Ready to claim <span className="claims-tab-count">{claimable.length}</span></button>
+            <button type="button" role="tab" aria-selected={activeAccountSection === "secondary"} className={activeAccountSection === "secondary" ? "is-on" : ""} onClick={() => setActiveAccountSection("secondary")}>Paid <span className="claims-tab-count">{completedClaims.length}</span></button>
+          </div>}
           {isClaims ? (
-            <section className="account-record-section">
+            <section className="claims-section">
               {activeAccountSection === "primary" && <>
-              <h2>Available claims and refunds</h2>
               {claimable.length === 0 && !loading ? (
-                <div className="empty-state"><h3>No eligible claims</h3><p>Only winning predictions with a positive payout appear here. Losing predictions are not shown. Eligible cancelled-market refunds appear when available.</p></div>
+                <div className="claims-empty">
+                  <span className="claims-empty-icon" aria-hidden="true"><Gift size={24} /></span>
+                  <h2>Nothing to claim right now</h2>
+                  <p>When a market you won settles, or a market you joined is cancelled, it shows up here ready to claim. Losing predictions are not shown.</p>
+                </div>
               ) : (
-                <div className="market-grid">
+                <div className="claims-list">
                   {claimable.map((item) => {
                     const itemManagerAddress = item.managerAddress ?? "unknown";
                     const itemKey = `${itemManagerAddress.toLowerCase()}:${item.marketId}`;
                     const view = describePosition(item);
+                    const isRefund = view.phase === "refund";
+                    const canClaim = item.status === 4 || item.status === 5 || (item.status === 3 && Number.parseFloat(item.claimableAmount) > 0 &&
+                      ((item.outcome === 1 && Number.parseFloat(item.yesStake) > 0) || (item.outcome === 2 && Number.parseFloat(item.noStake) > 0)));
                     return (
-                    <article className="market-card" key={itemKey}>
-                      <span className="market-category">Market #{item.marketId} · {view.phase === "refund" ? "Refund ready" : statusLabels[item.status] ?? "Status unavailable"}</span>
+                    <article className="claim-card" key={itemKey}>
+                      <div className="claim-card-head">
+                        <span className={`claim-pill ${isRefund ? "is-refund" : "is-win"}`}>{isRefund ? <Undo2 size={13} /> : <CheckCircle2 size={13} />}{isRefund ? "Refund" : "Winnings"}</span>
+                        <span className="claim-market-id">Market #{item.marketId}{!isRefund && statusLabels[item.status] && item.status !== 3 ? ` · ${statusLabels[item.status]}` : ""}</span>
+                      </div>
                       <h3>{item.question}</h3>
-                      <p className="market-description">Verified available amount: <strong>{item.claimableAmount}</strong></p>
-                      <div className="market-meta"><span>YES stake</span><span>{item.yesStake}</span></div>
-                      <div className="market-meta"><span>NO stake</span><span>{item.noStake}</span></div>
-                      <div className="market-meta"><span>Outcome</span><span>{view.outcomeLabel}</span></div>
-                      <small>Original manager: {itemManagerAddress === "unknown" ? "Unavailable" : `${itemManagerAddress.slice(0, 8)}…${itemManagerAddress.slice(-6)}`}</small>
-                      {(item.status === 4 || item.status === 5 || (item.status === 3 && Number.parseFloat(item.claimableAmount) > 0 &&
-                        ((item.outcome === 1 && Number.parseFloat(item.yesStake) > 0) || (item.outcome === 2 && Number.parseFloat(item.noStake) > 0)))) && (
-                        <button className="primary-button" type="button" disabled={busyMarketKey !== null} onClick={() => void handleClaim(item)}>
+                      <div className="claim-amount">
+                        <span>You receive</span>
+                        <strong>{item.claimableAmount}</strong>
+                      </div>
+                      <dl className="claim-facts">
+                        <div><dt>YES stake</dt><dd>{item.yesStake}</dd></div>
+                        <div><dt>NO stake</dt><dd>{item.noStake}</dd></div>
+                        <div><dt>Result</dt><dd>{view.outcomeLabel}</dd></div>
+                      </dl>
+                      {canClaim && (
+                        <button className="primary-button claim-button" type="button" disabled={busyMarketKey !== null} onClick={() => void handleClaim(item)}>
                           {busyMarketKey === itemKey ? "Confirming…" : item.status === 3 ? "Claim payout" : "Claim refund"}
                         </button>
                       )}
+                      <small className="claim-manager">Contract {itemManagerAddress === "unknown" ? "unavailable" : `${itemManagerAddress.slice(0, 8)}…${itemManagerAddress.slice(-6)}`}</small>
                     </article>
                     );
                   })}
@@ -321,8 +354,31 @@ function AccountPage({
               )}
               </>}
               {activeAccountSection === "secondary" && <>
-              <h2>Completed claims and refunds</h2>
-              {completedClaims.length === 0 ? <p>No confirmed claim or refund transactions found in the indexed history.</p> : <div className="account-summary-grid">{completedClaims.map(renderHistoryRow)}</div>}
+              {completedClaims.length === 0 ? (
+                <div className="claims-empty">
+                  <span className="claims-empty-icon" aria-hidden="true"><CheckCircle2 size={24} /></span>
+                  <h2>No claims paid yet</h2>
+                  <p>Claims and refunds you collect show up here with a link to the transaction.</p>
+                </div>
+              ) : (
+                <ul className="claims-paid-list">
+                  {completedClaims.map((item) => (
+                    <li className="claims-paid-row" key={item.transactionHash + item.type + item.marketId}>
+                      <span className={`claims-paid-icon ${item.type === "Refunded" ? "is-refund" : "is-win"}`} aria-hidden="true">{item.type === "Refunded" ? <Undo2 size={16} /> : <CheckCircle2 size={16} />}</span>
+                      <span className="claims-paid-what">
+                        <strong>{item.type === "Refunded" ? "Refund paid" : "Claim paid"}</strong>
+                        <small>Market #{item.marketId} · {formatTimestamp(item.timestamp)}</small>
+                      </span>
+                      <span className="claims-paid-right">
+                        <strong>{item.amount ?? "—"}</strong>
+                        <a href={`${productionChainById(accountData?.chainId ?? transaction.chainId)?.explorerUrl ?? NETWORK.explorerUrl}/tx/${item.transactionHash}`} target="_blank" rel="noreferrer" aria-label="View transaction">
+                          {shortHash(item.transactionHash)} <ExternalLink size={12} />
+                        </a>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               </>}
             </section>
           ) : (
