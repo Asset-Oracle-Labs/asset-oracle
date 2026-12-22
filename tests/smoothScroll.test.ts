@@ -58,3 +58,22 @@ test("no blur is worked out behind nearly solid layers that move or sit over a s
   assert.match(motion, /@media \(max-width: 860px\) \{\s*\.header \{\s*-webkit-backdrop-filter: none;\s*backdrop-filter: none;/);
   assert.doesNotMatch(css("src/components/CommunityBanner.css"), /\.community-banner-closes \{[^}]*backdrop-filter/);
 });
+
+test("the globe's glow is drawn once behind it, not as a filter over the turning globe", () => {
+  assert.doesNotMatch(style, /\.hero-globe \{[^}]*filter: drop-shadow/);
+  assert.match(style, /\.globe-glow \{[^}]*box-shadow: 0 14px 40px/);
+  assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /<span className="globe-glow"><\/span>/);
+});
+
+test("a live update re-checks only the card it happened in", () => {
+  const fit = readFileSync("src/hooks/useFitCards.ts", "utf8");
+  assert.match(fit, /const cards = cardsTouchedBy\(records\)/);
+  assert.match(fit, /!sameWords\(card\)/);
+});
+
+test("the sideways Markets row draws more cards as the swipe nears them, and small batches otherwise", () => {
+  const hook = readFileSync("src/hooks/useProgressiveCount.ts", "utf8");
+  assert.match(hook, /const BACKGROUND_STEP = 12;/);
+  assert.match(hook, /rowElement\?\.addEventListener\("scroll", onRowScroll, \{ passive: true \}\)/);
+  assert.match(readFileSync("src/pages/MarketsPage.tsx", "utf8"), /useProgressiveCount\(gridItems\.length, listKey, \{ row: gridRow \}\)/);
+});
