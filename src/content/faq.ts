@@ -61,7 +61,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What are Range markets?",
       section: "Markets and predicting",
-      answer: "Range markets ask where a price or exchange rate will be on a set day, with several levels to pick from, for example Bitcoin, Ethereum, Solana, BNB, XRP, PAX Gold or the dollar against the naira. Find them under Markets → Range markets: open ones are in one row you swipe from left to right, soonest to close first, and settled ones are in a row below that shows where the price ended.",
+      answer: "Range markets ask where a price or exchange rate will be on a set day, with several levels to pick from, for example Bitcoin, Ethereum, Solana, BNB, XRP, PAX Gold or the dollar against the naira. Find them on Home under Crypto → Range, and the exchange-rate ones under Economics → FX rate: open ones are in one row you swipe from left to right, soonest to close first, and settled ones are in a row below that shows where the price ended.",
     },
     {
       question: "What does \"Can be influenced\" mean?",

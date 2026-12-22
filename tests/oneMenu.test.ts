@@ -31,12 +31,12 @@ test("old Markets addresses go to where that part lives now; a market's own page
   assert.equal(withQuery("/discover", ""), "/discover");
 });
 
-test("Home opens Crypto > Quick Rounds or Range Markets from an old link, otherwise Crypto > All", () => {
-  assert.deepEqual(homeStartFromSearch(""), { categoryKey: "crypto", subKey: "all", fromLink: false });
+test("Home opens Crypto > Quick Rounds or Range from an old link, otherwise Crypto's first tab (Quick Rounds)", () => {
+  assert.deepEqual(homeStartFromSearch(""), { categoryKey: "crypto", subKey: "quick-rounds", fromLink: false });
   assert.deepEqual(homeStartFromSearch("?sub=quick-rounds"), { categoryKey: "crypto", subKey: "quick-rounds", fromLink: true });
   assert.deepEqual(homeStartFromSearch("?sub=range"), { categoryKey: "crypto", subKey: "range", fromLink: true });
   // Only the two Crypto views an old link can name; anything else opens as usual.
-  assert.deepEqual(homeStartFromSearch("?sub=nft"), { categoryKey: "crypto", subKey: "all", fromLink: false });
+  assert.deepEqual(homeStartFromSearch("?sub=nft"), { categoryKey: "crypto", subKey: "quick-rounds", fromLink: false });
 });
 
 test("Discover's other side: headline markets, markets waiting for a result, cancelled markets", () => {

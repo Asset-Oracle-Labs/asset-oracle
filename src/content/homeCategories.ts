@@ -2,11 +2,12 @@
  * The category row under Home's "All markets" (owner, 22 Dec 2026): Crypto, Sports, RWA, Economics, Culture, Weather
  * and Community, in that order, on one line that scrolls sideways. Live left this row the same day for the top row's
  * Live tab. A tap shows that category's live markets below. A category's subcategories show as a second row once it is picked; an empty list shows none.
- * Crypto (owner, 22 Dec 2026): All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped
+ * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT, then Top coins. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
- * Sports (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
- * RWA (owner, 22 Dec 2026): All, Stock, Commodities, Fintech, Yield and Wealth. Economics: All, Inflation, Interest rate,
+ * Sports (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
+ * RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
  * Treasury and Unemployment.
+ * No "All" tab (owner, 22 Dec 2026): people pick a subcategory directly, and a category opens on its first tab.
  */
 import { isCommunityMarket } from "../utils/communityMarket";
 import { digitalAssetGroupOf, regionalGroupOf, sportOf, type SportKey } from "../utils/marketGroups";
@@ -28,8 +29,8 @@ export type HomeSubcategory =
   | { key: string; label: string; icon?: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
   | { key: string; label: string; icon?: string; view: "quick-rounds" | "range"; matches?: undefined };
 
-/** The "All" tab that opens a category's subcategory row: every market in the category. Picked when the category is. */
-export const ALL_SUBCATEGORY_KEY = "all";
+/** Economics > FX rate: its markets, then the FX range sets (Home shows those below the cards). */
+export const FX_RATE_SUBCATEGORY_KEY = "fx-rate";
 
 export type HomeCategory = {
   key: "crypto" | "sports" | "rwa" | "economics" | "culture" | "weather" | "community";
@@ -90,7 +91,24 @@ function isYieldMarket(market: HomeCategoryMarket): boolean {
 const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
 
 /**
- * Economics tabs (owner, 22 Dec 2026). Exchange-rate markets stay under All.
+ * FX rate (owner, 22 Dec 2026): exchange-rate markets, such as the dollar against the naira, cedi, shilling or rand
+ * (ExchangeRate-API). Their range sets show under Economics > FX rate too, not under Crypto > Range.
+ */
+export function isFxRateMarket(market: HomeCategoryMarket): boolean {
+  if (sourceOf(market) === "exchangerate") return true;
+  return market.category === "Economics" && /\b(exchange rate|fx rate|one us dollar buy|1 usd buy)\b/.test(wordingOf(market));
+}
+
+/**
+ * Top coins (22 Dec 2026): Bitcoin, Ethereum, Solana, gold and the other big coins. With the All tab gone they had no
+ * tab of their own; these are the Crypto markets the other tabs leave out.
+ */
+function isTopCoinMarket(market: HomeCategoryMarket): boolean {
+  return !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "major";
+}
+
+/**
+ * Economics tabs (owner, 22 Dec 2026). Exchange-rate markets are under FX rate.
  * Inflation: US CPI and producer prices (BLS), and Nigeria, Ghana, Kenya and South Africa (IMF, World Bank).
  */
 const INFLATION_SERIES = new Set(["cuur0000sa0", "cuur0000sa0l1e", "wpsfd4"]);
@@ -144,8 +162,6 @@ function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory 
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
 }
 
-const ALL_TAB: HomeSubcategory = { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true };
-
 /**
  * Tabs the owner named before saying which markets go under each (22 Dec 2026): they show no markets yet. Give a tab
  * its own `matches` once the owner says what belongs there.
@@ -156,9 +172,9 @@ function placeholderTabs(tabs: ReadonlyArray<readonly [string, string]>): HomeSu
 
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
-    { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true },
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },
-    { key: "range", label: "Range Markets", view: "range" },
+    // "Range Markets" became "Range" (owner, 22 Dec 2026). FX range sets show under Economics > FX rate instead.
+    { key: "range", label: "Range", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
     { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
@@ -166,9 +182,9 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
     // AssetClaw's own markets: Genesis NFTs, the Pulse and whale trades. SHALOM and WNT are under 24 hours.
     { key: "nft", label: "NFT", matches: (market) => isNftMarket(market) },
+    { key: "top-coins", label: "Top coins", matches: isTopCoinMarket },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
-    { key: ALL_SUBCATEGORY_KEY, label: "All", icon: "/sports/all.webp", matches: () => true },
     sportTab("soccer", "Soccer", "football"),
     sportTab("basketball", "Basketball", "basketball"),
     sportTab("nfl", "NFL", "american-football"),
@@ -176,10 +192,9 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     sportTab("ufc", "UFC", "mma"),
     sportTab("tennis", "Tennis", "tennis"),
   ] },
-  // RWA (owner, 22 Dec 2026): All, then Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
+  // RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
   // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
   { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market), subcategories: [
-    ALL_TAB,
     { key: "stock", label: "Stock", matches: (market) => market.category === "RWA" && isStockMarket(market) },
     { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
     { key: "fintech", label: "Fintech", matches: isStablecoinAppMarket },
@@ -187,21 +202,20 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // Wealth: the owner will say what goes here.
     ...placeholderTabs([["wealth", "Wealth"]]),
   ] },
-  // Economics (owner, 22 Dec 2026): All, then Inflation, Interest rate, Treasury and Unemployment. Inflation and interest
-  // rates cover both the US (international) and African countries (local).
+  // Economics (owner, 22 Dec 2026): Inflation, Interest rate, FX rate (third), Treasury and Unemployment. Inflation and
+  // interest rates cover both the US (international) and African countries (local).
   { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [
-    ALL_TAB,
     { key: "inflation", label: "Inflation", matches: isInflationMarket },
     { key: "interest-rate", label: "Interest rate", matches: isInterestRateMarket },
+    { key: FX_RATE_SUBCATEGORY_KEY, label: "FX rate", matches: isFxRateMarket },
     { key: "treasury", label: "Treasury", matches: isTreasuryMarket },
     { key: "unemployment", label: "Unemployment", matches: isUnemploymentMarket },
   ] },
   // Culture: Wikipedia page-view markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
-  // Weather (owner, 22 Dec 2026): All, then Temperature, Climate, Earthquake and Wind. Weather now also holds the
+  // Weather (owner, 22 Dec 2026): Temperature, Climate, Earthquake and Wind. Weather now also holds the
   // air, sea, river, wildfire and earthquake markets, which had no Home category before.
   { key: "weather", label: "Weather", matches: isWeatherMarket, subcategories: [
-    ALL_TAB,
     { key: "temperature", label: "Temperature", matches: (market) => weatherKindOf(market) === "temperature" },
     { key: "climate", label: "Climate", matches: (market) => weatherKindOf(market) === "climate" },
     { key: "earthquake", label: "Earthquake", matches: (market) => weatherKindOf(market) === "earthquake" },
@@ -211,21 +225,48 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },
 ];
 
-/** The subcategory picked when a category is tapped: its All tab if it has one, else none. */
-export function defaultSubcategoryKey(key: HomeCategory["key"]): string | null {
+/**
+ * The subcategory picked when a category is tapped (no All tab, owner 22 Dec 2026): given the live markets, the first
+ * tab that has something to show (a view tab such as Quick Rounds always does), so Economics opens on FX rate while
+ * Inflation is empty; otherwise its first tab, or none when it has no tabs.
+ */
+export function defaultSubcategoryKey(key: HomeCategory["key"], markets?: readonly HomeCategoryMarket[]): string | null {
   const category = HOME_CATEGORIES.find((item) => item.key === key);
-  return category?.subcategories.some((sub) => sub.key === ALL_SUBCATEGORY_KEY) ? ALL_SUBCATEGORY_KEY : null;
+  if (!category) return null;
+  const withMarkets = markets
+    ? category.subcategories.find((sub) => sub.view || marketsInHomeCategory(markets, category.key, sub.key).length > 0)
+    : undefined;
+  return (withMarkets ?? category.subcategories[0])?.key ?? null;
 }
+
+/**
+ * "Other" (22 Dec 2026): with the All tab gone, a live market that none of its category's tabs covers (a VIX market
+ * under Economics, say) would have nowhere to show. This tab appears only while such markets exist, so it is
+ * normally hidden.
+ */
+export const OTHER_SUBCATEGORY_KEY = "other";
+const coveredByATab = (category: HomeCategory, market: HomeCategoryMarket) =>
+  category.subcategories.some((sub) => sub.matches?.(market));
+const hasFilteringTabs = (category: HomeCategory) => category.subcategories.some((sub) => sub.matches);
 
 /** Pure: the markets a category (and, if given, one of its filtering subcategories) shows, in the order given. */
 export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: readonly T[], key: HomeCategory["key"], subKey?: string | null): T[] {
   const category = HOME_CATEGORIES.find((item) => item.key === key) ?? HOME_CATEGORIES[0];
+  if (subKey === OTHER_SUBCATEGORY_KEY && hasFilteringTabs(category)) {
+    return markets.filter((market) => category.matches(market) && !coveredByATab(category, market));
+  }
   const sub = subKey ? category.subcategories.find((item) => item.key === subKey) : undefined;
   return markets.filter((market) => category.matches(market) && (!sub?.matches || sub.matches(market)));
 }
 
+/** Pure: a category's tabs for these live markets: its own, then "Other" when some market fits none of them. */
+export function homeSubcategoriesFor(category: HomeCategory, markets: readonly HomeCategoryMarket[]): HomeSubcategory[] {
+  if (marketsInHomeCategory(markets, category.key, OTHER_SUBCATEGORY_KEY).length === 0 || !hasFilteringTabs(category)) return category.subcategories;
+  return [...category.subcategories, { key: OTHER_SUBCATEGORY_KEY, label: "Other", matches: (market) => !coveredByATab(category, market) }];
+}
+
 /**
- * Where Home's "All markets" opens: Crypto > All, or the Crypto view an old Markets link asked for (?sub=quick-rounds
+ * Where Home's "All markets" opens: Crypto's first tab (Quick Rounds), or the Crypto view an old Markets link asked for (?sub=quick-rounds
  * or ?sub=range, see utils/legacyMarketsRoutes). Pure, so it is easy to test.
  */
 export function homeStartFromSearch(search: string): { categoryKey: HomeCategory["key"]; subKey: string | null; fromLink: boolean } {

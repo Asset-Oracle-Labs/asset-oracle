@@ -1,7 +1,8 @@
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HOME_CATEGORIES, defaultSubcategoryKey, marketsInHomeCategory } from "../src/content/homeCategories.ts";
+import { HOME_CATEGORIES, defaultSubcategoryKey, homeSubcategoriesFor, isFxRateMarket, marketsInHomeCategory } from "../src/content/homeCategories.ts";
+import { isCommunityMarket } from "../src/utils/communityMarket.ts";
 
 // Home's category row (owner, 22 Dec 2026).
 const market = (category: string, sourceId = "", extra: Record<string, unknown> = {}) =>
@@ -43,9 +44,9 @@ test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays g
   assert.doesNotMatch(header, /DesktopNav|MobileNav|mobile-menu-button/);
 });
 
-test("Crypto's subcategories: All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT", () => {
+test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days, NFT and Top coins (no All)", () => {
   const crypto = HOME_CATEGORIES.find((category) => category.key === "crypto")!;
-  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["All", "Quick Rounds", "Range Markets", "24 hours", "7 days", "NFT"]);
+  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range", "24 hours", "7 days", "NFT", "Top coins"]);
   const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}, metric = "price") =>
     ({ question: coinId || metric, category: "Digital Assets", resolutionRule: { sourceId, metric, query: { coinId, ...query } } });
   const markets = [
@@ -66,7 +67,9 @@ test("Crypto's subcategories: All, Quick Rounds, Range Markets, 24 hours, 7 days
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
   // NFT: only AssetClaw's own markets (Genesis NFTs, the Pulse, whale trades).
   assert.deepEqual(sub("nft"), ["nft_mints_24h:assetclaw", "chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
-  // Quick Rounds and Range Markets show their own sections, so they filter nothing.
+  // Top coins: Bitcoin, Ethereum and the other big coins, which only All showed before (not range sets).
+  assert.deepEqual(sub("top-coins"), ["bitcoin:coingecko"]);
+  // Quick Rounds and Range show their own sections, so they filter nothing.
   assert.equal(marketsInHomeCategory(markets, "crypto", "quick-rounds").length, markets.length);
   assert.equal(marketsInHomeCategory(markets, "crypto").length, markets.length);
 });
@@ -82,9 +85,9 @@ test("Zcash, HYPE and XRP join Quick Rounds once their contracts are set (owner,
   assert.equal(FEED_MARKETS.xrp.binance, "XRPUSDT");
 });
 
-test("Sports tabs (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with a picture", () => {
+test("Sports tabs (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with a picture", () => {
   const sports = HOME_CATEGORIES.find((category) => category.key === "sports")!;
-  assert.deepEqual(sports.subcategories.map((sub) => sub.label), ["All", "Soccer", "Basketball", "NFL", "Hockey", "UFC", "Tennis"]);
+  assert.deepEqual(sports.subcategories.map((sub) => sub.label), ["Soccer", "Basketball", "NFL", "Hockey", "UFC", "Tennis"]);
   for (const sub of sports.subcategories) {
     assert.ok(sub.icon, sub.label);
     assert.ok(existsSync(`public${sub.icon}`), sub.icon);
@@ -99,7 +102,6 @@ test("Sports tabs (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UF
     game("tennis", "livetennisapi", "Sinner v Alcaraz"),
   ];
   const tab = (key: string) => marketsInHomeCategory(markets, "sports", key).map((market) => market.question);
-  assert.equal(tab("all").length, markets.length);
   assert.deepEqual(tab("soccer"), ["Arsenal v Chelsea"]);
   assert.deepEqual(tab("basketball"), ["Lakers v Celtics"]);
   assert.deepEqual(tab("nfl"), ["Chiefs v Bills"]);
@@ -108,11 +110,45 @@ test("Sports tabs (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UF
   assert.deepEqual(tab("tennis"), ["Sinner v Alcaraz"]);
 });
 
-test("a category with subcategories opens on All; one without opens on none", () => {
-  assert.equal(defaultSubcategoryKey("crypto"), "all");
-  assert.equal(defaultSubcategoryKey("sports"), "all");
-  assert.equal(defaultSubcategoryKey("rwa"), "all");
+test("no category has an All tab; each opens on its first tab, and one without tabs on none (owner, 22 Dec 2026)", () => {
+  for (const category of HOME_CATEGORIES) {
+    assert.ok(category.subcategories.every((sub) => sub.key !== "all" && sub.label !== "All"), category.label);
+  }
+  assert.equal(defaultSubcategoryKey("crypto"), "quick-rounds");
+  assert.equal(defaultSubcategoryKey("sports"), "soccer");
+  assert.equal(defaultSubcategoryKey("rwa"), "stock");
+  assert.equal(defaultSubcategoryKey("economics"), "inflation");
+  assert.equal(defaultSubcategoryKey("weather"), "temperature");
   assert.equal(defaultSubcategoryKey("culture"), null);
+  // With the live markets: the first tab that has any, so an empty Inflation doesn't open Economics.
+  const fx = { question: "Will 1 USD buy more than 1,384.26 NGN at the end of the year?", category: "Economics", resolutionRule: { sourceId: "exchangerate", query: {} } };
+  assert.equal(defaultSubcategoryKey("economics", [fx]), "fx-rate");
+  assert.equal(defaultSubcategoryKey("economics", []), "inflation");
+  assert.equal(defaultSubcategoryKey("crypto", []), "quick-rounds");
+});
+
+test("Other shows only while a live market fits none of its category's tabs", () => {
+  const economics = HOME_CATEGORIES.find((category) => category.key === "economics")!;
+  const vix = { question: "Will the VIX close higher than 20.38?", category: "Economics", resolutionRule: { sourceId: "fred", query: { seriesId: "VIXCLS" } } };
+  const cpi = { question: "Will US CPI inflation be above 2.9%?", category: "Economics", resolutionRule: { sourceId: "bls", query: { seriesId: "CUUR0000SA0" } } };
+  assert.deepEqual(homeSubcategoriesFor(economics, [cpi]).map((sub) => sub.label), economics.subcategories.map((sub) => sub.label));
+  assert.equal(homeSubcategoriesFor(economics, [cpi, vix]).at(-1)?.label, "Other");
+  assert.deepEqual(marketsInHomeCategory([cpi, vix], "economics", "other"), [vix]);
+  // A category without tabs never gets Other.
+  const culture = HOME_CATEGORIES.find((category) => category.key === "culture")!;
+  assert.equal(homeSubcategoriesFor(culture, [{ question: "Page views", category: "Regional", resolutionRule: { sourceId: "wikipedia", query: {} } }]).length, 0);
+});
+
+test("Franklin BENJI's automated fund market is RWA > Yield, not Community, though it carries a picture (owner, 22 Dec 2026)", () => {
+  const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const benji = { question: "Will Franklin BENJI's fund value be lower at 27 Dec, 07:30 UTC?", category: "RWA", origin: "AUTOMATED",
+    resolutionRule: { sourceId: "rwapipe", metric: "total_tvl", query: { fundSymbol: "BENJI", image } } };
+  assert.equal(isCommunityMarket(benji), false);
+  assert.deepEqual(marketsInHomeCategory([benji], "community"), []);
+  assert.deepEqual(marketsInHomeCategory([benji], "rwa", "yield"), [benji]);
+  // A person's proposal with a picture, or one decided by validators, is still Community.
+  assert.equal(isCommunityMarket({ ...benji, origin: "MANUAL" }), isCommunityMarket({ ...benji, origin: undefined }));
+  assert.equal(isCommunityMarket({ question: "Will Asset Oracle go live on mainnet before the end of the year?", origin: "MANUAL", resolutionRule: { sourceId: "human-validation" } }), true);
 });
 
 test("soccer, basketball, NFL, hockey, UFC and tennis markets live on Home's Sports tabs (owner, 22 Dec 2026)", async () => {
@@ -158,7 +194,7 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
 
 test("Weather tabs: Temperature, Climate, Earthquake and Wind (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["All", "Temperature", "Climate", "Earthquake", "Wind"]);
+  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wind"]);
   const markets = [
     market("Regional", "open-meteo", { kind: "temperature_max" }),
     market("Regional", "open-meteo", { kind: "precipitation" }),
@@ -170,7 +206,6 @@ test("Weather tabs: Temperature, Climate, Earthquake and Wind (owner, 22 Dec 202
     market("Regional", "wikipedia"),
   ];
   const under = (sub: string) => marketsInHomeCategory(markets, "weather", sub).map((item) => `${item.resolutionRule.sourceId}:${String(item.resolutionRule.query.kind ?? "")}`);
-  assert.equal(under("all").length, 7);
   assert.deepEqual(under("temperature"), ["open-meteo:temperature_max"]);
   assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "open-meteo:wave_height", "nasa-firms:"]);
   assert.deepEqual(under("earthquake"), ["usgs:"]);
@@ -197,9 +232,8 @@ const RWA_MARKETS = [
 
 test("RWA tabs: Stock, Commodities, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["All", "Stock", "Commodities", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "Commodities", "Fintech", "Yield", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
-  assert.equal(marketsInHomeCategory(RWA_MARKETS, "rwa", "all").length, RWA_MARKETS.length);
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
   assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "total value locked"]);
   assert.deepEqual(under("fintech"), ["Spenda take in"]);
@@ -211,9 +245,9 @@ test("RWA tabs: Stock, Commodities, Fintech, Yield, Wealth, each with its own ma
   assert.equal(marketsInHomeCategory(RWA_MARKETS, "culture").length + marketsInHomeCategory(RWA_MARKETS, "weather").length, 0);
 });
 
-test("Economics tabs: Inflation, Interest rate, Treasury, Unemployment, local and international (owner, 22 Dec 2026)", () => {
+test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemployment (owner, 22 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "economics")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["All", "Inflation", "Interest rate", "Treasury", "Unemployment"]);
+  assert.deepEqual(tabs, ["Inflation", "Interest rate", "FX rate", "Treasury", "Unemployment"]);
   const markets = [
     rule("Will US CPI inflation be above 2.9%?", "Economics", "bls", { seriesId: "CUUR0000SA0" }),
     rule("Will Nigeria's inflation this year be above 20%?", "Economics", "imf", { indicator: "PCPIPCH", country: "NGA" }),
@@ -224,13 +258,25 @@ test("Economics tabs: Inflation, Interest rate, Treasury, Unemployment, local an
     rule("Will the US unemployment rate be above 4.4%?", "Economics", "bls", { seriesId: "LNS14000000" }),
     rule("Will 1 USD buy more than 1,500 NGN on the next daily rate?", "Economics", "exchangerate", { base: "USD", quote: "NGN" }),
     rule("Will the VIX close higher than 20.38?", "Economics", "fred", { seriesId: "VIXCLS" }),
+    rule("Will one US dollar buy more than 11.8934 Ghanaian cedi at the end of the year?", "Economics", "exchangerate"),
   ];
   const under = (sub: string) => marketsInHomeCategory(markets, "economics", sub).map((item) => item.question);
-  assert.equal(under("all").length, markets.length);
   assert.deepEqual(under("inflation"), [markets[0].question, markets[1].question]);
   assert.deepEqual(under("interest-rate"), [markets[2].question, markets[3].question]);
   assert.deepEqual(under("treasury"), [markets[4].question, markets[5].question]);
   assert.deepEqual(under("unemployment"), [markets[6].question]);
+  // FX rate: every exchange-rate market, and only those.
+  assert.deepEqual(under("fx-rate"), [markets[7].question, markets[9].question]);
+  assert.deepEqual(under("other"), [markets[8].question]);
+  // The FX range sets go with them, not with Crypto > Range.
+  assert.equal(isFxRateMarket(rule("Will 1 USD buy more than 1,359 NGN on the daily rate a week from now?", "Economics", "exchangerate", { groupKey: "range:USD-NGN" })), true);
+  assert.equal(isFxRateMarket(rule("Will Bitcoin be above $48,000?", "Digital Assets", "coingecko", { coinId: "bitcoin", groupKey: "range:btc" })), false);
+});
+
+test("Range Markets is now Range; Home keeps FX range sets out of it and shows them under FX rate", () => {
+  const home = readFileSync("src/pages/HomePage.tsx", "utf8");
+  assert.match(home, /rangeMarkets=\{rangeMarkets\.filter\(\(market\) => !isFxRateMarket\(market\)\)\}/);
+  assert.match(home, /sub\?\.key === FX_RATE_SUBCATEGORY_KEY && fxRangeMarkets\.length > 0/);
 });
 
 test("Live's tab carries a blinking green dot, like Trending's (owner, 22 Dec 2026)", () => {
