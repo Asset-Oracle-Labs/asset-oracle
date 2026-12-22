@@ -1,4 +1,5 @@
 import { friendlyError } from "../utils/friendlyError";
+import { PICK_SIDE_EVENT, type PickSideDetail } from "../ui/pickSide";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
 import { TestUsdcClaim } from "./TestUsdcClaim";
 import { OwlletAddMoneyLine } from "./OwlletPay";
@@ -297,6 +298,20 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     input.scrollIntoView({ block: "center", behavior: "smooth" });
     input.focus({ preventScroll: true });
   });
+  // The market page's pinned Buy YES / Buy NO buttons pick the side here and bring the amount box into view.
+  useEffect(() => {
+    const onPick = (event: Event) => {
+      const detail = (event as CustomEvent<PickSideDetail>).detail;
+      if (!detail || detail.marketId !== marketId.toString()) return;
+      setYesSide(detail.side === "yes");
+      const input = document.getElementById(`onchain-amount-${marketId}`) as HTMLInputElement | null;
+      const target = input ?? document.querySelector<HTMLElement>(".onchain-status");
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      input?.focus({ preventScroll: true });
+    };
+    window.addEventListener(PICK_SIDE_EVENT, onPick);
+    return () => window.removeEventListener(PICK_SIDE_EVENT, onPick);
+  }, [marketId]);
   const marketVerified = Boolean(
     marketData &&
     marketData.id === marketId &&

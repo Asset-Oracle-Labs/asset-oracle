@@ -49,7 +49,7 @@ export function AddToParlay({ marketId, question, closeTime }: { marketId: strin
     setNote(`Added ${yesSide ? "YES" : "NO"} to your parlay (${result.legs.length} of up to 5 picks).`);
   };
   return (
-    <section className="parlay-panel" aria-label="Rolling parlay">
+    <section className="parlay-panel" id={`parlay-${marketId}`} aria-label="Rolling parlay">
       <span className="eyebrow">ROLLING PARLAY</span>
       <h3>Add to a parlay</h3>
       <p className="trade-note">Pick 2 to 5 markets that close one after another. Your stake goes into the first pick; each win rolls the whole payout into the next. One losing pick ends it.</p>

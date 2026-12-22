@@ -357,6 +357,24 @@
 :root[data-theme="light"] .data-panel-gauge-labels b {
     color: var(--text, #0B1F2A)
 }
+:root[data-theme="light"] .is-no {
+    color: #B3560F
+}
+:root[data-theme="light"] .order-ladder-row.is-sell span:first-child {
+    color: #B3560F
+}
+:root[data-theme="light"] .order-ladder-row.is-sell i {
+    background: rgba(245, 158, 91, 0.21)
+}
+:root[data-theme="light"] .order-ladder-row.is-buy i {
+    background: rgba(0, 184, 169, 0.24)
+}
+:root[data-theme="light"] .odds-chart-no {
+    stroke: #B3560F
+}
+:root[data-theme="light"] .sticky-trade-bar {
+    box-shadow: 0 8px 24px rgba(11, 31, 42, 0.066)
+}
 :root[data-theme="light"] .match-banner {
     border: 1px solid rgba(212, 220, 221, 0.467);
     background: var(--background, #F7F5F0)
