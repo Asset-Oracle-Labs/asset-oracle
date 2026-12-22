@@ -48,6 +48,7 @@ const partners = [
  * Chains and partners are shown on mainnet only (owner, 21 Dec 2026); the testnet footer shows neither.
  * Chains: one slim bar beside the copyright line, Asset Chain first as the home network, then each other chain
  * this site runs on, each linking to its explorer. Adding a chain adds one cell to the bar.
+ * Kept at its original size (owner, 22 Dec 2026: the 20% larger version was too big).
  */
 type Chain = { name: string; href: string; title: string; logo: string };
 const homeChain: Chain = { name: "Asset Chain", href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp" };
@@ -60,7 +61,7 @@ function ChainBar() {
   return (
     <div className="site-footer-chains" aria-label="Networks Asset Oracle runs on">
       <a className="site-footer-chain site-footer-chain-home" href={homeChain.href} target="_blank" rel="noopener noreferrer" title={homeChain.title}>
-        <img src={homeChain.logo} alt="" width={24} height={24} loading="lazy" decoding="async" />
+        <img src={homeChain.logo} alt="" width={18} height={18} loading="lazy" decoding="async" />
         <span className="site-footer-chain-home-text">
           <span className="site-footer-chain-label">Home network</span>
           <strong>{homeChain.name}</strong>
@@ -68,7 +69,7 @@ function ChainBar() {
       </a>
       {otherChains.map((chain) => (
         <a key={chain.name} className="site-footer-chain" href={chain.href} target="_blank" rel="noopener noreferrer" title={chain.title}>
-          <img src={chain.logo} alt="" width={19} height={19} loading="lazy" decoding="async" />
+          <img src={chain.logo} alt="" width={16} height={16} loading="lazy" decoding="async" />
           <span>{chain.name}</span>
         </a>
       ))}
