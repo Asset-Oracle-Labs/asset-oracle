@@ -131,3 +131,13 @@ export function moveLabel(move: number | null): { text: string; tone: "up" | "do
   if (move < 0) return { text: `↓ ${-move}`, tone: "down" };
   return { text: "—", tone: "same" };
 }
+
+/**
+ * Your row on the leaderboard appears once (owner, 22 Dec 2026): marked You in its own place when it is in the list,
+ * and pinned on top only when you are outside the list.
+ */
+export function boardRowsWithYou<Row extends { wallet: string }>(rows: Row[], you: Row | null): { pinned: Row | null; inList: boolean } {
+  if (!you) return { pinned: null, inList: false };
+  const inList = rows.some((row) => row.wallet.toLowerCase() === you.wallet.toLowerCase());
+  return { pinned: inList ? null : you, inList };
+}

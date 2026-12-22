@@ -76,12 +76,15 @@ test("Portfolio keeps the USDT and gas balances with one Add / Withdraw funds bu
   }
 });
 
-test("the Leaderboard has its own page, periods, categories and your row on top", () => {
+test("the Leaderboard has its own page, periods, categories, your row once and drawn medals", () => {
   assert.deepEqual(BOARD_PERIOD_TABS.map((tab) => tab.label), ["This week", "This season", "All time"]);
   assert.deepEqual(BOARD_CATEGORY_TABS.map((tab) => tab.label), ["All", "Crypto", "Sports", "RWA", "Economics", "Weather"]);
   const page = read("src/pages/LeaderboardPage.tsx");
-  assert.match(page, /\{you && row\(you, true\)\}/);
+  assert.match(page, /\{pinned && row\(pinned, true\)\}/);
   assert.match(page, /\["gold", "silver", "bronze"\]/);
+  assert.match(page, /<MedalIcon tier=\{medal\}/);
+  assert.match(page, /<WalletAvatar wallet=\{item\.wallet\} name=\{name\} className="board-avatar"/);
+  assert.match(read("src/components/Portfolio.tsx"), /<WalletAvatar wallet=\{wallet\} name=\{name\} className="pf-avatar"/);
   const app = read("src/App.tsx");
   assert.match(app, /Leaderboard: "\/leaderboard"/);
   assert.match(app, /leaderboard: "Leaderboard"/);
@@ -93,4 +96,21 @@ test("the Leaderboard has its own page, periods, categories and your row on top"
 test("Zcash, Hyperliquid and XRP Quick Rounds cards carry their logo colours", () => {
   const css = read("src/components/QuickRoundsPanel.css");
   for (const key of ["zec", "hype", "xrp"]) assert.match(css, new RegExp(`\\.quick-rounds\\[data-asset="${key}"\\] \\{ --qr-brand: #[0-9A-F]{6}; --qr-brand-bg: linear-gradient`));
+});
+
+test("leaderboard shows you once: in place when listed, pinned only when outside the list", async () => {
+  const { boardRowsWithYou } = await import("../src/utils/portfolioStats.ts");
+  const rows = [{ wallet: "0xAAA", rank: 1 }, { wallet: "0xBbB", rank: 2 }];
+  assert.deepEqual(boardRowsWithYou(rows, { wallet: "0xbbb", rank: 2 }), { pinned: null, inList: true });
+  const outside = { wallet: "0xCCC", rank: 140 };
+  assert.deepEqual(boardRowsWithYou(rows, outside), { pinned: outside, inList: false });
+  assert.deepEqual(boardRowsWithYou(rows, null), { pinned: null, inList: false });
+});
+
+test("every showcase badge has Shields artwork", () => {
+  const art = read("src/components/art/BadgeArt.tsx");
+  for (const id of ["early-tester", "ambassador", "tier-bronze", "tier-silver", "tier-gold", "tier-diamond", "first", "regular", "veteran", "hot", "underdog", "sharp", "ace", "graduate"]) {
+    assert.match(art, new RegExp(`"?${id}"?: \\{ icon:`));
+  }
+  assert.match(read("src/components/Portfolio.tsx"), /<BadgeArt id=\{badge\.id\} earned=\{badge\.earned\} \/>/);
 });

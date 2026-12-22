@@ -1345,35 +1345,6 @@
 :root[data-theme="light"] .pf-badge-name {
     color: #0B1F2A
 }
-:root[data-theme="light"] .pf-badge.is-cyan .pf-badge-mark {
-    color: #0A7F99;
-    background: #E3F4F1
-}
-:root[data-theme="light"] .pf-badge.is-gold .pf-badge-mark {
-    color: #B3870F;
-    background: #F3F2EF
-}
-:root[data-theme="light"] .pf-badge.is-silver .pf-badge-mark {
-    color: #0B1F2A;
-    background: #ECEFF0
-}
-:root[data-theme="light"] .pf-badge.is-bronze .pf-badge-mark {
-    color: #A26120;
-    background: #F3F1EE
-}
-:root[data-theme="light"] .pf-badge.is-diamond .pf-badge-mark {
-    color: #0F8CB3;
-    background: #ECF0F1
-}
-:root[data-theme="light"] .pf-badge.is-green .pf-badge-mark {
-    color: #1EA466;
-    background: #EFF4F3
-}
-:root[data-theme="light"] .pf-badge.is-locked .pf-badge-mark {
-    color: #415258;
-    background: #F7F5F0;
-    border-color: #E4E0D6
-}
 :root[data-theme="light"] .pf-badge.is-locked .pf-badge-name {
     color: #415258
 }
@@ -1468,6 +1439,9 @@
 }
 :root[data-theme="light"] .pf-position-meta b.is-no {
     color: #B30F0F
+}
+:root[data-theme="light"] .badge-art {
+    filter: drop-shadow(0 3px 5px rgba(11, 31, 42, 0.066))
 }
 :root[data-theme="light"] .pf-chip {
     border: 1px solid #DDD7CB
@@ -1957,14 +1931,8 @@
 :root[data-theme="light"] .board-row.is-you .board-rank {
     color: #0A7F99
 }
-:root[data-theme="light"] .board-medal.is-gold {
-    box-shadow: 0 0 0 2px rgba(230, 173, 0, 0.5)
-}
-:root[data-theme="light"] .board-medal.is-silver {
-    box-shadow: 0 0 0 2px rgba(11, 31, 42, 0.5)
-}
-:root[data-theme="light"] .board-medal.is-bronze {
-    box-shadow: 0 0 0 2px rgba(205, 111, 25, 0.5)
+:root[data-theme="light"] .board-medal .medal-icon {
+    filter: drop-shadow(0 3px 6px rgba(11, 31, 42, 0.077))
 }
 :root[data-theme="light"] .board-avatar {
     background: #F1EEE6;
