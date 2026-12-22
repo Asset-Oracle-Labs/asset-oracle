@@ -30,12 +30,12 @@ import { SETTINGS_KEY, applyTheme, parseSettings } from "./settings/settingsStor
 import { featureOn } from "./config/features";
 
 // "Propose a market" moved from Markets to My Proposals (6 Dec 2026): old links still land in the right place.
-if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.replaceState(null, "", "/my-proposals/propose");
+if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.replaceState(window.history.state, "", "/my-proposals/propose");
 // The Markets page was removed (22 Dec 2026): its old addresses move before anything is drawn, so Home and Discover
 // read the new address (?sub=quick-rounds, /track-record) on their first draw.
 {
   const moved = legacyMarketsRedirect(window.location.pathname);
-  if (moved) window.history.replaceState(null, "", withQuery(moved, window.location.search));
+  if (moved) window.history.replaceState(window.history.state, "", withQuery(moved, window.location.search));
 }
 
 // The saved theme (Light unless the visitor picked Dark) goes on the page before anything is drawn.
