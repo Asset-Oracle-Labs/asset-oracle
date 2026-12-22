@@ -52,3 +52,11 @@ body:has(.sticky-trade-bar) .parlay-bar { bottom: 96px; }
   body:has(.bottom-bar) .sticky-trade-bar { bottom: calc(80px + env(safe-area-inset-bottom)); }
   body:has(.bottom-bar):has(.sticky-trade-bar) .parlay-bar { bottom: calc(160px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* "For reference: Polymarket N%" under the market's own odds, and the owner's box to set it. */
+.reference-odds { display: grid; gap: 8px; margin: 4px 0 16px; }
+.reference-odds-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--muted); }
+.reference-odds-line a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.reference-odds-admin { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.reference-odds-admin > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.reference-odds-admin input { flex: 1 1 220px; min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--secondary); color: var(--text); font: inherit; }

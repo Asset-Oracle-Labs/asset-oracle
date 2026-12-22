@@ -80,7 +80,9 @@ plus 10 when your side wins. A market with stakes on both sides that is cancelle
 the winning bonus; a market refunded because one side was empty earns nothing. You need to stake at least 1 unit. You also earn 5 a
 day for each day in a row you predict (up to 35), 20 when someone you referred has their first prediction settle, 50
 when your paid market proposal is published, and 15 for each validator vote that matches the final result. Quick
-Rounds earn 2 for each round that ends UP or DOWN, plus 3 when you called it right (at most 100 a day).
+Rounds earn 2 for each round that ends UP or DOWN, plus 3 when you called it right (at most 100 a day). When
+someone fills a limit order you placed on the position exchange, you earn 10, plus 1 per whole USDT they paid (up to
+20 more); filling your own order earns nothing.
 
 Holders of 100,000+ SHALOM held through the past week (the lowest balance over the last 7 days counts), or of an
 AssetClaw Genesis 625 NFT, earn double. A wallet earns at most 500 points a day. Each
