@@ -209,3 +209,26 @@
   background: #FFFFFF;
   border: 2px solid #1B0E00;
 }
+
+/* Round strip, price to beat, who is winning and past rounds (owner's request, 22 Dec 2026). */
+.qr-rounds { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; }
+.qr-rounds::-webkit-scrollbar { display: none; }
+.qr-rounds button { flex: none; min-width: 76px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #8DA9B3; font: 600 15px Inter, sans-serif; text-align: left; cursor: pointer; }
+.qr-rounds button.is-active { border-color: var(--qr-brand, #F7931A); color: #F2FCFF; background: rgba(255, 255, 255, .06); }
+.qr-rounds-top { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.qr-beat { display: grid; gap: 10px; margin-bottom: 12px; }
+.qr-beat-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin: 0; }
+.qr-beat-grid dt { font-size: 12px; color: #8DA9B3; }
+.qr-beat-grid dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qr-beat-grid div:last-child { text-align: right; }
+.qr-winning { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 14px; background: rgba(141, 169, 179, .12); }
+.qr-winning.is-up { color: #2FD98A; background: rgba(47, 217, 138, .12); }
+.qr-winning.is-down { color: #FF8A96; background: rgba(255, 138, 150, .12); }
+.qr-past { display: grid; gap: 10px; margin-bottom: 12px; }
+.qr-past-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qr-past-pages { display: flex; gap: 6px; }
+.qr-past-pages .qr-more { height: 36px; padding: 0 12px; }
+.qr-past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.qr-past-list > li > button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .04); color: #F2FCFF; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+.qr-past-list .qr-facts { padding: 6px 10px 10px; }
+@media (max-width: 380px) { .qr-beat-grid { grid-template-columns: 1fr 1fr; } .qr-beat-grid div:last-child { grid-column: 1 / -1; text-align: left; } }

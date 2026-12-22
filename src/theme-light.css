@@ -919,6 +919,33 @@
 :root[data-theme="light"] .qr-coin-logo.is-inverse {
     border: 2px solid #DDD9D4
 }
+:root[data-theme="light"] .qr-rounds button {
+    border: 1px solid #DDD7CB;
+    color: #5B6B73
+}
+:root[data-theme="light"] .qr-rounds button.is-active {
+    border-color: var(--qr-brand, #CF7507);
+    color: #0B1F2A;
+    background: rgba(11, 31, 42, 0.06)
+}
+:root[data-theme="light"] .qr-beat-grid dt {
+    color: #5B6B73
+}
+:root[data-theme="light"] .qr-winning {
+    background: rgba(11, 31, 42, 0.01)
+}
+:root[data-theme="light"] .qr-winning.is-up {
+    color: #1EA466;
+    background: rgba(47, 217, 138, 0.18)
+}
+:root[data-theme="light"] .qr-winning.is-down {
+    color: #B30F1F;
+    background: rgba(255, 138, 150, 0.18)
+}
+:root[data-theme="light"] .qr-past-list > li > button {
+    background: rgba(11, 31, 42, 0.04);
+    color: #0B1F2A
+}
 :root[data-theme="light"] .resolution-bot-late {
     color: #B3560F
 }
