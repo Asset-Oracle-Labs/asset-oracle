@@ -229,7 +229,8 @@ export default function QuickRoundsPanel() {
   const pick = (key: string) => { setPicked(key); try { window.localStorage.setItem(PICKED_KEY, key); } catch { /* storage blocked */ } };
   return (<>
     {assets.length > 1 && (
-      // Owner's rule (11 Dec 2026): every asset button fits on screen side by side (no dropdown, no sliding row).
+      // Owner's rule (23 Dec 2026): full asset names on one line; the row spreads across the width and swipes when
+      // it doesn't fit (replaces the 11 Dec rule, which cut names to "B…" on narrow screens).
       <div className="qr-assets" role="tablist" aria-label="Choose an asset" style={{ "--qr-count": assets.length } as CSSProperties}>
         {assets.map((item) => (
           <button key={item.key} type="button" role="tab" aria-selected={item.key === asset.key} className={item.key === asset.key ? "is-active" : ""} onClick={() => pick(item.key)}>
@@ -881,7 +882,9 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       </div>
       <div className="qr-dots" aria-hidden="true">{TABS.map((key) => <span key={key} className={tab === key ? "is-active" : ""} />)}</div>
 
-      {tab === "live" && <>
+      {tab === "live" && <div className="qr-live">
+        {/* Computers: rounds and chart on the left, the ticket beside them (owner, 23 Dec 2026). Phones: one column. */}
+        <div className="qr-main">
         <nav className="qr-rounds" aria-label="Rounds">
           {([
             ["live", "Live", clock(betting - ROUND)],
@@ -1037,6 +1040,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
           </p>
         </section>
+        </div>
+        <div className="qr-side">
         <article className="qr-ticket">
           <button type="button" className="qr-ticket-top" onClick={() => { setOpen(true); setMessage(""); }} aria-expanded={open} aria-controls="qr-details">
             <Coin size={72} inverse asset={asset.key} />
@@ -1096,7 +1101,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             <p className="quick-round-note">Higher after 5 minutes: UP wins. Lower: DOWN wins. Same price: everyone is refunded. Prices are {asset.priceNote}. <a href={`${EXPLORER_URL}/address/${contract}`} target="_blank" rel="noopener noreferrer">View the contract</a></p>
           </div>
         )}
-      </>}
+        </div>
+      </div>}
 
       {tab === "mine" && <div className="qr-list">
         {placed && <p className="qr-placed" role="status">✓ {placed}</p>}

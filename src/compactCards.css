@@ -194,14 +194,14 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 .admin-section-select .branded-select-trigger { padding: 0 8px 0 14px !important; border-radius: 12px !important; }
 .market-category-filter { max-width: none !important; width: 100% !important; }
 
-/* Section buttons (owner, 22 Dec 2026): one straight row of one-line names on every screen. Nothing wraps or takes two
-   lines. On phones the buttons stretch to fill the row when they fit; when they don't, the row swipes sideways and
+/* Section buttons (owner, 22 and 23 Dec 2026): one straight row of one-line names on every screen. Nothing wraps or
+   takes two lines. On phones and computers the buttons stretch to fill the row when they fit; when they don't, the row swipes sideways and
    the selected one is brought into view (ResponsiveSectionTabs). Replaces the 6 Dec phone rule (shared width, two-line
    names) and the 11 Dec Markets rule, which made long names like "Resolution" run into the next button. */
 .responsive-section-tabs { position: relative; min-width: 0; max-width: 100%; }
 .responsive-section-tabs-row { flex-wrap: nowrap !important; display: flex !important; overflow-x: auto !important; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 .responsive-section-tabs-row::-webkit-scrollbar { display: none; }
-.responsive-section-tabs-row > * { flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; white-space: nowrap !important; }
+.responsive-section-tabs-row > * { flex: 1 0 auto !important; width: auto !important; min-width: max-content !important; white-space: nowrap !important; justify-content: center; text-align: center; }
 /* A row that swipes fades at the edge that has more tabs past it, so it reads as "swipe for more". */
 .responsive-section-tabs.has-more-right .responsive-section-tabs-row { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .responsive-section-tabs.has-more-left .responsive-section-tabs-row { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
@@ -217,7 +217,7 @@ h1, h2, h3, h1 *, h2 *, h3 * {
    (.admin-section-select) is a dropdown and stays as it is. */
 .admin-section-nav:not(.admin-section-select) { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 .admin-section-nav:not(.admin-section-select)::-webkit-scrollbar { display: none; }
-.admin-section-nav:not(.admin-section-select) > button { flex: 0 0 auto; width: auto !important; white-space: nowrap; }
+.admin-section-nav:not(.admin-section-select) > button { flex: 1 0 auto; width: auto !important; white-space: nowrap; }
 @media (max-width: 600px) {
   .admin-section-nav:not(.admin-section-select) > button { flex: 1 0 auto; }
 }
