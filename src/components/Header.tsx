@@ -1,4 +1,3 @@
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { LOGO_HEADER_SRC } from "../assets/logoData";
 import BrandWordmark from "./BrandWordmark";
 import { Menu, X } from "lucide-react";
@@ -6,7 +5,7 @@ import type { Page, NavItem } from "./Nav";
 import { DesktopNav, MobileNav } from "./Nav";
 import type { WalletConnection } from "../hooks/useWalletStatus";
 import NotificationBell from "./NotificationBell";
-import { MULTI_CHAIN } from "../config/switchableChains";
+import AccountMenu from "./AccountMenu";
 
 type HeaderProps = {
   page: Page;
@@ -58,12 +57,7 @@ export default function Header({
 
         <div className="header-actions">
           <NotificationBell address={wallet?.address} onNavigate={onNavigate} onOpenMarket={(id) => onOpenMarketById ? onOpenMarketById(id) : onNavigate("Markets")} />
-          <ConnectButton
-            // Mainnet: a network button beside the wallet opens the list of Asset Chain, BNB Smart Chain and Base.
-            chainStatus={MULTI_CHAIN ? "icon" : "none"}
-            accountStatus={{ smallScreen: "avatar", largeScreen: "full" }}
-            showBalance={false}
-          />
+          <AccountMenu onNavigate={onNavigate} />
 
           <button
             className="mobile-menu-button"
