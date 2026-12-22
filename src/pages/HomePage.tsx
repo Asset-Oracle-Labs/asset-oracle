@@ -267,6 +267,7 @@ const HeroGlobe = memo(function HeroGlobe() {
   return (
       <aside ref={tiltRef} className="hero-globe" aria-label="Asset Oracle market categories">
         <div className="globe-stage" aria-hidden="true">
+          <span className="globe-glow"></span>
           <div className="globe-halo"></div>
           <svg className="oracle-globe-svg" viewBox="0 0 360 360" role="presentation">
             <defs>

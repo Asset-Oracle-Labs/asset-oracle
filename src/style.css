@@ -6707,8 +6707,20 @@ textarea:focus-visible {
   text-wrap: balance;
 }
 
-.hero-globe {
-  filter: drop-shadow(0 14px 40px rgba(18, 217, 245, 0.13));
+/* The globe's soft glow. It was a drop-shadow on the whole globe area; because the globe turns and the labels float
+   inside it, a phone had to redraw that shadow on every frame (Home could not reach a steady 60 frames a second).
+   The glow is now drawn once behind the globe (.globe-glow, HeroGlobe) and simply moves with it. */
+.globe-glow {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: 71.11%;
+  height: 71.11%;
+  border-radius: 50%;
+  box-shadow: 0 14px 40px rgba(18, 217, 245, 0.13);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .globe-halo {

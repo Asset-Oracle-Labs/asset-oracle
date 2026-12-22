@@ -3368,8 +3368,8 @@ html[data-theme="light"] {
     border-color: rgba(9, 181, 206, 0.12);
     box-shadow: 0 0 0 32px rgba(9, 194, 220, 0.013), 0 0 0 64px rgba(9, 194, 220, 0.009)
 }
-:root[data-theme="light"] .hero-globe {
-    filter: drop-shadow(0 14px 40px rgba(9, 194, 220, 0.065))
+:root[data-theme="light"] .globe-glow {
+    box-shadow: 0 14px 40px rgba(9, 194, 220, 0.065)
 }
 :root[data-theme="light"] .globe-halo {
     border-color: rgba(9, 181, 206, 0.16)

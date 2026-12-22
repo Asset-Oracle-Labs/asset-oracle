@@ -588,7 +588,9 @@ export default function MarketsPage({
   const gridItems = renderGrid();
   // Only the first cards are drawn when the page opens; the rest follow as you scroll (see useProgressiveCount).
   const listKey = `${activeMarketSection}|${activeCategory}|${activeSubTab}|${statusView}|${durationTab}|${search.trim()}`;
-  const progressive = useProgressiveCount(gridItems.length, listKey);
+  // The cards sit in one row that swipes sideways, on every screen size (compactCards.css).
+  const gridRow = useRef<HTMLDivElement>(null);
+  const progressive = useProgressiveCount(gridItems.length, listKey, { row: gridRow });
 
   // Coming back from a market (owner, 15 Dec 2026): land on the card it was opened from, at the same place on the
   // screen, not at the top of the list. The list draws up to that card first, then scrolls it into its old place.
@@ -907,7 +909,7 @@ export default function MarketsPage({
         </div>
       ) : (
         <>
-          <div className="market-grid">{gridItems.slice(0, progressive.count).map((draw) => draw())}</div>
+          <div className="market-grid" ref={gridRow}>{gridItems.slice(0, progressive.count).map((draw) => draw())}</div>
           {!progressive.done && <div ref={progressive.sentinel} className="market-grid-more" aria-hidden="true" />}
         </>
       )}

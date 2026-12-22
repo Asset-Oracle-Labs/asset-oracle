@@ -52,7 +52,15 @@ export function fitCards(cards: HTMLElement[]): void {
 /** What a card's fit depends on: its width and its words. Unchanged cards are not measured again. */
 const fitted = new WeakMap<HTMLElement, string>();
 function signature(card: HTMLElement): string {
-  return `${card.clientWidth}|${card.clientHeight}|${card.textContent?.length ?? 0}`;
+  return `${card.clientWidth}|${card.clientHeight}|${wordsLength(card)}`;
+}
+function wordsLength(card: HTMLElement): number {
+  return card.textContent?.length ?? 0;
+}
+/** True when a card's words are as long as when it was last fitted, read without making the page lay out again. */
+function sameWords(card: HTMLElement): boolean {
+  const known = fitted.get(card);
+  return known !== undefined && Number(known.slice(known.lastIndexOf("|") + 1)) === wordsLength(card);
 }
 
 /** Fits the cards among these that are new or changed. */
@@ -70,26 +78,65 @@ export function fitChangedCards(root: ParentNode = document): void {
 }
 
 /**
- * Keeps the cards fitted. It measures only cards that are new or whose size or words changed, at most once per
- * frame, and all of them in one go.
+ * The cards a batch of page changes touched: a card whose words changed, or cards that were just added.
+ * Changes outside every card (a countdown elsewhere, the header, a tap's ripple) touch none.
+ */
+export function cardsTouchedBy(records: readonly MutationRecord[], selector = FIT_CARD_SELECTOR): Set<HTMLElement> {
+  const touched = new Set<HTMLElement>();
+  for (const record of records) {
+    if (isRippleOnly(record)) continue;
+    const node = record.target;
+    const element = node instanceof Element ? node : node.parentElement;
+    const card = element?.closest<HTMLElement>(selector);
+    if (card) { touched.add(card); continue; }
+    // Not inside a card: only added cards (or a new list of them) matter.
+    for (const added of Array.from(record.addedNodes)) {
+      if (!(added instanceof HTMLElement)) continue;
+      if (added.matches(selector)) touched.add(added);
+      else added.querySelectorAll<HTMLElement>(selector).forEach((inner) => touched.add(inner));
+    }
+  }
+  return touched;
+}
+
+/**
+ * Keeps the cards fitted. It measures only cards that are new or whose words changed, at most once per frame, and
+ * all of them in one go.
+ *
+ * Smooth scrolling (owner's report, 22 Dec 2026: Markets stopped mid-swipe): every countdown tick, live price or
+ * chart update anywhere on the page used to re-check all 175 or so cards on the next frame (their size and all their
+ * words), which held a phone for 60 to 90 ms each time while the cards were being swiped. Now a change re-checks only
+ * the card it happened in; a new window size still re-checks them all.
  */
 export function useFitCards(): void {
   useLayoutEffect(() => {
     let frame = 0;
+    let all = false;
+    const touched = new Set<HTMLElement>();
+    const run = () => {
+      frame = 0;
+      if (all) { all = false; touched.clear(); fitChangedCards(); return; }
+      // A ticking countdown or a new price of the same length cannot change the fit: skip those without asking the
+      // page for any size, which would make the phone lay the page out again mid-swipe.
+      const cards = Array.from(touched).filter((card) => card.isConnected && !sameWords(card));
+      touched.clear();
+      fitIfChanged(cards);
+    };
     const schedule = () => {
       if (frame) return;
-      frame = window.requestAnimationFrame(() => { frame = 0; fitChangedCards(); });
+      frame = window.requestAnimationFrame(run);
     };
     fitChangedCards();
-    // Only changes that can alter a card's words or add a card matter; a tap's ripple (an empty span) does not.
     const observer = typeof MutationObserver === "undefined" ? null : new MutationObserver((records) => {
-      if (records.every(isRippleOnly)) return;
+      const cards = cardsTouchedBy(records);
+      if (cards.size === 0) return;
+      cards.forEach((card) => touched.add(card));
       schedule();
     });
     observer?.observe(document.body, { childList: true, subtree: true, characterData: true });
-    const onResize = () => { schedule(); };
+    const onResize = () => { all = true; schedule(); };
     window.addEventListener("resize", onResize);
-    void document.fonts?.ready.then(() => { document.querySelectorAll<HTMLElement>(FIT_CARD_SELECTOR).forEach((card) => fitted.delete(card)); schedule(); });
+    void document.fonts?.ready.then(() => { document.querySelectorAll<HTMLElement>(FIT_CARD_SELECTOR).forEach((card) => fitted.delete(card)); all = true; schedule(); });
     return () => {
       observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
