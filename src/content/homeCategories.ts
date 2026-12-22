@@ -5,7 +5,7 @@
  * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
- * RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
+ * RWA (owner, 22 Dec 2026): Stock, Nigerian stocks, Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
  * Treasury and Unemployment.
  * No "All" tab (owner, 22 Dec 2026): people pick a subcategory directly, and a category opens on its first tab.
  */
@@ -18,7 +18,7 @@ export type HomeCategoryMarket = {
   category: string;
   closesAt?: string;
   sport?: string | null;
-  resolutionRule?: { sourceId?: string | null; metric?: string | null; query?: Record<string, unknown> | null } | null;
+  resolutionRule?: { sourceId?: string | null; metric?: string | null; query?: Record<string, unknown> | null; refundIfUnchanged?: boolean | null } | null;
 };
 
 /**
@@ -50,6 +50,26 @@ const isRange = (market: HomeCategoryMarket) => String(market.resolutionRule?.qu
 const ASSETCLAW_OWN_METRICS = /^(nft_|chain_pulse$|whale_trades_)/;
 const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetclaw"
   && ASSETCLAW_OWN_METRICS.test(String(market.resolutionRule?.metric ?? "").trim().toLowerCase());
+const metricOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.metric ?? "").trim().toLowerCase();
+/**
+ * The AssetClaw markets Crypto > NFT keeps (owner, 22 Dec 2026): Genesis 625 sales (daily, since a 7-day count cannot
+ * be read after staking closes; older weekly ones stay too), the daily Asset Chain Pulse and daily whale trades. The
+ * Genesis mint markets wait on Discover's Older markets.
+ */
+const NFT_TAB_METRICS = new Set(["nft_sales_24h", "nft_sales_7d", "chain_pulse", "whale_trades_24h"]);
+const isNftTabMarket = (market: HomeCategoryMarket) => isNftMarket(market) && NFT_TAB_METRICS.has(metricOf(market));
+/**
+ * One market per 24-hour token (owner, 22 Dec 2026): SHALOM, WNT and the other Asset Chain tokens keep only the median
+ * price market, and the CoinGecko tokens (WKC, GTAN, Xend Finance and the rest) only "beat its last-day average"
+ * (refunded when unchanged). The volume and trades markets and the old 3% above and below markets wait on Discover's
+ * Older markets until they settle.
+ */
+function isCurrentTokenMarket(market: HomeCategoryMarket): boolean {
+  const metric = metricOf(market);
+  if (sourceOf(market) === "assetclaw" && /^(volume|trades)_change_24h_pct$/.test(metric)) return false;
+  if (sourceOf(market) === "coingecko" && /^market_data\.average_price_24h\./.test(metric)) return market.resolutionRule?.refundIfUnchanged === true;
+  return true;
+}
 
 const isRegionalGroup = (market: HomeCategoryMarket, group: ReturnType<typeof regionalGroupOf>) =>
   market.category === "Regional" && regionalGroupOf(market as Parameters<typeof regionalGroupOf>[0]) === group;
@@ -81,6 +101,18 @@ function isStockMarket(market: HomeCategoryMarket): boolean {
 export function isVixMarket(market: HomeCategoryMarket): boolean {
   if (queryText(market, "seriesId") === "vixcls") return true;
   return market.category === "Economics" && /\b(vix|volatility index)\b/.test(wordingOf(market));
+}
+
+/**
+ * Nigerian stocks (owner, 22 Dec 2026): the Nigerian Exchange (NGX) All-Share Index and NGX-listed shares, whatever
+ * category their market was filed under. Told apart by the publisher's site in the rule or by the wording.
+ */
+const NGX_WORDS = /\b(ngx|nigerian exchange|nigerian stock|all-share|asi index|dangote cement|mtn nigeria|mtnn|airtel africa|bua cement|bua foods|zenith bank|gtco|guaranty trust|access holdings|first ?holdco|uba|seplat|nestle nigeria|nigerian breweries|transcorp|aradel)\b/;
+export function isNigerianStockMarket(market: HomeCategoryMarket): boolean {
+  const query = market.resolutionRule?.query ?? {};
+  const host = [query.host, query.sourceUrl, query.url].map((value) => String(value ?? "").toLowerCase()).join(" ");
+  if (host.includes("ngxgroup.com")) return true;
+  return NGX_WORDS.test(wordingOf(market));
 }
 
 /** Commodities: tokenised gold (PAXG) and DeFiLlama's RWA markets. Fuel and other commodities join when their data is in. */
@@ -180,12 +212,13 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // "Range Markets" became "Range" (owner, 22 Dec 2026). FX range sets show under Economics > FX rate instead.
     { key: "range", label: "Range", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
-    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
+    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && isCurrentTokenMarket(market)
+      && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
     { key: "7d", label: "7 days", matches: (market) => !isRange(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
     // AssetClaw's own markets: Genesis NFTs, the Pulse and whale trades. SHALOM and WNT are under 24 hours.
-    { key: "nft", label: "NFT", matches: (market) => isNftMarket(market) },
+    { key: "nft", label: "NFT", matches: isNftTabMarket },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
     sportTab("soccer", "Soccer", "football"),
@@ -197,8 +230,10 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
   // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market), subcategories: [
-    { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market)) || isVixMarket(market) },
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market) || isNigerianStockMarket(market), subcategories: [
+    { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isNigerianStockMarket(market)) || isVixMarket(market) },
+    // Nigerian stocks (owner, 22 Dec 2026), right after Stock: the NGX All-Share Index and shares listed on the NGX.
+    { key: "nigerian-stocks", label: "Nigerian stocks", matches: isNigerianStockMarket },
     { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
     { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
@@ -207,7 +242,7 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // Economics (owner, 22 Dec 2026): Inflation, Interest rate, FX rate (third), Treasury and Unemployment. Inflation and
   // interest rates cover both the US (international) and African countries (local).
-  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics" && !isVixMarket(market), subcategories: [
+  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics" && !isVixMarket(market) && !isNigerianStockMarket(market), subcategories: [
     { key: "inflation", label: "Inflation", matches: isInflationMarket },
     { key: "interest-rate", label: "Interest rate", matches: isInterestRateMarket },
     { key: FX_RATE_SUBCATEGORY_KEY, label: "FX rate", matches: isFxRateMarket },
