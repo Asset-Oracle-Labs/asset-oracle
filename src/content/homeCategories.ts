@@ -52,10 +52,11 @@ const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetc
   && ASSETCLAW_OWN_METRICS.test(String(market.resolutionRule?.metric ?? "").trim().toLowerCase());
 const metricOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.metric ?? "").trim().toLowerCase();
 /**
- * The AssetClaw markets Crypto > NFT keeps (owner, 22 Dec 2026): Genesis 625 sales over 7 days, the daily Asset Chain
- * Pulse and daily whale trades. The Genesis mint markets and the 24-hour sales market wait on Discover's Older markets.
+ * The AssetClaw markets Crypto > NFT keeps (owner, 22 Dec 2026): Genesis 625 sales (daily, since a 7-day count cannot
+ * be read after staking closes; older weekly ones stay too), the daily Asset Chain Pulse and daily whale trades. The
+ * Genesis mint markets wait on Discover's Older markets.
  */
-const NFT_TAB_METRICS = new Set(["nft_sales_7d", "chain_pulse", "whale_trades_24h"]);
+const NFT_TAB_METRICS = new Set(["nft_sales_24h", "nft_sales_7d", "chain_pulse", "whale_trades_24h"]);
 const isNftTabMarket = (market: HomeCategoryMarket) => isNftMarket(market) && NFT_TAB_METRICS.has(metricOf(market));
 /**
  * One market per 24-hour token (owner, 22 Dec 2026): SHALOM, WNT and the other Asset Chain tokens keep only the median

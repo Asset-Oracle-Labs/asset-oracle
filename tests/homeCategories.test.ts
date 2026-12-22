@@ -66,7 +66,7 @@ test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days and NFT (no 
   // One market per token (owner, 22 Dec 2026): SHALOM's volume market is no longer a 24-hour market.
   assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw"]);
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
-  // NFT: AssetClaw's Genesis 7-day sales, the Pulse and whale trades; the mint market is no longer one of them.
+  // NFT: AssetClaw's Genesis sales, the Pulse and whale trades; the mint market is no longer one of them.
   assert.deepEqual(sub("nft"), ["chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
   // The earlier Bitcoin price market has no Home tab: it shows on Discover's other side (owner, 22 Dec 2026).
   assert.equal(isOlderMarket(markets[0]), true);
@@ -334,7 +334,7 @@ test("RWA: Nigerian stocks comes right after Stock and holds NGX markets (owner,
   assert.equal(isNigerianStockMarket({ question: "Will Cuba's inflation rise?", category: "Economics", resolutionRule: { sourceId: "imf", query: {} } }), false);
 });
 
-test("one market per token: 24 hours keeps the median and 'beat its last-day average' markets; NFT keeps sales, Pulse, whales", () => {
+test("one market per token: 24 hours keeps the median and 'beat its last-day average' markets; NFT keeps daily sales, Pulse, whales", () => {
   const rule = (sourceId: string, metric: string, query: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
     ({ question: `${sourceId} ${metric}`, category: "Digital Assets", resolutionRule: { sourceId, metric, query, ...extra } });
   const shalom = { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989caf263c513f9183b4fed88f14fc04c8db" };
@@ -344,7 +344,7 @@ test("one market per token: 24 hours keeps the median and 'beat its last-day ave
   const oldAverage = rule("coingecko", "market_data.average_price_24h.usd", { coinId: "wiki-cat" });
   const newAverage = rule("coingecko", "market_data.average_price_24h.usd", { coinId: "wiki-cat" }, { refundIfUnchanged: true });
   const mints = rule("assetclaw", "nft_mints_24h", { tokenSymbol: "CLAW" });
-  const sales = rule("assetclaw", "nft_sales_7d", { tokenSymbol: "CLAW" });
+  const sales = rule("assetclaw", "nft_sales_24h", { tokenSymbol: "CLAW" });
   const pulse = rule("assetclaw", "chain_pulse", { tokenSymbol: "CLAW" });
   const whales = rule("assetclaw", "whale_trades_24h", { tokenSymbol: "CLAW" });
   const all = [median, volume, trades, oldAverage, newAverage, mints, sales, pulse, whales];
