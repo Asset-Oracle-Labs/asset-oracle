@@ -481,6 +481,21 @@ export async function createRegionalProposal(
   });
 }
 
+export type ReferenceOdds = { source: "Polymarket"; url: string; question: string | null; probabilityYes: number; fetchedAt: string };
+
+/** A market's reference odds from Polymarket, set by the owner; null when none is linked or it can't be read now. */
+export async function getReferenceOdds(proposalId: string) {
+  return request<{ reference: ReferenceOdds | null }>(`/api/markets/public/${encodeURIComponent(proposalId)}/reference-odds`);
+}
+
+/** Owner only: link a market to one Polymarket Yes/No market (its polymarket.com/event/… link), or unlink with null. */
+export async function setReferenceOdds(proposalId: string, url: string | null, address: string, signMessage: (message: string) => Promise<string>) {
+  await ensureWalletSession(address, signMessage);
+  return request<{ message: string; reference: ReferenceOdds | null }>(`/api/markets/admin/proposals/${encodeURIComponent(proposalId)}/reference-odds/session`, {
+    method: "POST", body: JSON.stringify({ address, url }),
+  });
+}
+
 /** Owner only: pin or unpin a live market as a headline (at most five; pinning a sixth unpins the oldest). */
 export async function setHeadlineMarket(proposalId: string, pinned: boolean, address: string, signMessage: (message: string) => Promise<string>) {
   await ensureWalletSession(address, signMessage);
