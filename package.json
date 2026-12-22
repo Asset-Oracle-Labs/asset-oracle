@@ -46,6 +46,7 @@
     "css-what": "8.1.0",
     "@reown/appkit": {
       "semver": "7.8.6"
-    }
+    },
+    "es-toolkit": "1.54.0"
   }
 }
