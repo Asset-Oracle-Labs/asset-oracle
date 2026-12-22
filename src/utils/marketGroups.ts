@@ -95,6 +95,8 @@ const SPORT_KEYS: readonly SportKey[] = ["football", "basketball", "tennis", "am
 const SPORT_BY_SOURCE: Record<string, SportKey> = {
   "api-nba": "basketball", "api-american-football": "american-football", livetennisapi: "tennis",
   "api-hockey": "hockey", cricketdata: "cricket", "api-mma": "mma", "api-rugby": "rugby", "jolpica-f1": "formula-1",
+  // Highlightly (owner, 22 Dec 2026): extra soccer competitions, NHL games and college basketball.
+  "highlightly-soccer": "football", "highlightly-nhl": "hockey", "highlightly-ncaab": "basketball",
 };
 
 export function sportOf(market: Groupable): SportKey {

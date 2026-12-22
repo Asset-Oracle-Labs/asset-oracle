@@ -115,18 +115,48 @@ export function isNigerianStockMarket(market: HomeCategoryMarket): boolean {
   return NGX_WORDS.test(wordingOf(market));
 }
 
-/** Commodities: tokenised gold (PAXG) and DeFiLlama's RWA markets. Fuel and other commodities join when their data is in. */
-function isCommodityMarket(market: HomeCategoryMarket): boolean {
-  if (sourceOf(market) === "defillama") return true;
-  return /\b(gold|paxg|xaut|silver)\b/.test(wordingOf(market));
+/**
+ * Fuel (owner, 22 Dec 2026): pump prices. US petrol (FRED's GASREGW) for now; Lagos, Nairobi and other African fuel
+ * prices join once their paid data is in.
+ */
+const FUEL_SERIES = new Set(["gasregw", "dgasusgulf", "gasdesw"]);
+export function isFuelMarket(market: HomeCategoryMarket): boolean {
+  if (FUEL_SERIES.has(queryText(market, "seriesId"))) return true;
+  return market.category === "RWA" && /\b(petrol|gasoline|diesel|pump price)\b/.test(wordingOf(market));
 }
 
-/** Yield: tokenised treasury funds: BlackRock BUIDL, Franklin BENJI, Ondo USDY and OUSG, Circle USYC. */
-const YIELD_WORDS = /\b(buidl|benji|usdy|usyc|ousg)\b/;
+/**
+ * Commodities (owner, 22 Dec 2026): gold (PAXG, Tether Gold), silver (Kinesis KAG) and crude oil (WTI and Brent on
+ * FRED). DeFiLlama's total RWA value and Ondo moved to Yield.
+ */
+const OIL_SERIES = new Set(["dcoilwtico", "dcoilbrenteu"]);
+function isCommodityMarket(market: HomeCategoryMarket): boolean {
+  if (OIL_SERIES.has(queryText(market, "seriesId"))) return true;
+  if (sourceOf(market) === "defillama" && metricOf(market) === "price") return true;
+  if (sourceOf(market) === "coingecko" && ["pax-gold", "tether-gold", "kinesis-silver"].includes(queryText(market, "coinId"))) return true;
+  return !isFuelMarket(market) && !isYieldMarket(market) && /\b(gold|paxg|xaut|silver|kag|crude|oil|wti|brent)\b/.test(wordingOf(market));
+}
+
+/**
+ * Yield (owner, 22 Dec 2026): tokenised treasury funds (BlackRock BUIDL, Franklin BENJI, Ondo USDY and OUSG, Circle
+ * USYC), DeFiLlama's total RWA value and Ondo's treasuries, and savings and staking rates (DeFiLlama yields: Aave
+ * USDC, Sky savings, Ethena sUSDe, Lido staking).
+ */
+const YIELD_WORDS = /\b(buidl|benji|usdy|usyc|ousg|ondo|savings rate|staking rate|susde|susds)\b/;
 function isYieldMarket(market: HomeCategoryMarket): boolean {
   if (sourceOf(market) === "rwapipe") return true;
   if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "cmcSlug")) return true;
+  if (sourceOf(market) === "defillama" && metricOf(market) !== "price") return true;
   return YIELD_WORDS.test(wordingOf(market));
+}
+
+/**
+ * Wealth (owner, 22 Dec 2026): weekly "Will X be worth more than $N billion?" markets, settled by validators from Forbes
+ * Real-Time Billionaires, with each week's line set by the Support admin.
+ */
+export function isWealthMarket(market: HomeCategoryMarket): boolean {
+  if (queryText(market, "person") && /forbes\.com/.test(queryText(market, "officialUrl"))) return true;
+  return market.category === "RWA" && /\bworth more than\b/.test(wordingOf(market)) && /\bforbes\b/.test(wordingOf(market));
 }
 
 /** Fintech: the stablecoin app markets (AfriFlux: money flowing into apps such as Spenda and Grey). */
@@ -154,6 +184,16 @@ function isInflationMarket(market: HomeCategoryMarket): boolean {
   return /\b(inflation|cpi|consumer prices|producer prices)\b/.test(wordingOf(market));
 }
 
+/**
+ * Growth (owner, 22 Dec 2026): US GDP (FRED, advance estimate) and the IMF's growth outlooks for Nigeria, Ghana, Kenya
+ * and South Africa.
+ */
+const GROWTH_SERIES = new Set(["a191rl1q225sbea"]);
+function isGrowthMarket(market: HomeCategoryMarket): boolean {
+  if (GROWTH_SERIES.has(queryText(market, "seriesId")) || queryText(market, "indicator") === "ngdp_rpch") return true;
+  return /\b(gdp|economic growth|growth outlook)\b/.test(wordingOf(market));
+}
+
 /** Interest rate: the Fed's rate (international) and central bank policy rates such as the CBN's (local). */
 const RATE_SERIES = new Set(["dfedtaru", "dfedtarl", "dff"]);
 function isInterestRateMarket(market: HomeCategoryMarket): boolean {
@@ -169,10 +209,10 @@ function isTreasuryMarket(market: HomeCategoryMarket): boolean {
   return /\b(treasury yield|treasury bill|t-bill|bond yield)/.test(wordingOf(market));
 }
 
-/** Unemployment: the US unemployment rate (BLS) and any other unemployment market. */
+/** Unemployment: the US unemployment rate and payrolls (BLS), and any other unemployment or jobs market. */
 function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
-  if (queryText(market, "seriesId") === "lns14000000") return true;
-  return /\bunemployment\b/.test(wordingOf(market));
+  if (["lns14000000", "ces0000000001"].includes(queryText(market, "seriesId"))) return true;
+  return /\b(unemployment|payrolls)\b/.test(wordingOf(market));
 }
 
 /**
@@ -197,14 +237,6 @@ const isWeatherMarket = (market: HomeCategoryMarket) => weatherKindOf(market) !=
 /** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
 function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
-}
-
-/**
- * Tabs the owner named before saying which markets go under each (22 Dec 2026): they show no markets yet. Give a tab
- * its own `matches` once the owner says what belongs there.
- */
-function placeholderTabs(tabs: ReadonlyArray<readonly [string, string]>): HomeSubcategory[] {
-  return tabs.map(([key, label]) => ({ key, label, matches: () => false }));
 }
 
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
@@ -235,11 +267,12 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isNigerianStockMarket(market)) || isVixMarket(market) },
     // Nigerian stocks (owner, 22 Dec 2026), right after Stock: the NGX All-Share Index and shares listed on the NGX.
     { key: "nigerian-stocks", label: "Nigerian stocks", matches: isNigerianStockMarket },
-    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
+    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) && !isWealthMarket(market) },
+    // Fuel (owner, 22 Dec 2026): its own tab, next to Commodities.
+    { key: "fuel", label: "Fuel", matches: (market) => market.category === "RWA" && isFuelMarket(market) },
     { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
-    // Wealth: the owner will say what goes here.
-    ...placeholderTabs([["wealth", "Wealth"]]),
+    { key: "wealth", label: "Wealth", matches: (market) => market.category === "RWA" && isWealthMarket(market) },
   ] },
   // Economics (owner, 22 Dec 2026): Inflation, Interest rate, FX rate (third), Treasury and Unemployment. Inflation and
   // interest rates cover both the US (international) and African countries (local).
@@ -249,6 +282,8 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: FX_RATE_SUBCATEGORY_KEY, label: "FX rate", matches: isFxRateMarket },
     { key: "treasury", label: "Treasury", matches: isTreasuryMarket },
     { key: "unemployment", label: "Unemployment", matches: isUnemploymentMarket },
+    // Growth (owner, 22 Dec 2026): US GDP and the IMF growth outlooks, so no Economics market shows only under All.
+    { key: "growth", label: "Growth", matches: isGrowthMarket },
   ] },
   // Culture: Wikipedia page-view markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
