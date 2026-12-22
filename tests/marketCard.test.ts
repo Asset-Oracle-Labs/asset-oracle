@@ -51,3 +51,24 @@ test("removalLine counts down 30 days from the decision and is empty for running
   assert.equal(removalLine(NOW - 29 * DAY, NOW), "Leaves the site tomorrow (17 Nov)");
   assert.equal(removalLine(NOW - 31 * DAY, NOW), "Leaving the site today");
 });
+
+test("card looks: Prism for picture banners, Teal-to-amber for Economics, Vault for RWA (owner, 22 Dec 2026)", async () => {
+  const { cardLookOf } = await import("../src/utils/marketCard.ts");
+  assert.equal(cardLookOf("Economics", false), "economics");
+  assert.equal(cardLookOf("RWA", false), "rwa");
+  assert.equal(cardLookOf("Real World Assets", false), "rwa");
+  assert.equal(cardLookOf("Regional", true), "community");
+  assert.equal(cardLookOf("Economics", true), "community");
+  assert.equal(cardLookOf("Sports", false), null);
+  assert.equal(cardLookOf("Digital Assets", false), null);
+});
+
+test("card looks stylesheet stays out of the generated light theme and sets both themes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/marketCardLooks.css", "utf8");
+  for (const look of ["economics", "rwa", "community"]) {
+    assert.match(css, new RegExp(`\\.market-card\\[data-look="${look}"\\] \\{`));
+    assert.match(css, new RegExp(`:root\\[data-theme="light"\\] \\.market-card\\[data-look="${look}"\\] \\{`));
+  }
+  assert.doesNotMatch(readFileSync("src/theme-light.css", "utf8"), /data-look/);
+});
