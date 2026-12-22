@@ -1,0 +1,66 @@
+/* Bottom bar (owner, 22 Dec 2026): phones only; desktop keeps the header's menu. */
+.bottom-bar {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .bottom-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(18, 217, 245, 0.12);
+    background: #0B0F14;
+  }
+
+  .bottom-bar-item {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #8DA9B3;
+    font: 700 15px Inter, sans-serif;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .bottom-bar-item.is-on {
+    padding: 0 20px;
+    background: #12D9F5;
+    color: #04181D;
+  }
+
+  .bottom-bar-item:focus-visible {
+    outline: 2px solid #12D9F5;
+    outline-offset: 2px;
+  }
+
+  /* Bars and pop-ups that sit at the bottom of the screen move up above it. */
+  body:has(.bottom-bar) .parlay-bar,
+  body:has(.bottom-bar) .qr-result {
+    bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Room under the page for the bar. */
+  .app:has(.bottom-bar) .site-footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-bar-item { transition: none; }
+}

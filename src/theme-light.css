@@ -70,6 +70,22 @@
 :root[data-theme="light"] .app-flow-source {
     color: #576F76
 }
+@media (max-width: 900px) {
+    :root[data-theme="light"] .bottom-bar {
+        border-top: 1px solid rgba(9, 181, 206, 0.12);
+        background: #F7F8F9
+    }
+}
+@media (max-width: 900px) {
+    :root[data-theme="light"] .bottom-bar-item {
+        color: #5B6B73
+    }
+}
+@media (max-width: 900px) {
+    :root[data-theme="light"] .bottom-bar-item:focus-visible {
+        outline: 2px solid #09B5CE
+    }
+}
 :root[data-theme="light"] .community-banner {
     border: 1px solid color-mix(in srgb, var(--community-color) 35%, #DDD7CB);
     background: radial-gradient(120% 90% at 0% 100%, color-mix(in srgb, var(--community-color) 28%, transparent) 0, transparent 60%),
@@ -198,6 +214,52 @@
 }
 :root[data-theme="light"] .site-footer-chain-label {
     color: #0F35B3
+}
+:root[data-theme="light"] .fund-backdrop {
+    background: rgba(11, 31, 42, 0.33)
+}
+:root[data-theme="light"] .fund-sheet {
+    border: 1px solid rgba(9, 181, 206, 0.16);
+    background: #F5F6F7;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .fund-close {
+    color: #5B6B73
+}
+:root[data-theme="light"] .fund-tabs {
+    background: #F2F3F5
+}
+:root[data-theme="light"] .fund-tabs button {
+    color: #5B6B73
+}
+:root[data-theme="light"] .fund-tabs button.on {
+    background: #F7F8F9;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .fund-tab-icon.is-usdt {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .fund-row-copy span,
+:root[data-theme="light"] .fund-note {
+    color: #5B6B73
+}
+:root[data-theme="light"] .fund-chains img {
+    border: 2px solid #D4D8DD;
+    background: #F5F6F7
+}
+:root[data-theme="light"] .fund-address {
+    border: 1px solid rgba(9, 181, 206, 0.2);
+    background: #F7F8F9
+}
+:root[data-theme="light"] .fund-address code {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .fund-warning {
+    background: rgba(245, 185, 58, 0.15);
+    color: #B3820F
+}
+:root[data-theme="light"] .fund-connect {
+    color: #5B6B73
 }
 :root[data-theme="light"] .trade-panel,
 :root[data-theme="light"] .parlay-panel {
@@ -1577,6 +1639,30 @@
 }
 :root[data-theme="light"] .agent-allowance-warning {
     color: #B3750F
+}
+:root[data-theme="light"] .bar-page-title {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .bar-page-lede,
+:root[data-theme="light"] .bar-count,
+:root[data-theme="light"] .bar-empty {
+    color: #5B6B73
+}
+:root[data-theme="light"] .bar-section-title {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .bar-section-title span {
+    color: #5B6B73
+}
+:root[data-theme="light"] .bar-search-clear {
+    color: #5B6B73
+}
+:root[data-theme="light"] .bar-search-hints p {
+    color: #5B6B73
+}
+:root[data-theme="light"] .bar-search-chips button {
+    border: 1px solid #E4E0D6;
+    color: #0B1F2A
 }
 :root[data-theme="light"] .faq-section h2 {
     color: var(--ao-muted, #5B6B73)

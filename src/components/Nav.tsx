@@ -4,6 +4,8 @@ import { navLabel } from "../i18n/t";
 export type Page =
   | "Home"
   | "Markets"
+  | "Discover"
+  | "Search"
   | "My Proposals"
   | "Portfolio"
   | "Claims"

@@ -32,11 +32,10 @@ test("each Home category shows its own markets", () => {
   assert.deepEqual(labels("community"), ["Regional human-validation"]);
 });
 
-test("the bottom menu bar is gone: the top-right menu is the only phone menu", () => {
+test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays gone; the top-right menu still lists every page", () => {
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /BottomNav/);
   assert.doesNotMatch(readFileSync("src/components/Nav.tsx", "utf8"), /bottom-navigation/);
-  // The menu button opens the same list of pages the bar used to show.
   assert.match(readFileSync("src/components/Header.tsx", "utf8"), /<MobileNav\s+items=\{navItems\}/);
 });
 

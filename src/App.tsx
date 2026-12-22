@@ -29,6 +29,8 @@ import {
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import BottomBar from "./components/BottomBar";
+import FundSheet from "./components/FundSheet";
 import {
   type NavItem,
   type Page,
@@ -43,6 +45,8 @@ import HomePage, {
   type DisplayMarket,
 } from "./pages/HomePage";
 import MarketsPage from "./pages/MarketsPage";
+import DiscoverPage from "./pages/DiscoverPage";
+import SearchPage from "./pages/SearchPage";
 // Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
 import { isRangeMarket } from "./utils/outcomeGroups";
 import { isHomeSportsMarket } from "./utils/marketGroups";
@@ -191,6 +195,8 @@ function pathForPage(page: Page, marketId?: string): string {
   const paths: Record<Page, string> = {
     Home: "/",
     Markets: "/markets",
+    Discover: "/discover",
+    Search: "/search",
     "My Proposals": "/my-proposals",
     Portfolio: "/portfolio",
     Claims: "/claims",
@@ -301,6 +307,8 @@ function parseRoutePath(pathname: string): {
   const routes: Record<string, Page> = {
     "": "Home",
     markets: "Markets",
+    discover: "Discover",
+    search: "Search",
     "my-proposals": "My Proposals",
     portfolio: "Portfolio",
     claims: "Claims",
@@ -709,7 +717,7 @@ export default function App() {
   useEffect(() => {
     if (!navigationLoading) return;
     const routeDataLoading =
-      ((page === "Home" || page === "Markets" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
+      ((page === "Home" || page === "Markets" || page === "Discover" || page === "Search" || Boolean(selectedMarketId) || Boolean(verificationMarketId)) && marketsLoading) ||
       (page === "My Proposals" && myProposalsLoading) ||
       (page === "Referrals" && referralLeaderboardLoading) ||
       ((page === "Claims" || page === "History") && accountDataLoading);
@@ -880,7 +888,7 @@ export default function App() {
       return;
     }
     returnHashRef.current = null;
-    if (nextPage === "Home" || nextPage === "Markets") {
+    if (nextPage === "Home" || nextPage === "Markets" || nextPage === "Discover" || nextPage === "Search") {
       void loadMarkets();
     }
     setMobileMenuOpen(false);
@@ -1205,6 +1213,8 @@ export default function App() {
   }
 
 
+  // The bottom bar's Fund button opens "Fund your wallet" over the page (owner, 22 Dec 2026).
+  const [fundOpen, setFundOpen] = useState(false);
   function openWalletHelp() {
     openConnectModal?.();
   }
@@ -1363,6 +1373,22 @@ export default function App() {
           onRetryMarkets={() => void loadMarkets(true)}
         />
         </>
+      );
+    }
+
+    if (page === "Discover") {
+      return (
+        <DiscoverPage markets={homeMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
+          settledMarketIds={new Set(settledMarkets.map((market) => market.id))} marketsLoading={marketsLoading || !lifecycleKnown}
+          marketsError={marketsError} onRetryMarkets={() => void loadMarkets(true)} onOpenMarket={openMarket} onVerify={openVerification} />
+      );
+    }
+
+    if (page === "Search") {
+      return (
+        <SearchPage markets={homeRailMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
+          settledMarketIds={new Set(settledMarkets.map((market) => market.id))} marketsLoading={marketsLoading || !lifecycleKnown}
+          onOpenMarket={openMarket} onVerify={openVerification} />
       );
     }
 
@@ -1681,6 +1707,9 @@ export default function App() {
           {renderContent()}
         </Suspense>
       </main>
+
+      {!workspace && <BottomBar page={page} fundOpen={fundOpen} onNavigate={navigateTo} onFund={() => setFundOpen(true)} />}
+      {fundOpen && <FundSheet onClose={() => setFundOpen(false)} onConnect={openWalletHelp} />}
 
       <Footer
         pathFor={pathForPage}
