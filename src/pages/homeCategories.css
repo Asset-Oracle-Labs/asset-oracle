@@ -72,3 +72,44 @@
     transition: none;
   }
 }
+
+/* A picked category's subcategories: a second, quieter row under the first (Crypto, owner 22 Dec 2026). */
+.home-subcategory-strip {
+  margin-top: 0;
+}
+
+.home-subcategory {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid #16485A;
+  border-radius: 10px;
+  background: transparent;
+  color: #8DA9B3;
+  font: 600 13px Inter, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.home-subcategory:hover {
+  color: #E8F6F8;
+}
+
+.home-subcategory.is-on {
+  border-color: #12D9F5;
+  background: rgba(18, 217, 245, 0.12);
+  color: #12D9F5;
+}
+
+.home-subcategory:focus-visible {
+  outline: 2px solid #12D9F5;
+  outline-offset: 2px;
+}
+
+/* Quick Rounds and Range markets shown on Home: the same room as the live-market card above them. */
+.home-sub-view {
+  margin-top: 16px;
+}

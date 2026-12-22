@@ -1611,6 +1611,21 @@
 :root[data-theme="light"] .home-category-live-dot {
     box-shadow: 0 0 0 3px rgba(35, 194, 120, 0.11)
 }
+:root[data-theme="light"] .home-subcategory {
+    border: 1px solid #E4E0D6;
+    color: #5B6B73
+}
+:root[data-theme="light"] .home-subcategory:hover {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .home-subcategory.is-on {
+    border-color: #09B5CE;
+    background: rgba(18, 217, 245, 0.18);
+    color: #0A7F99
+}
+:root[data-theme="light"] .home-subcategory:focus-visible {
+    outline: 2px solid #09B5CE
+}
 :root[data-theme="light"] .m4-card {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7));
     background: var(--ao-surface-2, rgba(11, 31, 42, 0.048))

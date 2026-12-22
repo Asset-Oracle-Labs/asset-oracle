@@ -5,6 +5,9 @@ import "./sitePages.css";
 import "./homeCategories.css";
 import { HOME_CATEGORIES, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
+import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
+import { RangeMarketsSection } from "./MarketsPage";
+import { NETWORK } from "../config/network";
 import {
   Activity,
   ArrowUpRight,
@@ -73,7 +76,36 @@ type HomePageProps = {
   onOpenMarket: (market: DisplayMarket) => void;
   /** Mainnet: the "Connect your AI" row, under the category row. */
   onOpenAgents?: () => void;
+  /** For Crypto > Range Markets, shown as on the Markets page. */
+  rangeMarkets: DisplayMarket[];
+  settledMarketIds: Set<string>;
+  marketOutcomes: Map<string, number>;
+  onVerify: (market: DisplayMarket) => void;
+  onRetryMarkets: () => void;
 };
+
+/** A category's subcategories (owner, 22 Dec 2026), a second row under the categories. A second tap clears it. */
+function HomeSubcategoryStrip({ category, active, onSelect }: { category: HomeCategory; active: string | null; onSelect: (key: string | null) => void }) {
+  if (category.subcategories.length === 0) return null;
+  return (
+    <nav className="home-category-strip home-subcategory-strip" aria-label={`${category.label} subcategories`}>
+      {category.subcategories.map((sub) => (
+        <button
+          key={sub.key}
+          type="button"
+          className={sub.key === active ? "home-subcategory is-on" : "home-subcategory"}
+          aria-pressed={sub.key === active}
+          onClick={(event) => {
+            onSelect(sub.key === active ? null : sub.key);
+            event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+          }}
+        >
+          {sub.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 /** The category row (owner, 22 Dec 2026): one line that scrolls sideways; a tap shows that category's live markets. */
 function HomeCategoryStrip({ active, onSelect }: { active: HomeCategory["key"]; onSelect: (key: HomeCategory["key"]) => void }) {
@@ -201,40 +233,62 @@ export default function HomePage({
   onExploreMarkets,
   onOpenMarket,
   onOpenAgents,
+  rangeMarkets,
+  settledMarketIds,
+  marketOutcomes,
+  onVerify,
+  onRetryMarkets,
 }: HomePageProps) {
   const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>("live");
+  const [subKey, setSubKey] = useState<string | null>(null);
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
-  const inCategory = marketsInHomeCategory(markets, categoryKey);
+  const sub = subKey ? category.subcategories.find((item) => item.key === subKey) ?? null : null;
+  const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
+  const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;
   const liveNow = inCategory.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
   const spotlightMarkets = (liveNow.length ? liveNow : inCategory).slice(0, 5);
 
   return (
     <>
-      <HomeCategoryStrip active={categoryKey} onSelect={setCategoryKey} />
+      <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(null); }} />
+      <HomeSubcategoryStrip category={category} active={sub?.key ?? null} onSelect={setSubKey} />
       {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
 
-      <section className="featured-markets market-spotlight-section" aria-labelledby="featured-markets-title">
-        <div className="featured-markets-heading">
-          <div>
-            <span className="eyebrow">LIVE NOW</span>
-            <h2 id="featured-markets-title">What would you back?</h2>
+      {sub?.view === "quick-rounds" ? (
+        <section className="home-sub-view" aria-label="Quick Rounds">
+          {NETWORK.quickRoundsAddress
+            ? <QuickRoundsOnAssetChain />
+            : <div className="featured-market-placeholder" role="status"><strong>Quick Rounds aren&apos;t open on this network yet.</strong></div>}
+        </section>
+      ) : sub?.view === "range" ? (
+        <section className="home-sub-view" aria-label="Range markets">
+          <RangeMarketsSection rangeMarkets={rangeMarkets} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
+            marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onVerify={onVerify} onOpenMarket={onOpenMarket} />
+        </section>
+      ) : (
+        <section className="featured-markets market-spotlight-section" aria-labelledby="featured-markets-title">
+          <div className="featured-markets-heading">
+            <div>
+              <span className="eyebrow">LIVE NOW</span>
+              <h2 id="featured-markets-title">What would you back?</h2>
+            </div>
+            <button className="text-action" type="button" onClick={onExploreMarkets}>All markets <ArrowUpRight size={15} /></button>
           </div>
-          <button className="text-action" type="button" onClick={onExploreMarkets}>All markets <ArrowUpRight size={15} /></button>
-        </div>
-        {marketsLoading ? (
-          <MarketGridSkeleton count={1} />
-        ) : marketsError ? (
-          <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : inCategory.length === 0 ? (
-          <div className="featured-market-placeholder" role="status">
-            <span className="featured-market-orbit" aria-hidden="true">◎</span>
-            <strong>{category.key === "live" ? "No live markets right now." : `No live ${category.label} markets right now.`}</strong>
-            <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>
-          </div>
-        ) : (
-          <MarketSpotlight key={categoryKey} markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
-        )}
-      </section>
+          {marketsLoading ? (
+            <MarketGridSkeleton count={1} />
+          ) : marketsError ? (
+            <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
+          ) : inCategory.length === 0 ? (
+            <div className="featured-market-placeholder" role="status">
+              <span className="featured-market-orbit" aria-hidden="true">◎</span>
+              <strong>{category.key === "live" ? "No live markets right now." : `No live ${placeLabel} markets right now.`}</strong>
+              <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>
+            </div>
+          ) : (
+            <MarketSpotlight key={`${categoryKey}:${sub?.key ?? ""}`} markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
+          )}
+        </section>
+      )}
 
       <DashboardOverview />
     </>
