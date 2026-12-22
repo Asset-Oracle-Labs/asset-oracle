@@ -10,7 +10,7 @@ type GuideState = "new" | "dismissed" | "done";
 
 /** Pure: whether to show the walkthrough card. */
 export function showGuide(state: GuideState, connected: boolean, page: string): boolean {
-  return state === "new" && connected && (page === "Home" || page === "Markets");
+  return state === "new" && connected && (page === "Home" || page === "Discover");
 }
 
 function readState(): GuideState {
@@ -60,7 +60,7 @@ export default function FirstPredictionGuide({ connected, page, onOpenMarkets }:
         <li>{t("guide.step3")}</li>
       </ol>
       <div className="first-guide-actions">
-        {page !== "Markets" && <button type="button" className="primary-button" onClick={onOpenMarkets}>{t("guide.open")}</button>}
+        {page !== "Discover" && <button type="button" className="primary-button" onClick={onOpenMarkets}>{t("guide.open")}</button>}
         <button type="button" className="secondary-button" onClick={() => { writeState("dismissed"); setState("dismissed"); }}>{t("guide.later")}</button>
       </div>
     </aside>

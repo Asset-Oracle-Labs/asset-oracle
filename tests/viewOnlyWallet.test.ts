@@ -11,8 +11,8 @@ test("only the Support admin wallet is view-only, and never when it is also the 
   }
 });
 
-test("the Support admin wallet also opens Markets; other team wallets open nothing extra", () => {
-  assert.deepEqual(workspaceExtraPages("REGIONAL_CREATOR"), ["Markets"]);
+test("the Support admin wallet also opens Discover; other team wallets open nothing extra", () => {
+  assert.deepEqual(workspaceExtraPages("REGIONAL_CREATOR"), ["Discover"]);
   assert.deepEqual(workspaceExtraPages("MARKET_CREATOR"), []);
   assert.deepEqual(workspaceExtraPages(undefined), []);
   assert.match(VIEW_ONLY_NOTE, /Support admin/);

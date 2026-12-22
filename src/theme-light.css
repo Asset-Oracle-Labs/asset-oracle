@@ -162,32 +162,6 @@
 :root[data-theme="light"] .cw-trouble {
     color: #0A7F99
 }
-:root[data-theme="light"] .filter-sheet {
-    background: #FFFFFF;
-    border: 1px solid #17BFA4;
-    color: #0B1F2A;
-    box-shadow: 0 16px 40px rgba(11, 31, 42, 0.11)
-}
-:root[data-theme="light"] .filter-sheet::before {
-    background: #FFFFFF;
-    border-left: 1px solid #17BFA4;
-    border-top: 1px solid #17BFA4
-}
-:root[data-theme="light"] .filter-sheet-clear {
-    color: #0B7A69
-}
-:root[data-theme="light"] .filter-sheet-group h3 {
-    color: #5B6B73
-}
-:root[data-theme="light"] .filter-sheet-options button {
-    border: 1px solid #E4E0D6;
-    color: #0B1F2A
-}
-:root[data-theme="light"] .filter-sheet-options button.is-on {
-    background: #E3F4F1;
-    border-color: #17BFA4;
-    color: #0B7A69
-}
 :root[data-theme="light"] .first-guide {
     border: 1px solid var(--accent, #004AD6);
     background: var(--surface, rgba(79, 140, 255, 0.09))
@@ -924,51 +898,6 @@
 }
 :root[data-theme="light"] .resolution-facts .resolution-fact-highlight {
     background: var(--accent-soft, rgba(18, 217, 245, 0.12))
-}
-:root[data-theme="light"] .right-now {
-    border: 1px solid #D7D4DD;
-    background: linear-gradient(160deg, #F2F1F5 0%, #FFFFFF 60%)
-}
-:root[data-theme="light"] .right-now-head {
-    color: #B3500F
-}
-:root[data-theme="light"] .right-now-head h2 {
-    color: #0B1F2A
-}
-:root[data-theme="light"] .right-now-tabs button {
-    border: 1px solid #D4D5DD;
-    color: #3B3092
-}
-:root[data-theme="light"] .right-now-tabs button.is-active {
-    color: #0B1F2A
-}
-:root[data-theme="light"] .right-now-card {
-    background: #F1F2F4;
-    border: 1.5px solid #17BFA4;
-    color: #0B1F2A
-}
-:root[data-theme="light"] .right-now-card.is-hot {
-    border-color: #D60000
-}
-:root[data-theme="light"] .right-now-card.is-warm {
-    border-color: #D65500
-}
-:root[data-theme="light"] .right-now-card.is-mild {
-    border-color: #CB980B
-}
-:root[data-theme="light"] .right-now-kicker {
-    color: #5B6B73
-}
-:root[data-theme="light"] .right-now-no {
-    color: #0B1F2A;
-    border: 1px solid #CFC9BC
-}
-:root[data-theme="light"] .right-now-mine {
-    color: #0B7A69;
-    border: 1px solid #17BFA4
-}
-:root[data-theme="light"] .right-now-bar {
-    background: #ECE8DF
 }
 :root[data-theme="light"] .risk-notice-backdrop {
     background: rgba(11, 31, 42, 0.3)
@@ -1755,35 +1684,6 @@
 :root[data-theme="light"] .ao-depth :is(.primary-button,
 :root[data-theme="light"] .secondary-button) {
     box-shadow: 0 6px 16px rgba(11, 31, 42, 0.04), inset 0 1px 0 rgba(11, 31, 42, 0.07)
-}
-:root[data-theme="light"] .browse-filters-button {
-    border: 1px solid #E4E0D6;
-    background: #FFFFFF;
-    color: #0B1F2A
-}
-:root[data-theme="light"] .browse-filters-button.is-on {
-    border-color: #17BFA4;
-    color: #0B7A69
-}
-:root[data-theme="light"] .browse-category-chips button {
-    border: 1px solid #E4E0D6;
-    color: #0B1F2A
-}
-:root[data-theme="light"] .browse-category-chips button.is-on {
-    border-color: #17BFA4
-}
-:root[data-theme="light"] .browse-results-line .market-results-count {
-    color: #5B6B73
-}
-:root[data-theme="light"] .browse-results-line .market-results-count strong {
-    color: #0B1F2A
-}
-:root[data-theme="light"] .browse-filter-tag {
-    border: 1px solid #17BFA4;
-    color: #0B7A69
-}
-:root[data-theme="light"] .browse-sort-button {
-    color: #56666E
 }
 :root[data-theme="light"] .agents-address-row {
     border: 1px solid rgba(9, 181, 206, 0.35);

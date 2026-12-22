@@ -7,7 +7,7 @@ import { setHeadlineMarket } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
 
 /**
- * The owner's control on a market page: pin it as a headline market (shown first on the Markets page) or remove it.
+ * The owner's control on a market page: pin it as a headline market (shown in Discover's Headline markets row) or remove it.
  * At most five headlines; pinning a sixth removes the oldest. Shown only to the owner wallet, only while open.
  */
 export default function HeadlinePinButton({ proposalId, headlineAt, marketClosed }: { proposalId: string; headlineAt?: string | null; marketClosed: boolean }) {

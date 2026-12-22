@@ -353,7 +353,7 @@ function OwlletSheet({ direction, chainId, chainName, sessionId, widgetUrl, amou
                 <a className="owl-done-link" href={`${explorer}/tx/${result.txHash}`} target="_blank" rel="noopener noreferrer">View transaction <ExternalLink size={13} aria-hidden="true" /></a>
               )}
               <div className="owl-done-actions">
-                {direction === "add" && <a className="owl-cta add" href="/markets">Start predicting</a>}
+                {direction === "add" && <a className="owl-cta add" href="/discover">Start predicting</a>}
                 <button type="button" className="owl-ghost" onClick={onClose}>Done</button>
               </div>
             </div>

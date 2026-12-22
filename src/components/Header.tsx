@@ -1,8 +1,6 @@
 import { LOGO_HEADER_SRC } from "../assets/logoData";
 import BrandWordmark from "./BrandWordmark";
-import { Menu, X } from "lucide-react";
 import type { Page, NavItem } from "./Nav";
-import { DesktopNav, MobileNav } from "./Nav";
 import type { WalletConnection } from "../hooks/useWalletStatus";
 import NotificationBell from "./NotificationBell";
 import AccountMenu from "./AccountMenu";
@@ -12,26 +10,25 @@ type HeaderProps = {
   navItems: NavItem[];
   wallet: WalletConnection | null;
   walletBusy: boolean;
-  mobileMenuOpen: boolean;
   onNavigate: (page: Page) => void;
   onConnect: () => void;
   onOpenAccount: () => void;
   onDisconnect: () => void;
-  onToggleMobileMenu: () => void;
   onOpenMarketById?: (marketId: number) => void;
 };
 
+/**
+ * The header: the logo, the bell and the wallet button, whose menu holds every page (owner, 22 Dec 2026: the old row
+ * of page links and the phone menu button moved into it).
+ */
 export default function Header({
   page,
   navItems,
   wallet,
-  mobileMenuOpen,
   onNavigate,
-  onToggleMobileMenu,
   onOpenMarketById,
 }: HeaderProps) {
   return (
-    <>
       <header className="header">
         <button
           className="brand"
@@ -49,35 +46,10 @@ export default function Header({
           <BrandWordmark className="brand-wordmark" />
         </button>
 
-        <DesktopNav
-          items={navItems}
-          page={page}
-          onNavigate={onNavigate}
-        />
-
         <div className="header-actions">
-          <NotificationBell address={wallet?.address} onNavigate={onNavigate} onOpenMarket={(id) => onOpenMarketById ? onOpenMarketById(id) : onNavigate("Markets")} />
-          <AccountMenu onNavigate={onNavigate} />
-
-          <button
-            className="mobile-menu-button"
-            type="button"
-            onClick={onToggleMobileMenu}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
+          <NotificationBell address={wallet?.address} onNavigate={onNavigate} onOpenMarket={(id) => onOpenMarketById ? onOpenMarketById(id) : onNavigate("Discover")} />
+          <AccountMenu items={navItems} page={page} onNavigate={onNavigate} />
         </div>
       </header>
-
-      {mobileMenuOpen && (
-        <MobileNav
-          items={navItems}
-          page={page}
-          onNavigate={onNavigate}
-        />
-      )}
-    </>
   );
 }

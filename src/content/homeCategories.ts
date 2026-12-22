@@ -223,3 +223,14 @@ export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: rea
   const sub = subKey ? category.subcategories.find((item) => item.key === subKey) : undefined;
   return markets.filter((market) => category.matches(market) && (!sub?.matches || sub.matches(market)));
 }
+
+/**
+ * Where Home's "All markets" opens: Crypto > All, or the Crypto view an old Markets link asked for (?sub=quick-rounds
+ * or ?sub=range, see utils/legacyMarketsRoutes). Pure, so it is easy to test.
+ */
+export function homeStartFromSearch(search: string): { categoryKey: HomeCategory["key"]; subKey: string | null; fromLink: boolean } {
+  const crypto = HOME_CATEGORIES[0];
+  const wanted = new URLSearchParams(search).get("sub");
+  const sub = wanted ? crypto.subcategories.find((item) => item.key === wanted && item.view) : undefined;
+  return { categoryKey: crypto.key, subKey: sub ? sub.key : defaultSubcategoryKey(crypto.key), fromLink: Boolean(sub) };
+}

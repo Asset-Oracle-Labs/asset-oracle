@@ -1,12 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
-import { forgetCard, rememberCard, restoreRows, spotFor, spotPath } from "./ui/returnToCard";
+import { forgetCard, rememberCard, restoreRows, spotFor } from "./ui/returnToCard";
 import { isServerWaking } from "./markets/marketApi";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
 import RoleGuidePage, { type GuideKind } from "./pages/RoleGuidePage";
 import {
   BriefcaseBusiness,
-  ChartNoAxesCombined,
+  Compass,
   FileText,
   House,
   ShieldCheck,
@@ -45,12 +45,10 @@ import { wagmiConfig } from "./walletConnect";
 import HomePage, {
   type DisplayMarket,
 } from "./pages/HomePage";
-import MarketsPage from "./pages/MarketsPage";
 import DiscoverPage from "./pages/DiscoverPage";
 import SearchPage from "./pages/SearchPage";
-// Owner's rule (11 Dec 2026): range markets show only under Range markets, not in Browse markets.
+// Range sets keep their own cards (Home > Crypto > Range Markets), so other lists leave them out.
 import { isRangeMarket } from "./utils/outcomeGroups";
-import { isHomeSportsMarket } from "./utils/marketGroups";
 import { oneOpenAssetClaw } from "./utils/assetClawTurn";
 import { readAgentProposal } from "./utils/agentLink";
 import MyProposalsPage from "./pages/MyProposalsPage";
@@ -96,7 +94,7 @@ import { sortByActivity } from "./utils/marketActivity";
 import { useActiveFeeDecimals } from "./config/activeChain";
 import { bigintReplacer, bigintReviver } from "./data/persist";
 import { formatDate } from "./utils/format";
-import type { MarketFilter } from "./types";
+import { legacyMarketsRedirect, withQuery } from "./utils/legacyMarketsRoutes";
 import { friendlyError } from "./utils/friendlyError";
 import RiskNotice from "./components/RiskNotice";
 import ProfileSetupPage from "./components/ProfileSetupPage";
@@ -151,24 +149,6 @@ if (typeof window !== "undefined") {
   const idle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
   window.addEventListener("load", () => (idle ? idle(warm, { timeout: 4000 }) : window.setTimeout(warm, 2500)), { once: true });
 }
-
-const categorySlug = (category: string) => category.toLowerCase().replace(/\s+/g, "-");
-
-function categoryFromSearch(search: string): MarketFilter | undefined {
-  const wanted = new URLSearchParams(search).get("category")?.toLowerCase();
-  return wanted ? categories.find((category) => categorySlug(category) === wanted) : undefined;
-}
-
-const categories: MarketFilter[] = [
-  "All Markets",
-  "Live",
-  "Digital Assets",
-  "Sports",
-  "RWA",
-  "Economics",
-  "Regional",
-  "Settled Markets",
-];
 
 /**
  * Public frontend allowlist used only to show or hide admin navigation.
@@ -272,22 +252,14 @@ function decodeRoutePath(value: string): string {
   }
 }
 
-/** Which Markets section an address opens: /markets/quick-rounds, /markets/range-markets, or the market list. */
-function marketsSectionFromPath(pathname: string): "quick" | "range" | "browse" | "track" {
-  const path = pathname.replace(/\/$/, "");
-  if (path === "/markets/range-markets") return "range";
-  if (path === "/markets/browse") return "browse";
-  if (path === "/markets/track-record") return "track";
-  if (path === "/markets/quick-rounds" && NETWORK.quickRoundsAddress) return "quick";
-  return "browse";
-}
-
 function parseRoutePath(pathname: string): {
   page: Page;
   marketId: string | null;
   verificationMarketId: string | null;
 } {
-  const raw = pathname || "/";
+  // Old addresses of the removed Markets page open where that part of the page lives now (see legacyMarketsRoutes).
+  const moved = legacyMarketsRedirect(pathname || "/");
+  const raw = moved ? moved.split("?")[0] || "/" : pathname || "/";
   const parts = raw.split("/").filter(Boolean);
 
   if (parts[0] === "verify" && parts[1]) {
@@ -298,8 +270,8 @@ function parseRoutePath(pathname: string): {
     };
   }
 
-  // /markets/quick-rounds, /markets/range-markets and /markets/track-record are sections of Markets, not markets.
-  if (parts[0] === "markets" && parts[1] && parts[1] !== "range-markets" && parts[1] !== "quick-rounds" && parts[1] !== "browse" && parts[1] !== "track-record") {
+  // A market's own page: /markets/12. (/markets on its own, and the old Markets sections, were moved above.)
+  if (parts[0] === "markets" && parts[1]) {
     return {
       page: "Markets",
       marketId: decodeRoutePath(parts.slice(1).join("/")),
@@ -309,7 +281,6 @@ function parseRoutePath(pathname: string): {
 
   const routes: Record<string, Page> = {
     "": "Home",
-    markets: "Markets",
     discover: "Discover",
     search: "Search",
     "my-proposals": "My Proposals",
@@ -430,14 +401,6 @@ export default function App() {
     initialRoute.marketId,
   );
   const [verificationMarketId, setVerificationMarketId] = useState<string | null>(initialRoute.verificationMarketId);
-  // The Markets page's sections each have their own address: /markets/quick-rounds, /markets and /markets/propose.
-  const [marketsSection, setMarketsSection] = useState<"quick" | "range" | "browse" | "track">(() => marketsSectionFromPath(window.location.pathname));
-  // The market category is part of the address (/markets?category=sports), so a refresh or a
-  // shared link opens the same list.
-  const [activeCategory, setActiveCategory] =
-    useState<MarketFilter>(() => categoryFromSearch(window.location.search) ?? "All Markets");
-  const [search, setSearch] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   // A proposal an AI assistant prepared (/my-proposals/propose?question=...&via=agent) opens the form filled in.
   const [agentProposalDraft, setAgentProposalDraft] = useState(() =>
@@ -457,7 +420,7 @@ export default function App() {
     } catch { return /^[A-Za-z0-9_-]{4,64}$/.test(fromLink) ? fromLink : ""; }
   });
   const [referralActionLoading, setReferralActionLoading] = useState(false);
-  // The originating route for market detail and verification views. Direct links fall back to Markets.
+  // The originating route for market detail and verification views. Direct links fall back to Discover.
   const returnHashRef = useRef<string | null>(null);
 
   const queryClient = useQueryClient();
@@ -592,13 +555,13 @@ export default function App() {
     if (workspace) {
       const icon = workspace.page === "Support Admin" ? LifeBuoy : ShieldCheck;
       const items: NavItem[] = [{ label: workspace.page, icon }];
-      if (workspace.alsoOpens.includes("Markets")) items.push({ label: "Markets", icon: ChartNoAxesCombined });
+      if (workspace.alsoOpens.includes("Discover")) items.push({ label: "Discover", icon: Compass });
       if (guideKind) items.push({ label: "Guide", icon: BookOpen });
       return items;
     }
     const items: NavItem[] = [
       { label: "Home", icon: House },
-      { label: "Markets", icon: ChartNoAxesCombined },
+      { label: "Discover", icon: Compass },
       { label: "My Proposals", icon: FileText },
       { label: "Portfolio", icon: BriefcaseBusiness },
       { label: "Leaderboard", icon: Medal },
@@ -755,6 +718,9 @@ export default function App() {
         const hashPath = window.location.hash.slice(1) || "/";
         window.history.replaceState({}, "", `${hashPath}${window.location.search}`);
       }
+      // An old Markets page address (a saved link, or Back to an old visit) moves to where that part lives now.
+      const moved = legacyMarketsRedirect(window.location.pathname);
+      if (moved) window.history.replaceState(window.history.state, "", withQuery(moved, window.location.search));
       const route = parseRoutePath(window.location.pathname);
       // A remembered card (see ui/returnToCard) is kept while a market or its verification page is open and while
       // coming back to the list it was opened from; going anywhere else forgets it.
@@ -763,10 +729,6 @@ export default function App() {
       setPage(route.page);
       setSelectedMarketId(route.marketId);
       setVerificationMarketId(route.verificationMarketId);
-      setMarketsSection(marketsSectionFromPath(window.location.pathname));
-      const categoryInUrl = categoryFromSearch(window.location.search);
-      if (route.page === "Markets" && categoryInUrl) setActiveCategory(categoryInUrl);
-      setMobileMenuOpen(false);
       // Back/Forward returns to where the user was on that page. Data is cached, so the page
       // is already full height when this runs.
       const savedScroll = event ? (window.history.state as { scrollY?: unknown } | null)?.scrollY : undefined;
@@ -802,20 +764,7 @@ export default function App() {
     setMeta('meta[property="og:url"]', canonical);
   }, [page, selectedMarketId, publishedMarkets]);
 
-  // Keep ?category= in the address while browsing Markets.
-  useEffect(() => {
-    if (page !== "Markets" || selectedMarketId || verificationMarketId || marketsSection !== "browse") return;
-    if (window.location.pathname.replace(/\/$/, "") !== "/markets") return;
-    const params = new URLSearchParams(window.location.search);
-    if (activeCategory === "All Markets") params.delete("category");
-    else params.set("category", categorySlug(activeCategory));
-    const query = params.toString();
-    const next = `/markets${query ? `?${query}` : ""}`;
-    if (`${window.location.pathname}${window.location.search}` !== next) window.history.replaceState(window.history.state, "", next);
-  }, [page, activeCategory, selectedMarketId, verificationMarketId, marketsSection]);
-
-  // Back to Home from a market opened there: the same scroll position, before the page is shown. (The Markets list
-  // puts the card back itself, see MarketsPage.)
+  // Back to Home or Discover from a market opened there: the same scroll position, before the page is shown.
   useLayoutEffect(() => {
     if (page === "Markets" || selectedMarketId || verificationMarketId) return;
     const saved = spotFor(window.location.pathname);
@@ -883,20 +832,10 @@ export default function App() {
     : null;
 
   function navigateTo(nextPage: Page) {
-    // Tapping Markets in the menu while a market opened from the Markets list is on screen goes back to that list,
-    // at the card it was opened from (owner, 15 Dec 2026).
-    const openRoute = parseRoutePath(window.location.pathname);
-    const cardList = spotPath();
-    if (nextPage === "Markets" && (openRoute.marketId || openRoute.verificationMarketId) && cardList?.startsWith("/markets")) {
-      setMobileMenuOpen(false);
-      goBackToMarkets();
-      return;
-    }
     returnHashRef.current = null;
-    if (nextPage === "Home" || nextPage === "Markets" || nextPage === "Discover" || nextPage === "Search") {
+    if (nextPage === "Home" || nextPage === "Discover" || nextPage === "Search") {
       void loadMarkets();
     }
-    setMobileMenuOpen(false);
 
     // Start prefetching in the background, but never make navigation wait for the network.
     // The destination renders immediately and its query hooks show cached data or their own
@@ -904,7 +843,6 @@ export default function App() {
     void prefetchPageData(queryClient, nextPage, addressRef.current);
 
     setProposalMessage("");
-    // Search text and category stay as the user left them, so returning to Markets shows the same list.
     setReferralMessage("");
     window.dispatchEvent(new Event("asset-oracle:navigation-start"));
     navigatePath(pathForPage(nextPage), { scrollTop: true });
@@ -912,7 +850,7 @@ export default function App() {
 
   function rememberReturnLocation(marketId?: string) {
     const currentRoute = parseRoutePath(window.location.pathname);
-    // Avoid stacking detail pages as return destinations; direct links use the Markets fallback.
+    // Avoid stacking detail pages as return destinations; direct links go back to Discover.
     if (currentRoute.marketId || currentRoute.verificationMarketId) {
       returnHashRef.current = null;
       return;
@@ -933,7 +871,7 @@ export default function App() {
 
   function goBackToMarkets() {
     // Return to the actual originating route. A directly opened detail/verification link has no in-app origin.
-    const returnHash = returnHashRef.current || "/markets";
+    const returnHash = returnHashRef.current || "/discover";
     returnHashRef.current = null;
     // Back to the card it was opened from, when there is one; otherwise the list starts at its top.
     navigatePath(returnHash, { scrollTop: !spotFor(returnHash.split("?")[0] ?? returnHash) });
@@ -943,8 +881,6 @@ export default function App() {
     rememberReturnLocation(market.id);
     navigatePath(`/verify/${encodeURIComponent(marketRouteKey(market))}`, { scrollTop: true });
   }
-
-  const query = search.trim().toLowerCase();
 
   const marketLifecycle = new Map<string, MarketLifecycle>();
   onchainPublishedMarkets.forEach((market, index) => {
@@ -1010,19 +946,6 @@ export default function App() {
   // Unknown or temporarily unreadable lifecycle states remain visible until chain status is confirmed.
   // Live lists show one AssetClaw market too; liveMarketIds below still covers every live market.
   const liveMarketsShown = oneOpenAssetClaw(liveMarkets, () => true);
-  // One AssetClaw market at a time (owner, 11 Dec 2026): of the open ones, only the soonest to close is listed.
-  const activeMarkets = oneOpenAssetClaw(publishedMarkets.filter(
-    (market) => marketLifecycle.get(market.id)?.status !== MARKET_STATUS.SETTLED,
-  ), (market) => {
-    const lifecycle = marketLifecycle.get(market.id);
-    return lifecycle ? lifecycle.status === MARKET_STATUS.OPEN && lifecycle.closeTime > Math.floor(Date.now() / 1000)
-      : Date.parse(market.closesAt) > Date.now();
-  });
-  const sourceMarkets =
-    activeCategory === "Live" ? liveMarketsShown :
-    activeCategory === "Settled Markets" ? settledMarkets :
-    activeMarkets;
-
   // Each market's on-chain numbers: status, people, pool, YES share and when it was decided.
   function withChainStats(market: DisplayMarket): DisplayMarket {
     const stats = marketLifecycle.get(market.id);
@@ -1050,29 +973,6 @@ export default function App() {
     publishedMarkets.filter((market) => !isRangeMarket(market) && (!liveIds.has(market.id) || liveShownIds.has(market.id))).map(withChainStats),
     marketActivity.data, feeDecimals,
   );
-
-  const filteredMarkets = sourceMarkets
-    .filter((market) => {
-      const matchesCategory =
-        activeCategory === "All Markets" ||
-        activeCategory === "Live" ||
-        activeCategory === "Settled Markets" ||
-        (activeCategory === "Digital Assets" ? String(market.category) === "Digital Assets" : market.category === activeCategory);
-
-      // Every word must appear somewhere: the question, category, description, asset symbol or "#12".
-      const haystack = `${market.question} ${market.category} ${market.label} ${market.description} ${market.symbol ?? ""} ${market.onchainMarketId ? `#${market.onchainMarketId}` : ""}`.toLowerCase();
-      const matchesSearch = query.split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
-
-      // All Markets is a public catalogue of every verified publication.
-      // Lifecycle status controls participation, not whether a market can be discovered.
-      return matchesCategory && matchesSearch;
-    })
-    .sort((a, b) => {
-      const idA = a.onchainMarketId ? Number(a.onchainMarketId) : Number.MAX_SAFE_INTEGER;
-      const idB = b.onchainMarketId ? Number(b.onchainMarketId) : Number.MAX_SAFE_INTEGER;
-      return idB - idA;
-    })
-    .map(withChainStats);
 
   async function handleLoadMyProposals(options: { automatic?: boolean } = {}) {
     const requestedAddress = addressRef.current;
@@ -1266,8 +1166,8 @@ export default function App() {
       return (
         <RoleGuidePage
           kind={guideKind}
-          onOpenMarkets={() => navigateTo("Markets")}
-          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
+          onOpenMarkets={() => navigateTo("Discover")}
+          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/?sub=quick-rounds") : undefined}
         />
       );
     }
@@ -1290,8 +1190,8 @@ export default function App() {
       const market = findMarketByRouteKey(publishedMarkets, verificationMarketId);
       if (!market) return <div className="empty-state"><h3>Verification record unavailable</h3><p>This market has not been found in the published market records.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back to settled markets</button></div>;
       const record = marketLifecycle.get(market.id);
-      if (!record || record.status !== MARKET_STATUS.SETTLED) return <div className="empty-state"><h3>Market not confirmed as settled</h3><p>Verification details are shown only after the on-chain market status confirms settlement.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back to markets</button></div>;
-      return <MarketVerificationPage market={market} outcome={record.outcome} resolvedAt={record.resolvedAt} evidenceHash={record.evidenceHash} evidenceSource={record.evidenceSource} managerAddress={market.onchainManagerAddress} onBack={goBackToMarkets} backLabel={returnHashRef.current === "/" ? "Back to home" : "Back to markets"} />;
+      if (!record || record.status !== MARKET_STATUS.SETTLED) return <div className="empty-state"><h3>Market not confirmed as settled</h3><p>Verification details are shown only after the on-chain market status confirms settlement.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back</button></div>;
+      return <MarketVerificationPage market={market} outcome={record.outcome} resolvedAt={record.resolvedAt} evidenceHash={record.evidenceHash} evidenceSource={record.evidenceSource} managerAddress={market.onchainManagerAddress} onBack={goBackToMarkets} backLabel={returnHashRef.current === "/" ? "Back to home" : "Back"} />;
     }
 
     if (selectedMarketId && marketsLoading) {
@@ -1339,7 +1239,7 @@ export default function App() {
             return { hasSideStake: true, yesPercent, noPercent: 100 - yesPercent };
           })()}
           onBack={goBackToMarkets}
-          backLabel={returnHashRef.current === "/" ? "Back to home" : "Back to markets"}
+          backLabel={returnHashRef.current === "/" ? "Back to home" : "Back"}
         />
       );
     }
@@ -1354,8 +1254,19 @@ export default function App() {
             type="button"
             onClick={goBackToMarkets}
           >
-            Back to markets
+            Back
           </button>
+        </div>
+      );
+    }
+
+    // /markets/<id> for a market that isn't published: the list page that used to be here is gone (22 Dec 2026).
+    if (page === "Markets") {
+      return (
+        <div className="empty-state">
+          <h3>Market not found</h3>
+          <p>This market is unavailable or has not been published.</p>
+          <button className="primary-button" type="button" onClick={() => navigateTo("Discover")}>Go to Discover</button>
         </div>
       );
     }
@@ -1383,9 +1294,10 @@ export default function App() {
 
     if (page === "Discover") {
       return (
-        <DiscoverPage markets={homeMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
+        <DiscoverPage markets={homeMarkets} otherMarkets={homeRailMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))} marketsLoading={marketsLoading || !lifecycleKnown}
-          marketsError={marketsError} onRetryMarkets={() => void loadMarkets(true)} onOpenMarket={openMarket} onVerify={openVerification} />
+          marketsError={marketsError} onRetryMarkets={() => void loadMarkets(true)} onOpenMarket={openMarket} onVerify={openVerification}
+          onOpenVerificationById={(marketId) => { rememberReturnLocation(marketId); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }} />
       );
     }
 
@@ -1394,38 +1306,6 @@ export default function App() {
         <SearchPage markets={homeRailMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))} marketsLoading={marketsLoading || !lifecycleKnown}
           onOpenMarket={openMarket} onVerify={openVerification} />
-      );
-    }
-
-    if (page === "Markets") {
-      return (
-        <MarketsPage
-          categories={categories}
-          activeCategory={activeCategory}
-          search={search}
-          // Soccer, basketball, NFL, hockey, UFC and tennis markets live on Home's Sports tabs (owner, 22 Dec 2026).
-          markets={filteredMarkets.filter((market) => !isRangeMarket(market) && !isHomeSportsMarket(market))}
-          closingSoonMarkets={activeMarkets.filter((market) => !isRangeMarket(market) && !isHomeSportsMarket(market))}
-          rangeMarkets={publishedMarkets.filter(isRangeMarket).map(withChainStats)}
-          liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
-          settledMarketIds={new Set(settledMarkets.map((market) => market.id))}
-          marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
-          marketEvidenceSources={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.evidenceSource ?? ""]))}
-          onVerify={openVerification}
-          marketsLoading={marketsLoading}
-          marketsError={marketsError}
-          proposalMessage={proposalMessage}
-          walletConnected={Boolean(wallet)}
-          onConnect={openWalletHelp}
-          onCategoryChange={setActiveCategory}
-          onSearchChange={setSearch}
-          onTrackProposal={() => navigateTo("My Proposals")}
-          onRetryMarkets={() => void loadMarkets(true)}
-          onOpenMarket={openMarket}
-          section={marketsSection}
-          onSectionChange={(section) => navigatePath(section === "range" ? "/markets/range-markets" : section === "quick" ? "/markets/quick-rounds" : section === "track" ? "/markets/track-record" : "/markets")}
-          onOpenVerificationById={(marketId) => { rememberReturnLocation(marketId); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }}
-        />
       );
     }
 
@@ -1693,12 +1573,10 @@ export default function App() {
         navItems={navItems}
         wallet={wallet}
         walletBusy={walletBusy}
-        mobileMenuOpen={mobileMenuOpen}
         onNavigate={navigateTo}
         onConnect={openWalletHelp}
         onOpenAccount={() => void handleOpenAccount()}
         onDisconnect={() => void handleDisconnectWallet()}
-        onToggleMobileMenu={() => setMobileMenuOpen((open) => !open)}
         onOpenMarketById={(marketId) => navigatePath(pathForPage("Markets", String(marketId)), { scrollTop: true })}
       />
 
@@ -1714,7 +1592,7 @@ export default function App() {
       <ParlaySlipBar />
 
       <main key={page} className="page-content">
-        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Markets")} />
+        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Discover")} />
         <Suspense fallback={<RoleCheckSkeleton />}>
           {renderContent()}
         </Suspense>
@@ -1727,7 +1605,7 @@ export default function App() {
         pathFor={pathForPage}
         onNavigate={navigateTo}
         onOpenHelp={() => setHelpOpen(true)}
-        onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
+        onOpenTrackRecord={() => navigatePath("/discover/track-record")}
       />
 
 
@@ -1761,7 +1639,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p>Open <strong>Markets</strong>. <strong>Quick Rounds</strong> are 5-minute up/down rounds on coin and gold prices; collect their wins on the Quick Rounds card. <strong>Browse</strong> lists every published market, with search and category filters. <strong>Propose</strong> lets you suggest a market.</p>
+                  <p><strong>Home</strong> shows trending markets and every live market by category; <strong>Crypto</strong> holds <strong>Quick Rounds</strong> (5-minute up/down rounds on coin and gold prices) and <strong>Range Markets</strong>. <strong>Discover</strong> lists every market by category, with markets waiting for a result and the track record at the end. Every page is in the menu under the wallet button. <strong>My Proposals</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">
