@@ -2,7 +2,8 @@
  * The category row at the top of Home (owner, 22 Dec 2026): Live, Crypto, Sports, RWA, Economics, Culture, Weather
  * and Community, in that order, on one line that scrolls sideways. A tap shows that category's live markets in the
  * card below. A category's subcategories show as a second row once it is picked; an empty list shows none.
- * Crypto (owner, 22 Dec 2026): Quick Rounds, Range Markets, 15 minutes, 24 hours, 7 days and NFT.
+ * Crypto (owner, 22 Dec 2026): Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped the
+ * same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  */
 import { isCommunityMarket } from "../utils/communityMarket";
 import { digitalAssetGroupOf, regionalGroupOf } from "../utils/marketGroups";
@@ -35,7 +36,6 @@ export type HomeCategory = {
 const sourceOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
 // Same test as utils/outcomeGroups isRangeMarket: a range set's markets share a "range:" group key.
 const isRange = (market: HomeCategoryMarket) => String(market.resolutionRule?.query?.groupKey ?? "").trim().toLowerCase().startsWith("range:");
-const periodOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.query?.period ?? "").trim().toLowerCase();
 const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetclaw"
   && String(market.resolutionRule?.query?.tokenSymbol ?? "").trim().toUpperCase() !== "WNT";
 
@@ -47,11 +47,8 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },
     { key: "range", label: "Range Markets", view: "range" },
-    // 15-minute markets on Bitcoin, Ethereum, Solana, HYPE, Zcash, XRP and XRWA: the server marks them with query.period "15m".
-    { key: "15m", label: "15 minutes", matches: (market) => periodOf(market) === "15m" },
     // Regional tokens (WKC, GTAN, TAT, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
-    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market)
-      && periodOf(market) !== "15m" && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
+    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
     { key: "7d", label: "7 days", matches: (market) => !isRange(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },

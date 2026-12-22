@@ -7,7 +7,7 @@ import {
 } from "../src/utils/priceFeed.ts";
 
 test("each coin reads its own market on each exchange", () => {
-  assert.deepEqual(Object.keys(FEED_MARKETS), ["btc", "eth", "gold", "sol", "bnb"]);
+  assert.deepEqual(Object.keys(FEED_MARKETS), ["btc", "eth", "gold", "sol", "bnb", "zec", "hype", "xrp"]);
   assert.match(coinbaseCandlesUrl("bnb"), /products\/BNB-USD\/candles\?granularity=60$/);
   assert.match(coinbaseCandlesUrl("gold"), /PAXG-USD/);
   assert.match(binanceCandlesUrl("sol"), /symbol=SOLUSDT&interval=1m&limit=60$/);

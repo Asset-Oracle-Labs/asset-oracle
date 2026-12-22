@@ -18,6 +18,9 @@ export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: st
   gold: { coinbase: "PAXG-USD", binance: "PAXGUSDT" },
   sol: { coinbase: "SOL-USD", binance: "SOLUSDT" },
   bnb: { coinbase: "BNB-USD", binance: "BNBUSDT" },
+  zec: { coinbase: "ZEC-USD", binance: "ZECUSDT" },
+  hype: { coinbase: "HYPE-USD", binance: "HYPEUSDT" },
+  xrp: { coinbase: "XRP-USD", binance: "XRPUSDT" },
 };
 
 /**
@@ -30,6 +33,9 @@ export const CHART_SOURCES: Record<QuickAssetKey, [FeedSource, FeedSource]> = {
   gold: ["Binance", "Coinbase"],
   sol: ["Coinbase", "Binance"],
   bnb: ["Coinbase", "Binance"],
+  zec: ["Coinbase", "Binance"],
+  hype: ["Coinbase", "Binance"],
+  xrp: ["Coinbase", "Binance"],
 };
 
 /** How many candles the chart shows: the last hour of 1-minute candles, or the last 5 hours of 5-minute ones. */
