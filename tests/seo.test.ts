@@ -28,7 +28,9 @@ test("testnet robots.txt has no sitemap", () => {
 test("the sitemap lists only public pages", () => {
   const xml = sitemapXml(MAINNET, "2026-11-20");
   assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/</loc>"));
-  assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/markets</loc>"));
+  assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/discover</loc>"));
+  // The Markets list page was removed (22 Dec 2026); its address is no longer listed.
+  assert.ok(!xml.includes("<loc>https://assetoracleapp.xyz/markets</loc>"));
   assert.ok(xml.includes("<loc>https://assetoracleapp.xyz/developers</loc>"));
   assert.ok(!xml.includes("/portfolio") && !xml.includes("/admin"));
 });

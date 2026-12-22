@@ -11,7 +11,8 @@ export function isViewOnlyWalletRole(role: string | null | undefined, isOwner: b
   return !isOwner && role === "REGIONAL_CREATOR";
 }
 
-/** Pages a team wallet may open besides its own workspace page: the Support admin wallet also browses Markets. */
+/** Pages a team wallet may open besides its own workspace page: the Support admin wallet also browses Discover (it browsed
+ * the Markets page until that was removed, 22 Dec 2026). */
 export function workspaceExtraPages(role: string | null | undefined): readonly string[] {
-  return role === "REGIONAL_CREATOR" ? ["Markets"] : [];
+  return role === "REGIONAL_CREATOR" ? ["Discover"] : [];
 }

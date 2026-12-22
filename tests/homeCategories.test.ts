@@ -33,11 +33,14 @@ test("each Home category shows its own markets", () => {
   assert.deepEqual(labels("community"), ["Regional human-validation"]);
 });
 
-test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays gone; the top-right menu still lists every page", () => {
+test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays gone; the wallet button's menu lists every page", () => {
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /BottomNav/);
   assert.doesNotMatch(readFileSync("src/components/Nav.tsx", "utf8"), /bottom-navigation/);
-  assert.match(readFileSync("src/components/Header.tsx", "utf8"), /<MobileNav\s+items=\{navItems\}/);
+  const header = readFileSync("src/components/Header.tsx", "utf8");
+  assert.match(header, /<AccountMenu items=\{navItems\} page=\{page\} onNavigate=\{onNavigate\} \/>/);
+  // One menu (owner, 22 Dec 2026): the row of page links and the phone menu button are gone.
+  assert.doesNotMatch(header, /DesktopNav|MobileNav|mobile-menu-button/);
 });
 
 test("Crypto's subcategories: All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT", () => {
@@ -112,7 +115,7 @@ test("a category with subcategories opens on All; one without opens on none", ()
   assert.equal(defaultSubcategoryKey("culture"), null);
 });
 
-test("soccer, basketball, NFL, hockey, UFC and tennis markets moved off the Markets page to Home (owner, 22 Dec 2026)", async () => {
+test("soccer, basketball, NFL, hockey, UFC and tennis markets live on Home's Sports tabs (owner, 22 Dec 2026)", async () => {
   const { isHomeSportsMarket } = await import("../src/utils/marketGroups.ts");
   const game = (sport: string | null, sourceId: string) => ({ question: "Will the home side win?", category: "Sports", sport, resolutionRule: { sourceId, query: {} } });
   for (const [sport, source] of [["football", "football-data"], [null, "api-nba"], ["american-football", "api-american-football"], [null, "api-hockey"], ["mma", "api-mma"], ["tennis", "livetennisapi"]] as const) {
@@ -120,9 +123,6 @@ test("soccer, basketball, NFL, hockey, UFC and tennis markets moved off the Mark
   }
   assert.equal(isHomeSportsMarket(game("cricket", "cricketdata")), false);
   assert.equal(isHomeSportsMarket({ question: "Bitcoin", category: "Digital Assets", resolutionRule: { sourceId: "coingecko", query: {} } }), false);
-  const app = readFileSync("src/App.tsx", "utf8");
-  assert.match(app, /markets=\{filteredMarkets\.filter\(\(market\) => !isRangeMarket\(market\) && !isHomeSportsMarket\(market\)\)\}/);
-  assert.match(app, /closingSoonMarkets=\{activeMarkets\.filter\(\(market\) => !isRangeMarket\(market\) && !isHomeSportsMarket\(market\)\)\}/);
   // Home lists every one of them under the Sports tabs.
   assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /category\.key === "sports" \? \([\s\S]*?<HomeSportsMarkets markets=\{inCategory\}/);
 });

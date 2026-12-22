@@ -24,9 +24,8 @@ function onlyMoves(block: string): boolean {
   return props.length > 0 && props.every((prop) => prop === "opacity" || prop === "transform");
 }
 
-test("Home's Trending dot and the hot Right now card pulse on their own layer", () => {
+test("Home's Trending dot pulses on its own layer", () => {
   assert.ok(onlyMoves(keyframes(css("src/pages/homeCategories.css"), "home-rail-pulse")));
-  assert.ok(onlyMoves(keyframes(css("src/components/RightNowRail.css"), "right-now-glow")));
 });
 
 test("card rings turn a wrapper, so their glow is drawn once", () => {
@@ -48,9 +47,9 @@ test("a live update re-checks only the card it happened in", () => {
   assert.match(fit, /!sameWords\(card\)/);
 });
 
-test("the sideways Markets row draws more cards as the swipe nears them, and small batches otherwise", () => {
+test("a sideways row of market cards draws more cards as the swipe nears them, and small batches otherwise", () => {
   const hook = readFileSync("src/hooks/useProgressiveCount.ts", "utf8");
   assert.match(hook, /const BACKGROUND_STEP = 12;/);
   assert.match(hook, /rowElement\?\.addEventListener\("scroll", onRowScroll, \{ passive: true \}\)/);
-  assert.match(readFileSync("src/pages/MarketsPage.tsx", "utf8"), /useProgressiveCount\(gridItems\.length, listKey, \{ row: gridRow \}\)/);
+  assert.match(readFileSync("src/components/MarketCardRow.tsx", "utf8"), /useProgressiveCount\(markets\.length, listKey, \{ row \}\)/);
 });

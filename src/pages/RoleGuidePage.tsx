@@ -143,7 +143,7 @@ function OwnerGuide() {
         </ul>
       </Section>
       <Section title="Headline markets">
-        <p>Headline markets sit at the top of the Markets page, above everything else. Pick the ones people talk about: a central-bank decision, the naira, Bitcoin against gold, a big match.</p>
+        <p>Headline markets get their own row on Discover, with the market of the day first. Pick the ones people talk about: a central-bank decision, the naira, Bitcoin against gold, a big match.</p>
         <ol>
           <li>Open the market's page.</li>
           <li>Tap <strong>Pin as headline</strong> under the stakes. Tap <strong>Remove from headlines</strong> to take it off.</li>

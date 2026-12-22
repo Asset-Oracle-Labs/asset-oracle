@@ -1,16 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { ALL_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
+import { ALL_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
 import { useFitCards } from "../hooks/useFitCards";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
-import { RangeMarketsSection } from "./MarketsPage";
+import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
 import {
   Activity,
@@ -63,7 +63,7 @@ export type DisplayMarket = {
   oddsYes?: number | null;
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
-  /** Pinned by the owner as a headline market (shown first on the Markets page). */
+  /** Pinned by the owner as a headline market (shown in Discover's Headline markets row). */
   headlineAt?: string | null;
   /** Deep audit D1: a player could move this market's number, so it carries a label and stake caps. */
   influence?: import("../utils/marketInfluence").MarketInfluence | null;
@@ -82,7 +82,7 @@ type HomePageProps = {
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
   /** Mainnet: the "Connect your AI" row, at the top of Home. */
   onOpenAgents?: () => void;
-  /** For Crypto > Range Markets, shown as on the Markets page. */
+  /** For Crypto > Range Markets. */
   rangeMarkets: DisplayMarket[];
   settledMarketIds: Set<string>;
   marketOutcomes: Map<string, number>;
@@ -206,13 +206,19 @@ export default function HomePage({
   onRetryMarkets,
 }: HomePageProps) {
   // "All markets" opens on Crypto > All (owner, 22 Dec 2026: Live left the category row for the top row's Live tab).
-  const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>(HOME_CATEGORIES[0].key);
-  const [subKey, setSubKey] = useState<string | null>(defaultSubcategoryKey(HOME_CATEGORIES[0].key));
+  // An old Markets link (/markets/quick-rounds, /markets/range-markets) opens Crypto > Quick Rounds or Range Markets.
+  const [start] = useState(() => homeStartFromSearch(typeof window === "undefined" ? "" : window.location.search));
+  const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>(start.categoryKey);
+  const [subKey, setSubKey] = useState<string | null>(start.subKey);
+  const allMarketsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (start.fromLink) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [start.fromLink]);
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
   const sub = subKey ? category.subcategories.find((item) => item.key === subKey) ?? null : null;
   const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
   const placeLabel = sub && sub.key !== ALL_SUBCATEGORY_KEY ? `${category.label} ${sub.label}` : category.label;
-  // Every card on Home is fitted to its size, as on the Markets page.
+  // Every card on Home is fitted to its size.
   useFitCards();
 
   return (
@@ -222,7 +228,7 @@ export default function HomePage({
       <HomeMarketRail markets={railMarkets} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
         marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onOpenMarket={onOpenMarket} onVerify={onVerify} />
 
-      <section className="home-all-markets" aria-labelledby="home-all-markets-title">
+      <section className="home-all-markets" aria-labelledby="home-all-markets-title" ref={allMarketsRef}>
         <h2 id="home-all-markets-title" className="home-all-markets-title">All markets</h2>
         <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(defaultSubcategoryKey(key)); }} />
         <HomeSubcategoryStrip category={category} active={sub?.key ?? null} onSelect={setSubKey} />
@@ -245,7 +251,7 @@ export default function HomePage({
         ) : inCategory.length === 0 ? (
           <div className="featured-market-placeholder" role="status"><strong>{`No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
-          // Sports markets live here, not on the Markets page (owner, 22 Dec 2026): each match as one card.
+          // Sports markets live here (owner, 22 Dec 2026): each match as one card.
           <HomeSportsMarkets markets={inCategory} onOpenMarket={onOpenMarket} />
         ) : (
           <MarketCardRow markets={inCategory} listKey={`category:${categoryKey}:${sub?.key ?? ""}`} liveMarketIds={liveMarketIds}

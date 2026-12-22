@@ -9,7 +9,7 @@ import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 type FooterProps = {
   pathFor: (page: Page) => string;
   onNavigate: (page: Page) => void;
-  /** Milestone 4: the public track record (a section of Markets). */
+  /** Milestone 4: the public track record (at the bottom of Discover). */
   onOpenTrackRecord?: () => void;
   onOpenHelp: () => void;
 };
@@ -20,7 +20,7 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
   {
     title: "Product",
     links: [
-      { label: "Markets", page: "Markets" },
+      { label: "Discover", page: "Discover" },
       { label: "Referrals", page: "Referrals" },
       { label: "Developers", page: "Developers" },
       // The Ambassador page is linked only here, so people who apply came looking for it (owner, 21 Dec 2026).
@@ -169,7 +169,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
                 ))}
                 {onOpenTrackRecord && (
                   <li>
-                    <a href="/markets/track-record" onClick={(event) => {
+                    <a href="/discover/track-record" onClick={(event) => {
                       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
                       onOpenTrackRecord();
