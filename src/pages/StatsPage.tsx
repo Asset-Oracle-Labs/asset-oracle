@@ -9,6 +9,7 @@ import "./sitePages.css";
 import "../components/engagement/engagement.css";
 import "./milestone4Pages.css";
 import { NETWORK } from "../config/network";
+import PointsCard from "../components/PointsCard";
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 const categoryName = (category: string) => (category === "RWA" ? "RWA" : category);
@@ -54,11 +55,11 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
       {stats.isError && <div className="empty-state" role="alert"><h3>Stats unavailable</h3><p>Try again in a minute.</p></div>}
       {data && <>
         {/* Your own win rate, predictions, streak and badges are on Portfolio's Overview (owner, 22 Dec 2026), so this tab
-            shows them only for someone else's stats link. */}
-        {(!own || !NETWORK.isTestnet) && <div className="stats-cards">
-          {!own && <article><span><Target size={15} aria-hidden="true" /> Win rate</span><strong>{data.winRate === null ? "–" : `${data.winRate}%`}</strong><p>{data.wins} of {data.settled} results right</p></article>}
-          {!own && <article><span><BarChart3 size={15} aria-hidden="true" /> Predictions</span><strong>{data.predictions}</strong><p>{data.predictions - data.settled} still open or refunded</p></article>}
-          {!own && <article><span><Flame size={15} aria-hidden="true" /> Streak</span><strong>{data.currentStreak}</strong><p>Best: {data.bestStreak} in a row</p></article>}
+            shows them only for someone else's stats link. Your own practice balance (mainnet) comes after Best calls. */}
+        {!own && <div className="stats-cards">
+          <article><span><Target size={15} aria-hidden="true" /> Win rate</span><strong>{data.winRate === null ? "–" : `${data.winRate}%`}</strong><p>{data.wins} of {data.settled} results right</p></article>
+          <article><span><BarChart3 size={15} aria-hidden="true" /> Predictions</span><strong>{data.predictions}</strong><p>{data.predictions - data.settled} still open or refunded</p></article>
+          <article><span><Flame size={15} aria-hidden="true" /> Streak</span><strong>{data.currentStreak}</strong><p>Best: {data.bestStreak} in a row</p></article>
           {!NETWORK.isTestnet && <article><span><Award size={15} aria-hidden="true" /> Practice</span><strong>{data.practice.balance.toLocaleString()}</strong><p>{data.practice.wins} of {data.practice.settled} practice picks right</p></article>}
         </div>}
 
@@ -70,23 +71,10 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
         </section>}
 
         {own && data.bestCalls.length === 0 && data.categories.length === 0 && (
-          <p className="m4-note">Your best calls and results by category show here once your predictions settle. Win rate, streak and badges are on Overview.</p>
+          <p className="m4-note">Your results by category and best calls show here once your predictions settle. Win rate, streak and badges are on Overview.</p>
         )}
 
-        {data.bestCalls.length > 0 && (
-          <section className="stats-section">
-            <h2>Best calls</h2>
-            <ul className="stats-list">
-              {data.bestCalls.map((call) => (
-                <li key={call.marketId}>
-                  <button type="button" onClick={() => onOpenMarket(call.marketId)}>{call.question}</button>
-                  <span>{call.side} · only {call.crowdWithYou}% of the crowd agreed</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
+        {/* Order on your own My stats (owner, 22 Dec 2026): By category, then Points (moved here from Overview), then Best calls. */}
         {data.categories.length > 0 && (
           <section className="stats-section">
             <h2>By category</h2>
@@ -113,6 +101,26 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
             </ul>
           </section>
         )}
+
+        {own && <PointsCard address={wallet} />}
+
+        {data.bestCalls.length > 0 && (
+          <section className="stats-section">
+            <h2>Best calls</h2>
+            <ul className="stats-list">
+              {data.bestCalls.map((call) => (
+                <li key={call.marketId}>
+                  <button type="button" onClick={() => onOpenMarket(call.marketId)}>{call.question}</button>
+                  <span>{call.side} · only {call.crowdWithYou}% of the crowd agreed</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {own && !NETWORK.isTestnet && <div className="stats-cards">
+          <article><span><Award size={15} aria-hidden="true" /> Practice</span><strong>{data.practice.balance.toLocaleString()}</strong><p>{data.practice.wins} of {data.practice.settled} practice picks right</p></article>
+        </div>}
       </>}
     </section>
   );

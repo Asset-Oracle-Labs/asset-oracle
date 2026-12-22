@@ -19,7 +19,7 @@ const LABELS: Record<string, string> = {
   ADJUSTMENT: "Adjustments",
 };
 
-/** Portfolio Overview: this season's points, all-time points, tier, progress to the next tier, and the holder booster. */
+/** My stats (moved from Portfolio Overview, owner 22 Dec 2026): this season's points, all-time points, tier, progress to the next tier, and the holder booster. */
 export default function PointsCard({ address }: { address: string }) {
   const summary = useQuery({ queryKey: ["points-summary", address.toLowerCase()], queryFn: () => getPointsSummary(address), staleTime: 60_000 });
   const data = summary.data;
