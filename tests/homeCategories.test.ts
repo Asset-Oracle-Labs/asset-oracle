@@ -99,10 +99,11 @@ test("Sports tabs (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UF
   assert.deepEqual(tab("tennis"), ["Sinner v Alcaraz"]);
 });
 
-test("tapping Crypto or Sports opens on All; categories without subcategories open on none", () => {
+test("a category with subcategories opens on All; one without opens on none", () => {
   assert.equal(defaultSubcategoryKey("crypto"), "all");
   assert.equal(defaultSubcategoryKey("sports"), "all");
-  assert.equal(defaultSubcategoryKey("rwa"), null);
+  assert.equal(defaultSubcategoryKey("rwa"), "all");
+  assert.equal(defaultSubcategoryKey("culture"), null);
 });
 
 test("soccer, basketball, NFL, hockey, UFC and tennis markets moved off the Markets page to Home (owner, 22 Dec 2026)", async () => {
@@ -147,4 +148,17 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   const order = ["<ConnectAiLine", "<HomeMarketRail", "All markets</h2>", "<HomeCategoryStrip"].map((needle) => home.indexOf(needle));
   assert.ok(order.every((at) => at > 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
+});
+
+test("RWA, Economics and Weather tabs (owner, 22 Dec 2026), empty until the owner says what goes under each", () => {
+  const tabs = (key: string) => HOME_CATEGORIES.find((category) => category.key === key)!.subcategories.map((sub) => sub.label);
+  assert.deepEqual(tabs("rwa"), ["All", "Stock", "Yield", "Fintech", "Commodities", "Wealth"]);
+  assert.deepEqual(tabs("economics"), ["All", "Inflation", "Interest rate", "Unemployment"]);
+  assert.deepEqual(tabs("weather"), ["All", "Temperature", "Climate"]);
+  const markets = [market("RWA", "rwa-pipe"), market("Economics", "fred"), market("Regional", "open-meteo", { kind: "temperature_2m_max" })];
+  assert.equal(marketsInHomeCategory(markets, "rwa", "all").length, 1);
+  assert.equal(marketsInHomeCategory(markets, "rwa", "stock").length, 0);
+  assert.equal(marketsInHomeCategory(markets, "economics", "inflation").length, 0);
+  assert.equal(marketsInHomeCategory(markets, "weather", "all").length, 1);
+  assert.equal(marketsInHomeCategory(markets, "weather", "temperature").length, 0);
 });
