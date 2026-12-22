@@ -282,7 +282,7 @@
   border-right-color: #2B5BFF;
   color: var(--text);
 }
-.site-footer-chain-home img { width: 18px; height: 18px; }
+.site-footer-chain-home img { width: 30px; height: 30px; object-fit: contain; }
 .site-footer-chain-home-text { display: flex; flex-direction: column; gap: 6px; line-height: 1.1; }
 .site-footer-chain-label { color: #9DB4FF; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .site-footer-chain-home strong { font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; }
