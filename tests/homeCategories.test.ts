@@ -155,17 +155,68 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("RWA, Economics and Weather tabs (owner, 22 Dec 2026), empty until the owner says what goes under each", () => {
+test("Weather tabs (owner, 22 Dec 2026), empty until the owner says what goes under each", () => {
   const tabs = (key: string) => HOME_CATEGORIES.find((category) => category.key === key)!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs("rwa"), ["All", "Stock", "Yield", "Fintech", "Commodities", "Wealth"]);
-  assert.deepEqual(tabs("economics"), ["All", "Inflation", "Interest rate", "Unemployment"]);
   assert.deepEqual(tabs("weather"), ["All", "Temperature", "Climate"]);
-  const markets = [market("RWA", "rwa-pipe"), market("Economics", "fred"), market("Regional", "open-meteo", { kind: "temperature_2m_max" })];
-  assert.equal(marketsInHomeCategory(markets, "rwa", "all").length, 1);
-  assert.equal(marketsInHomeCategory(markets, "rwa", "stock").length, 0);
-  assert.equal(marketsInHomeCategory(markets, "economics", "inflation").length, 0);
+  const markets = [market("Regional", "open-meteo", { kind: "temperature_2m_max" })];
   assert.equal(marketsInHomeCategory(markets, "weather", "all").length, 1);
   assert.equal(marketsInHomeCategory(markets, "weather", "temperature").length, 0);
+});
+
+// Markets as the generator makes them (testnet, 22 Dec 2026).
+const rule = (question: string, category: string, sourceId: string, query: Record<string, unknown> = {}) =>
+  ({ question, category, resolutionRule: { sourceId, query } });
+const RWA_MARKETS = [
+  rule("Will tokenized Nvidia (NVDAX) trade below 131 USD?", "RWA", "coingecko", { coinId: "nvidia-xstock" }),
+  rule("Will tokenized S&P 500 ETF (SPYX) be above $709?", "RWA", "coingecko", { coinId: "sp500-xstock" }),
+  rule("Will tokenized SpaceX (SPCXX) be above $155?", "RWA", "coingecko", { coinId: "spacex-xstocks" }),
+  rule("Will tokenized Nasdaq 100 ETF (QQQX) be above $687?", "RWA", "coingecko", { coinId: "nasdaq-xstock" }),
+  rule("Will the Tesla (TSLA) tokenized market cap be lower in 7 days?", "RWA", "coinmarketcap-rwa", { rwaSlug: "tesla" }),
+  rule("Will tokenised gold (PAXG) trade above 3,795 USD?", "RWA", "defillama", { chain: "ethereum" }),
+  rule("Will total value locked across DeFiLlama's RWA category exceed 2.87B USD?", "RWA", "defillama"),
+  rule("Will BlackRock BUIDL's total fund value be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "BUIDL" }),
+  rule("Will Franklin BENJI's total fund value be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "BENJI" }),
+  rule("Will Ondo USDY's yield be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "USDY" }),
+  rule("Will Circle USYC's market cap rise?", "RWA", "coinmarketcap-rwa", { cmcSlug: "hashnote-usyc" }),
+  rule("Will Spenda take in more than $2,910,000 in stablecoins this week?", "Regional", "afriflux", { venue: "Spenda" }),
+];
+
+test("RWA tabs: Stock, Commodities, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
+  const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
+  assert.deepEqual(tabs, ["All", "Stock", "Commodities", "Fintech", "Yield", "Wealth"]);
+  const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
+  assert.equal(marketsInHomeCategory(RWA_MARKETS, "rwa", "all").length, RWA_MARKETS.length);
+  assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
+  assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "total value locked"]);
+  assert.deepEqual(under("fintech"), ["Spenda take in"]);
+  assert.deepEqual(under("yield"), ["BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market"]);
+  assert.deepEqual(under("wealth"), []);
+  // A stock with no data feed yet still lands under Stock by its name.
+  assert.equal(marketsInHomeCategory([rule("Will Anthropic's tokenized shares trade above $500?", "RWA", "human-validation")], "rwa", "stock").length, 1);
+  // The stablecoin app markets stay out of the other categories.
+  assert.equal(marketsInHomeCategory(RWA_MARKETS, "culture").length + marketsInHomeCategory(RWA_MARKETS, "weather").length, 0);
+});
+
+test("Economics tabs: Inflation, Interest rate, Treasury, Unemployment, local and international (owner, 22 Dec 2026)", () => {
+  const tabs = HOME_CATEGORIES.find((category) => category.key === "economics")!.subcategories.map((sub) => sub.label);
+  assert.deepEqual(tabs, ["All", "Inflation", "Interest rate", "Treasury", "Unemployment"]);
+  const markets = [
+    rule("Will US CPI inflation be above 2.9%?", "Economics", "bls", { seriesId: "CUUR0000SA0" }),
+    rule("Will Nigeria's inflation this year be above 20%?", "Economics", "imf", { indicator: "PCPIPCH", country: "NGA" }),
+    rule("Will the Fed cut interest rates at its December 2026 meeting?", "Economics", "fred", { seriesId: "DFEDTARU" }),
+    rule("Will the CBN hold its monetary policy rate at the next MPC?", "Economics", "official-release"),
+    rule("Will the US 10-year Treasury yield be higher than 4.99%?", "Economics", "fred", { seriesId: "DGS10" }),
+    rule("Will the US 2-year Treasury yield be higher than 4.81%?", "Economics", "fred", { seriesId: "DGS2" }),
+    rule("Will the US unemployment rate be above 4.4%?", "Economics", "bls", { seriesId: "LNS14000000" }),
+    rule("Will 1 USD buy more than 1,500 NGN on the next daily rate?", "Economics", "exchangerate", { base: "USD", quote: "NGN" }),
+    rule("Will the VIX close higher than 20.38?", "Economics", "fred", { seriesId: "VIXCLS" }),
+  ];
+  const under = (sub: string) => marketsInHomeCategory(markets, "economics", sub).map((item) => item.question);
+  assert.equal(under("all").length, markets.length);
+  assert.deepEqual(under("inflation"), [markets[0].question, markets[1].question]);
+  assert.deepEqual(under("interest-rate"), [markets[2].question, markets[3].question]);
+  assert.deepEqual(under("treasury"), [markets[4].question, markets[5].question]);
+  assert.deepEqual(under("unemployment"), [markets[6].question]);
 });
 
 test("Live's tab carries a blinking green dot, like Trending's (owner, 22 Dec 2026)", () => {

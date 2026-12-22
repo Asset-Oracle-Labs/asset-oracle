@@ -26,6 +26,8 @@ const BY_COIN_ID: Record<string, BrandLogo> = {
   "apple-xstock": logo("apple", "Apple"),
   "sp500-xstock": logo("spy", "S&P 500"),
   "spacex-xstock": logo("spacex", "SpaceX"),
+  // CoinGecko's own id for SpaceX xStock (22 Dec 2026); the singular id above has no price.
+  "spacex-xstocks": logo("spacex", "SpaceX"),
 };
 
 const BY_TOKEN_SYMBOL: Record<string, BrandLogo> = {

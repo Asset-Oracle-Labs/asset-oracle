@@ -5,6 +5,8 @@
  * Crypto (owner, 22 Dec 2026): All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
+ * RWA (owner, 22 Dec 2026): All, Stock, Commodities, Fintech, Yield and Wealth. Economics: All, Inflation, Interest rate,
+ * Treasury and Unemployment.
  */
 import { isCommunityMarket } from "../utils/communityMarket";
 import { digitalAssetGroupOf, regionalGroupOf, sportOf, type SportKey } from "../utils/marketGroups";
@@ -51,6 +53,74 @@ const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetc
 const isRegionalGroup = (market: HomeCategoryMarket, group: ReturnType<typeof regionalGroupOf>) =>
   market.category === "Regional" && regionalGroupOf(market as Parameters<typeof regionalGroupOf>[0]) === group;
 
+const queryText = (market: HomeCategoryMarket, key: string) => {
+  const value = market.resolutionRule?.query?.[key];
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+};
+const wordingOf = (market: HomeCategoryMarket) => `${market.question} ${market.description ?? ""}`.toLowerCase();
+
+/**
+ * RWA tabs (owner, 22 Dec 2026). Each is told apart by the data the market resolves from, with its wording as a
+ * fallback for assets that have no market yet (Anthropic) or that a proposer opened by hand.
+ * Stock: tokenised shares (xStocks on CoinGecko, CoinMarketCap's tokenized stocks): Nvidia, S&P 500, SpaceX, Nasdaq,
+ * Apple, Tesla and Anthropic once there is one.
+ */
+const STOCK_WORDS = /\b(nvidia|nvda|apple|aapl|tesla|tsla|spacex|spcx|s&p 500|spy|nasdaq|qqq|anthropic)/;
+function isStockMarket(market: HomeCategoryMarket): boolean {
+  if (sourceOf(market) === "coingecko" && queryText(market, "coinId").includes("xstock")) return true;
+  if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "rwaSlug")) return true;
+  return !isYieldMarket(market) && STOCK_WORDS.test(wordingOf(market));
+}
+
+/** Commodities: tokenised gold (PAXG) and DeFiLlama's RWA markets. Fuel and other commodities join when their data is in. */
+function isCommodityMarket(market: HomeCategoryMarket): boolean {
+  if (sourceOf(market) === "defillama") return true;
+  return /\b(gold|paxg|xaut|silver)\b/.test(wordingOf(market));
+}
+
+/** Yield: tokenised treasury funds: BlackRock BUIDL, Franklin BENJI, Ondo USDY and OUSG, Circle USYC. */
+const YIELD_WORDS = /\b(buidl|benji|usdy|usyc|ousg)\b/;
+function isYieldMarket(market: HomeCategoryMarket): boolean {
+  if (sourceOf(market) === "rwapipe") return true;
+  if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "cmcSlug")) return true;
+  return YIELD_WORDS.test(wordingOf(market));
+}
+
+/** Fintech: the stablecoin app markets (AfriFlux: money flowing into apps such as Spenda and Grey). */
+const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
+
+/**
+ * Economics tabs (owner, 22 Dec 2026). Exchange-rate markets stay under All.
+ * Inflation: US CPI and producer prices (BLS), and Nigeria, Ghana, Kenya and South Africa (IMF, World Bank).
+ */
+const INFLATION_SERIES = new Set(["cuur0000sa0", "cuur0000sa0l1e", "wpsfd4"]);
+const INFLATION_INDICATORS = new Set(["pcpipch", "fp.cpi.totl.zg"]);
+function isInflationMarket(market: HomeCategoryMarket): boolean {
+  if (INFLATION_SERIES.has(queryText(market, "seriesId")) || INFLATION_INDICATORS.has(queryText(market, "indicator"))) return true;
+  return /\b(inflation|cpi|consumer prices|producer prices)\b/.test(wordingOf(market));
+}
+
+/** Interest rate: the Fed's rate (international) and central bank policy rates such as the CBN's (local). */
+const RATE_SERIES = new Set(["dfedtaru", "dfedtarl", "dff"]);
+function isInterestRateMarket(market: HomeCategoryMarket): boolean {
+  if (RATE_SERIES.has(queryText(market, "seriesId"))) return true;
+  if (isTreasuryMarket(market) || sourceOf(market) === "exchangerate") return false;
+  return /\b(interest rates?|policy rate|monetary policy|fed funds|federal funds|mpc|mpr|rate (cut|hike))\b/.test(wordingOf(market));
+}
+
+/** Treasury: US Treasury yields (2-year and 10-year, FRED). */
+const TREASURY_SERIES = new Set(["dgs1mo", "dgs3mo", "dgs6mo", "dgs1", "dgs2", "dgs5", "dgs10", "dgs30"]);
+function isTreasuryMarket(market: HomeCategoryMarket): boolean {
+  if (TREASURY_SERIES.has(queryText(market, "seriesId"))) return true;
+  return /\b(treasury yield|treasury bill|t-bill|bond yield)/.test(wordingOf(market));
+}
+
+/** Unemployment: the US unemployment rate (BLS) and any other unemployment market. */
+function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
+  if (queryText(market, "seriesId") === "lns14000000") return true;
+  return /\bunemployment\b/.test(wordingOf(market));
+}
+
 /** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
 function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
@@ -88,15 +158,25 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     sportTab("ufc", "UFC", "mma"),
     sportTab("tennis", "Tennis", "tennis"),
   ] },
-  // RWA (owner, 22 Dec 2026): All, then Stock, Yield, Fintech, Commodities and Wealth.
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA", subcategories: [
+  // RWA (owner, 22 Dec 2026): All, then Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
+  // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market), subcategories: [
     ALL_TAB,
-    ...placeholderTabs([["stock", "Stock"], ["yield", "Yield"], ["fintech", "Fintech"], ["commodities", "Commodities"], ["wealth", "Wealth"]]),
+    { key: "stock", label: "Stock", matches: (market) => market.category === "RWA" && isStockMarket(market) },
+    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
+    { key: "fintech", label: "Fintech", matches: isStablecoinAppMarket },
+    { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
+    // Wealth: the owner will say what goes here.
+    ...placeholderTabs([["wealth", "Wealth"]]),
   ] },
-  // Economics (owner, 22 Dec 2026): All, then Inflation, Interest rate and Unemployment.
+  // Economics (owner, 22 Dec 2026): All, then Inflation, Interest rate, Treasury and Unemployment. Inflation and interest
+  // rates cover both the US (international) and African countries (local).
   { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [
     ALL_TAB,
-    ...placeholderTabs([["inflation", "Inflation"], ["interest-rate", "Interest rate"], ["unemployment", "Unemployment"]]),
+    { key: "inflation", label: "Inflation", matches: isInflationMarket },
+    { key: "interest-rate", label: "Interest rate", matches: isInterestRateMarket },
+    { key: "treasury", label: "Treasury", matches: isTreasuryMarket },
+    { key: "unemployment", label: "Unemployment", matches: isUnemploymentMarket },
   ] },
   // Culture: Wikipedia page-view markets. Weather: Open-Meteo temperature and rain markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
