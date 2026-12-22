@@ -12,16 +12,6 @@
   animation-play-state: paused !important;
 }
 
-/* ---------- Phones: no live blur behind the bottom menu ---------- */
-/* The menu is 97% opaque, so the blur was barely visible but cost work on every scroll. */
-@media (max-width: 860px) {
-  .bottom-navigation {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgb(7, 26, 36);
-  }
-}
-
 /* ---------- Phones: no live blur behind the header either (21 Dec 2026) ---------- */
 /* The header is 76 to 88% solid over the plain dark page, so its blur showed nothing but was worked out again on
    every step of a scroll, on every page. */

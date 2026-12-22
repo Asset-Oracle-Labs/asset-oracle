@@ -30,13 +30,11 @@ import {
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import {
-  BottomNav,
   type NavItem,
   type Page,
 } from "./components/Nav";
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
-import { ConnectAiLine } from "./components/NetworkStatusLine";
 import PortfolioTabs from "./components/PortfolioTabs";
 import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 import { getAccount, reconnect } from "wagmi/actions";
@@ -1342,13 +1340,13 @@ export default function App() {
     if (page === "Home") {
       return (
         <>
-        {!NETWORK.isTestnet && <ConnectAiLine onOpen={() => navigateTo("Agents")} />}
         <HomePage
           markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
           onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
+          onOpenAgents={NETWORK.isTestnet ? undefined : () => navigateTo("Agents")}
         />
         </>
       );
@@ -1754,12 +1752,6 @@ export default function App() {
           </section>
         </div>
       )}
-
-      <BottomNav
-        items={navItems}
-        page={page}
-        onNavigate={navigateTo}
-      />
 
       {proposalFormOpen && (
         <Suspense fallback={null}>

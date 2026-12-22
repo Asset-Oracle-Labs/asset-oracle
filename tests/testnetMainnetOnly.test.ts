@@ -16,7 +16,7 @@ test("mainnet-only features stay hidden on testnet", () => {
   assert.match(source("src/components/Portfolio.tsx"), /!NETWORK\.isTestnet && address && isAddress\(address\) && <ResponsiblePlayPanel/);
   const app = source("src/App.tsx");
   assert.match(app, /!NETWORK\.isTestnet && <RiskNotice \/>/);
-  assert.match(app, /\{!NETWORK\.isTestnet && <ConnectAiLine /);
+  assert.match(app, /onOpenAgents=\{NETWORK\.isTestnet \? undefined :/);
   assert.match(source("src/pages/AgentsPage.tsx"), /!NETWORK\.isTestnet && \(\s*<div className="site-section">\s*<h2>No tap for every action/);
   const footer = source("src/components/Footer.tsx");
   assert.match(footer, /NETWORK\.isTestnet \? \[\] : \[\{ label: "Connect your AI"/);

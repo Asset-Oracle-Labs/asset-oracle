@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
+import "./homeCategories.css";
+import { HOME_CATEGORIES, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
+import { ConnectAiLine } from "../components/NetworkStatusLine";
 import {
   Activity,
   ArrowUpRight,
@@ -68,7 +71,32 @@ type HomePageProps = {
   marketsError: string;
   onExploreMarkets: () => void;
   onOpenMarket: (market: DisplayMarket) => void;
+  /** Mainnet: the "Connect your AI" row, under the category row. */
+  onOpenAgents?: () => void;
 };
+
+/** The category row (owner, 22 Dec 2026): one line that scrolls sideways; a tap shows that category's live markets. */
+function HomeCategoryStrip({ active, onSelect }: { active: HomeCategory["key"]; onSelect: (key: HomeCategory["key"]) => void }) {
+  return (
+    <nav className="home-category-strip" aria-label="Market categories">
+      {HOME_CATEGORIES.map((category) => (
+        <button
+          key={category.key}
+          type="button"
+          className={category.key === active ? "home-category is-on" : "home-category"}
+          aria-pressed={category.key === active}
+          onClick={(event) => {
+            onSelect(category.key);
+            event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+          }}
+        >
+          {category.key === "live" && <span className="home-category-live-dot" aria-hidden="true" />}
+          {category.label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 
 function formatCount(value: number | null | undefined) {
@@ -172,12 +200,19 @@ export default function HomePage({
   marketsError,
   onExploreMarkets,
   onOpenMarket,
+  onOpenAgents,
 }: HomePageProps) {
-  const liveNow = markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
-  const spotlightMarkets = (liveNow.length ? liveNow : markets).slice(0, 5);
+  const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>("live");
+  const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
+  const inCategory = marketsInHomeCategory(markets, categoryKey);
+  const liveNow = inCategory.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
+  const spotlightMarkets = (liveNow.length ? liveNow : inCategory).slice(0, 5);
 
   return (
     <>
+      <HomeCategoryStrip active={categoryKey} onSelect={setCategoryKey} />
+      {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
+
       <section className="featured-markets market-spotlight-section" aria-labelledby="featured-markets-title">
         <div className="featured-markets-heading">
           <div>
@@ -190,14 +225,14 @@ export default function HomePage({
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : markets.length === 0 ? (
+        ) : inCategory.length === 0 ? (
           <div className="featured-market-placeholder" role="status">
             <span className="featured-market-orbit" aria-hidden="true">◎</span>
-            <strong>No live markets right now.</strong>
+            <strong>{category.key === "live" ? "No live markets right now." : `No live ${category.label} markets right now.`}</strong>
             <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>
           </div>
         ) : (
-          <MarketSpotlight markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
+          <MarketSpotlight key={categoryKey} markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
         )}
       </section>
 
