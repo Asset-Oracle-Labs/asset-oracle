@@ -48,14 +48,6 @@
   outline-offset: 2px;
 }
 
-.home-category-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2FD98A;
-  box-shadow: 0 0 0 3px rgba(47, 217, 138, 0.22);
-}
-
 @media (max-width: 600px) {
   .home-category-strip {
     margin-top: 12px;
@@ -137,4 +129,98 @@
 
 .home-sports-single h3 {
   margin: 0 0 10px;
+}
+
+/* Home's top row (owner, 22 Dec 2026): Trending, Live, Disputed, Refunded and Settled over one row of market cards. */
+.home-rail {
+  margin: 14px 0 6px;
+}
+
+.home-rail-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 2px 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-rail-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.home-rail-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8DA9B3;
+  font: 700 14px Inter, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.home-rail-tab:hover {
+  color: #E8F6F8;
+}
+
+.home-rail-tab.is-on {
+  border-bottom-color: #12D9F5;
+  color: #F2FCFF;
+}
+
+.home-rail-tab:focus-visible {
+  outline: 2px solid #12D9F5;
+  outline-offset: 2px;
+}
+
+/* Trending's mark: a small dot with a ring that grows and fades (only transform and opacity move, for smooth phones). */
+.home-rail-trending-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FF6B3D;
+}
+
+.home-rail-trending-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #FF6B3D;
+  animation: home-rail-pulse 1.8s ease-out infinite;
+}
+
+@keyframes home-rail-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-rail-trending-dot::after { animation: none; opacity: 0; }
+}
+
+/* Rows of market cards on Home: the Markets page's sideways row, without its page spacing. */
+.markets-section.home-card-row {
+  margin-top: 0;
+}
+
+/* "All markets" (owner, 22 Dec 2026): a big heading over the category row. */
+.home-all-markets {
+  margin-top: 22px;
+}
+
+.home-all-markets-title {
+  margin: 0;
+  color: #F2FCFF;
+  font: 800 clamp(26px, 6vw, 34px) / 1.1 Inter, sans-serif;
+  letter-spacing: -0.01em;
 }

@@ -6,7 +6,6 @@ import MatchPicks from "./MatchPicks";
 import { groupByMatch } from "../utils/matchCards";
 import { categoryLine, formatClosesIn } from "../utils/marketCard";
 import { sportOf } from "../utils/marketGroups";
-import { useFitCards } from "../hooks/useFitCards";
 
 /**
  * Home's Sports list (owner, 22 Dec 2026): the soccer, basketball, NFL, hockey, UFC and tennis markets that moved off
@@ -15,7 +14,6 @@ import { useFitCards } from "../hooks/useFitCards";
  */
 export default function HomeSportsMarkets({ markets, onOpenMarket }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void }) {
   const [openMatchKey, setOpenMatchKey] = useState<string | null>(null);
-  useFitCards();
   const ordered = [...markets].sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);
   const openMatch = openMatchKey ? groups.find((group) => group.key === openMatchKey) ?? null : null;

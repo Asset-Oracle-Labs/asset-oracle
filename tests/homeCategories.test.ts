@@ -7,11 +7,11 @@ import { HOME_CATEGORIES, defaultSubcategoryKey, marketsInHomeCategory } from ".
 const market = (category: string, sourceId = "", extra: Record<string, unknown> = {}) =>
   ({ question: `${category} ${sourceId}`, category, resolutionRule: { sourceId, query: extra } });
 
-test("the Home category row lists the owner's eight categories in order", () => {
-  assert.deepEqual(HOME_CATEGORIES.map((category) => category.label), ["Live", "Crypto", "Sports", "RWA", "Economics", "Culture", "Weather", "Community"]);
+test("the Home category row under All markets: the owner's seven categories in order, without Live", () => {
+  assert.deepEqual(HOME_CATEGORIES.map((category) => category.label), ["Crypto", "Sports", "RWA", "Economics", "Culture", "Weather", "Community"]);
 });
 
-test("each Home category shows its own markets, and Live shows them all", () => {
+test("each Home category shows its own markets", () => {
   const markets = [
     market("Digital Assets", "coingecko"),
     market("Sports", "football-data"),
@@ -23,7 +23,6 @@ test("each Home category shows its own markets, and Live shows them all", () => 
     market("Regional", "human-validation"),
   ];
   const labels = (key: Parameters<typeof marketsInHomeCategory>[1]) => marketsInHomeCategory(markets, key).map((item) => item.question);
-  assert.equal(labels("live").length, markets.length);
   assert.deepEqual(labels("crypto"), ["Digital Assets coingecko"]);
   assert.deepEqual(labels("sports"), ["Sports football-data"]);
   assert.deepEqual(labels("rwa"), ["RWA rwa-pipe"]);
@@ -120,4 +119,33 @@ test("soccer, basketball, NFL, hockey, UFC and tennis markets moved off the Mark
   assert.match(app, /closingSoonMarkets=\{activeMarkets\.filter\(\(market\) => !isRangeMarket\(market\) && !isHomeSportsMarket\(market\)\)\}/);
   // Home lists every one of them under the Sports tabs.
   assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /category\.key === "sports" \? \([\s\S]*?<HomeSportsMarkets markets=\{inCategory\}/);
+});
+
+test("Home's top row: Trending (live markets with a stake), Live, Disputed, Refunded and Settled", async () => {
+  const { HOME_RAIL_TABS, railMarkets } = await import("../src/content/homeRail.ts");
+  assert.deepEqual(HOME_RAIL_TABS.map(([, label]) => label), ["Trending", "Live", "Disputed", "Refunded", "Settled"]);
+  const m = (id: string, status: string | null, people = 0, pool = "0") => ({ id, onchainLifecycleStatus: status, participantCount: people, totalStaked: pool });
+  const markets = [m("a", "OPEN", 1, "5"), m("b", "OPEN"), m("c", "OPEN", 0, "1"), m("d", "DISPUTED", 3, "9"), m("e", "ARBITRATION"), m("f", "REFUNDABLE", 2, "4"), m("g", "SETTLED", 4, "8")];
+  const live = new Set(["a", "b", "c"]);
+  const settled = new Set(["g"]);
+  const ids = (tab: Parameters<typeof railMarkets>[1]) => railMarkets(markets, tab, live, settled).map((market) => market.id);
+  // Even a single stake makes a live market trending.
+  assert.deepEqual(ids("trending"), ["a", "c"]);
+  assert.deepEqual(ids("live"), ["a", "b", "c"]);
+  assert.deepEqual(ids("disputed"), ["d", "e"]);
+  assert.deepEqual(ids("refunded"), ["f"]);
+  assert.deepEqual(ids("settled"), ["g"]);
+});
+
+test("Home: the top row opens on Trending and moves by itself; All markets replaces What would you back?", () => {
+  const rail = readFileSync("src/components/HomeMarketRail.tsx", "utf8");
+  assert.match(rail, /useState<HomeRailTab>\("trending"\)/);
+  assert.match(rail, /autoScroll=\{tab === "trending"\}/);
+  const row = readFileSync("src/components/MarketCardRow.tsx", "utf8");
+  assert.match(row, /<MarketCard key=/);
+  const home = readFileSync("src/pages/HomePage.tsx", "utf8");
+  assert.doesNotMatch(home, /What would you back|MarketSpotlight/);
+  const order = ["<ConnectAiLine", "<HomeMarketRail", "All markets</h2>", "<HomeCategoryStrip"].map((needle) => home.indexOf(needle));
+  assert.ok(order.every((at) => at > 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
 });

@@ -1029,6 +1029,14 @@ export default function App() {
 
   // Owner's request (11 Dec 2026): the Home page's live markets show the most active first.
   const homeMarkets = sortByActivity(liveMarketsShown.map(withChainStats), marketActivity.data, feeDecimals);
+  // Home's top row (owner, 22 Dec 2026): Trending, Live, Disputed, Refunded and Settled, from every market but the range
+  // sets (they keep their own cards), most active first. Live markets follow the one-AssetClaw rule above.
+  const liveShownIds = new Set(liveMarketsShown.map((market) => market.id));
+  const liveIds = new Set(liveMarkets.map((market) => market.id));
+  const homeRailMarkets = sortByActivity(
+    publishedMarkets.filter((market) => !isRangeMarket(market) && (!liveIds.has(market.id) || liveShownIds.has(market.id))).map(withChainStats),
+    marketActivity.data, feeDecimals,
+  );
 
   const filteredMarkets = sourceMarkets
     .filter((market) => {
@@ -1342,9 +1350,10 @@ export default function App() {
         <>
         <HomePage
           markets={homeMarkets}
+          railMarkets={homeRailMarkets}
+          liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
-          onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
           onOpenAgents={NETWORK.isTestnet ? undefined : () => navigateTo("Agents")}
           rangeMarkets={publishedMarkets.filter(isRangeMarket).map(withChainStats)}
