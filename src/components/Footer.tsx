@@ -9,8 +9,6 @@ import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 type FooterProps = {
   pathFor: (page: Page) => string;
   onNavigate: (page: Page) => void;
-  /** Milestone 4: the public track record (at the bottom of Discover). */
-  onOpenTrackRecord?: () => void;
   onOpenHelp: () => void;
 };
 
@@ -136,7 +134,7 @@ const socials = [
 
 ];
 
-export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRecord }: FooterProps) {
+export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps) {
   function go(event: MouseEvent<HTMLAnchorElement>, page: Page) {
     // Let the browser handle new-tab and modified clicks; otherwise move within the app.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -167,15 +165,8 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp, onOpenTrackRec
                     <a href={pathFor(link.page)} onClick={(event) => go(event, link.page)}>{link.label}</a>
                   </li>
                 ))}
-                {onOpenTrackRecord && (
-                  <li>
-                    <a href="/discover/track-record" onClick={(event) => {
-                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      onOpenTrackRecord();
-                    }}>Track record</a>
-                  </li>
-                )}
+                {/* Milestone 4: the public track record. The footer is the only place that links it (owner, 22 Dec 2026). */}
+                <li><a href={pathFor("Track Record")} onClick={(event) => go(event, "Track Record")}>Track record</a></li>
                 <li><a href={pathFor("Treasury")} onClick={(event) => go(event, "Treasury")}>How fees work</a></li>
                 <li><a href={pathFor("Status")} onClick={(event) => go(event, "Status")}>Status</a></li>
               </ul>

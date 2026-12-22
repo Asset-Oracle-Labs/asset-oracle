@@ -772,7 +772,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               windowSeconds: Number(question?.challengePeriod ?? marketData.challengePeriod ?? 0n),
               deposit: disputeBondAmount > 0n ? `${formatUnits(disputeBondAmount, decimals)} ${FEE_TOKEN_SYMBOL}` : null,
             })}</p>
-            <a href="/discover/track-record?disputes=1">See every past dispute and how it ended</a>
+            <a href="/track-record?disputes=1">See every past dispute and how it ended</a>
           </div>}
           {inChallengeStage && <div className="dispute-panel">
             <p>The validators decided <strong>{resultLabel}</strong>. {challengeOpen

@@ -28,6 +28,8 @@ export type Page =
   | "FAQ"
   | "Status"
   | "Treasury"
+  /** The public track record (owner, 22 Dec 2026: linked only from the footer). */
+  | "Track Record"
   | "Stats"
   | "Not Found";
 

@@ -1,8 +1,6 @@
-import { useEffect, useRef } from "react";
 import type { DisplayMarket } from "./HomePage";
 import MarketCardRow from "../components/MarketCardRow";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
-import TrackRecordPanel from "../components/TrackRecordPanel";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import { discoverOtherSections, discoverSections } from "../content/discover";
 import { useMarketOfTheDay } from "../data/queries";
@@ -21,27 +19,21 @@ type DiscoverPageProps = {
   onRetryMarkets: () => void;
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
   onVerify: (market: DisplayMarket) => void;
-  /** Track record: open a settled market's verification page by its on-chain number. */
-  onOpenVerificationById: (marketId: string) => void;
 };
 
 /**
  * Discover (owner, 22 Dec 2026): every live market, arranged by category. Each category is one sideways row of normal
  * market cards; Sports keeps its match cards. The Markets page was removed the same day, so Discover's other side
- * carries what only that page showed: the owner's headline markets, markets waiting for a result, cancelled markets
- * and the Track record (/discover/track-record opens the page there).
+ * carries the markets only that page showed: the owner's headline markets, markets waiting for a result and cancelled
+ * markets. The track record has its own page, linked only from the footer.
  */
-export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify, onOpenVerificationById }: DiscoverPageProps) {
+export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify }: DiscoverPageProps) {
   useFitCards();
   const motd = useMarketOfTheDay().data ?? null;
   const sections = [
     ...discoverSections(markets),
     ...discoverOtherSections(otherMarkets, liveMarketIds, settledMarketIds, motd?.id ?? null),
   ];
-  const trackRecord = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (/^\/discover\/track-record\/?$/.test(window.location.pathname)) trackRecord.current?.scrollIntoView({ behavior: "instant", block: "start" });
-  }, []);
   return (
     <section className="page-section bar-page" aria-labelledby="discover-title">
       <h1 id="discover-title" className="bar-page-title">Discover</h1>
@@ -63,9 +55,6 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
                 onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${section.label} markets`} />}
         </section>
       ))}
-      <section ref={trackRecord} id="track-record" className="bar-section" aria-label="Track record">
-        <TrackRecordPanel onOpenVerification={onOpenVerificationById} />
-      </section>
     </section>
   );
 }
