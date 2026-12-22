@@ -51,6 +51,16 @@ function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory 
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
 }
 
+const ALL_TAB: HomeSubcategory = { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true };
+
+/**
+ * Tabs the owner named before saying which markets go under each (22 Dec 2026): they show no markets yet. Give a tab
+ * its own `matches` once the owner says what belongs there.
+ */
+function placeholderTabs(tabs: ReadonlyArray<readonly [string, string]>): HomeSubcategory[] {
+  return tabs.map(([key, label]) => ({ key, label, matches: () => false }));
+}
+
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
     { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true },
@@ -73,11 +83,23 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     sportTab("ufc", "UFC", "mma"),
     sportTab("tennis", "Tennis", "tennis"),
   ] },
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA", subcategories: [] },
-  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [] },
+  // RWA (owner, 22 Dec 2026): All, then Stock, Yield, Fintech, Commodities and Wealth.
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA", subcategories: [
+    ALL_TAB,
+    ...placeholderTabs([["stock", "Stock"], ["yield", "Yield"], ["fintech", "Fintech"], ["commodities", "Commodities"], ["wealth", "Wealth"]]),
+  ] },
+  // Economics (owner, 22 Dec 2026): All, then Inflation, Interest rate and Unemployment.
+  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [
+    ALL_TAB,
+    ...placeholderTabs([["inflation", "Inflation"], ["interest-rate", "Interest rate"], ["unemployment", "Unemployment"]]),
+  ] },
   // Culture: Wikipedia page-view markets. Weather: Open-Meteo temperature and rain markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
-  { key: "weather", label: "Weather", matches: (market) => isRegionalGroup(market, "weather"), subcategories: [] },
+  // Weather (owner, 22 Dec 2026): All, then Temperature and Climate.
+  { key: "weather", label: "Weather", matches: (market) => isRegionalGroup(market, "weather"), subcategories: [
+    ALL_TAB,
+    ...placeholderTabs([["temperature", "Temperature"], ["climate", "Climate"]]),
+  ] },
   // Community: markets people proposed, decided by validators or carrying the proposer's picture, in any category.
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },
 ];
