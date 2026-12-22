@@ -1314,9 +1314,7 @@
     color: var(--ao-muted, #5B6B73)
 }
 :root[data-theme="light"] .pf-avatar {
-    background: #F1EEE6;
-    border: 2px solid #09B5CE;
-    color: #0A7F99
+    box-shadow: 0 0 0 2px var(--pf-avatar-halo, rgba(9, 194, 220, 0.5))
 }
 :root[data-theme="light"] .pf-hello h1 span {
     color: #0A7F99
@@ -1934,13 +1932,8 @@
 :root[data-theme="light"] .board-medal .medal-icon {
     filter: drop-shadow(0 3px 6px rgba(11, 31, 42, 0.077))
 }
-:root[data-theme="light"] .board-avatar {
-    background: #F1EEE6;
-    border: 2px solid #DDD7CB;
-    color: #0A7F99
-}
 :root[data-theme="light"] .board-row.is-you .board-avatar {
-    border-color: #09B5CE
+    box-shadow: 0 0 0 2px var(--board-you-halo, rgba(9, 194, 220, 0.5))
 }
 :root[data-theme="light"] .board-who em {
     color: #0A7F99

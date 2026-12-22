@@ -23,8 +23,8 @@
 .board-row.is-you .board-rank { color: #12d9f5; }
 .board-medal { width: 30px; display: inline-flex; align-items: center; justify-content: center; }
 .board-medal .medal-icon { display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
-.board-avatar { width: 40px; height: 40px; border-radius: 50%; background: #102f3a; border: 2px solid #1d6675; color: #12d9f5; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
-.board-row.is-you .board-avatar { border-color: #12d9f5; }
+.board-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: inline-flex; }
+.board-row.is-you .board-avatar { box-shadow: 0 0 0 2px var(--board-you-halo, #12d9f5); }
 .board-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .board-who strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board-who em { font-style: normal; color: #12d9f5; }

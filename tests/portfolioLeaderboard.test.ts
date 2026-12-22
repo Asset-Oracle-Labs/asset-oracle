@@ -114,3 +114,13 @@ test("every showcase badge has Shields artwork", () => {
   }
   assert.match(read("src/components/Portfolio.tsx"), /<BadgeArt id=\{badge\.id\} earned=\{badge\.earned\} \/>/);
 });
+
+test("Odds eye avatars come from the wallet address and never change", async () => {
+  const { oddsEyeLook } = await import("../src/utils/oddsEyeAvatar.ts");
+  const look = oddsEyeLook("0x6649bA44fA9C");
+  assert.deepEqual(oddsEyeLook("0x6649ba44fa9c"), look);
+  assert.ok(look.yes >= 0.3 && look.yes <= 0.7);
+  const looks = new Set(["0x1", "0x2", "0x3", "0x4", "0x5", "0x6", "0x7", "0x8"].map((w) => JSON.stringify(oddsEyeLook(w))));
+  assert.ok(looks.size >= 6, "different wallets get different eyes");
+  assert.match(read("src/components/WalletAvatar.tsx"), /oddsEyeLook\(wallet\)/);
+});
