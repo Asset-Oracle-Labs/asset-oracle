@@ -2,7 +2,7 @@
  * The category row under Home's "All markets" (owner, 22 Dec 2026): Crypto, Sports, RWA, Economics, Culture, Weather
  * and Community, in that order, on one line that scrolls sideways. Live left this row the same day for the top row's
  * Live tab. A tap shows that category's live markets below. A category's subcategories show as a second row once it is picked; an empty list shows none.
- * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT, then Top coins. A 15-minute tab was dropped
+ * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
  * RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
@@ -100,14 +100,6 @@ export function isFxRateMarket(market: HomeCategoryMarket): boolean {
 }
 
 /**
- * Top coins (22 Dec 2026): Bitcoin, Ethereum, Solana, gold and the other big coins. With the All tab gone they had no
- * tab of their own; these are the Crypto markets the other tabs leave out.
- */
-function isTopCoinMarket(market: HomeCategoryMarket): boolean {
-  return !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "major";
-}
-
-/**
  * Economics tabs (owner, 22 Dec 2026). Exchange-rate markets are under FX rate.
  * Inflation: US CPI and producer prices (BLS), and Nigeria, Ghana, Kenya and South Africa (IMF, World Bank).
  */
@@ -182,7 +174,6 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
     // AssetClaw's own markets: Genesis NFTs, the Pulse and whale trades. SHALOM and WNT are under 24 hours.
     { key: "nft", label: "NFT", matches: (market) => isNftMarket(market) },
-    { key: "top-coins", label: "Top coins", matches: isTopCoinMarket },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
     sportTab("soccer", "Soccer", "football"),
@@ -239,30 +230,25 @@ export function defaultSubcategoryKey(key: HomeCategory["key"], markets?: readon
   return (withMarkets ?? category.subcategories[0])?.key ?? null;
 }
 
-/**
- * "Other" (22 Dec 2026): with the All tab gone, a live market that none of its category's tabs covers (a VIX market
- * under Economics, say) would have nowhere to show. This tab appears only while such markets exist, so it is
- * normally hidden.
- */
-export const OTHER_SUBCATEGORY_KEY = "other";
-const coveredByATab = (category: HomeCategory, market: HomeCategoryMarket) =>
-  category.subcategories.some((sub) => sub.matches?.(market));
-const hasFilteringTabs = (category: HomeCategory) => category.subcategories.some((sub) => sub.matches);
-
 /** Pure: the markets a category (and, if given, one of its filtering subcategories) shows, in the order given. */
 export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: readonly T[], key: HomeCategory["key"], subKey?: string | null): T[] {
   const category = HOME_CATEGORIES.find((item) => item.key === key) ?? HOME_CATEGORIES[0];
-  if (subKey === OTHER_SUBCATEGORY_KEY && hasFilteringTabs(category)) {
-    return markets.filter((market) => category.matches(market) && !coveredByATab(category, market));
-  }
   const sub = subKey ? category.subcategories.find((item) => item.key === subKey) : undefined;
   return markets.filter((market) => category.matches(market) && (!sub?.matches || sub.matches(market)));
 }
 
-/** Pure: a category's tabs for these live markets: its own, then "Other" when some market fits none of them. */
-export function homeSubcategoriesFor(category: HomeCategory, markets: readonly HomeCategoryMarket[]): HomeSubcategory[] {
-  if (marketsInHomeCategory(markets, category.key, OTHER_SUBCATEGORY_KEY).length === 0 || !hasFilteringTabs(category)) return category.subcategories;
-  return [...category.subcategories, { key: OTHER_SUBCATEGORY_KEY, label: "Other", matches: (market) => !coveredByATab(category, market) }];
+/**
+ * Older markets (owner, 22 Dec 2026): live markets of a kind Home's tabs no longer carry, such as the earlier Bitcoin,
+ * Ethereum, Solana and gold price markets. No new ones of these are made; until they settle they show only on
+ * Discover's other side. Pure: true when the market's categories all have tabs and none of those tabs covers it.
+ * Range sets have their own Range and FX rate places, and a category without tabs (Culture, Community) shows
+ * everything it matches.
+ */
+export function isOlderMarket(market: HomeCategoryMarket): boolean {
+  if (isRange(market)) return false;
+  const categories = HOME_CATEGORIES.filter((category) => category.matches(market));
+  return categories.length > 0 && categories.every((category) =>
+    category.subcategories.some((sub) => sub.matches) && !category.subcategories.some((sub) => sub.matches?.(market)));
 }
 
 /**

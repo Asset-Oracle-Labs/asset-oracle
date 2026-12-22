@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, homeSubcategoriesFor, isFxRateMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
+import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
@@ -217,9 +217,9 @@ export default function HomePage({
     if (start.fromLink) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [start.fromLink]);
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
-  // Its tabs, plus "Other" while some live market fits none of them. A tab that has gone (Other, once empty) falls back
-  // to the first, since there is no All.
-  const tabs = homeSubcategoriesFor(category, markets);
+  // There is no All tab, so an unknown tab falls back to the first. Markets that fit no tab (older coin markets) are on
+  // Discover's other side instead.
+  const tabs: HomeSubcategory[] = category.subcategories;
   const sub = (subKey ? tabs.find((item) => item.key === subKey) : undefined) ?? tabs[0] ?? null;
   const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
   const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;

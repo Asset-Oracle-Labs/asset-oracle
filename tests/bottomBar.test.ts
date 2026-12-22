@@ -41,9 +41,10 @@ test("Search finds a market by its number first, then by words", () => {
 test("Discover lists live markets by category, with a last row for any other live market", async () => {
   const { discoverSections } = await import("../src/content/discover.ts");
   const m = (id: string, category: string, sourceId: string, query: Record<string, unknown> = {}) => ({ id, question: id, category, resolutionRule: { sourceId, query } });
-  const sections = discoverSections([m("btc", "Digital Assets", "coingecko"), m("gold", "RWA", "rwa"), m("quake", "Regional", "usgs"), m("river", "Regional", "local-gauge")]);
-  // Earthquakes sit under Weather since 22 Dec 2026; anything with no Home category goes last.
-  assert.deepEqual(sections.map((section) => [section.label, section.markets.map((market) => market.id)]), [["Crypto", ["btc"]], ["RWA", ["gold"]], ["Weather", ["quake"]], ["More markets", ["river"]]]);
+  const sections = discoverSections([m("btc", "Digital Assets", "coingecko"), m("wkc", "Digital Assets", "dexscreener"), m("gold", "RWA", "rwa"), m("quake", "Regional", "usgs"), m("river", "Regional", "local-gauge")]);
+  // Earthquakes sit under Weather since 22 Dec 2026; anything with no Home category goes last. The older Bitcoin price
+  // market has no Home tab, so it is on Discover's other side (Older markets), not in the Crypto row.
+  assert.deepEqual(sections.map((section) => [section.label, section.markets.map((market) => market.id)]), [["Crypto", ["wkc"]], ["RWA", ["gold"]], ["Weather", ["quake"]], ["More markets", ["river"]]]);
   // App gives Discover the live markets only, so settled, refunded and disputed markets leave it.
   assert.match(read("src/App.tsx"), /<DiscoverPage markets=\{homeMarkets\}/);
 });
