@@ -104,6 +104,9 @@ export function toDisplayMarkets(markets: StoredMarketProposal[], chainId = CONF
       onchainChainId: market.onchainChainId ?? null,
       onchainLifecycleStatus: market.onchainLifecycleStatus ?? null,
       headlineAt: (market as { headlineAt?: string | null }).headlineAt ?? null,
+      // Kept so Home can tell the platform's own markets from people's (owner, 22 Dec 2026: the automated Franklin
+      // BENJI market showed under Community because this was dropped here).
+      origin: market.origin ?? null,
       influence: readMarketInfluence(market.influence),
     })) as DisplayMarket[];
 }
