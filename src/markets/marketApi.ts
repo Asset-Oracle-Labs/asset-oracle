@@ -1511,6 +1511,19 @@ export type WalletNotification = {
   refundReason?: "one_sided" | "invalid" | "cancelled" | "timed_out" | null;
 };
 /** The bell: results, winnings and refunds paid into the wallet, and points earned (public data, no signature). */
+/** The owner's announcements, newest first: the notification bell's Announcements tab (22 Dec 2026). */
+export type SiteAnnouncement = { id: number; title: string; body: string; createdAt: string };
+export async function getAnnouncements() {
+  return request<{ announcements: SiteAnnouncement[] }>("/api/markets/public/announcements");
+}
+export async function postAnnouncement(address: string, title: string, body: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ announcement: SiteAnnouncement }>("/api/markets/admin/announcements/session", { method: "POST", body: JSON.stringify({ address, title, body }) });
+}
+export async function removeAnnouncement(address: string, removeId: number, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ ok: true }>("/api/markets/admin/announcements/session", { method: "POST", body: JSON.stringify({ address, removeId }) });
+}
 export async function getWalletNotifications(address: string) {
   return request<{ items: WalletNotification[] }>(`/api/engagement/notifications/${address}`);
 }

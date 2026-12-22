@@ -107,11 +107,11 @@ export function centsText(price: bigint, decimals: number): string {
   return `${cents.toLocaleString("en-US", { maximumFractionDigits: cents < 10 ? 1 : 0 })}¢`;
 }
 
-export type OddsRange = "24H" | "7D" | "All";
+export type OddsRange = "1H" | "3H" | "24H" | "7D" | "All";
 
 /** Pure: the odds points inside a range, oldest first. */
 export function pointsInRange<T extends { at: string }>(points: readonly T[], range: OddsRange, nowMs: number): T[] {
-  const span = range === "24H" ? 86_400_000 : range === "7D" ? 7 * 86_400_000 : Infinity;
+  const span = range === "1H" ? 3_600_000 : range === "3H" ? 3 * 3_600_000 : range === "24H" ? 86_400_000 : range === "7D" ? 7 * 86_400_000 : Infinity;
   return points.filter((point) => {
     const at = Date.parse(point.at);
     return Number.isFinite(at) && nowMs - at <= span;

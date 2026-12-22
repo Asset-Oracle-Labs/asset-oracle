@@ -22,7 +22,9 @@ function ago(iso: string): string {
 export default function MarketComments({ marketId }: { marketId: string }) {
   const { address, signMessage } = useWalletSigner();
   const queryClient = useQueryClient();
-  const comments = useQuery({ queryKey: ["comments", marketId], queryFn: () => getComments(marketId), refetchInterval: 30_000 });
+  // Live chat (22 Dec 2026): while on, new comments arrive every 5 seconds and Enter sends.
+  const [live, setLive] = useState(true);
+  const comments = useQuery({ queryKey: ["comments", marketId], queryFn: () => getComments(marketId), refetchInterval: live ? 5_000 : 30_000 });
   // A comment from a link stays a separate draft until the person chooses to use it (full audit N9).
   const [linkDraft, setLinkDraft] = useState(() => readAgentAccount(window.location.search).comment);
   const [text, setText] = useState("");
@@ -57,7 +59,12 @@ export default function MarketComments({ marketId }: { marketId: string }) {
   const list = comments.data?.comments ?? [];
   return (
     <section className="market-comments" aria-labelledby="market-comments-title">
-      <h2 id="market-comments-title"><MessageCircle size={18} aria-hidden="true" /> Discussion</h2>
+      <div className="market-comments-head">
+        <h2 id="market-comments-title"><MessageCircle size={18} aria-hidden="true" /> Comments</h2>
+        <button type="button" className={`market-comments-live${live ? " is-on" : ""}`} aria-pressed={live} onClick={() => setLive(!live)}>
+          <span className="market-comments-live-dot" aria-hidden="true" />{live ? "Live chat on" : "Live chat off"}
+        </button>
+      </div>
       <p className="market-comments-note">Say why you think YES or NO. Be respectful: no links, no spam. Comments aren't advice.</p>
       {linkDraft && (
         <div className="market-comments-draft" role="group" aria-labelledby="market-comments-draft-title">
@@ -71,9 +78,10 @@ export default function MarketComments({ marketId }: { marketId: string }) {
       )}
       {address ? (
         <div className="market-comments-form">
-          <textarea value={text} maxLength={MAX} rows={3} placeholder="Your view…" onChange={(event) => setText(event.target.value)} disabled={busy} aria-label="Your comment" />
+          <textarea value={text} maxLength={MAX} rows={3} placeholder="Your view…" onChange={(event) => setText(event.target.value)} disabled={busy} aria-label="Your comment"
+            onKeyDown={(event) => { if (live && event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (text.trim().length >= 2) void send(); } }} />
           <div className="market-comments-form-row">
-            <span>{text.length}/{MAX}</span>
+            <span>{text.length}/{MAX}{live ? " · Enter sends, Shift+Enter for a new line" : ""}</span>
             <button type="button" className="primary-button" disabled={busy || text.trim().length < 2} onClick={() => void send()}>{busy ? "Posting…" : "Post"}</button>
           </div>
         </div>

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { useWalletAccount } from "../data/queries";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSignMessage } from "wagmi";
-import { getWalletNotifications, getWalletSession, getWatchlist } from "../markets/marketApi";
+import { getAnnouncements, getWalletNotifications, getWalletSession, getWatchlist, postAnnouncement, removeAnnouncement } from "../markets/marketApi";
+import { usePublicWalletRole } from "../data/queries";
+import { friendlyError } from "../utils/friendlyError";
 import { feedItem, type BellItem as Item } from "../utils/bellItems";
 import { MARKET_STATUS } from "../contracts/assetOracle";
 import type { Page } from "./Nav";
@@ -13,6 +15,8 @@ import type { Page } from "./Nav";
  * happened (owner's request, 12 Dec 2026): a result came in, winnings or a refund were paid into the wallet, and points
  * earned. Also results under review and markets you follow. Items you have opened are remembered on this device.
  * A refund says why under it (21 Dec 2026). Tapping an item tied to a market opens that market.
+ * Two tabs (22 Dec 2026): Trades, which is everything above, and Announcements, which the owner posts from here.
+ * Announcements show to everyone, with or without a wallet.
  */
 
 const SEEN_KEY = "asset-oracle:notifications-seen";
@@ -26,6 +30,9 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<Set<string>>(readSeen);
   const wrapper = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<"trades" | "announcements">("trades");
+  const announcements = useQuery({ queryKey: ["announcements"], queryFn: getAnnouncements, refetchInterval: 300_000, retry: false });
+  const announcementItems = announcements.data?.announcements ?? [];
 
   const { signMessageAsync } = useSignMessage();
   // Milestone 5: markets you follow. Read only when a wallet session already exists, so the bell never asks to sign.
@@ -69,7 +76,9 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
     return list;
   }, [account.data, watch.data, feed.data]);
 
-  const unseen = items.filter((item) => !seen.has(item.key)).length;
+  const tradeUnseen = items.filter((item) => !seen.has(item.key)).length;
+  const announcementUnseen = announcementItems.filter((item) => !seen.has(`announcement:${item.id}`)).length;
+  const unseen = tradeUnseen + announcementUnseen;
 
   useEffect(() => {
     if (!open) return;
@@ -80,10 +89,10 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
   }, [open]);
 
-  if (!address) return null;
+  if (!address && announcementItems.length === 0) return null;
 
   function markAllSeen() {
-    const next = new Set([...seen, ...items.map((item) => item.key)]);
+    const next = new Set([...seen, ...items.map((item) => item.key), ...announcementItems.map((item) => `announcement:${item.id}`)]);
     setSeen(next);
     try { window.localStorage.setItem(SEEN_KEY, JSON.stringify([...next].slice(-300))); } catch { /* ignore */ }
   }
@@ -91,14 +100,22 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
   return (
     <div className="notification-bell" ref={wrapper}>
       <button type="button" className="notification-bell-button" aria-label={unseen ? `Notifications, ${unseen} new` : "Notifications"} aria-expanded={open}
-        onClick={() => { setOpen((value) => !value); if (!open) markAllSeen(); }}>
+        onClick={() => {
+          if (!open) setTab(tradeUnseen === 0 && announcementUnseen > 0 ? "announcements" : address ? tab : "announcements");
+          setOpen((value) => !value);
+          if (!open) markAllSeen();
+        }}>
         <Bell size={20} aria-hidden="true" />
         {unseen > 0 && <span className="notification-bell-badge" aria-hidden="true">{unseen > 9 ? "9+" : unseen}</span>}
       </button>
       {open && (
         <div className="notification-panel" role="dialog" aria-label="Notifications">
           <strong className="notification-panel-title">Notifications</strong>
-          {items.length === 0
+          <div className="notification-tabs" role="tablist" aria-label="Notification type">
+            {address && <button type="button" role="tab" aria-selected={tab === "trades"} className={tab === "trades" ? "is-active" : ""} onClick={() => setTab("trades")}>Trades{tradeUnseen ? ` (${tradeUnseen})` : ""}</button>}
+            <button type="button" role="tab" aria-selected={tab === "announcements"} className={tab === "announcements" ? "is-active" : ""} onClick={() => setTab("announcements")}>Announcements{announcementUnseen ? ` (${announcementUnseen})` : ""}</button>
+          </div>
+          {tab === "trades" && address ? (items.length === 0
             ? <p className="notification-empty">Nothing new. Results, payouts, refunds and points will show up here.</p>
             : <ul>
               {items.map((item) => (
@@ -110,9 +127,67 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
                   </button>
                 </li>
               ))}
-            </ul>}
+            </ul>) : (
+            <AnnouncementList address={address} items={announcementItems} />
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The Announcements tab. The owner wallet also sees a short form to post one, and can take one down. */
+function AnnouncementList({ address, items }: { address?: string; items: { id: number; title: string; body: string; createdAt: string }[] }) {
+  const role = usePublicWalletRole(address, Boolean(address));
+  const isOwner = Boolean(address && role.data?.isOwner);
+  const { signMessageAsync } = useSignMessage();
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const sign = (text: string) => signMessageAsync({ message: text });
+
+  async function post() {
+    if (!address) return;
+    setBusy(true); setMessage(null);
+    try {
+      await postAnnouncement(address, title, body, sign);
+      setTitle(""); setBody(""); setMessage("Posted. Everyone sees it in their bell.");
+      await queryClient.invalidateQueries({ queryKey: ["announcements"] });
+    } catch (error) { setMessage(friendlyError(error)); } finally { setBusy(false); }
+  }
+  async function remove(id: number) {
+    if (!address) return;
+    setBusy(true); setMessage(null);
+    try {
+      await removeAnnouncement(address, id, sign);
+      await queryClient.invalidateQueries({ queryKey: ["announcements"] });
+    } catch (error) { setMessage(friendlyError(error)); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="notification-announcements">
+      {items.length === 0
+        ? <p className="notification-empty">No announcements yet. News from Asset Oracle will show up here.</p>
+        : <ul>
+          {items.map((item) => (
+            <li key={item.id} className="notification-announcement">
+              <strong>{item.title}</strong>
+              {item.body && <span>{item.body}</span>}
+              <span className="notification-reason">{new Date(item.createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+              {isOwner && <button type="button" className="notification-announcement-remove" disabled={busy} onClick={() => void remove(item.id)}>Take down</button>}
+            </li>
+          ))}
+        </ul>}
+      {isOwner && (
+        <form className="notification-announcement-form" onSubmit={(event) => { event.preventDefault(); void post(); }}>
+          <label>Title<input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} disabled={busy} /></label>
+          <label>Text<textarea value={body} maxLength={400} rows={3} onChange={(event) => setBody(event.target.value)} disabled={busy} /></label>
+          <button type="submit" className="primary-button" disabled={busy || title.trim().length < 3}>Post to everyone</button>
+        </form>
+      )}
+      {message && <p className="notification-empty" role="status">{message}</p>}
     </div>
   );
 }

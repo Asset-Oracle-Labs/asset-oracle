@@ -51,6 +51,8 @@ test("spread, cents and ranges", () => {
   const now = Date.parse("2026-12-22T12:00:00Z");
   const points = [{ at: "2026-12-10T12:00:00Z" }, { at: "2026-12-20T12:00:00Z" }, { at: "2026-12-22T06:00:00Z" }];
   assert.equal(pointsInRange(points, "24H", now).length, 1);
+  assert.equal(pointsInRange(points, "1H", now).length, 0);
+  assert.equal(pointsInRange([{ at: "2026-12-22T09:30:00Z" }], "3H", now).length, 1);
   assert.equal(pointsInRange(points, "7D", now).length, 2);
   assert.equal(pointsInRange(points, "All", now).length, 3);
 });
