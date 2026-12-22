@@ -204,8 +204,9 @@
 .market-card-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Notification bell tabs: Trades and Announcements, and the owner's post form (22 Dec 2026). */
-.notification-tabs { display: flex; gap: 6px; margin: 8px 0; }
-.notification-tabs button { flex: 1; min-height: 36px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.notification-tabs { display: flex; gap: 6px; margin: 8px 0; overflow-x: auto; scrollbar-width: none; }
+.notification-tabs::-webkit-scrollbar { display: none; }
+.notification-tabs button { flex: 1 0 auto; padding: 0 12px; white-space: nowrap; min-height: 36px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .notification-tabs button.is-active { color: var(--text); border-color: var(--teal); background: color-mix(in srgb, var(--teal) 12%, transparent); }
 .notification-announcements ul { list-style: none; margin: 0; padding: 0; }
 .notification-announcement { display: grid; gap: 4px; padding: 10px 4px; border-bottom: 1px solid var(--border); }

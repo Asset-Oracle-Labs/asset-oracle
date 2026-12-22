@@ -1028,6 +1028,8 @@ export default function App() {
   }, [page, address, networkState, myProposalsQuery.hasSession]);
 
   function handleProposalCreated(proposal: StoredMarketProposal) {
+    // Sent from Home's "Propose a market": the receipt and "Track my proposal" are on My Proposals.
+    if (page !== "My Proposals") navigatePath(`${pathForPage("My Proposals")}/propose`, { scrollTop: true });
     setProposalFormOpen(false);
     setAgentProposalDraft(null);
     setProposalBeingEdited(null);
@@ -1301,6 +1303,11 @@ export default function App() {
           marketOutcomes={new Map(settledMarkets.map((market) => [market.id, marketLifecycle.get(market.id)?.outcome ?? 0]))}
           onVerify={openVerification}
           onRetryMarkets={() => void loadMarkets(true)}
+          onPropose={() => {
+            setProposalMessage("");
+            setProposalBeingEdited(null);
+            setProposalFormOpen(true);
+          }}
         />
         </>
       );

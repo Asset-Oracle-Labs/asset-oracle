@@ -14,8 +14,10 @@ import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
 import {
   Activity,
+  ArrowRight,
   CircleCheckBig,
   LayoutGrid,
+  Lightbulb,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -90,6 +92,8 @@ type HomePageProps = {
   marketOutcomes: Map<string, number>;
   onVerify: (market: DisplayMarket) => void;
   onRetryMarkets: () => void;
+  /** Opens the proposal form, from the "Propose a market" box under All markets. */
+  onPropose?: () => void;
 };
 
 /**
@@ -141,6 +145,22 @@ function HomeCategoryStrip({ active, onSelect }: { active: HomeCategory["key"]; 
   );
 }
 
+
+/** "Propose a market" right after All markets (owner, 22 Dec 2026): one slim line that opens the proposal form. */
+function HomeProposeMarket({ onPropose }: { onPropose: () => void }) {
+  return (
+    <section className="home-propose" aria-labelledby="home-propose-title">
+      <span className="home-propose-icon" aria-hidden="true"><Lightbulb size={20} /></span>
+      <div className="home-propose-text">
+        <h2 id="home-propose-title">Propose a market</h2>
+        <p>Have a question the crowd should predict? Send it in with its rules and a source. It's reviewed before it goes live.</p>
+      </div>
+      <button type="button" className="home-propose-button" onClick={onPropose}>
+        Propose a market <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </section>
+  );
+}
 
 function formatCount(value: number | null | undefined) {
   return value === undefined || value === null ? "—" : value.toLocaleString();
@@ -208,6 +228,7 @@ export default function HomePage({
   marketOutcomes,
   onVerify,
   onRetryMarkets,
+  onPropose,
 }: HomePageProps) {
   // "All markets" opens on Crypto's first tab, Quick Rounds (owner, 22 Dec 2026: no "All" tab; Live left the category
   // row for the top row's Live tab). An old Markets link (/markets/range-markets) opens Crypto > Range.
@@ -288,6 +309,8 @@ export default function HomePage({
           </>
         )}
       </section>
+
+      {onPropose && <HomeProposeMarket onPropose={onPropose} />}
 
       <DashboardOverview />
     </>

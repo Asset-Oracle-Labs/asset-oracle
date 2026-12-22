@@ -52,7 +52,11 @@
 
 .fund-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 6px;
   margin-bottom: 18px;
   padding: 6px;
@@ -60,7 +64,13 @@
   background: #171D25;
 }
 
+.fund-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .fund-tabs button {
+  white-space: nowrap;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
