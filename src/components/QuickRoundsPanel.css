@@ -149,3 +149,37 @@
 /* The player's own start price rows (21 Dec 2026): labels stay on one line, the move sits under its price. */
 .qr-card-prices dt { white-space: nowrap; }
 .qr-card-move { display: block; font-size: 12px; }
+
+/* Owner's request (22 Dec 2026, after comparing with Binance and a forex app). Every colour here comes from the shared
+   classes the elements also carry (.qr-details, .qr-badge, .quick-up, .quick-down, .qr-green, .qr-red, .qr-more, .qr-bet),
+   so the light theme needs no new rules. */
+/* The coin's last 10 results, above the chart. */
+.qr-results { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.qr-results-dots { display: flex; gap: 4px; }
+.qr-results-dots .qr-badge { min-width: 22px; padding: 2px 0; text-align: center; font-size: 10px; line-height: 1.4; }
+/* 1m / 5m candles and the alerts switch. */
+.qr-chart-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qr-timeframes { display: flex; gap: 6px; }
+.qr-chart-tools .qr-more { height: 34px; padding: 0 12px; font-size: 13px; }
+.qr-chart-tools .qr-more[aria-pressed="true"] { font-weight: 700; }
+/* How much is staked on UP and DOWN in the round taking bets. */
+.qr-pool { display: grid; gap: 6px; }
+.qr-pool-head { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.qr-pool-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; }
+.qr-pool-bar span { display: block; height: 100%; min-width: 2px; transition: width .3s; }
+.qr-pool-empty { margin: 0; }
+/* "Same again" under the UP and DOWN buttons. */
+.qr-again { display: grid; padding: 0 14px 14px; margin-top: -4px; }
+.qr-again .qr-more { width: 100%; }
+.qr-again .qr-more:disabled { opacity: .5; cursor: not-allowed; }
+/* Your totals at the top of My stakes. */
+.qr-totals { gap: 6px; padding: 12px 14px; }
+/* The pop-up when one of your rounds ends, near the bottom of the screen. */
+.qr-result {
+  position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 1250;
+  display: flex; justify-content: center; padding: 0 12px; pointer-events: none;
+}
+.qr-result-card { width: 100%; max-width: 420px; gap: 8px; pointer-events: auto; }
+.qr-result-title { margin: 0; font: 700 22px "Space Grotesk", Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.qr-result-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.qr-result-actions .qr-more { height: 52px; }

@@ -10,11 +10,11 @@ export type PriceFeed = { candles: Candle[]; price: number | null; source: FeedS
 const POLL_MS = 5_000; // if the live socket can't open, the candles are fetched again this often
 
 /**
- * The last hour of 1-minute candles for one coin, kept live: Coinbase first (Binance first for Gold), the other
- * exchange if the first can't be reached.
- * Each coin has its own feed; switching coins closes the old one.
+ * The last hour of 1-minute candles for one coin (or the last 5 hours of 5-minute candles when `step` is 300), kept
+ * live: Coinbase first (Binance first for Gold), the other exchange if the first can't be reached.
+ * Each coin has its own feed; switching coins or candle lengths closes the old one.
  */
-export function usePriceFeed(asset: QuickAssetKey): PriceFeed {
+export function usePriceFeed(asset: QuickAssetKey, step: number = 60): PriceFeed {
   const [feed, setFeed] = useState<PriceFeed>({ candles: [], price: null, source: null, status: "loading" });
 
   useEffect(() => {
@@ -27,16 +27,16 @@ export function usePriceFeed(asset: QuickAssetKey): PriceFeed {
       if (!pending || stopped) return;
       const tick = pending;
       pending = null;
-      setFeed((previous) => ({ candles: applyTick(previous.candles, tick.price, tick.time), price: tick.price, source: tick.from, status: "live" }));
+      setFeed((previous) => ({ candles: applyTick(previous.candles, tick.price, tick.time, step), price: tick.price, source: tick.from, status: "live" }));
     }, 1_000);
     let source: FeedSource = CHART_SOURCES[asset][0];
     setFeed({ candles: [], price: null, source: null, status: "loading" });
 
     const fetchCandles = async (from: FeedSource): Promise<Candle[]> => {
-      const response = await fetch(from === "Coinbase" ? coinbaseCandlesUrl(asset) : binanceCandlesUrl(asset), { cache: "no-store" });
+      const response = await fetch(from === "Coinbase" ? coinbaseCandlesUrl(asset, step) : binanceCandlesUrl(asset, step), { cache: "no-store" });
       if (!response.ok) throw new Error(`${from} ${response.status}`);
       const body: unknown = await response.json();
-      const candles = from === "Coinbase" ? parseCoinbaseCandles(body) : parseBinanceCandles(body);
+      const candles = from === "Coinbase" ? parseCoinbaseCandles(body, step) : parseBinanceCandles(body, step);
       if (candles.length === 0) throw new Error(`${from} sent no prices`);
       return candles;
     };
@@ -84,7 +84,7 @@ export function usePriceFeed(asset: QuickAssetKey): PriceFeed {
       if (poll !== undefined) window.clearInterval(poll);
       if (socket) { socket.onclose = null; socket.onerror = null; socket.onmessage = null; socket.close(); }
     };
-  }, [asset]);
+  }, [asset, step]);
 
   return feed;
 }
