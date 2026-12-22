@@ -1,6 +1,6 @@
 /**
- * The blue AssetClaw Genesis card (owner-approved sample, 14 Dec 2026): one card style for the weekly Genesis 625 mint
- * market, the daily Asset Chain Pulse market and the daily whale trade market. The figures come from the snapshot the
+ * The blue AssetClaw Genesis card (owner-approved sample, 14 Dec 2026): one card style for the Genesis 625 mint
+ * markets (weekly, and daily since 22 Dec 2026), the daily Asset Chain Pulse market and the daily whale trade market. The figures come from the snapshot the
  * server took when the market was listed (query.genesisCard); they are context only and never decide the market.
  * Owner's request (14 Dec 2026): the older Genesis sales markets still open on the site use the same card, so the
  * design can be checked on a live market. Pure, easy to test.
@@ -10,7 +10,7 @@ export type GenesisKind = "mints" | "pulse" | "whales" | "sales";
 type Rule = { sourceId?: unknown; metric?: unknown; comparison?: unknown; targetValue?: unknown; query?: Record<string, unknown> | null } | null | undefined;
 
 const KINDS: Record<string, GenesisKind> = {
-  nft_mints_7d: "mints", chain_pulse: "pulse", whale_trades_24h: "whales", nft_sales_24h: "sales", nft_sales_7d: "sales",
+  nft_mints_7d: "mints", nft_mints_24h: "mints", chain_pulse: "pulse", whale_trades_24h: "whales", nft_sales_24h: "sales", nft_sales_7d: "sales",
 };
 
 export const GENESIS_SUPPLY = 625;
@@ -61,7 +61,7 @@ export function genesisCardModel(rule: Rule, formatDate: (iso: string) => string
     const supply = finite(snap.supply) ?? GENESIS_SUPPLY;
     const special = minted === null ? null : nextSpecial(minted);
     return {
-      kind, kicker: "GENESIS 625 · WEEKLY",
+      kind, kicker: `GENESIS 625 · ${String(rule?.metric ?? "").trim().toLowerCase() === "nft_mints_24h" ? "DAILY" : "WEEKLY"}`,
       left: minted === null ? { text: `${GENESIS_SUPPLY} Claws in the collection` } : { text: "", strong: `${minted} / ${supply}`, after: " minted" },
       ...(special ? { right: { text: "Next special: ", strong: special, tone: "gold" as const } } : {}),
       ...(minted === null ? {} : { bar: { fill: Math.max(1, Math.min(100, (minted / supply) * 100)) } }),

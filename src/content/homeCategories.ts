@@ -15,7 +15,7 @@ export type HomeCategoryMarket = {
   category: string;
   closesAt?: string;
   sport?: string | null;
-  resolutionRule?: { sourceId?: string | null; query?: Record<string, unknown> | null } | null;
+  resolutionRule?: { sourceId?: string | null; metric?: string | null; query?: Record<string, unknown> | null } | null;
 };
 
 /**
@@ -40,8 +40,13 @@ export type HomeCategory = {
 const sourceOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
 // Same test as utils/outcomeGroups isRangeMarket: a range set's markets share a "range:" group key.
 const isRange = (market: HomeCategoryMarket) => String(market.resolutionRule?.query?.groupKey ?? "").trim().toLowerCase().startsWith("range:");
+/**
+ * AssetClaw's own markets (owner, 22 Dec 2026): its Genesis NFT mints and sales, the Asset Chain Pulse and whale trades.
+ * SHALOM, WNT and the other token markets read from AssetClaw too, but they are regional token markets (24 hours).
+ */
+const ASSETCLAW_OWN_METRICS = /^(nft_|chain_pulse$|whale_trades_)/;
 const isNftMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetclaw"
-  && String(market.resolutionRule?.query?.tokenSymbol ?? "").trim().toUpperCase() !== "WNT";
+  && ASSETCLAW_OWN_METRICS.test(String(market.resolutionRule?.metric ?? "").trim().toLowerCase());
 
 const isRegionalGroup = (market: HomeCategoryMarket, group: ReturnType<typeof regionalGroupOf>) =>
   market.category === "Regional" && regionalGroupOf(market as Parameters<typeof regionalGroupOf>[0]) === group;
@@ -66,12 +71,12 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: ALL_SUBCATEGORY_KEY, label: "All", matches: () => true },
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },
     { key: "range", label: "Range Markets", view: "range" },
-    // Regional tokens (WKC, GTAN, TAT, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
+    // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
     { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
     { key: "7d", label: "7 days", matches: (market) => !isRange(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
-    // AssetClaw: its NFT, chain and pool markets. WNT's own markets are a regional token's, under 24 hours.
+    // AssetClaw's own markets: Genesis NFTs, the Pulse and whale trades. SHALOM and WNT are under 24 hours.
     { key: "nft", label: "NFT", matches: (market) => isNftMarket(market) },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [

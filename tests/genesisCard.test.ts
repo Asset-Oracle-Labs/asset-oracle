@@ -62,3 +62,12 @@ test("the older Genesis sales markets use the blue card, with the sales they nee
   assert.equal(atLeast?.right?.strong, "1 sale");
   assert.equal(atLeast?.bar, undefined);
 });
+
+test("the daily Genesis mint market gets the Genesis card too (owner, 22 Dec 2026)", () => {
+  assert.equal(genesisKindOf(rule("nft_mints_24h")), "mints");
+  const daily = genesisCardModel(rule("nft_mints_24h", { minted: 40, supply: 625 }), (iso) => iso);
+  assert.equal(daily?.kicker, "GENESIS 625 · DAILY");
+  assert.equal(genesisCardModel(rule("nft_mints_7d", { minted: 40, supply: 625 }), (iso) => iso)?.kicker, "GENESIS 625 · WEEKLY");
+  // SHALOM and WNT markets read from AssetClaw but are not Genesis markets.
+  assert.equal(genesisKindOf(rule("median_price_change_24h_pct")), null);
+});
