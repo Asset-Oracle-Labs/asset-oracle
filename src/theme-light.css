@@ -1907,14 +1907,8 @@
 :root[data-theme="light"] .board-row.is-you .board-rank {
     color: #0A7F99
 }
-:root[data-theme="light"] .board-medal.is-gold {
-    box-shadow: 0 0 0 2px rgba(230, 173, 0, 0.5)
-}
-:root[data-theme="light"] .board-medal.is-silver {
-    box-shadow: 0 0 0 2px rgba(11, 31, 42, 0.5)
-}
-:root[data-theme="light"] .board-medal.is-bronze {
-    box-shadow: 0 0 0 2px rgba(205, 111, 25, 0.5)
+:root[data-theme="light"] .board-medal .medal-icon {
+    filter: drop-shadow(0 3px 6px rgba(11, 31, 42, 0.077))
 }
 :root[data-theme="light"] .board-avatar {
     background: #F1EEE6;

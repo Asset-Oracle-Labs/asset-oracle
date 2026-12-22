@@ -50,19 +50,25 @@ export default function StatsPage({ onOpenMarket }: { onOpenMarket: (marketId: s
       {stats.isLoading && <p className="m4-note">Loading stats…</p>}
       {stats.isError && <div className="empty-state" role="alert"><h3>Stats unavailable</h3><p>Try again in a minute.</p></div>}
       {data && <>
-        <div className="stats-cards">
-          <article><span><Target size={15} aria-hidden="true" /> Win rate</span><strong>{data.winRate === null ? "–" : `${data.winRate}%`}</strong><p>{data.wins} of {data.settled} results right</p></article>
-          <article><span><BarChart3 size={15} aria-hidden="true" /> Predictions</span><strong>{data.predictions}</strong><p>{data.predictions - data.settled} still open or refunded</p></article>
-          <article><span><Flame size={15} aria-hidden="true" /> Streak</span><strong>{data.currentStreak}</strong><p>Best: {data.bestStreak} in a row</p></article>
+        {/* Your own win rate, predictions, streak and badges are on Portfolio's Overview (owner, 22 Dec 2026), so this tab
+            shows them only for someone else's stats link. */}
+        {(!own || !NETWORK.isTestnet) && <div className="stats-cards">
+          {!own && <article><span><Target size={15} aria-hidden="true" /> Win rate</span><strong>{data.winRate === null ? "–" : `${data.winRate}%`}</strong><p>{data.wins} of {data.settled} results right</p></article>}
+          {!own && <article><span><BarChart3 size={15} aria-hidden="true" /> Predictions</span><strong>{data.predictions}</strong><p>{data.predictions - data.settled} still open or refunded</p></article>}
+          {!own && <article><span><Flame size={15} aria-hidden="true" /> Streak</span><strong>{data.currentStreak}</strong><p>Best: {data.bestStreak} in a row</p></article>}
           {!NETWORK.isTestnet && <article><span><Award size={15} aria-hidden="true" /> Practice</span><strong>{data.practice.balance.toLocaleString()}</strong><p>{data.practice.wins} of {data.practice.settled} practice picks right</p></article>}
-        </div>
+        </div>}
 
-        <section className="stats-section">
+        {!own && <section className="stats-section">
           <h2>Badges</h2>
           {data.badges.length === 0 ? <p className="m4-note">No badges yet: make a first prediction.</p> : (
             <ul className="stats-badges">{data.badges.map((badge) => <li key={badge.id}><strong>{badge.label}</strong><span>{badge.detail}</span></li>)}</ul>
           )}
-        </section>
+        </section>}
+
+        {own && data.bestCalls.length === 0 && data.categories.length === 0 && (
+          <p className="m4-note">Your best calls and results by category show here once your predictions settle. Win rate, streak and badges are on Overview.</p>
+        )}
 
         {data.bestCalls.length > 0 && (
           <section className="stats-section">

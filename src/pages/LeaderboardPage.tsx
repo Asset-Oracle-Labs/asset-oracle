@@ -6,11 +6,15 @@ import { ambassadorSet, isAmbassadorWallet, shortWallet } from "../utils/ambassa
 import { displayName } from "../utils/profileRules";
 import { moveLabel } from "../utils/portfolioStats";
 import { BOARD_CATEGORY_TABS, BOARD_PERIOD_TABS } from "../content/leaderboard";
+import MedalIcon, { type MedalTier } from "../components/MedalIcon";
+import WalletAvatar from "../components/WalletAvatar";
+import { boardRowsWithYou } from "../utils/portfolioStats";
 import "./leaderboardPage.css";
 
 /**
  * The Leaderboard (owner, 22 Dec 2026, approved from the preview): This week, This season and All time; a category
- * filter; your own row pinned on top; gold, silver and bronze for the top 3; arrows for places moved since a week ago;
+ * filter; your own row marked You in its place, or pinned on top when you are outside the list (owner, 22 Dec 2026);
+ * drawn gold, silver and bronze medals for the top 3; arrows for places moved since a week ago;
  * and Last week and Total points columns.
  */
 export default function LeaderboardPage({ address, onBack }: { address?: string; onBack: () => void }) {
@@ -26,16 +30,17 @@ export default function LeaderboardPage({ address, onBack }: { address?: string;
   const ambassadors = ambassadorSet(ambassadorsQuery.data?.wallets);
   const rows = board.data?.leaderboard ?? [];
   const you = board.data?.you ?? null;
+  const { pinned, inList } = boardRowsWithYou(rows, you);
   const totalLabel = period === "week" ? "This week" : period === "season" ? "This season" : "Total points";
 
   const row = (item: PointsBoardRow, mine: boolean) => {
     const move = moveLabel(item.move);
-    const medal = item.rank <= 3 ? ["gold", "silver", "bronze"][item.rank - 1] : null;
+    const medal = item.rank >= 1 && item.rank <= 3 ? (["gold", "silver", "bronze"] as MedalTier[])[item.rank - 1] : null;
     const name = displayName(item.username, shortWallet(item.wallet));
     return (
       <li key={(mine ? "you:" : "") + item.wallet} className={mine ? "board-row is-you" : "board-row"}>
-        {medal ? <span className={`board-medal is-${medal}`} aria-label={`Rank ${item.rank}`}>{item.rank}</span> : <span className="board-rank">{item.rank}</span>}
-        <span className="board-avatar" aria-hidden="true">{name.replace(/^0x/i, "").charAt(0).toUpperCase()}</span>
+        {medal ? <span className="board-medal"><MedalIcon tier={medal} place={item.rank} size={30} /></span> : <span className="board-rank">{item.rank}</span>}
+        <WalletAvatar name={name} className="board-avatar" />
         <span className="board-who">
           <strong title={item.username ? undefined : item.wallet}>{name}{mine && <em> You</em>}</strong>
           <span className="board-sub">
@@ -73,10 +78,10 @@ export default function LeaderboardPage({ address, onBack }: { address?: string;
         : board.isError ? <div className="board-empty" role="alert"><Trophy size={26} /><p>The leaderboard didn't load.</p><button type="button" className="text-action" onClick={() => void board.refetch()}>Try again</button></div>
         : (
           <ol className="board-list">
-            {you && row(you, true)}
+            {pinned && row(pinned, true)}
             {rows.length === 0
               ? <li className="board-empty"><Trophy size={26} /><p>{category === "all" ? "No points yet for this period." : "No points yet on these markets for this period."}</p></li>
-              : rows.map((item) => row(item, false))}
+              : rows.map((item) => row(item, inList && item.wallet.toLowerCase() === you?.wallet.toLowerCase()))}
           </ol>
         )}
 

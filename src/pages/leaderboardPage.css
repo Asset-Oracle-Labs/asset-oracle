@@ -21,10 +21,8 @@
 .board-row.is-you { background: #0f3a47; border: 1.5px solid #12d9f5; }
 .board-rank { text-align: center; font-weight: 700; color: #8da9b3; }
 .board-row.is-you .board-rank { color: #12d9f5; }
-.board-medal { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: #071a24; }
-.board-medal.is-gold { background: #f5c542; box-shadow: 0 0 0 2px #ffe28a; }
-.board-medal.is-silver { background: #c9d3d8; box-shadow: 0 0 0 2px #eef3f5; }
-.board-medal.is-bronze { background: #d08a4e; box-shadow: 0 0 0 2px #f0b884; }
+.board-medal { width: 30px; display: inline-flex; align-items: center; justify-content: center; }
+.board-medal .medal-icon { display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
 .board-avatar { width: 40px; height: 40px; border-radius: 50%; background: #102f3a; border: 2px solid #1d6675; color: #12d9f5; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
 .board-row.is-you .board-avatar { border-color: #12d9f5; }
 .board-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
