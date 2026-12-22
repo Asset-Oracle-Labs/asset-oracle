@@ -21,11 +21,12 @@ test("old Markets addresses go to where that part lives now; a market's own page
   assert.equal(legacyMarketsRedirect("/markets/browse"), "/discover");
   assert.equal(legacyMarketsRedirect("/markets/quick-rounds"), "/?sub=quick-rounds");
   assert.equal(legacyMarketsRedirect("/markets/range-markets"), "/?sub=range");
-  assert.equal(legacyMarketsRedirect("/markets/track-record"), "/discover/track-record");
+  assert.equal(legacyMarketsRedirect("/markets/track-record"), "/track-record");
+  assert.equal(legacyMarketsRedirect("/discover/track-record"), "/track-record");
   assert.equal(legacyMarketsRedirect("/markets/12"), null);
   assert.equal(legacyMarketsRedirect("/discover"), null);
   // The dispute link's ?disputes=1 survives the move; a target with its own query keeps it.
-  assert.equal(withQuery("/discover/track-record", "?disputes=1"), "/discover/track-record?disputes=1");
+  assert.equal(withQuery("/track-record", "?disputes=1"), "/track-record?disputes=1");
   assert.equal(withQuery("/?sub=range", "?category=rwa"), "/?sub=range");
   assert.equal(withQuery("/discover", ""), "/discover");
 });
@@ -67,8 +68,19 @@ test("Discover's other side: headline markets, markets waiting for a result, can
   assert.deepEqual(discoverOtherSections([markets[0]!], live, settled, null), []);
 });
 
-test("Discover ends with the track record, which the footer opens", () => {
-  const discover = readFileSync("src/pages/DiscoverPage.tsx", "utf8");
-  assert.match(discover, /<TrackRecordPanel onOpenVerification=\{onOpenVerificationById\} \/>/);
-  assert.match(readFileSync("src/App.tsx", "utf8"), /onOpenTrackRecord=\{\(\) => navigatePath\("\/discover\/track-record"\)\}/);
+test("the track record has its own page, linked only from the footer, not from Discover or the menu", () => {
+  assert.doesNotMatch(readFileSync("src/pages/DiscoverPage.tsx", "utf8"), /TrackRecord/);
+  assert.match(readFileSync("src/components/Footer.tsx", "utf8"), /<a href=\{pathFor\("Track Record"\)\} onClick=\{\(event\) => go\(event, "Track Record"\)\}>Track record<\/a>/);
+  const app = readFileSync("src/App.tsx", "utf8");
+  assert.match(app, /"track-record": "Track Record"/);
+  assert.match(app, /if \(page === "Track Record"\) \{[\s\S]*?<TrackRecordPanel /);
+  assert.doesNotMatch(app, /label: "Track Record"/);
+  // The dispute window's link opens the same page on disputed markets.
+  assert.match(readFileSync("src/components/OnchainMarketActions.tsx", "utf8"), /href="\/track-record\?disputes=1"/);
+});
+
+test("signed out, the header shows only Connect wallet: the menu comes with a connected wallet", () => {
+  const menu = readFileSync("src/components/AccountMenu.tsx", "utf8");
+  assert.match(menu, /if \(!account\) \{\s*return <button type="button" className="account-connect" onClick=\{openConnectModal\}>Connect wallet<\/button>;\s*\}/);
+  assert.doesNotMatch(menu, /account-menu-toggle/);
 });

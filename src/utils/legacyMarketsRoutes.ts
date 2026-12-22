@@ -3,8 +3,9 @@
  * part of the page lives now. A market's own page (/markets/12) and the propose link are not affected.
  * - /markets and /markets/browse: Discover, which lists every market by category.
  * - /markets/quick-rounds and /markets/range-markets: Home's Crypto > Quick Rounds and Crypto > Range Markets.
- * - /markets/track-record: the Track record at the bottom of Discover.
- * Pure, so it is easy to test. See withQuery for keeping the old address's ?query (the dispute link's ?disputes=1).
+ * - /markets/track-record (and /discover/track-record, its address for a few minutes): the Track record page, which
+ *   only the footer links (owner, 22 Dec 2026).
+ * Pure, so it is easy to test. See withQuery for keeping the old address's ?query (the old dispute link's ?disputes=1).
  */
 export function legacyMarketsRedirect(pathname: string): string | null {
   const path = pathname.replace(/\/+$/, "") || "/";
@@ -17,7 +18,8 @@ export function legacyMarketsRedirect(pathname: string): string | null {
     case "/markets/range-markets":
       return "/?sub=range";
     case "/markets/track-record":
-      return "/discover/track-record";
+    case "/discover/track-record":
+      return "/track-record";
     default:
       return null;
   }

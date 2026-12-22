@@ -60,6 +60,7 @@ import ContactPage from "./pages/ContactPage";
 import FaqPage from "./pages/FaqPage";
 import StatusPage from "./pages/StatusPage";
 import TreasuryPage from "./pages/TreasuryPage";
+import TrackRecordPanel from "./components/TrackRecordPanel";
 import StatsPage from "./pages/StatsPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
@@ -109,7 +110,7 @@ import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Agents", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Stats"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Agents", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Track Record", "Stats"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -201,6 +202,7 @@ function pathForPage(page: Page, marketId?: string): string {
     FAQ: "/faq",
     Status: "/status",
     Treasury: "/treasury",
+    "Track Record": "/track-record",
     Stats: "/stats",
     "Not Found": "/",
   };
@@ -307,6 +309,7 @@ function parseRoutePath(pathname: string): {
     faq: "FAQ",
     status: "Status",
     treasury: "Treasury",
+    "track-record": "Track Record",
     stats: "Stats",
   };
 
@@ -777,7 +780,7 @@ export default function App() {
   // Hash-based navigation can preserve the previous scroll position. Start
   // the Terms page at its heading whenever it is opened, including via footer.
   useEffect(() => {
-    if (page === "Terms of Service" || page === "Developers" || page === "Agents" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury") {
+    if (page === "Terms of Service" || page === "Developers" || page === "Agents" || page === "Privacy" || page === "Contact" || page === "FAQ" || page === "Status" || page === "Treasury" || page === "Track Record") {
       if (page === "Agents" && window.location.hash) return;
       window.scrollTo({ top: 0, behavior: "instant" });
     }
@@ -1296,8 +1299,7 @@ export default function App() {
       return (
         <DiscoverPage markets={homeMarkets} otherMarkets={homeRailMarkets} liveMarketIds={new Set(liveMarkets.map((market) => market.id))}
           settledMarketIds={new Set(settledMarkets.map((market) => market.id))} marketsLoading={marketsLoading || !lifecycleKnown}
-          marketsError={marketsError} onRetryMarkets={() => void loadMarkets(true)} onOpenMarket={openMarket} onVerify={openVerification}
-          onOpenVerificationById={(marketId) => { rememberReturnLocation(marketId); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }} />
+          marketsError={marketsError} onRetryMarkets={() => void loadMarkets(true)} onOpenMarket={openMarket} onVerify={openVerification} />
       );
     }
 
@@ -1428,6 +1430,16 @@ export default function App() {
 
     if (page === "Treasury") {
       return <TreasuryPage />;
+    }
+
+    // The track record has its own page, linked only from the footer (owner, 22 Dec 2026).
+    if (page === "Track Record") {
+      return (
+        <section className="page-section" aria-labelledby="track-record-title">
+          <h1 id="track-record-title" className="visually-hidden">Track record</h1>
+          <TrackRecordPanel onOpenVerification={(marketId) => { rememberReturnLocation(marketId); navigatePath(`/verify/${encodeURIComponent(marketId)}`, { scrollTop: true }); }} />
+        </section>
+      );
     }
 
     if (page === "Leaderboard") {
@@ -1605,7 +1617,6 @@ export default function App() {
         pathFor={pathForPage}
         onNavigate={navigateTo}
         onOpenHelp={() => setHelpOpen(true)}
-        onOpenTrackRecord={() => navigatePath("/discover/track-record")}
       />
 
 
@@ -1639,7 +1650,7 @@ export default function App() {
                 <span className="help-topic-number">01</span>
                 <div>
                   <h3>Explore markets</h3>
-                  <p><strong>Home</strong> shows trending markets and every live market by category; <strong>Crypto</strong> holds <strong>Quick Rounds</strong> (5-minute up/down rounds on coin and gold prices) and <strong>Range Markets</strong>. <strong>Discover</strong> lists every market by category, with markets waiting for a result and the track record at the end. Every page is in the menu under the wallet button. <strong>My Proposals</strong> lets you suggest a market.</p>
+                  <p><strong>Home</strong> shows trending markets and every live market by category; <strong>Crypto</strong> holds <strong>Quick Rounds</strong> (5-minute up/down rounds on coin and gold prices) and <strong>Range Markets</strong>. <strong>Discover</strong> lists every market by category, with markets waiting for a result at the end. Once your wallet is connected, every page is in the menu under the wallet button. <strong>My Proposals</strong> lets you suggest a market.</p>
                 </div>
               </article>
               <article className="help-topic">

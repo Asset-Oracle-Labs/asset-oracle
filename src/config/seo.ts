@@ -22,6 +22,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   Stats: { path: "/stats", title: "Prediction stats | Asset Oracle", description: "Win rate, streaks, best calls and badges, read from the chain.", index: false },
   FAQ: { path: "/faq", title: "FAQ | Asset Oracle", description: "Answers about predicting, results, data, wallets and Asset Chain.", index: true },
   Contact: { path: "/contact", title: "Contact | Asset Oracle", description: "Get in touch with the Asset Oracle team.", index: true },
+  "Track Record": { path: "/track-record", title: "Track record | Asset Oracle: every settled market and its proof", description: "Every settled Asset Oracle market with its result, the data behind it and how disputes ended.", index: true },
   Discover: { path: "/discover", title: "Discover | Asset Oracle: every live market", description: "Every live prediction market on Asset Oracle, arranged by category.", index: true },
   Search: { path: "/search", title: "Search markets | Asset Oracle", description: "Find any Asset Oracle market by its number or by what it is about.", index: false },
   // Personal or restricted pages: shown with a title, never listed in search results.
