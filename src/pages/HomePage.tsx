@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useDashboardStats } from "../data/queries";
-import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
+import { MarketGridSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
 import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
@@ -12,15 +12,7 @@ import { useFitCards } from "../hooks/useFitCards";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
-import {
-  Activity,
-  ArrowRight,
-  CircleCheckBig,
-  LayoutGrid,
-  Lightbulb,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Lightbulb } from "lucide-react";
 
 export type DisplayResolutionRule = {
   sourceId: string;
@@ -162,57 +154,36 @@ function HomeProposeMarket({ onPropose }: { onPropose: () => void }) {
   );
 }
 
-function formatCount(value: number | null | undefined) {
-  return value === undefined || value === null ? "—" : value.toLocaleString();
-}
-
-function formatVolume(value: string | number | null | undefined) {
-  if (value === undefined || value === null || value === "") return "—";
+/** Whole dollars as a short figure: $940, $58.9k, $1.2m. */
+function shortDollars(value: string | number | null | undefined): string | null {
+  if (value === undefined || value === null || value === "") return null;
   const amount = Number(value);
-  return Number.isFinite(amount)
-    ? `$ ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-    : String(value);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const short = (n: number, unit: string) => `$${(Math.round(n * 10) / 10).toLocaleString()}${unit}`;
+  if (amount >= 1000000) return short(amount / 1000000, "m");
+  if (amount >= 1000) return short(amount / 1000, "k");
+  return `$${Math.round(amount).toLocaleString()}`;
 }
 
-function DashboardOverview() {
+/**
+ * Platform statistics as one quiet line under "Propose a market" (owner, 22 Dec 2026), in place of the five-card
+ * section. Figures that are missing are left out, and the line is left out until there are figures to show.
+ */
+function HomeStatsLine() {
   // Cached and saved between visits: the numbers show at once and update quietly.
-  const statsQuery = useDashboardStats();
-  const stats = statsQuery.data ?? null;
-  const loading = stats === null && !statsQuery.isError;
-  const unavailable = stats === null && statsQuery.isError;
-
-  const items = [
-    { label: "Total Users", value: stats ? formatCount(stats.totalUsers) : "—", icon: Users },
-    { label: "24h Volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—", icon: Activity },
-    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—", icon: LayoutGrid },
-    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—", icon: CircleCheckBig },
-    { label: "Total Volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—", icon: TrendingUp },
-  ];
-
-  return (
-    <section className="dashboard-overview" aria-labelledby="dashboard-overview-title">
-      <div className="section-heading dashboard-overview-heading">
-        <div>
-          <span className="eyebrow">ASSET ORACLE AT A GLANCE</span>
-          <h2 id="dashboard-overview-title">Platform statistics</h2>
-        </div>
-      </div>
-      <div className="dashboard-stats-grid">
-        {items.map(({ label, value, icon: Icon }) => (
-          <article className="dashboard-stat-card" key={label}>
-            <span className="dashboard-stat-icon"><Icon size={19} aria-hidden="true" /></span>
-            <span className="dashboard-stat-label">{label}</span>
-            <strong>{loading ? <ValueSkeleton /> : value}</strong>
-          </article>
-        ))}
-      </div>
-      {unavailable && (
-        <p className="dashboard-stats-note" role="status">
-          Live statistics are unavailable right now.
-        </p>
-      )}
-    </section>
-  );
+  const stats = useDashboardStats().data ?? null;
+  if (!stats) return null;
+  const count = (value: number | null) => (value === null || value <= 0 ? null : value.toLocaleString());
+  const users = count(stats.totalUsers);
+  const traded = shortDollars(stats.totalTradingVolume);
+  const markets = count(stats.totalMarkets);
+  const parts = [
+    users && `${users} ${stats.totalUsers === 1 ? "predictor" : "predictors"}`,
+    traded && `${traded} traded`,
+    markets && `${markets} ${stats.totalMarkets === 1 ? "market" : "markets"}`,
+  ].filter((part): part is string => Boolean(part));
+  if (parts.length === 0) return null;
+  return <p className="home-stats-line" aria-label="Platform statistics">{parts.join(" · ")}</p>;
 }
 
 export default function HomePage({
@@ -312,7 +283,7 @@ export default function HomePage({
 
       {onPropose && <HomeProposeMarket onPropose={onPropose} />}
 
-      <DashboardOverview />
+      <HomeStatsLine />
     </>
   );
 }
