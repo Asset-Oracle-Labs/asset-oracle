@@ -361,3 +361,9 @@
     font-size: 15px;
   }
 }
+
+/* Computers (owner, 23 Dec 2026): Home's tab rows spread across the width instead of sitting as small pills on the
+   left. A row too wide for the screen still swipes. */
+@media (min-width: 769px) {
+  .home-category, .home-subcategory, .home-rail-tab { flex: 1 0 auto; justify-content: center; }
+}

@@ -1,5 +1,11 @@
 /* Quick Rounds (5-minute BTC up/down): an orange Bitcoin "ticket" with UP / DOWN; tapping it opens plain details. */
-.quick-rounds { display: grid; gap: 14px; margin-top: 8px; max-width: 460px; }
+/* Full width on every screen (owner, 23 Dec 2026): the old 460 px cap left computers with a phone-wide column. */
+.quick-rounds { display: grid; gap: 14px; margin-top: 8px; min-width: 0; }
+.qr-live, .qr-main, .qr-side { display: grid; gap: 14px; min-width: 0; align-content: start; }
+@media (min-width: 900px) {
+  .qr-live { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); align-items: start; gap: 20px; }
+  .qr-side { position: sticky; top: 96px; }
+}
 
 .qr-ticket { border-radius: 24px; overflow: hidden; border: 1px solid #1D6675; background: #0D2A36; }
 .qr-ticket-top {
@@ -112,15 +118,19 @@
 /* Asset picker: BTC, ETH, Gold, SOL, BNB (shown when more than one asset is on). Owner's rule (11 Dec 2026): every
    button fits on screen side by side on any screen, never a dropdown or a sliding row. They share the width equally;
    on phones the coin sits above its short name so all five fit even on the smallest screens. */
-.qr-assets { display: grid; grid-template-columns: repeat(var(--qr-count, 4), minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+/* Asset buttons (owner, 23 Dec 2026): full names on one line, spread across the width; a row too wide for the
+   screen swipes sideways instead of cutting names to "B…". */
+.qr-assets { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.qr-assets::-webkit-scrollbar { display: none; }
+.qr-assets button { flex: 1 0 auto; white-space: nowrap; }
 .qr-assets button {
-  min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 8px;
+  min-width: max-content; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px;
   border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #9DB8C2; font: 700 14px Inter, sans-serif; cursor: pointer;
 }
-.qr-asset-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qr-asset-label { white-space: nowrap; }
 @media (max-width: 520px) {
   .qr-assets { gap: 6px; }
-  .qr-assets button { flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 2px; border-radius: 14px; font-size: 12px; line-height: 1.1; }
+  .qr-assets button { flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 10px; border-radius: 14px; font-size: 12px; line-height: 1.1; }
   .qr-assets button svg { width: 18px; height: 18px; }
 }
 .qr-assets button.is-active { background: #0F3A47; border-color: #2EE6C8; color: #F2FCFF; }
@@ -215,7 +225,7 @@
 /* Round strip, price to beat, who is winning and past rounds (owner's request, 22 Dec 2026). */
 .qr-rounds { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; }
 .qr-rounds::-webkit-scrollbar { display: none; }
-.qr-rounds button { flex: none; min-width: 76px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #8DA9B3; font: 600 15px Inter, sans-serif; text-align: left; cursor: pointer; }
+.qr-rounds button { flex: 1 0 auto; min-width: 76px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid #1D6675; background: transparent; color: #8DA9B3; font: 600 15px Inter, sans-serif; text-align: left; cursor: pointer; }
 .qr-rounds button.is-active { border-color: var(--qr-brand, #F7931A); color: #F2FCFF; background: rgba(255, 255, 255, .06); }
 .qr-rounds-top { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
 .qr-beat { display: grid; gap: 10px; margin-bottom: 12px; }
