@@ -46,5 +46,5 @@ test("every docs link on the site opens a published GitBook page", () => {
       assert.ok(pages.has(match[1]), `${file} links to /${match[1]}, which is not a page in docs/SUMMARY.md`);
     }
   }
-  assert.ok(links.length >= 4, "the terms, Verify and Data links were found");
+  assert.ok(links.length >= 2, "the API Terms links were found");
 });

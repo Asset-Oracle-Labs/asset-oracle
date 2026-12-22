@@ -36,7 +36,7 @@ import {
 } from "./components/Nav";
 import MarketDetailPage from "./components/MarketDetailPage";
 import Portfolio from "./components/Portfolio";
-import NetworkStatusLine from "./components/NetworkStatusLine";
+import { ConnectAiLine } from "./components/NetworkStatusLine";
 import PortfolioTabs from "./components/PortfolioTabs";
 import ConnectWalletSheet, { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
 import { getAccount, reconnect } from "wagmi/actions";
@@ -1342,27 +1342,13 @@ export default function App() {
     if (page === "Home") {
       return (
         <>
-        <NetworkStatusLine networkState={networkState} onSwitch={handleSwitchNetwork} onOpenAgents={NETWORK.isTestnet ? undefined : () => navigateTo("Agents")} />
+        {!NETWORK.isTestnet && <ConnectAiLine onOpen={() => navigateTo("Agents")} />}
         <HomePage
           markets={homeMarkets}
           marketsLoading={marketsLoading || !lifecycleKnown}
           marketsError={marketsError}
           onExploreMarkets={() => navigateTo("Markets")}
           onOpenMarket={openMarket}
-          onOpenReferrals={() => navigateTo("Referrals")}
-          onOpenDevelopers={() => navigateTo("Developers")}
-          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/markets/quick-rounds") : undefined}
-          onOpenTrackRecord={() => navigatePath("/markets/track-record", { scrollTop: true })}
-          onOpenFaq={() => navigateTo("FAQ")}
-          starterGuide={NETWORK.isTestnet ? (
-            <section className="starter-cta" aria-label="Get started">
-              <div>
-                <span className="eyebrow">NEW HERE?</span>
-                <strong>Get free test tokens and make your first prediction in a minute.</strong>
-              </div>
-              <button type="button" className="primary-button" onClick={() => navigateTo("Guide")}>Get started</button>
-            </section>
-          ) : null}
         />
         </>
       );

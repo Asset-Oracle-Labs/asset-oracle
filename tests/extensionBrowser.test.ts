@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { isAndroidExtensionBrowser } from "../src/utils/extensionBrowser.ts";
-import { faqItems, searchFaq, HOME_FAQ } from "../src/content/faq.ts";
+import { faqItems, searchFaq } from "../src/content/faq.ts";
 
 test("extension browsers on Android are detected; wallet in-app WebViews and desktop are not", () => {
   const mises = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
@@ -13,10 +13,9 @@ test("extension browsers on Android are detected; wallet in-app WebViews and des
   assert.equal(isAndroidExtensionBrowser(desktop, true), false);
 });
 
-test("FAQ: every question has a section, home shows four, search finds by words", () => {
+test("FAQ: every question has a section, search finds by words", () => {
   const items = faqItems({ isTestnet: true, feeTokenSymbol: "USDT" });
   assert.ok(items.every((item) => item.section));
-  assert.equal(items.filter((item) => (HOME_FAQ as readonly string[]).includes(item.question)).length, 4);
   assert.ok(searchFaq(items, "refund").length >= 1);
   assert.ok(searchFaq(items, "WRONG network").some((item) => item.question.startsWith("My wallet is on the wrong network")));
   assert.equal(searchFaq(items, "").length, items.length);

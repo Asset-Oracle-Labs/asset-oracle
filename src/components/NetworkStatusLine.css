@@ -1,4 +1,4 @@
-/* One slim line at the top of Home: "Asset Chain" and a status pill. */
+/* One slim line at the top of Home on mainnet: the "Connect your AI" pill. */
 .network-status-line {
   display: flex;
   align-items: center;
@@ -9,13 +9,6 @@
   border: 1px solid rgba(18, 217, 245, 0.18);
   border-radius: 999px;
   background: rgba(11, 42, 53, 0.72);
-}
-
-.network-status-name {
-  color: var(--text, #F2FCFF);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
 }
 
 .network-pill {
@@ -186,30 +179,19 @@
 }
 
 @media (max-width: 600px) {
-  .network-status-line:has(.chain-picker) {
-    padding-left: 6px;
-  }
   .chain-picker-option {
     padding: 4px 9px 4px 5px;
     font-size: 12px;
   }
 }
 
-/* Left side of the row when it holds the network name and the status pill together. */
-.network-status-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-/* Before a wallet connects, the row holds only the "Connect your AI" pill, on the right. */
+/* The row holds only the "Connect your AI" pill, on the right. */
 .network-status-line.is-ai-only {
   justify-content: flex-end;
   padding-left: 10px;
 }
 
-/* "Connect your AI": opposite the chain name, opens the Agents page. */
+/* "Connect your AI": opens the Agents page. */
 .connect-ai-pill {
   display: inline-flex;
   align-items: center;

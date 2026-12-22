@@ -447,9 +447,6 @@
     border: 1px solid rgba(9, 181, 206, 0.18);
     background: rgba(11, 31, 42, 0.058)
 }
-:root[data-theme="light"] .network-status-name {
-    color: var(--text, #0B1F2A)
-}
 :root[data-theme="light"] .network-pill.is-checking {
     color: var(--muted, #5B6B73);
     border-color: rgba(212, 219, 221, 0.3)
@@ -1335,10 +1332,6 @@
 :root[data-theme="light"] .results-explainer-steps li::before {
     background: rgba(18, 217, 245, 0.21)
 }
-:root[data-theme="light"] .starter-cta {
-    border: 1px solid rgba(0, 198, 214, 0.2);
-    background: linear-gradient(160deg, rgba(239, 242, 243, 0.92), rgba(245, 246, 247, 0.96))
-}
 :root[data-theme="light"] .verification-payload {
     background: rgba(11, 31, 42, 0.02)
 }
@@ -1525,9 +1518,6 @@
 :root[data-theme="light"] .market-theme .data-panel-change.is-down {
     background: rgba(255, 122, 142, 0.27)
 }
-:root[data-theme="light"] .globe-halo {
-    background: radial-gradient(circle, rgba(18, 217, 245, 0.33), rgba(0, 184, 169, 0.15) 40%, rgba(18, 217, 245, 0.045) 58%, transparent 72%)
-}
 @media (max-width: 860px) {
     :root[data-theme="light"] .bottom-navigation {
         background: #F7F5F0
@@ -1694,14 +1684,6 @@
 :root[data-theme="light"] .site-code {
     background: #F6F7F8
 }
-:root[data-theme="light"] .home-developers {
-    border: 1px solid rgba(0, 198, 214, 0.2);
-    background: radial-gradient(ellipse at 0% 0%, rgba(18, 217, 245, 0.15), transparent 50%), linear-gradient(140deg, #FFFFFF, #F7F5F0 80%)
-}
-:root[data-theme="light"] .product-status {
-    border: 1px solid rgba(9, 181, 206, 0.3);
-    background: rgba(18, 217, 245, 0.12)
-}
 :root[data-theme="light"] .skeleton {
     background: rgba(99, 243, 255, 0.105)
 }
@@ -1761,15 +1743,6 @@
 :root[data-theme="light"] .connect-button:hover {
     background: rgba(18, 217, 245, 0.118)
 }
-:root[data-theme="light"] .hero {
-    background: radial-gradient(ellipse at 95% 10%, rgba(18, 217, 245, 0.218), transparent 45%),
-    linear-gradient(135deg, #FFFFFF, #F7F5F0 78%)
-}
-:root[data-theme="light"] .hero::after {
-    border: 1px solid rgba(9, 181, 206, 0.145);
-    box-shadow: 0 0 0 32px rgba(9, 194, 220, 0.016),
-    0 0 0 64px rgba(9, 194, 220, 0.01)
-}
 :root[data-theme="light"] .primary-button:hover {
     box-shadow: 0 8px 28px rgba(9, 194, 220, 0.075)
 }
@@ -1778,9 +1751,6 @@
 }
 :root[data-theme="light"] .hero-footnote {
     border-top: 1px solid rgba(212, 220, 221, 0.333)
-}
-:root[data-theme="light"] .principle {
-    background: linear-gradient(145deg, #F1EEE6, #FFFFFF)
 }
 :root[data-theme="light"] .search-box {
     background: #FFFFFF
@@ -2121,12 +2091,6 @@
 :root[data-theme="light"] .timeline-status {
     border: 1px solid rgba(212, 219, 221, 0.16)
 }
-:root[data-theme="light"] .referral-promo {
-    border: 1px solid rgba(9, 181, 206, 0.2);
-    background: radial-gradient(ellipse at 100% 0%, rgba(18, 217, 245, 0.118), transparent 50%),
-    var(--secondary)
-}
-:root[data-theme="light"] .referral-promo-icon,
 :root[data-theme="light"] .referral-heading-icon,
 :root[data-theme="light"] .referral-link-icon,
 :root[data-theme="light"] .account-page-icon,
@@ -2321,15 +2285,9 @@
 :root[data-theme="light"] .nav-link.active {
     background: rgba(18, 217, 245, 0.112)
 }
-:root[data-theme="light"] .hero {
-    background: radial-gradient(ellipse at 88% 12%, rgba(18, 217, 245, 0.18), transparent 38%),
-    linear-gradient(135deg, rgba(241, 244, 245, 0.96), rgba(245, 246, 247, 0.98) 72%);
-    box-shadow: 0 24px 80px rgba(11, 31, 42, 0.026)
-}
 :root[data-theme="light"] .primary-button {
     box-shadow: 0 5px 24px rgba(9, 194, 220, 0.04)
 }
-:root[data-theme="light"] .principle,
 :root[data-theme="light"] .market-card,
 :root[data-theme="light"] .dashboard-stat-card,
 :root[data-theme="light"] .detail-info-card,
@@ -2339,9 +2297,6 @@
 :root[data-theme="light"] .portfolio-card,
 :root[data-theme="light"] .proposal-card {
     box-shadow: 0 12px 34px rgba(11, 31, 42, 0.02)
-}
-:root[data-theme="light"] .principle {
-    background: linear-gradient(145deg, rgba(11, 31, 42, 0.066), rgba(11, 31, 42, 0.062))
 }
 :root[data-theme="light"] .search-box {
     background: rgba(11, 31, 42, 0.059)
@@ -2368,25 +2323,7 @@
     border: 1px solid rgba(0, 198, 214, 0.12);
     background: rgba(11, 31, 42, 0.037)
 }
-:root[data-theme="light"] .hero {
-    background-image: radial-gradient(ellipse at 88% 8%, rgba(18, 217, 245, 0.18), transparent 38%),
-    linear-gradient(132deg, rgba(241, 244, 245, 0.98), rgba(245, 246, 247, 0.96))
-}
-:root[data-theme="light"] .hero::before {
-    border: 1px solid rgba(9, 181, 206, 0.12)
-}
-:root[data-theme="light"] .hero::after {
-    border: 1px solid rgba(9, 181, 206, 0.17);
-    box-shadow: 0 0 0 24px rgba(9, 194, 220, 0.013), 0 0 0 48px rgba(9, 194, 220, 0.01)
-}
-:root[data-theme="light"] .hero-motion-line {
-    color: var(--muted, #5C727D)
-}
-:root[data-theme="light"] .hero-motion-phrase {
-    color: var(--highlight, #0A7F99)
-}
 :root[data-theme="light"] .dashboard-stat-card:hover,
-:root[data-theme="light"] .principle:hover,
 :root[data-theme="light"] .market-card:hover,
 :root[data-theme="light"] .source-item:hover,
 :root[data-theme="light"] .detail-info-card:hover {
@@ -2396,23 +2333,6 @@
 :root[data-theme="light"] .primary-button:hover,
 :root[data-theme="light"] .connect-button:hover {
     box-shadow: 0 8px 24px rgba(9, 194, 220, 0.07)
-}
-:root[data-theme="light"] .globe-halo {
-    background: radial-gradient(circle, rgba(0, 184, 169, 0.18), rgba(18, 217, 245, 0.053) 48%, transparent 72%)
-}
-:root[data-theme="light"] .oracle-globe-svg {
-    filter: drop-shadow(0 0 22px rgba(9, 194, 220, 0.06))
-}
-:root[data-theme="light"] .globe-node {
-    box-shadow: 0 0 14px rgba(0, 212, 230, 0.275)
-}
-:root[data-theme="light"] .globe-category {
-    border: 1px solid rgba(0, 198, 214, 0.18);
-    background: rgba(245, 246, 247, 0.92);
-    box-shadow: 0 8px 24px rgba(11, 31, 42, 0.044)
-}
-:root[data-theme="light"] .globe-category-dot {
-    box-shadow: 0 0 10px rgba(0, 184, 169, 0.25)
 }
 :root[data-theme="light"] .approval-modal-backdrop {
     background: rgba(11, 31, 42, 0.39)
@@ -2503,29 +2423,11 @@
 :root[data-theme="light"] .connect-button:hover {
     background: linear-gradient(135deg, rgba(18, 217, 245, 0.195), rgba(0, 184, 169, 0.135))
 }
-:root[data-theme="light"] .hero {
-    border-color: rgba(0, 198, 214, 0.23);
-    background: radial-gradient(ellipse at 82% 8%, rgba(18, 217, 245, 0.195), transparent 43%),
-    radial-gradient(ellipse at 12% 100%, rgba(0, 184, 169, 0.128), transparent 48%),
-    linear-gradient(135deg, rgba(239, 242, 243, 0.97), rgba(245, 246, 247, 0.98) 76%);
-    box-shadow: 0 24px 70px rgba(11, 31, 42, 0.029), inset 0 1px 0 rgba(11, 31, 42, 0.018)
-}
-:root[data-theme="light"] .hero::after {
-    border-color: rgba(0, 198, 214, 0.15);
-    box-shadow: 0 0 0 32px rgba(9, 194, 220, 0.018),
-    0 0 0 64px rgba(9, 194, 220, 0.009),
-    0 0 70px rgba(0, 184, 169, 0.028)
-}
 :root[data-theme="light"] .primary-button {
     box-shadow: 0 8px 24px rgba(9, 194, 220, 0.045), inset 0 1px 0 rgba(11, 31, 42, 0.115)
 }
 :root[data-theme="light"] .primary-button:hover {
     box-shadow: 0 12px 30px rgba(9, 194, 220, 0.1), inset 0 1px 0 rgba(11, 31, 42, 0.12)
-}
-:root[data-theme="light"] .principle {
-    border-color: rgba(0, 198, 214, 0.14);
-    background: radial-gradient(ellipse at 100% 0%, rgba(18, 217, 245, 0.112), transparent 55%),
-    linear-gradient(145deg, rgba(239, 242, 243, 0.98), rgba(241, 244, 245, 0.98))
 }
 :root[data-theme="light"] .market-card {
     border-color: rgba(0, 198, 214, 0.15);
@@ -2605,66 +2507,6 @@
 :root[data-theme="light"] .footer {
     border-top-color: rgba(0, 198, 214, 0.12)
 }
-:root[data-theme="light"] .hero {
-    border-color: rgba(0, 198, 214, 0.34);
-    background: linear-gradient(rgba(18, 217, 245, 0.053) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(18, 217, 245, 0.053) 1px, transparent 1px),
-    radial-gradient(ellipse at 78% 48%, rgba(18, 217, 245, 0.255), transparent 37%),
-    radial-gradient(ellipse at 96% 5%, rgba(0, 184, 169, 0.255), transparent 34%),
-    radial-gradient(ellipse at 5% 100%, rgba(18, 217, 245, 0.15), transparent 42%),
-    linear-gradient(135deg, #F0F3F4 0%, #F7F5F0 63%, #F6F7F8 100%);
-    box-shadow: 0 28px 90px rgba(11, 31, 42, 0.055), inset 0 1px 0 rgba(0, 212, 230, 0.06)
-}
-:root[data-theme="light"] .hero::before {
-    border: 1px solid rgba(9, 181, 206, 0.13);
-    box-shadow: 0 0 0 38px rgba(9, 194, 220, 0.013), 0 0 0 82px rgba(0, 184, 169, 0.013), 0 0 100px rgba(9, 194, 220, 0.04)
-}
-:root[data-theme="light"] .hero .eyebrow {
-    border: 1px solid rgba(9, 181, 206, 0.26);
-    background: rgba(11, 31, 42, 0.056);
-    box-shadow: inset 0 1px 0 rgba(11, 31, 42, 0.02)
-}
-:root[data-theme="light"] .hero h1 {
-    text-shadow: 0 10px 44px rgba(9, 194, 220, 0.04)
-}
-:root[data-theme="light"] .hero .primary-button {
-    box-shadow: 0 10px 32px rgba(9, 194, 220, 0.085), inset 0 1px 0 rgba(11, 31, 42, 0.19)
-}
-:root[data-theme="light"] .hero .primary-button:hover {
-    box-shadow: 0 15px 42px rgba(9, 194, 220, 0.135), inset 0 1px 0 rgba(11, 31, 42, 0.21)
-}
-:root[data-theme="light"] .globe-stage {
-    filter: drop-shadow(0 0 36px rgba(9, 194, 220, 0.045))
-}
-:root[data-theme="light"] .oracle-globe-svg {
-    filter: drop-shadow(0 0 26px rgba(9, 194, 220, 0.115))
-}
-:root[data-theme="light"] .globe-halo {
-    background: radial-gradient(circle, rgba(18, 217, 245, 0.27), rgba(0, 184, 169, 0.12) 42%, transparent 70%)
-}
-:root[data-theme="light"] .globe-stage::before,
-:root[data-theme="light"] .globe-stage::after {
-    border: 1px solid rgba(0, 198, 214, 0.2)
-}
-:root[data-theme="light"] .globe-stage::after {
-    border-color: rgba(0, 184, 169, 0.32)
-}
-:root[data-theme="light"] .globe-category {
-    border-color: rgba(0, 198, 214, 0.34);
-    background: linear-gradient(135deg, rgba(241, 244, 245, 0.96), rgba(245, 246, 247, 0.94));
-    box-shadow: 0 10px 32px rgba(11, 31, 42, 0.055), inset 0 1px 0 rgba(11, 31, 42, 0.03), 0 0 20px rgba(9, 194, 220, 0.022)
-}
-:root[data-theme="light"] .globe-category:nth-child(odd) {
-    border-color: rgba(0, 184, 169, 0.42)
-}
-:root[data-theme="light"] .globe-category-dot {
-    box-shadow: 0 0 12px rgba(9, 194, 220, 0.3)
-}
-:root[data-theme="light"] .globe-caption {
-    border: 1px solid rgba(9, 181, 206, 0.22);
-    background: rgba(11, 31, 42, 0.067);
-    box-shadow: 0 8px 24px rgba(11, 31, 42, 0.048)
-}
 :root[data-theme="light"] .live-indicator {
     box-shadow: 0 0 0 0 rgba(34, 196, 93, 0.2)
 }
@@ -2673,24 +2515,6 @@
 }
 :root[data-theme="light"] .market-status-settled {
     color: #0A7F99
-}
-:root[data-theme="light"] .hero {
-    background: radial-gradient(ellipse at 78% 38%, rgba(18, 217, 245, 0.18), transparent 34%),
-    radial-gradient(ellipse at 10% 100%, rgba(0, 184, 169, 0.15), transparent 38%),
-    linear-gradient(135deg, #FFFFFF 0%, #F7F5F0 72%)
-}
-:root[data-theme="light"] .hero::before {
-    background-image: radial-gradient(rgba(99, 243, 255, 0.36) 0.7px, transparent 0.7px)
-}
-:root[data-theme="light"] .globe-stage::before,
-:root[data-theme="light"] .globe-stage::after {
-    border: 1px solid rgba(9, 181, 206, 0.14)
-}
-:root[data-theme="light"] .oracle-globe-svg {
-    filter: drop-shadow(0 0 24px rgba(9, 194, 220, 0.07))
-}
-:root[data-theme="light"] .globe-node {
-    box-shadow: 0 0 0 5px rgba(9, 194, 220, 0.035), 0 0 18px rgba(9, 194, 220, 0.275)
 }
 :root[data-theme="light"] .home-market-card-wrap::before {
     background: linear-gradient(135deg, rgba(99, 243, 255, 0.55), transparent 36%, rgba(0, 184, 169, 0.48))
@@ -2813,29 +2637,12 @@
     background: linear-gradient(135deg, rgba(18, 217, 245, 0.285), rgba(0, 184, 169, 0.195));
     box-shadow: 0 8px 26px rgba(9, 194, 220, 0.045)
 }
-:root[data-theme="light"] .hero {
-    border-color: rgba(0, 198, 214, 0.25);
-    background: radial-gradient(ellipse at 82% 12%, rgba(18, 217, 245, 0.255), transparent 38%),
-    radial-gradient(ellipse at 12% 100%, rgba(0, 184, 169, 0.18), transparent 42%),
-    linear-gradient(128deg, rgba(239, 242, 243, 0.98) 0%, rgba(245, 246, 247, 0.98) 60%, rgba(243, 245, 246, 0.98) 100%);
-    box-shadow: 0 26px 80px rgba(11, 31, 42, 0.035), inset 0 1px 0 rgba(11, 31, 42, 0.022)
-}
-:root[data-theme="light"] .hero::before {
-    background: repeating-linear-gradient(135deg, transparent 0 26px, rgba(99, 243, 255, 0.083) 27px, transparent 28px 54px)
-}
-:root[data-theme="light"] .hero-motion-line {
-    border-left: 2px solid rgba(9, 181, 206, 0.45)
-}
-:root[data-theme="light"] .hero-motion-phrase {
-    text-shadow: 0 0 24px rgba(9, 194, 220, 0.06)
-}
 :root[data-theme="light"] .primary-button {
     box-shadow: 0 8px 24px rgba(0, 184, 169, 0.06), inset 0 1px 0 rgba(11, 31, 42, 0.11)
 }
 :root[data-theme="light"] .primary-button:hover {
     box-shadow: 0 12px 32px rgba(9, 194, 220, 0.1), 0 5px 18px rgba(0, 184, 169, 0.06)
 }
-:root[data-theme="light"] .principle,
 :root[data-theme="light"] .market-card,
 :root[data-theme="light"] .dashboard-stat-card,
 :root[data-theme="light"] .source-panel,
@@ -2855,7 +2662,6 @@
     linear-gradient(145deg, rgba(239, 242, 243, 0.96), rgba(243, 246, 246, 0.96));
     box-shadow: inset 0 1px 0 rgba(11, 31, 42, 0.018), 0 12px 34px rgba(11, 31, 42, 0.022)
 }
-:root[data-theme="light"] .principle::before,
 :root[data-theme="light"] .market-card::before,
 :root[data-theme="light"] .dashboard-stat-card::before,
 :root[data-theme="light"] .source-panel::before,
@@ -2873,7 +2679,6 @@
     border-right: 1px solid rgba(0, 198, 214, 0.24);
     background: radial-gradient(circle at 100% 0%, rgba(18, 217, 245, 0.165), transparent 72%)
 }
-:root[data-theme="light"] .principle:hover,
 :root[data-theme="light"] .market-card:hover,
 :root[data-theme="light"] .dashboard-stat-card:hover,
 :root[data-theme="light"] .source-item:hover,
@@ -2957,7 +2762,6 @@
 :root[data-theme="light"] .referral-rules-card,
 :root[data-theme="light"] .portfolio-wallet-card,
 :root[data-theme="light"] .portfolio-token-card,
-:root[data-theme="light"] .referral-promo,
 :root[data-theme="light"] .referral-status-banner,
 :root[data-theme="light"] .referral-rule,
 :root[data-theme="light"] .terms-notice,
@@ -2974,12 +2778,7 @@
 :root[data-theme="light"] .help-topic:hover {
     border-color: rgba(9, 181, 206, 0.36)
 }
-:root[data-theme="light"] .referral-promo {
-    background: radial-gradient(ellipse at 100% 0%, rgba(0, 184, 169, 0.255), transparent 58%),
-    linear-gradient(130deg, #ECE8DF, #F2F4F5)
-}
 :root[data-theme="light"] .referral-stat-icon,
-:root[data-theme="light"] .referral-promo-icon,
 :root[data-theme="light"] .referral-heading-icon,
 :root[data-theme="light"] .referral-link-icon,
 :root[data-theme="light"] .account-page-icon,
@@ -3296,7 +3095,6 @@ html[data-theme="light"] {
 :root[data-theme="light"] .primary-button:hover:not(:disabled) {
     box-shadow: 0 10px 28px rgba(9, 194, 220, 0.1), inset 0 1px 0 rgba(11, 31, 42, 0.16)
 }
-:root[data-theme="light"] .principle,
 :root[data-theme="light"] .market-card,
 :root[data-theme="light"] .detail-info-card,
 :root[data-theme="light"] .dashboard-stat-card,
@@ -3316,7 +3114,6 @@ html[data-theme="light"] {
 :root[data-theme="light"] .page-panel,
 :root[data-theme="light"] .source-panel,
 :root[data-theme="light"] .bitcoin-price-card,
-:root[data-theme="light"] .referral-promo,
 :root[data-theme="light"] .terms-notice,
 :root[data-theme="light"] .terms-section,
 :root[data-theme="light"] .account-record-section {
@@ -3325,7 +3122,6 @@ html[data-theme="light"] {
     box-shadow: var(--ao-shadow-card), inset 0 1px 0 rgba(11, 31, 42, 0.013)
 }
 :root[data-theme="light"] .market-card:hover,
-:root[data-theme="light"] .principle:hover,
 :root[data-theme="light"] .detail-info-card:hover,
 :root[data-theme="light"] .dashboard-stat-card:hover,
 :root[data-theme="light"] .account-summary-card:hover,
@@ -3356,32 +3152,6 @@ html[data-theme="light"] {
 }
 :root[data-theme="light"] .dashboard-stats-note {
     color: #5E777F
-}
-:root[data-theme="light"] .hero {
-    border-color: rgba(0, 198, 214, 0.24);
-    background: radial-gradient(ellipse at 90% 10%, rgba(18, 217, 245, 0.24), transparent 42%),
-    radial-gradient(ellipse at 10% 100%, rgba(0, 184, 169, 0.135), transparent 42%),
-    linear-gradient(135deg, #FFFFFF 0%, #F2F4F5 54%, #F7F5F0 100%);
-    box-shadow: 0 22px 60px rgba(11, 31, 42, 0.042), inset 0 1px 0 rgba(11, 31, 42, 0.02)
-}
-:root[data-theme="light"] .hero::after {
-    border-color: rgba(9, 181, 206, 0.12);
-    box-shadow: 0 0 0 32px rgba(9, 194, 220, 0.013), 0 0 0 64px rgba(9, 194, 220, 0.009)
-}
-:root[data-theme="light"] .globe-glow {
-    box-shadow: 0 14px 40px rgba(9, 194, 220, 0.065)
-}
-:root[data-theme="light"] .globe-halo {
-    border-color: rgba(9, 181, 206, 0.16)
-}
-:root[data-theme="light"] .globe-node {
-    border-color: rgba(0, 198, 214, 0.3);
-    background: linear-gradient(145deg, rgba(239, 242, 243, 0.95), rgba(245, 246, 247, 0.93));
-    box-shadow: 0 8px 28px rgba(11, 31, 42, 0.048), 0 0 18px rgba(9, 194, 220, 0.035)
-}
-:root[data-theme="light"] .referral-promo {
-    background: radial-gradient(ellipse at 100% 0%, rgba(0, 184, 169, 0.18), transparent 50%),
-    linear-gradient(130deg, #FFFFFF, #F1EEE6)
 }
 :root[data-theme="light"] .verification-banner {
     border-color: rgba(0, 198, 214, 0.19);
@@ -3718,21 +3488,6 @@ html[data-theme="light"] {
 :root[data-theme="light"] .price-refresh-button:focus-visible,
 :root[data-theme="light"] .portfolio-refresh-button:focus-visible {
     outline: 2px solid #00C6D6
-}
-:root[data-theme="light"] .hero:hover {
-    border-color: rgba(0, 198, 214, 0.58)
-}
-:root[data-theme="light"] .hero .hero-copy > .eyebrow {
-    border: 1px solid rgba(9, 181, 206, 0.24)
-}
-:root[data-theme="light"] .hero .hero-copy > .eyebrow::before {
-    background: linear-gradient(105deg, rgba(18, 217, 245, 0.045) 20%, rgba(99, 243, 255, 0.27) 45%, rgba(18, 217, 245, 0.045) 70%)
-}
-:root[data-theme="light"] .hero .primary-button::after {
-    background: linear-gradient(110deg, transparent 25%, rgba(11, 31, 42, 0.32) 48%, transparent 70%)
-}
-:root[data-theme="light"] .hero-typewriter-description::after {
-    box-shadow: 0 0 12px rgba(0, 212, 230, 0.35)
 }
 :root[data-theme="light"] .hero-trust-chips > span {
     border: 1px solid rgba(212, 220, 221, 0.52);

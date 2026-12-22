@@ -143,50 +143,10 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
 }
 
 /**
- * Mainnet's current-chain label: the logo and name of the chain the wallet is on (Asset Chain, BNB or Base).
- * It only shows where you are; switching is done with the network button beside the wallet, and the label follows.
+ * The "Connect your AI" row at the top of Home on mainnet: one pill on the right that opens the Agents page.
+ * The network name and status pill that used to sit beside it were taken off Home (owner's request, 22 Dec 2026);
+ * a wallet on the wrong network still gets the site-wide wrong-network banner.
  */
-export function CurrentChainLabel() {
-  const { chainId: walletChainId } = useAccount();
-  const chain = SUPPORTED_CHAINS.find((item) => item.chainId === walletChainId);
-  if (!chain) return null;
-  return (
-    <span className="chain-picker" role="status" aria-label={`Connected to ${chain.name}`}>
-      <span className="chain-picker-option is-active" title={chain.name}>
-        <img src={chain.logo} alt="" width="18" height="18" />
-        <span>{shortChainName(chain.chainId)}</span>
-      </span>
-    </span>
-  );
-}
-
-/**
- * The one-line network status at the top of Home. Testnet: "Asset Chain" and the pill. Mainnet on a supported chain:
- * only the current chain's label. Mainnet on any other chain: the switch pill (the wrong-network banner also offers
- * Asset Chain, BNB and Base). On the right, opposite the chain, the "Connect your AI" pill. Without a wallet the row
- * still shows, with only that pill, so people see it as soon as they arrive.
- */
-export default function NetworkStatusLine({ onOpenAgents, ...props }: NetworkStatusPillProps & { onOpenAgents?: () => void }) {
-  const aiPill = onOpenAgents ? <ConnectAiPill onOpen={onOpenAgents} /> : null;
-  if (props.networkState === "disconnected") {
-    if (!aiPill) return null;
-    return <div className="network-status-line is-ai-only">{aiPill}</div>;
-  }
-  if (MULTI_CHAIN && props.networkState === "correct") {
-    return (
-      <div className="network-status-line">
-        <CurrentChainLabel />
-        {aiPill}
-      </div>
-    );
-  }
-  return (
-    <div className="network-status-line">
-      <span className="network-status-left">
-        <span className="network-status-name">{NETWORK.isTestnet ? "Asset Chain" : NETWORK.chainName}</span>
-        <NetworkStatusPill {...props} />
-      </span>
-      {aiPill}
-    </div>
-  );
+export function ConnectAiLine({ onOpen }: { onOpen: () => void }) {
+  return <div className="network-status-line is-ai-only"><ConnectAiPill onOpen={onOpen} /></div>;
 }
