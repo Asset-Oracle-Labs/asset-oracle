@@ -306,11 +306,58 @@
   }
 }
 
-/* Platform statistics: one quiet line under Propose a market (owner, 22 Dec 2026), in place of the five cards. */
-.home-stats-line {
-  margin: 12px 2px 0;
+/* Platform statistics: one slim strip under Propose a market (owner, 22 Dec 2026), in place of the five cards. Five
+   labelled figures side by side on every screen; a phone too narrow for all five swipes the strip, never wraps. */
+.home-stats-strip {
+  display: flex;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-stats-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.home-stat {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: max-content;
+  padding: 12px 18px;
+}
+
+.home-stat + .home-stat {
+  border-left: 1px solid var(--border);
+}
+
+.home-stat-label {
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.home-stat-value {
+  color: var(--text);
+  font: 800 20px / 1.2 Inter, sans-serif;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .home-stat {
+    padding: 9px 10px;
+  }
+  .home-stat-label {
+    font-size: 10.5px;
+  }
+  .home-stat-value {
+    font-size: 15px;
+  }
 }

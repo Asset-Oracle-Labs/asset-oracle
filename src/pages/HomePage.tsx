@@ -154,36 +154,44 @@ function HomeProposeMarket({ onPropose }: { onPropose: () => void }) {
   );
 }
 
-/** Whole dollars as a short figure: $940, $58.9k, $1.2m. */
-function shortDollars(value: string | number | null | undefined): string | null {
-  if (value === undefined || value === null || value === "") return null;
+function formatCount(value: number | null | undefined): string {
+  return value === undefined || value === null ? "—" : value.toLocaleString();
+}
+
+function formatVolume(value: string | number | null | undefined): string {
+  if (value === undefined || value === null || value === "") return "—";
   const amount = Number(value);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const short = (n: number, unit: string) => `$${(Math.round(n * 10) / 10).toLocaleString()}${unit}`;
-  if (amount >= 1000000) return short(amount / 1000000, "m");
-  if (amount >= 1000) return short(amount / 1000, "k");
-  return `$${Math.round(amount).toLocaleString()}`;
+  if (!Number.isFinite(amount)) return String(value);
+  return `$${amount.toLocaleString(undefined, { maximumFractionDigits: amount >= 1 ? 0 : 2 })}`;
 }
 
 /**
- * Platform statistics as one quiet line under "Propose a market" (owner, 22 Dec 2026), in place of the five-card
- * section. Figures that are missing are left out, and the line is left out until there are figures to show.
+ * Platform statistics as one slim strip under "Propose a market" (owner, 22 Dec 2026), in place of the five-card
+ * section: five labelled figures side by side on phones and computers. A phone too narrow for all five swipes the
+ * strip sideways; it never wraps. Hidden when the figures can't be loaded.
  */
-function HomeStatsLine() {
+function HomeStatsStrip() {
   // Cached and saved between visits: the numbers show at once and update quietly.
-  const stats = useDashboardStats().data ?? null;
-  if (!stats) return null;
-  const count = (value: number | null) => (value === null || value <= 0 ? null : value.toLocaleString());
-  const users = count(stats.totalUsers);
-  const traded = shortDollars(stats.totalTradingVolume);
-  const markets = count(stats.totalMarkets);
-  const parts = [
-    users && `${users} ${stats.totalUsers === 1 ? "predictor" : "predictors"}`,
-    traded && `${traded} traded`,
-    markets && `${markets} ${stats.totalMarkets === 1 ? "market" : "markets"}`,
-  ].filter((part): part is string => Boolean(part));
-  if (parts.length === 0) return null;
-  return <p className="home-stats-line" aria-label="Platform statistics">{parts.join(" · ")}</p>;
+  const statsQuery = useDashboardStats();
+  const stats = statsQuery.data ?? null;
+  if (stats === null && statsQuery.isError) return null;
+  const items = [
+    { label: "Total users", value: stats ? formatCount(stats.totalUsers) : "—" },
+    { label: "24h volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—" },
+    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—" },
+    { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—" },
+    { label: "Total volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—" },
+  ];
+  return (
+    <section className="home-stats-strip" aria-label="Platform statistics">
+      {items.map(({ label, value }) => (
+        <div className="home-stat" key={label}>
+          <span className="home-stat-label">{label}</span>
+          <strong className="home-stat-value">{value}</strong>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 export default function HomePage({
@@ -283,7 +291,7 @@ export default function HomePage({
 
       {onPropose && <HomeProposeMarket onPropose={onPropose} />}
 
-      <HomeStatsLine />
+      <HomeStatsStrip />
     </>
   );
 }
