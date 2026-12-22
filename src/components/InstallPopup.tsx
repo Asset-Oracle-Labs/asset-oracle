@@ -38,14 +38,24 @@ export default function InstallPopup() {
 
   const dismiss = () => { setLeaving(true); window.setTimeout(() => setOpen(false), 250); };
 
-  // Rest on the header line, following it while the page scrolls.
+  // Rest on the header line, following it while the page scrolls. Measured at most once per frame: a phone sends
+  // several scroll events per frame, and each measurement made the browser lay the page out again.
   useEffect(() => {
     if (!open) return;
-    const place = () => setTop(barTop(document.querySelector("header.header")?.getBoundingClientRect().bottom ?? null));
-    place();
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      setTop(barTop(document.querySelector("header.header")?.getBoundingClientRect().bottom ?? null));
+    };
+    const place = () => { if (!frame) frame = window.requestAnimationFrame(measure); };
+    measure();
     window.addEventListener("scroll", place, { passive: true });
     window.addEventListener("resize", place);
-    return () => { window.removeEventListener("scroll", place); window.removeEventListener("resize", place); };
+    return () => {
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [open]);
 
   // Close by itself after 10 seconds unless the person is using it.

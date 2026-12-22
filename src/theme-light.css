@@ -3723,7 +3723,9 @@ html[data-theme="light"] {
     border-color: rgba(0, 198, 214, 0.58)
 }
 :root[data-theme="light"] .hero .hero-copy > .eyebrow {
-    border: 1px solid rgba(9, 181, 206, 0.24);
+    border: 1px solid rgba(9, 181, 206, 0.24)
+}
+:root[data-theme="light"] .hero .hero-copy > .eyebrow::before {
     background: linear-gradient(105deg, rgba(18, 217, 245, 0.045) 20%, rgba(99, 243, 255, 0.27) 45%, rgba(18, 217, 245, 0.045) 70%)
 }
 :root[data-theme="light"] .hero .primary-button::after {
@@ -3969,7 +3971,7 @@ html[data-theme="light"] {
 :root[data-theme="light"] .market-spotlight-topline {
     color: #367C8C
 }
-:root[data-theme="light"] .market-spotlight-live-dot {
+:root[data-theme="light"] .market-spotlight-live-dot::after {
     box-shadow: 0 0 0 5px rgba(26, 204, 137, 0.05)
 }
 :root[data-theme="light"] .market-spotlight-description {

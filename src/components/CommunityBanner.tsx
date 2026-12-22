@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Users } from "lucide-react";
 import "./CommunityBanner.css";
 import { isUploadedImage } from "../utils/proposalImage";
+import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 
 type CommunityMarket = {
   question: string;
@@ -47,8 +48,11 @@ export default function CommunityBanner({ market }: { market: CommunityMarket })
   const showPicture = Boolean(picture) && !failed;
   const hue = hueOf(market.question);
   const closes = closingLine(market.closesAt);
+  const banner = useRef<HTMLDivElement>(null);
+  usePauseOffscreen(banner);
   return (
     <div
+      ref={banner}
       className={`community-banner${showPicture ? " has-picture" : ""}`}
       role="group"
       aria-label="Community market"
@@ -63,7 +67,8 @@ export default function CommunityBanner({ market }: { market: CommunityMarket })
       </div>
       <div className="community-banner-body">
         <span className="community-banner-disc">
-          <span className="community-banner-ring" aria-hidden="true" />
+          {/* The ring and its glow are drawn once; only the outer span turns (see CommunityBanner.css). */}
+          <span className="community-banner-ring-turn" aria-hidden="true"><span className="community-banner-ring" /></span>
           <span className="community-banner-face">
             {showPicture
               ? <img src={picture!} alt="Market picture" decoding="async" onError={() => setFailed(true)} />

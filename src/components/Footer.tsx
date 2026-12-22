@@ -1,9 +1,10 @@
-import type { MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import { CircleHelp } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
 import type { Page } from "./Nav";
 import "./Footer.css";
+import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 
 type FooterProps = {
   pathFor: (page: Page) => string;
@@ -86,8 +87,11 @@ const PARTNER_COPIES = Math.max(1, Math.ceil(11 / Math.max(1, partners.length)))
 const PARTNER_SECONDS = Math.max(20, Math.round(partners.length * PARTNER_COPIES * 2.4));
 
 function PartnerBand() {
+  // The band stands still while it is off-screen (most of the time: it sits at the very bottom of every page).
+  const band = useRef<HTMLDivElement>(null);
+  usePauseOffscreen(band);
   return (
-    <div className="site-footer-partners">
+    <div className="site-footer-partners" ref={band}>
       <h2 className="site-footer-partners-title">Official partners</h2>
       <div className="site-footer-partners-window" style={{ ["--partner-seconds" as string]: `${PARTNER_SECONDS}s` }}>
         <div className="site-footer-partners-track">

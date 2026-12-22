@@ -59,6 +59,43 @@
   }
 }
 
+/* ---------- Phones: no live blur behind the header either (21 Dec 2026) ---------- */
+/* The header is 76 to 88% solid over the plain dark page, so its blur showed nothing but was worked out again on
+   every step of a scroll, on every page. */
+@media (max-width: 860px) {
+  .header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------- Two glow loops nobody could see ---------- */
+/* The ring in the banner's corner and the halo behind the globe "breathed" by changing a drop-shadow, which the
+   phone recalculated on every frame. Measured on the old site (21 Dec 2026), the strongest and weakest moments of
+   those two loops differ by at most 1 shade in 255 for the ring and none that shows for the halo, so the glow now
+   stays at its middle strength and costs nothing while the page scrolls. */
+.hero::after,
+.globe-halo {
+  /* A variable, so the light theme keeps it as the loop had it. */
+  --ao-halo-still: drop-shadow(0 0 24px rgba(18, 217, 245, 0.2));
+  animation: none;
+  filter: var(--ao-halo-still);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero::after,
+  .hero .globe-halo {
+    animation: none !important;
+  }
+}
+
+/* ---------- Globe chips: no blur behind them ---------- */
+/* The category chips around the globe are 94 to 96% solid, so the blur behind them never showed, yet it was
+   worked out again on every frame while they float over the turning globe. */
+.globe-category {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* ---------- Cards: slight 3D tilt (variables set by ui/depth.ts) ---------- */
 .ao-depth :is(.market-card, .dashboard-stat-card, .referral-stat-card, .principle, .market-spotlight-card, .account-summary-card, .home-developers, .referral-promo, .site-card, .terms-notice) {
   transition: transform 450ms cubic-bezier(.2, .7, .2, 1), box-shadow 450ms ease;
