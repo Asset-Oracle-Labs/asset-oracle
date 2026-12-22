@@ -14,6 +14,8 @@ import PositionTrade from "./PositionTrade";
 import { AddToParlay } from "./ParlayPanel";
 import HeadlinePinButton from "./HeadlinePinButton";
 import MarketInsights from "./MarketInsights";
+import ShareMarketButton from "./ShareMarketButton";
+import { useOpenedAt } from "../hooks/useOpenedAt";
 import ReferenceOdds from "./ReferenceOdds";
 import { ActivityPanel, HoldersPanel, OddsChartPanel, OrderBookPanel, StickyTradeBar } from "./MarketTabs";
 import { useMarketLogs } from "../hooks/useMarketLogs";
@@ -105,6 +107,7 @@ function MarketDetailPage({
   const explorerTxUrl = (hash: string) => `${activeChain.explorerUrl.replace(/\/$/, "")}/tx/${hash}`;
   // The section is part of the address: /markets/12?section=rules.
   const [activeMarketDetailSection, setActiveMarketDetailSection] = useQueryTab("market-detail-section", "section", MARKET_DETAIL_SECTIONS, "status");
+  const openedAt = useOpenedAt(onchainTxHash);
   // Mainnet (Markets V6): positions trade on the exchange, so the market has an order book.
   const tradable = Boolean(validOnchainMarketId && validCloseTime !== undefined && onchainManagerAddress && NETWORK.marketManagerAddress
     && onchainManagerAddress.toLowerCase() === NETWORK.marketManagerAddress.toLowerCase());
@@ -190,9 +193,11 @@ function MarketDetailPage({
         <div className="market-activity-stats">
           <span><strong>{participantCount === null || participantCount === undefined ? "—" : participantCount.toLocaleString()}</strong> participants</span>
           <span>Total staked: <strong>{totalStaked === null || totalStaked === undefined ? "—" : `${formatUnits(BigInt(totalStaked), feeDecimals)} ${NETWORK.feeToken.symbol}`}</strong></span>
+          {openedAt && <span>Opened <strong>{openedAt}</strong></span>}
         </div>
         {proposalId && <HeadlinePinButton proposalId={proposalId} headlineAt={headlineAt} marketClosed={marketClosed} />}
         {validOnchainMarketId && <WatchButton marketId={validOnchainMarketId} />}
+        <ShareMarketButton question={question} />
       </section>
 
       <ResponsiveSectionTabs as="nav" className="page-section-tabs" ariaLabel="Market detail sections">

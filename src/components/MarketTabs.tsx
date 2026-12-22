@@ -92,10 +92,10 @@ export function OddsChartPanel({ marketId }: { marketId: string }) {
           <path d={path(yes.map((value) => 100 - value))} className="odds-chart-no" />
         </svg>
       ) : (
-        <p className="market-tab-empty">{points === null ? "Loading…" : "Not enough history for this range yet. The server records the odds once an hour."}</p>
+        <p className="market-tab-empty">{points === null ? "Loading…" : "Not enough history for this range yet. The server records the odds every 10 minutes."}</p>
       )}
       <div className="market-tab-chips" role="group" aria-label="Range">
-        {(["24H", "7D", "All"] as const).map((option) => (
+        {(["1H", "3H", "24H", "7D", "All"] as const).map((option) => (
           <button key={option} type="button" className={`market-tab-chip${range === option ? " active" : ""}`} aria-pressed={range === option} onClick={() => setRange(option)}>{option}</button>
         ))}
       </div>
