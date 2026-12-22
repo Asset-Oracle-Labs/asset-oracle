@@ -5,7 +5,7 @@ export const BOTTOM_BAR_KEYS = ["Home", "Discover", "Search", "Fund", "Portfolio
 export type BottomBarItem = typeof BOTTOM_BAR_KEYS[number];
 
 // Pages that sit under Portfolio, so its button stays lit there.
-const PORTFOLIO_PAGES: readonly Page[] = ["Portfolio", "Claims", "History", "Stats"];
+const PORTFOLIO_PAGES: readonly Page[] = ["Portfolio", "Claims", "History", "Stats", "Leaderboard"];
 
 /** The button that is lit for a page, if any. Fund is lit while its sheet is open. */
 export function activeBarItem(page: Page, fundOpen: boolean): BottomBarItem | null {

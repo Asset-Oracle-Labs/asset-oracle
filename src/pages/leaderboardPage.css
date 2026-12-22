@@ -1,0 +1,48 @@
+/* The Leaderboard page (owner, 22 Dec 2026). */
+.board-page { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.board-head { display: flex; align-items: center; gap: 12px; }
+.board-head h1 { margin: 0; font-size: 1.6rem; }
+.board-back { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #1d6675; background: #0b2a35; color: #f2fcff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+
+.board-periods { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #0b2a35; }
+.board-periods button { flex: 1; min-height: 40px; border: none; border-radius: 10px; background: transparent; color: #8da9b3; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.board-periods button.is-on { background: #12d9f5; color: #04161e; }
+
+.board-cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.board-cats::-webkit-scrollbar { display: none; }
+.board-cats button { flex-shrink: 0; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #1d6675; background: transparent; color: #8da9b3; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.board-cats button.is-on { border-color: #12d9f5; background: #0f3a47; color: #12d9f5; }
+
+.board-columns { display: grid; grid-template-columns: minmax(0, 1fr) 76px 84px; padding: 0 14px; font-size: 0.72rem; color: #8da9b3; }
+.board-columns span:not(:first-child) { text-align: right; }
+
+.board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.board-row { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 66px 84px; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #0b2a35; border: 1px solid #16485a; }
+.board-row.is-you { background: #0f3a47; border: 1.5px solid #12d9f5; }
+.board-rank { text-align: center; font-weight: 700; color: #8da9b3; }
+.board-row.is-you .board-rank { color: #12d9f5; }
+.board-medal { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; color: #071a24; }
+.board-medal.is-gold { background: #f5c542; box-shadow: 0 0 0 2px #ffe28a; }
+.board-medal.is-silver { background: #c9d3d8; box-shadow: 0 0 0 2px #eef3f5; }
+.board-medal.is-bronze { background: #d08a4e; box-shadow: 0 0 0 2px #f0b884; }
+.board-avatar { width: 40px; height: 40px; border-radius: 50%; background: #102f3a; border: 2px solid #1d6675; color: #12d9f5; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.board-row.is-you .board-avatar { border-color: #12d9f5; }
+.board-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.board-who strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-who em { font-style: normal; color: #12d9f5; }
+.board-sub { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; }
+.board-move.is-up { color: #2fd98a; }
+.board-move.is-down { color: #ff7a7a; }
+.board-move.is-same, .board-move.is-new { color: #8da9b3; }
+.board-num { text-align: right; font-variant-numeric: tabular-nums; }
+.board-week { color: #8da9b3; font-size: 0.85rem; }
+.board-total { font-weight: 700; }
+.board-empty { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 12px; color: #8da9b3; text-align: center; border-radius: 16px; background: #0b2a35; }
+.board-empty p { margin: 0; }
+.board-note { margin: 4px 0 0; font-size: 0.78rem; line-height: 1.5; color: #8da9b3; text-align: center; }
+
+@media (max-width: 420px) {
+  .board-columns { grid-template-columns: minmax(0, 1fr) 62px 70px; }
+  .board-row { grid-template-columns: 26px 36px minmax(0, 1fr) 52px 70px; gap: 8px; padding: 11px 12px; }
+  .board-avatar { width: 36px; height: 36px; }
+}

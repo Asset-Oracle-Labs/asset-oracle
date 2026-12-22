@@ -129,6 +129,12 @@
 .quick-rounds[data-asset="sol"] .qr-count { color: #04170E; }
 .quick-rounds[data-asset="bnb"] { --qr-brand: #F3BA2F; --qr-brand-bg: linear-gradient(135deg, #F8D12F 0%, #F3BA2F 55%, #D89B0F 100%); --qr-on-brand: #1E1600; }
 .quick-rounds[data-asset="gold"] { --qr-brand: #D4A017; --qr-brand-bg: linear-gradient(135deg, #F5D36B 0%, #D4A017 55%, #B8860B 100%); --qr-on-brand: #2E2000; }
+/* Zcash, Hyperliquid and XRP (owner, 22 Dec 2026): each card in its logo's colours, like the others. */
+.quick-rounds[data-asset="zec"] { --qr-brand: #F4B728; --qr-brand-bg: linear-gradient(135deg, #F8CF5A 0%, #F4B728 55%, #D99A0E 100%); --qr-on-brand: #231F20; }
+.quick-rounds[data-asset="hype"] { --qr-brand: #97FCE4; --qr-brand-bg: linear-gradient(135deg, #B8FFEF 0%, #97FCE4 50%, #50D2C1 100%); --qr-on-brand: #062420; }
+.quick-rounds[data-asset="hype"] .qr-count { color: #062420; }
+.quick-rounds[data-asset="xrp"] { --qr-brand: #E6EAEE; --qr-brand-bg: linear-gradient(135deg, #3A4550 0%, #23292F 60%, #111417 100%); --qr-on-brand: #FFFFFF; }
+.quick-rounds[data-asset="xrp"] .qr-count { color: #111417; }
 
 /* Live price chart (owner's request, 11 Dec 2026): the picked coin's own chart above the ticket. Colours come from
    .qr-details and the chart reads .qr-muted / .qr-green / .qr-red, so both themes work without new colour rules. */

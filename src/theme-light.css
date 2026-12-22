@@ -889,6 +889,9 @@
     border-color: #17BFA4;
     color: #0B1F2A
 }
+:root[data-theme="light"] .quick-rounds[data-asset="xrp"] {
+    --qr-brand-bg: linear-gradient(135deg, #E6E8EA 0%, #EFF0F1 60%, #F6F6F7 100%)
+}
 :root[data-theme="light"] .qr-coin-logo.is-inverse {
     border: 2px solid #DDD9D4
 }
@@ -1279,6 +1282,162 @@
 }
 :root[data-theme="light"] .competition-field {
     color: var(--ao-muted, #5B6B73)
+}
+:root[data-theme="light"] .pf-avatar {
+    background: #F1EEE6;
+    border: 2px solid #09B5CE;
+    color: #0A7F99
+}
+:root[data-theme="light"] .pf-hello h1 span {
+    color: #0A7F99
+}
+:root[data-theme="light"] .pf-chip {
+    border: 1px solid #DDD7CB;
+    background: #FFFFFF;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-card {
+    background: #FFFFFF;
+    border: 1px solid #E4E0D6
+}
+:root[data-theme="light"] .pf-card-head {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-label {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-muted {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-error {
+    color: #B30F0F
+}
+:root[data-theme="light"] .pf-badge-name {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-badge.is-cyan .pf-badge-mark {
+    color: #0A7F99;
+    background: #E3F4F1
+}
+:root[data-theme="light"] .pf-badge.is-gold .pf-badge-mark {
+    color: #B3870F;
+    background: #F3F2EF
+}
+:root[data-theme="light"] .pf-badge.is-silver .pf-badge-mark {
+    color: #0B1F2A;
+    background: #ECEFF0
+}
+:root[data-theme="light"] .pf-badge.is-bronze .pf-badge-mark {
+    color: #A26120;
+    background: #F3F1EE
+}
+:root[data-theme="light"] .pf-badge.is-diamond .pf-badge-mark {
+    color: #0F8CB3;
+    background: #ECF0F1
+}
+:root[data-theme="light"] .pf-badge.is-green .pf-badge-mark {
+    color: #1EA466;
+    background: #EFF4F3
+}
+:root[data-theme="light"] .pf-badge.is-locked .pf-badge-mark {
+    color: #415258;
+    background: #F7F5F0;
+    border-color: #E4E0D6
+}
+:root[data-theme="light"] .pf-badge.is-locked .pf-badge-name {
+    color: #415258
+}
+:root[data-theme="light"] .pf-balance {
+    background: linear-gradient(140deg, #E4EAEB 0%, #EBEFF0 100%);
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-balance-head {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-token-name small {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-token-amount .local-amount {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-square-button {
+    border: 1px solid #00C6D6;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-icon-button {
+    border: 1px solid #DDD7CB
+}
+:root[data-theme="light"] .pf-pnl-total.is-up,
+:root[data-theme="light"] .is-up {
+    color: #1EA466
+}
+:root[data-theme="light"] .pf-pnl-total.is-down,
+:root[data-theme="light"] .is-down {
+    color: #B30F0F
+}
+:root[data-theme="light"] .pf-ranges {
+    background: #F7F5F0
+}
+:root[data-theme="light"] .pf-ranges button {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-chart-line {
+    stroke: #0A7F99
+}
+:root[data-theme="light"] .pf-stats {
+    border-top: 1px solid #E4E0D6
+}
+:root[data-theme="light"] .pf-stats small {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-stat-icon {
+    background: #F1EEE6;
+    color: #0A7F99
+}
+:root[data-theme="light"] .pf-streak-unit {
+    color: #B37D0F
+}
+:root[data-theme="light"] .pf-meter {
+    background: #F7F5F0
+}
+:root[data-theme="light"] .pf-streak span {
+    background: #E9EDEF
+}
+:root[data-theme="light"] .pf-rank {
+    border: 1px solid #DDD7CB;
+    background: #FFFFFF;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .pf-rank-icon {
+    background: #F1EEE6;
+    color: #B37D0F
+}
+:root[data-theme="light"] .pf-move.is-up {
+    color: #1EA466
+}
+:root[data-theme="light"] .pf-move.is-down {
+    color: #B30F0F
+}
+:root[data-theme="light"] .pf-move.is-same,
+:root[data-theme="light"] .pf-move.is-new {
+    color: #5B6B73
+}
+:root[data-theme="light"] .pf-rank-go {
+    color: #0A7F99
+}
+:root[data-theme="light"] .pf-share {
+    border: 1px solid #09B5CE;
+    color: #0A7F99
+}
+:root[data-theme="light"] .pf-position {
+    background: #FFFFFF;
+    border: 1px solid #E4E0D6
+}
+:root[data-theme="light"] .pf-position-meta b.is-yes {
+    color: #1EA466
+}
+:root[data-theme="light"] .pf-position-meta b.is-no {
+    color: #B30F0F
 }
 :root[data-theme="light"] .support-field {
     color: var(--ao-muted, #5B6B73)
@@ -1710,6 +1869,83 @@
 }
 :root[data-theme="light"] .home-all-markets-title {
     color: #0B1F2A
+}
+:root[data-theme="light"] .board-back {
+    border: 1px solid #DDD7CB;
+    background: #FFFFFF;
+    color: #0B1F2A
+}
+:root[data-theme="light"] .board-periods {
+    background: #FFFFFF
+}
+:root[data-theme="light"] .board-periods button {
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-cats button {
+    border: 1px solid #DDD7CB;
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-cats button.is-on {
+    border-color: #09B5CE;
+    background: #E3F4F1;
+    color: #0A7F99
+}
+:root[data-theme="light"] .board-columns {
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-row {
+    background: #FFFFFF;
+    border: 1px solid #E4E0D6
+}
+:root[data-theme="light"] .board-row.is-you {
+    background: #E3F4F1;
+    border: 1.5px solid #09B5CE
+}
+:root[data-theme="light"] .board-rank {
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-row.is-you .board-rank {
+    color: #0A7F99
+}
+:root[data-theme="light"] .board-medal.is-gold {
+    box-shadow: 0 0 0 2px rgba(230, 173, 0, 0.5)
+}
+:root[data-theme="light"] .board-medal.is-silver {
+    box-shadow: 0 0 0 2px rgba(11, 31, 42, 0.5)
+}
+:root[data-theme="light"] .board-medal.is-bronze {
+    box-shadow: 0 0 0 2px rgba(205, 111, 25, 0.5)
+}
+:root[data-theme="light"] .board-avatar {
+    background: #F1EEE6;
+    border: 2px solid #DDD7CB;
+    color: #0A7F99
+}
+:root[data-theme="light"] .board-row.is-you .board-avatar {
+    border-color: #09B5CE
+}
+:root[data-theme="light"] .board-who em {
+    color: #0A7F99
+}
+:root[data-theme="light"] .board-move.is-up {
+    color: #1EA466
+}
+:root[data-theme="light"] .board-move.is-down {
+    color: #B30F0F
+}
+:root[data-theme="light"] .board-move.is-same,
+:root[data-theme="light"] .board-move.is-new {
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-week {
+    color: #5B6B73
+}
+:root[data-theme="light"] .board-empty {
+    color: #5B6B73;
+    background: #FFFFFF
+}
+:root[data-theme="light"] .board-note {
+    color: #5B6B73
 }
 :root[data-theme="light"] .m4-card {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7));

@@ -121,6 +121,24 @@ function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
   return /\bunemployment\b/.test(wordingOf(market));
 }
 
+/**
+ * Weather tabs (owner, 22 Dec 2026). Open-Meteo temperature markets are Temperature and its wind markets Wind;
+ * rain, air quality, sea waves, rivers and wildfires (NASA FIRMS) are Climate; USGS earthquakes are Earthquake.
+ */
+type WeatherKind = "temperature" | "climate" | "earthquake" | "wind";
+function weatherKindOf(market: HomeCategoryMarket): WeatherKind | null {
+  if (market.category !== "Regional") return null;
+  const source = sourceOf(market);
+  const kind = queryText(market, "kind");
+  if (source === "usgs") return "earthquake";
+  if (source === "nasa-firms") return "climate";
+  if (source !== "open-meteo") return null;
+  if (kind.startsWith("temperature") || /\b(temperature|hotter|colder|heat)\b/.test(wordingOf(market)) && !kind) return "temperature";
+  if (kind.startsWith("wind") || kind.startsWith("gust")) return "wind";
+  return "climate";
+}
+const isWeatherMarket = (market: HomeCategoryMarket) => weatherKindOf(market) !== null;
+
 /** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
 function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
@@ -178,12 +196,16 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: "treasury", label: "Treasury", matches: isTreasuryMarket },
     { key: "unemployment", label: "Unemployment", matches: isUnemploymentMarket },
   ] },
-  // Culture: Wikipedia page-view markets. Weather: Open-Meteo temperature and rain markets.
+  // Culture: Wikipedia page-view markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
-  // Weather (owner, 22 Dec 2026): All, then Temperature and Climate.
-  { key: "weather", label: "Weather", matches: (market) => isRegionalGroup(market, "weather"), subcategories: [
+  // Weather (owner, 22 Dec 2026): All, then Temperature, Climate, Earthquake and Wind. Weather now also holds the
+  // air, sea, river, wildfire and earthquake markets, which had no Home category before.
+  { key: "weather", label: "Weather", matches: isWeatherMarket, subcategories: [
     ALL_TAB,
-    ...placeholderTabs([["temperature", "Temperature"], ["climate", "Climate"]]),
+    { key: "temperature", label: "Temperature", matches: (market) => weatherKindOf(market) === "temperature" },
+    { key: "climate", label: "Climate", matches: (market) => weatherKindOf(market) === "climate" },
+    { key: "earthquake", label: "Earthquake", matches: (market) => weatherKindOf(market) === "earthquake" },
+    { key: "wind", label: "Wind", matches: (market) => weatherKindOf(market) === "wind" },
   ] },
   // Community: markets people proposed, decided by validators or carrying the proposer's picture, in any category.
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },

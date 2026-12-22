@@ -28,7 +28,8 @@ test("each Home category shows its own markets", () => {
   assert.deepEqual(labels("rwa"), ["RWA rwa-pipe"]);
   assert.deepEqual(labels("economics"), ["Economics fred"]);
   assert.deepEqual(labels("culture"), ["Regional wikipedia"]);
-  assert.deepEqual(labels("weather"), ["Regional open-meteo"]);
+  // Weather holds air quality too since 22 Dec 2026 (Climate tab).
+  assert.deepEqual(labels("weather"), ["Regional open-meteo", "Regional open-meteo"]);
   assert.deepEqual(labels("community"), ["Regional human-validation"]);
 });
 
@@ -155,12 +156,25 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("Weather tabs (owner, 22 Dec 2026), empty until the owner says what goes under each", () => {
-  const tabs = (key: string) => HOME_CATEGORIES.find((category) => category.key === key)!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs("weather"), ["All", "Temperature", "Climate"]);
-  const markets = [market("Regional", "open-meteo", { kind: "temperature_2m_max" })];
-  assert.equal(marketsInHomeCategory(markets, "weather", "all").length, 1);
-  assert.equal(marketsInHomeCategory(markets, "weather", "temperature").length, 0);
+test("Weather tabs: Temperature, Climate, Earthquake and Wind (owner, 22 Dec 2026)", () => {
+  const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
+  assert.deepEqual(tabs, ["All", "Temperature", "Climate", "Earthquake", "Wind"]);
+  const markets = [
+    market("Regional", "open-meteo", { kind: "temperature_max" }),
+    market("Regional", "open-meteo", { kind: "precipitation" }),
+    market("Regional", "open-meteo", { kind: "pm2_5" }),
+    market("Regional", "open-meteo", { kind: "wave_height" }),
+    market("Regional", "nasa-firms", { metric: "count" }),
+    market("Regional", "usgs", { metric: "count" }),
+    market("Regional", "open-meteo", { kind: "wind_speed_max" }),
+    market("Regional", "wikipedia"),
+  ];
+  const under = (sub: string) => marketsInHomeCategory(markets, "weather", sub).map((item) => `${item.resolutionRule.sourceId}:${String(item.resolutionRule.query.kind ?? "")}`);
+  assert.equal(under("all").length, 7);
+  assert.deepEqual(under("temperature"), ["open-meteo:temperature_max"]);
+  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "open-meteo:wave_height", "nasa-firms:"]);
+  assert.deepEqual(under("earthquake"), ["usgs:"]);
+  assert.deepEqual(under("wind"), ["open-meteo:wind_speed_max"]);
 });
 
 // Markets as the generator makes them (testnet, 22 Dec 2026).
