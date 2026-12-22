@@ -108,6 +108,14 @@
   border-radius: 50%;
   background: conic-gradient(from 0deg, var(--app-flow-color), var(--highlight, #63F3FF), transparent 55%, var(--app-flow-color));
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--app-flow-color) 55%, transparent));
+}
+
+/* The turn sits on a wrapper, so the ring and its glow are drawn once and only rotated (like the community card). */
+.app-flow-ring-turn {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  will-change: transform;
   animation: app-flow-ring-turn 9s linear infinite;
 }
 
@@ -214,7 +222,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-flow-ring { animation: none; }
+  .app-flow-ring-turn { animation: none; }
 }
 
 @media (max-width: 420px) {

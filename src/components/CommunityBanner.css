@@ -82,12 +82,12 @@
   box-shadow: 0 0 14px color-mix(in srgb, var(--community-color) 45%, transparent);
 }
 
+/* No backdrop blur: the picture behind is already blurred, so a second blur showed nothing but cost every frame. */
 .community-banner-closes {
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(4, 14, 20, 0.45);
   color: #DDF6FB;
-  backdrop-filter: blur(4px);
 }
 
 .community-banner-body {
@@ -115,6 +115,15 @@
   border-radius: 50%;
   background: conic-gradient(from 0deg, var(--accent, #12D9F5), var(--community-color), transparent 55%, var(--accent, #12D9F5));
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--community-color) 60%, transparent));
+}
+
+/* The turn sits on a wrapper, so the ring and its glow are drawn once and the graphics chip only rotates the
+   finished picture. With the turn on the ring itself, the phone redrew the glow on every frame on every card. */
+.community-banner-ring-turn {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  will-change: transform;
   animation: community-ring-turn 8s linear infinite;
 }
 
@@ -164,7 +173,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .community-banner-ring { animation: none; }
+  .community-banner-ring-turn { animation: none; }
   .community-banner-sheen { transition: none; }
 }
 

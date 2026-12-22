@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDownToLine } from "lucide-react";
 import "./AppFlowBanner.css";
 import { appFlowModelOf, compactDollars, type AppSide } from "../utils/appFlow";
+import { usePauseOffscreen } from "../hooks/usePauseOffscreen";
 
 type FlowMarket = {
   closesAt?: string;
@@ -18,9 +19,12 @@ function closingLine(closesAt?: string): string | null {
 function AppDisc({ app, size }: { app: AppSide; size: "large" | "medium" }) {
   const [failed, setFailed] = useState(false);
   const showLogo = Boolean(app.logo) && !failed;
+  const disc = useRef<HTMLSpanElement>(null);
+  usePauseOffscreen(disc);
   return (
-    <span className={`app-flow-disc app-flow-disc-${size}`}>
-      <span className="app-flow-ring" aria-hidden="true" />
+    <span ref={disc} className={`app-flow-disc app-flow-disc-${size}`}>
+      {/* The ring and its glow are drawn once; only the outer span turns (see AppFlowBanner.css). */}
+      <span className="app-flow-ring-turn" aria-hidden="true"><span className="app-flow-ring" /></span>
       <span className={`app-flow-face${showLogo ? " has-logo" : ""}`}>
         {showLogo
           ? <img src={app.logo!.url} alt={app.logo!.alt} decoding="async" loading="lazy" onError={() => setFailed(true)} />

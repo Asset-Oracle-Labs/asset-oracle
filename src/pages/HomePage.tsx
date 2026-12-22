@@ -140,7 +140,7 @@ function HeroTypewriter() {
   const description = TYPEWRITER_TEXT.slice(HERO_TITLE_FIRST.length + HERO_TITLE_SECOND.length, Math.max(HERO_TITLE_FIRST.length + HERO_TITLE_SECOND.length, typed));
   return (
     <>
-      <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary">{first}</span>{typed > HERO_TITLE_FIRST.length && <><br /><span>{second}</span></>}</h1>
+      <h1 className="hero-typewriter" aria-label="Real-world truth. On-chain."><span className="hero-typewriter-primary" data-glow={first}>{first}</span>{typed > HERO_TITLE_FIRST.length && <><br /><span data-glow={second}>{second}</span></>}</h1>
       <p className="hero-description hero-typewriter-description">{description}</p>
     </>
   );
@@ -186,6 +186,20 @@ function usePauseWhenHidden(ref: React.RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
+/** Gives the glow layer the banner's own rounded corners, which differ by screen size. */
+function useMatchCorners(source: React.RefObject<HTMLElement | null>, target: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const from = source.current;
+    const to = target.current;
+    if (!from || !to) return;
+    const copy = () => { to.style.borderRadius = getComputedStyle(from).borderRadius; };
+    copy();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(copy) : null;
+    observer?.observe(from);
+    return () => observer?.disconnect();
+  }, [source, target]);
+}
+
 /**
  * The globe. Drawn once (memo, no state); it spins with a CSS transform and tilts in 3D towards the
  * pointer or the phone's movement by writing two CSS variables directly, never through React.
@@ -215,15 +229,37 @@ const HeroGlobe = memo(function HeroGlobe() {
       const dy = (event.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 1);
       queue(-dy * 14, dx * 16);
     };
+    // Phones send a tilt reading about 60 times a second, even when the hand only shakes a little while scrolling.
+    // Each reading restyled the globe and restarted its 600 ms ease, on every frame, even with the banner scrolled
+    // away. Now a reading counts only while the globe is on screen, at most every 100 ms and when the tilt changes
+    // by a quarter of a degree; the 600 ms ease makes it look the same.
+    let onScreen = true;
+    let lastOrientationAt = 0;
+    let lastX = 0;
+    let lastY = 0;
+    const visibility = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => { onScreen = entry?.isIntersecting ?? true; })
+      : null;
+    visibility?.observe(element);
     const onOrientation = (event: DeviceOrientationEvent) => {
       if (event.beta === null || event.gamma === null) return;
-      queue((event.beta - 45) / 4, event.gamma / 3);
+      if (!onScreen || document.hidden) return;
+      const now = performance.now();
+      if (now - lastOrientationAt < 100) return;
+      const x = (event.beta - 45) / 4;
+      const y = event.gamma / 3;
+      if (Math.abs(x - lastX) < 0.25 && Math.abs(y - lastY) < 0.25) return;
+      lastOrientationAt = now;
+      lastX = x;
+      lastY = y;
+      queue(x, y);
     };
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("deviceorientation", onOrientation, { passive: true });
     return () => {
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("deviceorientation", onOrientation);
+      visibility?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
@@ -380,13 +416,20 @@ export default function HomePage({
   starterGuide,
 }: HomePageProps) {
   const heroRef = useRef<HTMLElement>(null);
-  usePauseWhenHidden(heroRef);
+  const heroFrameRef = useRef<HTMLDivElement>(null);
+  const breatheRef = useRef<HTMLSpanElement>(null);
+  usePauseWhenHidden(heroFrameRef as React.RefObject<HTMLElement | null>);
+  useMatchCorners(heroRef, breatheRef);
 
   const liveNow = markets.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
   const spotlightMarkets = (liveNow.length ? liveNow : markets).slice(0, 5);
 
   return (
     <>
+      {/* The banner's breathing edge glow sits on its own layer just behind it, so it fades without redrawing the
+          banner (style.css). It is outside the banner because the banner clips everything inside its edge. */}
+      <div className="hero-frame" ref={heroFrameRef}>
+      <span className="hero-breathe" ref={breatheRef} aria-hidden="true" />
       <section className="hero" ref={heroRef}>
         <div className="hero-layout">
           <div className="hero-copy">
@@ -404,6 +447,7 @@ export default function HomePage({
           <HeroGlobe />
         </div>
       </section>
+      </div>
 
       {starterGuide}
 
