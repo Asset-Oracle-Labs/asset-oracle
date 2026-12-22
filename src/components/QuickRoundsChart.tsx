@@ -1,9 +1,10 @@
 import { useEffect, useRef, type TouchEvent } from "react";
 import {
-  CandlestickSeries, createChart, HistogramSeries, LineSeries, LineStyle,
-  type IChartApi, type IPriceLine, type ISeriesApi, type Time, type UTCTimestamp,
+  CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle,
+  type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from "lightweight-charts";
 import type { Candle } from "../utils/priceFeed";
+import { highLow } from "../utils/quickRoundsPlay";
 
 /**
  * The live chart on the Quick Rounds Live tab (owner's go-ahead, 11 Dec 2026): the picked coin's last hour of
@@ -14,6 +15,11 @@ import type { Candle } from "../utils/priceFeed";
  * labels. An entry line runs across the round it belongs to, from the minute whose close set it to the round's end;
  * it is dashed while the round is still running. The live round's start price shows as a dashed "Start" line when
  * nobody has bet in it yet. Small ticks along the bottom mark the minutes whose close sets each round's price.
+ *
+ * Owner's request (22 Dec 2026, after comparing with Binance and a forex app): the player's own running bets as lines
+ * across the chart in their side's colour, labelled with the side, stake and live winnings; an UP or DOWN mark on the
+ * candle where each bet went in; the time left in the round beside the live price on the right edge; the highest and
+ * lowest price on the chart; and 1-minute or 5-minute candles.
  * Drawn with TradingView's Lightweight Charts (Apache 2.0), which shows its small TradingView mark as its licence asks.
  */
 const ROUND = 300;
@@ -31,6 +37,12 @@ const asTime = (time: number) => time as UTCTimestamp;
 /** One entry line: the round's lock time, its recorded entry price, the label beside it, and whether it is still running. */
 export type ChartEntry = { round: number; price: number; label: string; running: boolean };
 
+/**
+ * One of the player's own bets. `line` is set while the round runs: a line across the chart at the player's start
+ * price with its label (side, stake, live winnings). `time` is when the bet went in, for its mark on that candle.
+ */
+export type ChartBet = { round: number; up: boolean; time: number | null; line: { price: number; title: string } | null };
+
 /** Muted text colour from the page's own Quick Rounds styles, so the axis text follows the light and dark themes. */
 function mutedColour(host: HTMLElement) {
   const span = document.createElement("span");
@@ -42,8 +54,15 @@ function mutedColour(host: HTMLElement) {
   return { text: colour, faint: (alpha: number) => `rgba(${rgb}, ${alpha})` };
 }
 
-export default function QuickRoundsChart({ candles, startPrice, entries, label }: {
+const priceText = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export default function QuickRoundsChart({ candles, startPrice, entries, label, step = MINUTE, bets = [], closesIn = "" }: {
   candles: Candle[]; startPrice: number | null; entries: ChartEntry[]; label: string;
+  /** Candle length in seconds: 60, or 300 (one round per candle). */
+  step?: number;
+  bets?: ChartBet[];
+  /** Time left until the next round boundary, shown beside the live price on the right edge. */
+  closesIn?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -52,6 +71,9 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label }
   const entryLines = useRef(new Map<number, ISeriesApi<"Line">>());
   const startLine = useRef<IPriceLine | null>(null);
   const shownFirst = useRef<number | null>(null);
+  const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
+  const betLines = useRef(new Map<number, IPriceLine>());
+  const muted = useRef("#9DB8C2");
 
   // Make the chart once; restyle the axis text when the theme changes.
   useEffect(() => {
@@ -75,14 +97,17 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label }
     // Round ticks: a short mark along the bottom, on their own hidden scale, so they never cover the candles.
     marks.current = made.addSeries(HistogramSeries, { priceScaleId: "rounds", lastValueVisible: false, priceLineVisible: false, base: 0 });
     made.priceScale("rounds").applyOptions({ scaleMargins: { top: 0.95, bottom: 0 }, visible: false });
-    series.current = made.addSeries(CandlestickSeries, {
+    const candlesSeries = made.addSeries(CandlestickSeries, {
       upColor: UP, downColor: DOWN, borderVisible: true, borderUpColor: UP, borderDownColor: DOWN,
       wickVisible: true, wickUpColor: UP, wickDownColor: DOWN, priceLineVisible: true, priceFormat: PRICE_FORMAT,
     });
+    series.current = candlesSeries;
+    markers.current = createSeriesMarkers(candlesSeries, []);
     chart.current = made;
 
     const paint = () => {
       const colours = mutedColour(element);
+      muted.current = colours.text;
       made.applyOptions({ layout: { textColor: colours.text } });
       marks.current?.applyOptions({ color: colours.faint(0.45) });
       startLine.current?.applyOptions({ color: colours.text });
@@ -91,20 +116,26 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label }
     const observer = new MutationObserver(paint);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const lines = entryLines.current;
+    const ownLines = betLines.current;
     return () => {
       observer.disconnect();
       made.remove();
       lines.clear();
-      chart.current = null; series.current = null; marks.current = null; startLine.current = null;
+      ownLines.clear();
+      chart.current = null; series.current = null; marks.current = null; startLine.current = null; markers.current = null;
     };
   }, []);
+
+  // A new candle length reloads the candles: zoom to fit them again.
+  useEffect(() => { shownFirst.current = null; }, [step]);
 
   // New prices: replace the data, and zoom to fit only the first time (so a reader's own zoom stays).
   useEffect(() => {
     const candlesSeries = series.current;
     if (!candlesSeries || candles.length === 0) return;
     candlesSeries.setData(candles.map((c) => ({ time: asTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
-    marks.current?.setData(candles.map((c) => ({ time: asTime(c.time), value: (c.time + MINUTE) % ROUND === 0 ? 1 : 0 })));
+    // Round ticks only on 1-minute candles: with 5-minute candles every candle is a round.
+    marks.current?.setData(candles.map((c) => ({ time: asTime(c.time), value: step === MINUTE && (c.time + MINUTE) % ROUND === 0 ? 1 : 0 })));
     if (shownFirst.current === null) {
       shownFirst.current = candles[0]!.time;
       chart.current?.timeScale().fitContent();
@@ -122,8 +153,8 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label }
     if (first !== undefined && last !== undefined) {
       for (const entry of entries) {
         // From the minute whose close set the price (it ends at the round's start) to the round's last minute.
-        const from = Math.max(entry.round - MINUTE, first);
-        const to = Math.min(entry.round + ROUND - MINUTE, last);
+        const from = Math.max(entry.round - step, first);
+        const to = Math.min(entry.round + ROUND - step, last);
         if (to < from) continue;
         wanted.add(entry.round);
         const options = {
@@ -143,7 +174,62 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label }
       made.removeSeries(line);
       lines.delete(round);
     }
-  }, [entries, candles]);
+  }, [entries, candles, step]);
+
+  // The player's own running bets: a line across the chart at their start price, in their side's colour.
+  useEffect(() => {
+    const candlesSeries = series.current;
+    if (!candlesSeries) return;
+    const lines = betLines.current;
+    const wanted = new Set<number>();
+    for (const bet of bets) {
+      if (!bet.line) continue;
+      wanted.add(bet.round);
+      const options = {
+        price: bet.line.price, color: bet.up ? UP : DOWN, lineWidth: 2 as const, lineStyle: LineStyle.Dashed,
+        axisLabelVisible: true, title: bet.line.title,
+      };
+      const line = lines.get(bet.round);
+      if (line) line.applyOptions(options);
+      else lines.set(bet.round, candlesSeries.createPriceLine(options));
+    }
+    for (const [round, line] of lines) {
+      if (wanted.has(round)) continue;
+      candlesSeries.removePriceLine(line);
+      lines.delete(round);
+    }
+  }, [bets]);
+
+  // Marks on the candles: UP or DOWN where each of the player's bets went in, and the chart's highest and lowest price.
+  useEffect(() => {
+    const plugin = markers.current;
+    if (!plugin) return;
+    const first = candles[0]?.time;
+    const last = candles[candles.length - 1]?.time;
+    const list: SeriesMarker<Time>[] = [];
+    if (first !== undefined && last !== undefined) {
+      for (const bet of bets) {
+        if (bet.time === null) continue;
+        const time = Math.floor(bet.time / step) * step;
+        if (time < first || time > last) continue;
+        list.push(bet.up
+          ? { time: asTime(time), position: "belowBar", shape: "arrowUp", color: UP, text: "UP" }
+          : { time: asTime(time), position: "aboveBar", shape: "arrowDown", color: DOWN, text: "DOWN" });
+      }
+      const range = highLow(candles);
+      if (range) {
+        list.push({ time: asTime(range.highTime), position: "aboveBar", shape: "circle", size: 0.4, color: muted.current, text: priceText(range.high) });
+        list.push({ time: asTime(range.lowTime), position: "belowBar", shape: "circle", size: 0.4, color: muted.current, text: priceText(range.low) });
+      }
+    }
+    list.sort((a, b) => Number(a.time) - Number(b.time));
+    plugin.setMarkers(list);
+  }, [bets, candles, step]);
+
+  // The time left in the round, beside the live price on the right edge.
+  useEffect(() => {
+    series.current?.applyOptions({ title: closesIn });
+  }, [closesIn]);
 
   // The running round's start price, once the bot has recorded it, while nobody has an entry line in it.
   useEffect(() => {

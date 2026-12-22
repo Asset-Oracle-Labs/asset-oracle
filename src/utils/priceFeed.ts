@@ -32,8 +32,16 @@ export const CHART_SOURCES: Record<QuickAssetKey, [FeedSource, FeedSource]> = {
   bnb: ["Coinbase", "Binance"],
 };
 
-/** How many 1-minute candles the chart shows: the last hour. */
+/** How many candles the chart shows: the last hour of 1-minute candles, or the last 5 hours of 5-minute ones. */
 export const CHART_MINUTES = 60;
+
+/**
+ * The chart's candle lengths in seconds (owner's request, 22 Dec 2026: timeframes like the exchange apps). 5 minutes is
+ * one Quick Round, so each 5-minute candle is one round from its start price to its close.
+ */
+export const TIMEFRAMES = [60, 300] as const;
+export type Timeframe = (typeof TIMEFRAMES)[number];
+const binanceInterval = (step: number) => (step === 300 ? "5m" : "1m");
 
 /** A coin's US dollar market on Coinbase and on Binance. */
 export type ExchangeMarket = { coinbase: string; binance: string };
@@ -58,17 +66,17 @@ export function exchangeMarketFor(coinId: string, metric: string): ExchangeMarke
   return COIN_ID_MARKETS[coinId.trim().toLowerCase()] ?? null;
 }
 
-export function coinbaseCandlesUrlFor(product: string): string {
-  return `https://api.exchange.coinbase.com/products/${product}/candles?granularity=60`;
+export function coinbaseCandlesUrlFor(product: string, step: number = 60): string {
+  return `https://api.exchange.coinbase.com/products/${product}/candles?granularity=${step}`;
 }
-export function binanceCandlesUrlFor(symbol: string): string {
-  return `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=1m&limit=${CHART_MINUTES}`;
+export function binanceCandlesUrlFor(symbol: string, step: number = 60): string {
+  return `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${binanceInterval(step)}&limit=${CHART_MINUTES}`;
 }
-export function coinbaseCandlesUrl(asset: QuickAssetKey): string {
-  return coinbaseCandlesUrlFor(FEED_MARKETS[asset].coinbase);
+export function coinbaseCandlesUrl(asset: QuickAssetKey, step: number = 60): string {
+  return coinbaseCandlesUrlFor(FEED_MARKETS[asset].coinbase, step);
 }
-export function binanceCandlesUrl(asset: QuickAssetKey): string {
-  return binanceCandlesUrlFor(FEED_MARKETS[asset].binance);
+export function binanceCandlesUrl(asset: QuickAssetKey, step: number = 60): string {
+  return binanceCandlesUrlFor(FEED_MARKETS[asset].binance, step);
 }
 export const COINBASE_SOCKET = "wss://ws-feed.exchange.coinbase.com";
 export function coinbaseSubscribe(asset: QuickAssetKey): string {
@@ -89,28 +97,28 @@ const sane = (c: Candle) => [c.time, c.open, c.high, c.low, c.close].every((v) =
  * candle to the next, and the round marks fell on the wrong minutes (owner's report, 19 Dec 2026). Now a minute with no
  * trades is filled in as a flat candle at the last price, which is what the price was during that minute.
  */
-function tidy(list: Candle[]): Candle[] {
+function tidy(list: Candle[], step = 60): Candle[] {
   const byTime = new Map<number, Candle>();
   for (const c of list) if (sane(c)) byTime.set(c.time, c);
   const sorted = [...byTime.values()].sort((a, b) => a.time - b.time);
   const last = sorted[sorted.length - 1];
   if (!last) return [];
   // One candle from before the hour is kept, so a quiet first minute still has a price to start from.
-  const firstInHour = sorted.findIndex((c) => c.time > last.time - CHART_MINUTES * 60);
-  return fillMinutes(sorted.slice(Math.max(0, firstInHour - 1))).slice(-CHART_MINUTES);
+  const firstInHour = sorted.findIndex((c) => c.time > last.time - CHART_MINUTES * step);
+  return fillMinutes(sorted.slice(Math.max(0, firstInHour - 1)), step).slice(-CHART_MINUTES);
 }
 
 /**
  * Pure: the candles (oldest first) with every missing minute between the first and the last filled in as a flat candle
- * at the previous close.
+ * at the previous close. `step` is the candle length in seconds (60 unless the chart shows 5-minute candles).
  */
-export function fillMinutes(sorted: Candle[]): Candle[] {
+export function fillMinutes(sorted: Candle[], step = 60): Candle[] {
   const out: Candle[] = [];
   for (const candle of sorted) {
     const before = out[out.length - 1];
     if (before) {
       const close = before.close;
-      for (let time = before.time + 60; time + 60 <= candle.time; time += 60) out.push({ time, open: close, high: close, low: close, close });
+      for (let time = before.time + step; time + step <= candle.time; time += step) out.push({ time, open: close, high: close, low: close, close });
     }
     out.push(candle);
   }
@@ -118,19 +126,19 @@ export function fillMinutes(sorted: Candle[]): Candle[] {
 }
 
 /** Coinbase candles: [time, low, high, open, close, volume], newest first. */
-export function parseCoinbaseCandles(body: unknown): Candle[] {
+export function parseCoinbaseCandles(body: unknown, step = 60): Candle[] {
   if (!Array.isArray(body)) return [];
   return tidy(body.filter(Array.isArray).map((row: unknown[]) => ({
     time: num(row[0]), low: num(row[1]), high: num(row[2]), open: num(row[3]), close: num(row[4]),
-  })));
+  })), step);
 }
 
 /** Binance klines: [openTime ms, open, high, low, close, ...], oldest first. */
-export function parseBinanceCandles(body: unknown): Candle[] {
+export function parseBinanceCandles(body: unknown, step = 60): Candle[] {
   if (!Array.isArray(body)) return [];
   return tidy(body.filter(Array.isArray).map((row: unknown[]) => ({
     time: Math.floor(num(row[0]) / 1000), open: num(row[1]), high: num(row[2]), low: num(row[3]), close: num(row[4]),
-  })));
+  })), step);
 }
 
 /** A trade price from a socket message, or null. Coinbase sends ticker messages; Binance sends 1-minute klines. */
@@ -150,9 +158,9 @@ export function parseTick(source: FeedSource, data: unknown): { price: number; t
   return Number.isFinite(price) && price > 0 && Number.isFinite(time) ? { price, time } : null;
 }
 
-/** Adds a trade price: updates the current minute's candle, or starts a new minute. Returns a new list. */
-export function applyTick(candles: Candle[], price: number, time: number): Candle[] {
-  const minute = Math.floor(time / 60) * 60;
+/** Adds a trade price: updates the current candle, or starts a new one. `step` is the candle length. Returns a new list. */
+export function applyTick(candles: Candle[], price: number, time: number, step = 60): Candle[] {
+  const minute = Math.floor(time / step) * step;
   const last = candles[candles.length - 1];
   if (last && minute < last.time) return candles; // an old trade arriving late
   if (last && minute === last.time) {
@@ -161,7 +169,7 @@ export function applyTick(candles: Candle[], price: number, time: number): Candl
   const open = last?.close ?? price;
   // Minutes with no trades in between stay on the chart as flat candles, so the hour keeps its shape.
   const quiet: Candle[] = [];
-  if (last) for (let time = Math.max(last.time + 60, minute - (CHART_MINUTES - 1) * 60); time < minute; time += 60) quiet.push({ time, open, high: open, low: open, close: open });
+  if (last) for (let time = Math.max(last.time + step, minute - (CHART_MINUTES - 1) * step); time < minute; time += step) quiet.push({ time, open, high: open, low: open, close: open });
   return [...candles, ...quiet, { time: minute, open, high: Math.max(open, price), low: Math.min(open, price), close: price }].slice(-CHART_MINUTES);
 }
 

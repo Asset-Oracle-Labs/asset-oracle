@@ -9,10 +9,15 @@ import { NETWORK } from "../config/network";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import { usePriceFeed } from "../hooks/usePriceFeed";
-import { CHART_MINUTES, CHART_SOURCES, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries } from "../utils/priceFeed";
+import { CHART_MINUTES, CHART_SOURCES, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries, TIMEFRAMES, type Timeframe } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
-import type { ChartEntry } from "./QuickRoundsChart";
+import type { ChartBet, ChartEntry } from "./QuickRoundsChart";
+import {
+  ALERTS_KEY, alertsOn, freshResults, lastBetKey, liveNet, parseLastBet, parseSeen, poolSplit, quickTotals, resultsSeenKey,
+  roundOutcome, settledNet, signedAmount, type LastBet, type PlayedRound, type RoundOutcome,
+} from "../utils/quickRoundsPlay";
+import { playAlert } from "../utils/quickAlert";
 import { aheadSoFar, candleAtUrl, parseStartPrices, priceAt, startPricesKey, trimStartPrices, withBetPrice, yourStartPrice, type RoundBets, type SavedStartPrices } from "../utils/yourStartPrice";
 import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../utils/agentLink";
 import { insufficientFundsMessage, insufficientGasMessage, MIN_GAS_WEI } from "../utils/funds";
@@ -30,6 +35,10 @@ const QuickRoundsChart = lazy(() => import("./QuickRoundsChart"));
  * The Live tab opens with the picked coin's own live price chart; every stake card shows its start, end and current
  * prices (owner's request, 11 Dec 2026), and since 21 Dec 2026 the player's own start price: the price when their bet
  * went through, then the price now while the round runs, then the close price once it settles.
+ *
+ * Since 22 Dec 2026 (owner's request, after comparing with Binance and a forex app): the player's own bets on the chart
+ * with live winnings, the time left beside the live price, 1-minute or 5-minute candles, the UP and DOWN split, the
+ * coin's last 10 results, a pop-up when the player's round ends, "Same again", the player's totals, and alerts.
  */
 const ROUND = 300;
 const PAGE = 50;
@@ -108,7 +117,7 @@ const quickAbi = [
 const S = { BETTING: 1, LIVE: 2, AWAITING: 3, UP: 4, DOWN: 5, REFUND: 6 } as const;
 type Tab = "live" | "mine" | "settled";
 const TABS: Tab[] = ["live", "mine", "settled"];
-type RoundView = { upPool: bigint; downPool: bigint; startPrice: bigint; startSource: number; endPrice: bigint; state: number };
+type RoundView = { upPool: bigint; downPool: bigint; feeBps: bigint; startPrice: bigint; startSource: number; endPrice: bigint; state: number };
 type Stake = { round: number; amount: bigint; up: boolean; claimed: boolean; payout: bigint; view: RoundView | null };
 
 const usd = (price: bigint) => price === 0n ? "—" : `$${(Number(price) / 1e8).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -164,6 +173,19 @@ function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolea
 }
 
 const PICKED_KEY = "ao-quick-asset";
+/** The chart's candle length, kept in this browser: 1 minute unless the player picked 5. */
+const TIMEFRAME_KEY = "ao-quick-timeframe";
+function readTimeframe(): Timeframe {
+  try { return window.localStorage.getItem(TIMEFRAME_KEY) === "300" ? 300 : 60; } catch { return 60; }
+}
+function readStored<T>(key: string, parse: (text: string | null) => T, fallback: T): T {
+  if (!key) return fallback;
+  try { return parse(window.localStorage.getItem(key)); } catch { return fallback; }
+}
+function writeStored(key: string, value: string): void {
+  if (!key) return;
+  try { window.localStorage.setItem(key, value); } catch { /* storage full or blocked */ }
+}
 /** Under the stake cards: how the player's own start price and the round's result price differ. */
 const START_PRICE_NOTE = "Your start price is the price when your bet went through. The result is judged from the round's own price when betting closes (\"Judged from\"), the same for every bet in the round, so it can be a little away from your start price.";
 
@@ -212,6 +234,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     return () => window.clearInterval(timer);
   }, []);
   const betting = Math.floor(now / ROUND) * ROUND + ROUND; // lock time of the round taking bets
+  const [step, setStep] = useState<Timeframe>(readTimeframe);
+  const pickStep = (next: Timeframe) => { setStep(next); writeStored(TIMEFRAME_KEY, String(next)); };
 
   // ------------------------------------------------------------ the wallet's rounds (from Bet events)
   // The search through past Bet events is saved in the browser per wallet and contract, so My stakes shows at once
@@ -299,7 +323,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   });
   const viewAt = (index: number): RoundView | null => {
     const r = roundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
-    return r ? { upPool: r[0], downPool: r[1], startPrice: r[3], startSource: r[4], endPrice: r[5], state: r[7] } : null;
+    return r ? { upPool: r[0], downPool: r[1], feeBps: r[2], startPrice: r[3], startSource: r[4], endPrice: r[5], state: r[7] } : null;
   };
   const stakes: Stake[] = watched.map((round, index) => {
     const position = mineReads.data?.[index * 2]?.result as readonly [bigint, boolean, boolean] | undefined;
@@ -317,7 +341,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const bettingView = viewAt(0);
   // The round that is live now started when the previous betting closed; its start price is the chart's dashed line.
   const liveStart = contractPrice(viewAt(1)?.startPrice ?? 0n);
-  const feed = usePriceFeed(asset.key);
+  const feed = usePriceFeed(asset.key, step);
   const priceNow = feed.price;
   const latestPrice = useRef<number | null>(null);
   latestPrice.current = priceNow;
@@ -402,13 +426,16 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const chartStates = useMemo(() => {
     const prices = new Map<number, number>();
     const states = new Map<number, number>();
+    const outcomes = new Map<number, RoundOutcome>();
     chartRounds.forEach((round, index) => {
       const r = chartRoundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
       if (!r) return;
       prices.set(round, contractPrice(r[3]));
       states.set(round, r[7]);
+      const outcome = roundOutcome(r[3], r[4], r[5], r[6]);
+      if (outcome) outcomes.set(round, outcome);
     });
-    return { prices, states };
+    return { prices, states, outcomes };
   }, [chartRounds, chartRoundReads.data]);
   const entries = useMemo(() => roundEntries(roundBets, chartStates.prices, address), [roundBets, chartStates, address]);
   const chartEntries = useMemo<ChartEntry[]>(() => entries.map((entry) => {
@@ -419,6 +446,52 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const myBet = stakes.find((stake) => stake.round === betting);
   const upPool = bettingView?.upPool ?? 0n;
   const downPool = bettingView?.downPool ?? 0n;
+  // The coin's last 10 finished rounds, oldest first (the live round is left out): how each one ended.
+  const recentResults = chartRounds.slice(1).flatMap((round) => {
+    const outcome = chartStates.outcomes.get(round);
+    return outcome ? [{ round, outcome }] : [];
+  }).slice(0, 10).reverse();
+
+  // ------------------------------------------------------------ the player's own bets on the chart
+  // When each bet went in (from its block), for its UP or DOWN mark on the chart. Only bets within the chart's time.
+  const [betTimes, setBetTimes] = useState<Record<string, number>>({});
+  const timesTried = useRef(new Set<string>());
+  const chartFrom = now - CHART_MINUTES * step - ROUND;
+  const blocksToTime = stakes.filter((stake) => stake.round >= chartFrom)
+    .flatMap((stake) => Object.keys(myBets[String(stake.round)] ?? {}))
+    .filter((block) => betTimes[block] === undefined && !timesTried.current.has(block))
+    .slice(0, 6).join(",");
+  useEffect(() => {
+    if (!publicClient || !blocksToTime) return;
+    void (async () => {
+      const found: Record<string, number> = {};
+      for (const block of blocksToTime.split(",")) {
+        timesTried.current.add(block);
+        try { found[block] = Number((await publicClient.getBlock({ blockNumber: BigInt(block) })).timestamp); } catch { /* left without a mark */ }
+      }
+      if (Object.keys(found).length > 0) setBetTimes((previous) => ({ ...previous, ...found }));
+    })();
+  }, [publicClient, blocksToTime]);
+  // Each running bet as a line at the player's start price, labelled with its side, stake and what it would win or lose
+  // if the round ended now. Winnings follow the round's own start price, which decides the result (and the contract's
+  // pools and fee), so the label never says "winning" when the round says otherwise.
+  const chartBets: ChartBet[] = stakes.filter((stake) => stake.round >= chartFrom).map((stake) => {
+    const blocks = Object.keys(myBets[String(stake.round)] ?? {}).sort((a, b) => Number(a) - Number(b));
+    const time = blocks.map((block) => betTimes[block]).find((value): value is number => value !== undefined) ?? null;
+    const state = stake.view?.state ?? (now < stake.round ? S.BETTING : now < stake.round + ROUND ? S.LIVE : S.AWAITING);
+    if (state !== S.BETTING && state !== S.LIVE && state !== S.AWAITING) return { round: stake.round, up: stake.up, time, line: null };
+    const judged = contractPrice(stake.view?.startPrice ?? 0n);
+    const price = yourStartPrice(startPrices, stake.round, myBets[String(stake.round)])?.price ?? (judged > 0 ? judged : null);
+    let tail = "result soon";
+    if (state === S.BETTING) tail = `starts ${clock(stake.round)}`;
+    else if (state === S.LIVE) {
+      const ahead = priceNow !== null ? aheadSoFar(stake.up, judged, priceNow) : null;
+      const net = stake.view ? liveNet(stake.amount, stake.up, stake.view.upPool, stake.view.downPool, stake.view.feeBps, ahead) : null;
+      tail = net === null ? "live" : `${signedAmount(net, decimals)} ${symbol}`;
+    }
+    const title = `${stake.up ? "UP" : "DOWN"} ${fmt(stake.amount)} · ${tail}`;
+    return { round: stake.round, up: stake.up, time, line: price !== null ? { price, title } : null };
+  });
 
   // ------------------------------------------------------------ tabs and swiping
   // A link an AI assistant prepared fills in this asset's direction, amount or tab; the person still checks and confirms.
@@ -455,7 +528,12 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const [busy, setBusy] = useState<"" | "bet" | "claim">("");
   const [message, setMessage] = useState("");
   const [placed, setPlaced] = useState("");
-  const stakeUnits = (() => { try { return parseUnits(amount.trim() || "0", decimals); } catch { return 0n; } })();
+  const toUnits = (text: string) => { try { return parseUnits(text.trim() || "0", decimals); } catch { return 0n; } };
+  const stakeUnits = toUnits(amount);
+  // "Same again": the wallet's last side and stake on this coin, kept in this browser.
+  const lastKey = address ? lastBetKey(CONFIGURED_CHAIN_ID, contract, address) : "";
+  const [lastBet, setLastBet] = useState<LastBet | null>(() => readStored(lastKey, parseLastBet, null));
+  useEffect(() => { setLastBet(readStored(lastKey, parseLastBet, null)); }, [lastKey]);
   const winIf = (up: boolean) => {
     if (stakeUnits === 0n) return 0n;
     const mine = (up ? upPool : downPool) + stakeUnits;
@@ -473,15 +551,23 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   }, [myBet, side]);
   const remaining = parseUnits("100", decimals) - (myBet?.amount ?? 0n);
 
-  async function placeBet() {
-    if (!address || !publicClient || !side || isOwnerWallet || viewOnly) return;
+  async function placeBet(again?: LastBet) {
+    // "Same again" passes the last bet; otherwise the side and stake picked in the panel.
+    const pickedSide = again ? (again.up ? "up" : "down") : side;
+    const amountText = again?.amount ?? amount;
+    const stakeUnits = toUnits(amountText);
+    if (!address || !publicClient || !pickedSide || isOwnerWallet || viewOnly) return;
     setMessage("");
-    const up = side === "up";
+    const up = pickedSide === "up";
+    if (myBet && myBet.up !== up) {
+      setMessage(`You already bet ${myBet.up ? "UP" : "DOWN"} in this round, and a round takes one side per wallet.`);
+      return;
+    }
     if (stakeUnits < parseUnits("1", decimals) || stakeUnits > remaining) {
       setMessage(`Stake from 1 to 100 ${symbol} per round${myBet ? " (including what you already staked)" : ""}.`);
       return;
     }
-    if (!await stakeAllowedByPlaySettings(address, Number(amount))) {
+    if (!await stakeAllowedByPlaySettings(address, Number(amountText))) {
       setMessage("This wallet has a daily limit or a break in place, so this bet can't be placed now. See Portfolio → Responsible play.");
       return;
     }
@@ -513,12 +599,16 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       setMessage(allowance < stakeUnits ? "Step 2 of 2: confirm your bet." : "Confirm your bet in your wallet.");
       const hash = await writeContractAsync({ address: contract, abi: quickAbi, functionName: "bet", args: [BigInt(round), up, stakeUnits], chainId: CONFIGURED_CHAIN_ID });
       const receipt = await publicClient.waitForTransactionReceipt({ hash });
+      setBetTimes((previous) => ({ ...previous, [receipt.blockNumber.toString()]: Math.floor(Date.now() / 1000) }));
+      const saved: LastBet = { up, amount: amountText.trim() };
+      writeStored(lastKey, JSON.stringify(saved));
+      setLastBet(parseLastBet(JSON.stringify(saved)));
       // The player's start price: the live price at the moment the bet went through.
       const entryPrice = latestPrice.current;
       if (entryPrice !== null) saveStartPrice(round, receipt.blockNumber, { amount: stakeUnits, price: entryPrice, from: "live" });
       setMyRounds((previous) => previous.includes(round) ? previous : [round, ...previous]);
       setMyBets((previous) => ({ ...previous, [String(round)]: { ...previous[String(round)], [receipt.blockNumber.toString()]: stakeUnits.toString() } }));
-      setPlaced(`Bet placed: ${amount} ${symbol} on ${asset.label} ${up ? "UP" : "DOWN"}, round ${clock(round)}${entryPrice !== null ? `. Your start price: ${dollars(entryPrice)}` : ""}`);
+      setPlaced(`Bet placed: ${amountText.trim()} ${symbol} on ${asset.label} ${up ? "UP" : "DOWN"}, round ${clock(round)}${entryPrice !== null ? `. Your start price: ${dollars(entryPrice)}` : ""}`);
       setMessage(""); setOpen(false); setTab("mine");
       void mineReads.refetch(); void roundReads.refetch();
     } catch (error) {
@@ -526,19 +616,81 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     } finally { setBusy(""); }
   }
 
-  async function collectAll() {
-    if (!publicClient || toCollect.length === 0) return;
-    const batch = toCollect.slice(0, 50);
+  const sameAgain = () => {
+    if (!lastBet) return;
+    setSide(lastBet.up ? "up" : "down"); setAmount(lastBet.amount); setOpen(true);
+    void placeBet(lastBet);
+  };
+
+  async function collectRounds(list: Stake[]): Promise<boolean> {
+    if (!publicClient || list.length === 0) return false;
+    const batch = list.slice(0, 50);
     setBusy("claim"); setMessage("");
     try {
       const hash = await writeContractAsync({ address: contract, abi: quickAbi, functionName: "claim", args: [batch.map((stake) => BigInt(stake.round))], chainId: CONFIGURED_CHAIN_ID });
       await publicClient.waitForTransactionReceipt({ hash });
       setMessage(`${fmt(batch.reduce((sum, stake) => sum + stake.payout, 0n))} ${symbol} sent to your wallet.`);
       void mineReads.refetch();
+      return true;
     } catch (error) {
       setMessage(friendlyError(error, "Collecting did not go through."));
+      return false;
     } finally { setBusy(""); }
   }
+  const collectAll = () => collectRounds(toCollect);
+
+  // ------------------------------------------------------------ result pop-up, totals and alerts
+  // A pop-up when one of the wallet's rounds ends (once per round, for rounds that ended in the last half hour).
+  const seenKey = address ? resultsSeenKey(CONFIGURED_CHAIN_ID, contract, address) : "";
+  const [seen, setSeen] = useState<number[]>(() => readStored(seenKey, parseSeen, []));
+  useEffect(() => { setSeen(readStored(seenKey, parseSeen, [])); }, [seenKey]);
+  const fresh = seenKey ? freshResults(settled.map((stake) => stake.round), seen, now) : [];
+  const resultStake = fresh.length > 0 ? settled.find((stake) => stake.round === fresh[0]) ?? null : null;
+  const resultNet = resultStake?.view
+    ? settledNet(resultStake.view.state, resultStake.amount, resultStake.up, resultStake.view.upPool, resultStake.view.downPool, resultStake.view.feeBps)
+    : null;
+  const closeResults = () => {
+    const next = [...new Set([...fresh, ...seen])].sort((a, b) => b - a).slice(0, 300);
+    writeStored(seenKey, JSON.stringify(next));
+    setSeen(next);
+  };
+
+  // The wallet's results on this coin: today (rounds that ended today) and since it started playing.
+  const played: PlayedRound[] = settled.flatMap((stake) => {
+    const view = stake.view!;
+    const net = settledNet(view.state, stake.amount, stake.up, view.upPool, view.downPool, view.feeBps);
+    return net === null ? [] : [{ round: stake.round, net }];
+  });
+  const midnight = (() => { const day = new Date(now * 1000); day.setHours(0, 0, 0, 0); return Math.floor(day.getTime() / 1000); })();
+  const today = quickTotals(played, midnight - ROUND);
+  const allTime = quickTotals(played);
+
+  // Alerts: a tone and a short vibration 10 seconds before betting closes (while the stake panel is open or the wallet
+  // has a bet in that round), and when a round of the wallet's ends. On unless turned off.
+  const [alerts, setAlerts] = useState(() => readStored(ALERTS_KEY, alertsOn, true));
+  const toggleAlerts = () => {
+    const next = !alerts;
+    setAlerts(next);
+    writeStored(ALERTS_KEY, next ? "on" : "off");
+    if (next) playAlert("close");
+  };
+  const closeAlerted = useRef(0);
+  const secondsLeft = betting - now;
+  const wantsCloseAlert = open || Boolean(myBet);
+  useEffect(() => {
+    if (!alerts || !wantsCloseAlert || secondsLeft > 10 || secondsLeft <= 0 || closeAlerted.current === betting) return;
+    if (document.visibilityState !== "visible") return;
+    closeAlerted.current = betting;
+    playAlert("close");
+  }, [alerts, wantsCloseAlert, secondsLeft, betting]);
+  const resultAlerted = useRef(0);
+  const resultRound = resultStake?.round ?? 0;
+  const resultSign = resultNet === null ? 0 : resultNet > 0n ? 1 : resultNet < 0n ? -1 : 0;
+  useEffect(() => {
+    if (!alerts || resultRound === 0 || resultAlerted.current === resultRound) return;
+    resultAlerted.current = resultRound;
+    playAlert(resultSign > 0 ? "win" : resultSign < 0 ? "lose" : "close");
+  }, [alerts, resultRound, resultSign]);
 
   // ------------------------------------------------------------ rows
   // Owner's request (11 Dec 2026): every stake card shows its prices plainly, so people know what decided it.
@@ -643,6 +795,32 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             </div>
             {priceNow !== null && liveStart > 0 && <span className="qr-small">{moveText(liveStart, priceNow)} <span className="qr-muted">since this round started</span></span>}
           </div>
+          {recentResults.length > 0 && (
+            <div className="qr-results" role="img" aria-label={`Last ${recentResults.length} rounds: ${recentResults.map(({ outcome }) => outcome === "up" ? "UP" : outcome === "down" ? "DOWN" : "same").join(", ")}`}>
+              <span className="qr-muted qr-small">Last {recentResults.length} rounds</span>
+              <span className="qr-results-dots">
+                {recentResults.map(({ round, outcome }) => (
+                  <span key={round} className={`qr-badge ${outcome === "up" ? "is-up" : outcome === "down" ? "is-down" : "is-waiting"}`}
+                    title={`Round ${clock(round)}: ${outcome === "up" ? "UP won" : outcome === "down" ? "DOWN won" : "same price, refunded"}`}>
+                    {outcome === "up" ? "▲" : outcome === "down" ? "▼" : "="}
+                  </span>
+                ))}
+              </span>
+            </div>
+          )}
+          <div className="qr-chart-tools">
+            <div className="qr-timeframes" role="group" aria-label="Candle length">
+              {TIMEFRAMES.map((length) => (
+                <button key={length} type="button" className="qr-more" aria-pressed={step === length} onClick={() => pickStep(length)}>
+                  <span className={step === length ? "qr-green" : "qr-muted"}>{length === 60 ? "1m" : "5m"}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="qr-more" aria-pressed={alerts} onClick={toggleAlerts}
+              title="A tone and a short vibration 10 seconds before betting closes, and when your round ends">
+              <span className={alerts ? "qr-green" : "qr-muted"}>{alerts ? "Alerts on" : "Alerts off"}</span>
+            </button>
+          </div>
           {liveEntry && (
             <p className="qr-small qr-chart-entry">
               <span className="qr-entry-dot" aria-hidden="true" />
@@ -653,10 +831,27 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           {feed.status === "error" && feed.candles.length === 0
             ? <p className="quick-round-note" role="status">The live price can't load right now. Betting still works.</p>
             : <Suspense fallback={<div className="qr-chart-canvas" />}>
-                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 && !liveEntry ? liveStart : null} entries={chartEntries} label={`${asset.name} price, last hour, 1-minute candles`} />
+                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 && !liveEntry ? liveStart : null} entries={chartEntries}
+                  label={`${asset.name} price, ${step === 300 ? "last 5 hours, 5-minute" : "last hour, 1-minute"} candles`}
+                  step={step} bets={chartBets} closesIn={countdown(betting - now)} />
               </Suspense>}
+          {(() => {
+            const split = poolSplit(upPool, downPool);
+            const pool = (value: bigint) => `${Number(fmt(value)).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol}`;
+            return (
+              <div className="qr-pool" role="img" aria-label={split ? `Round ${clock(betting)}: ${split.up}% staked on UP, ${split.down}% on DOWN` : `Round ${clock(betting)}: no stakes yet`}>
+                <div className="qr-pool-head qr-small">
+                  <span className="qr-green">▲ UP {split ? `${split.up}%` : ""} · {pool(upPool)}</span>
+                  <span className="qr-red">{pool(downPool)} · {split ? `${split.down}%` : ""} DOWN ▼</span>
+                </div>
+                {split
+                  ? <div className="qr-pool-bar"><span className="quick-up" style={{ width: `${split.up}%` }} /><span className="quick-down" style={{ width: `${split.down}%` }} /></div>
+                  : <p className="qr-muted qr-small qr-pool-empty">No stakes yet in round {clock(betting)}.</p>}
+              </div>
+            );
+          })()}
           <p className="quick-round-note">
-            1-minute candles{feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs). Ticks along the bottom: the minutes whose close sets each round's price.
+            {step === 300 ? "5-minute" : "1-minute"} candles{feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
             {!NETWORK.isTestnet
               ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
               : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
@@ -673,6 +868,13 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             <button type="button" className="quick-up" onClick={() => choose("up")}>▲ UP</button>
             <button type="button" className="quick-down" onClick={() => choose("down")}>▼ DOWN</button>
           </div>
+          {lastBet && onChain && !isOwnerWallet && !viewOnly && (
+            <div className="qr-again">
+              <button type="button" className="qr-more" disabled={busy !== "" || (Boolean(myBet) && myBet?.up !== lastBet.up)} onClick={sameAgain}>
+                ↻ Same again · {lastBet.up ? "UP" : "DOWN"} {lastBet.amount} {symbol}
+              </button>
+            </div>
+          )}
         </article>
 
         {open && (
@@ -718,6 +920,20 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
 
       {tab === "mine" && <div className="qr-list">
         {placed && <p className="qr-placed" role="status">✓ {placed}</p>}
+        {!connectNote && allTime.played > 0 && (
+          <section className="qr-details qr-totals" aria-label={`Your ${asset.name} results`}>
+            <strong className="qr-small">Your {asset.name} results</strong>
+            <dl className="qr-facts qr-card-prices">
+              {([["Today", today], ["All time", allTime]] as const).map(([name, totals]) => (
+                <div key={name} className="qr-card-price">
+                  <dt>{name}</dt>
+                  <dd>{totals.played} played · {totals.won} won · <span className={totals.net > 0n ? "qr-green" : totals.net < 0n ? "qr-red" : "qr-muted"}>{signedAmount(totals.net, decimals)} {symbol}</span></dd>
+                </div>
+              ))}
+              <div className="qr-card-price"><dt>Win rate</dt><dd>{allTime.winRate === null ? "—" : `${allTime.winRate}%`}{allTime.refunded > 0 ? <span className="qr-muted"> · {allTime.refunded} refunded</span> : null}</dd></div>
+            </dl>
+          </section>
+        )}
         {connectNote ? <p className="quick-round-note">{connectNote}</p>
           : running.length === 0 ? <p className="qr-empty">No bets running. Pick UP or DOWN on the Live tab.</p>
           : <>{running.map(runningRow)}<p className="quick-round-note">{START_PRICE_NOTE}</p></>}
@@ -737,6 +953,38 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           : <>{settled.slice(0, shown).map(settledRow)}<p className="quick-round-note">{START_PRICE_NOTE}</p></>}
         {settled.length > shown && <button type="button" className="qr-more" onClick={() => setShown(shown + PAGE)}>Show more</button>}
       </div>}
+
+      {resultStake?.view && (
+        <div className="qr-result" role="dialog" aria-modal="false" aria-labelledby="qr-result-title">
+          <div className="qr-details qr-result-card">
+            <p id="qr-result-title" className={`qr-result-title ${resultNet !== null && resultNet > 0n ? "qr-green" : resultNet !== null && resultNet < 0n ? "qr-red" : ""}`}>
+              {resultStake.view.state === S.REFUND ? `Refunded ${fmt(resultStake.amount)} ${symbol}`
+                : resultNet !== null && resultNet > 0n ? `You won ${signedAmount(resultNet, decimals)} ${symbol}`
+                : `You lost ${fmt(resultStake.amount)} ${symbol}`}
+            </p>
+            <span className="qr-small">
+              {asset.name} · Round {clock(resultStake.round)} · <strong className={resultStake.up ? "qr-green" : "qr-red"}>{resultStake.up ? "▲ UP" : "▼ DOWN"}</strong> {fmt(resultStake.amount)} {symbol}
+            </span>
+            <span className="qr-muted qr-small">
+              {resultStake.view.state === S.REFUND
+                ? "Nobody bet the other way, or the price ended where it started, so your stake comes back."
+                : `Price went from ${usd(resultStake.view.startPrice)} to ${usd(resultStake.view.endPrice)}.`}
+              {fresh.length > 1 ? ` ${fresh.length - 1} more ${fresh.length === 2 ? "result is" : "results are"} in Settled.` : ""}
+            </span>
+            {message && busy === "" && resultStake.payout > 0n && <p className="wallet-message" role="status">{message}</p>}
+            <div className="qr-result-actions">
+              {resultStake.payout > 0n && !resultStake.claimed && !viewOnly && (switchButton
+                ? <button type="button" className="qr-bet" disabled={switching} onClick={() => switchChain({ chainId: CONFIGURED_CHAIN_ID })}>{switching ? "Confirm in wallet…" : "Switch network"}</button>
+                : <button type="button" className="qr-bet" disabled={busy !== ""} onClick={() => void collectRounds([resultStake]).then((done) => { if (done) closeResults(); })}>
+                    {busy === "claim" ? "Check wallet…" : `Collect ${Number(fmt(resultStake.payout)).toFixed(2)} ${symbol}`}
+                  </button>)}
+              <button type="button" className="qr-more" onClick={() => { closeResults(); if (fresh.length > 1) setTab("settled"); }}>
+                {fresh.length > 1 ? "See all results" : "Close"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
