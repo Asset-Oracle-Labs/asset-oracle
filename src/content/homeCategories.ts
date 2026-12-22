@@ -73,6 +73,16 @@ function isStockMarket(market: HomeCategoryMarket): boolean {
   return !isYieldMarket(market) && STOCK_WORDS.test(wordingOf(market));
 }
 
+/**
+ * VIX (owner, 22 Dec 2026): the stock market's fear gauge, worked out from S&P 500 options. Its daily markets are
+ * Economics markets (FRED's VIXCLS series), but Home shows them under RWA > Stock, beside the S&P 500 and Nasdaq,
+ * and not under Economics.
+ */
+export function isVixMarket(market: HomeCategoryMarket): boolean {
+  if (queryText(market, "seriesId") === "vixcls") return true;
+  return market.category === "Economics" && /\b(vix|volatility index)\b/.test(wordingOf(market));
+}
+
 /** Commodities: tokenised gold (PAXG) and DeFiLlama's RWA markets. Fuel and other commodities join when their data is in. */
 function isCommodityMarket(market: HomeCategoryMarket): boolean {
   if (sourceOf(market) === "defillama") return true;
@@ -187,8 +197,8 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
   // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market), subcategories: [
-    { key: "stock", label: "Stock", matches: (market) => market.category === "RWA" && isStockMarket(market) },
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market), subcategories: [
+    { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market)) || isVixMarket(market) },
     { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
     { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
@@ -197,7 +207,7 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // Economics (owner, 22 Dec 2026): Inflation, Interest rate, FX rate (third), Treasury and Unemployment. Inflation and
   // interest rates cover both the US (international) and African countries (local).
-  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics", subcategories: [
+  { key: "economics", label: "Economics", matches: (market) => market.category === "Economics" && !isVixMarket(market), subcategories: [
     { key: "inflation", label: "Inflation", matches: isInflationMarket },
     { key: "interest-rate", label: "Interest rate", matches: isInterestRateMarket },
     { key: FX_RATE_SUBCATEGORY_KEY, label: "FX rate", matches: isFxRateMarket },
