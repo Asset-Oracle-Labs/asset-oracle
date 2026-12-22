@@ -1,7 +1,11 @@
-import { HOME_CATEGORIES, marketsInHomeCategory } from "./homeCategories";
+import { HOME_CATEGORIES, isOlderMarket, marketsInHomeCategory, type HomeCategoryMarket } from "./homeCategories";
 
-/** Discover's rows: live markets by Home's categories, then a last row for any live market none of them covers. */
-export function discoverSections<T extends Parameters<typeof marketsInHomeCategory>[0][number]>(markets: readonly T[]) {
+/**
+ * Discover's rows: live markets by Home's categories, then a last row for any live market none of them covers.
+ * Older markets (no Home tab carries them) are left out here and shown on the other side instead (owner, 22 Dec 2026).
+ */
+export function discoverSections<T extends Parameters<typeof marketsInHomeCategory>[0][number]>(allMarkets: readonly T[]) {
+  const markets = allMarkets.filter((market) => !isOlderMarket(market));
   const placed = new Set<T>();
   const sections = HOME_CATEGORIES.map((category) => {
     const list = marketsInHomeCategory(markets, category.key).filter((market) => !placed.has(market));
@@ -14,6 +18,8 @@ export function discoverSections<T extends Parameters<typeof marketsInHomeCatego
 
 export type DiscoverOtherMarket = {
   id: string;
+  question?: string;
+  category?: string;
   onchainLifecycleStatus?: string | null;
   closesAt?: string;
   headlineAt?: string | null;
@@ -24,6 +30,8 @@ export type DiscoverOtherMarket = {
  * category rows did not. Each row only shows when it has markets.
  * - Headline markets: today's market of the day, then up to five live markets the owner pinned, newest pin first.
  *   (They are live, so they are in the category rows too; this keeps the owner's pick in its own place.)
+ * - Older markets (owner, 22 Dec 2026): live markets no Home tab carries any more, such as the earlier Bitcoin,
+ *   Ethereum, Solana and gold price markets. They stay here until they settle; no new ones are made.
  * - Waiting for a result: markets that closed and are not decided yet. Home's top row has Live, Disputed, Refunded
  *   and Settled, so these were only on the Markets page.
  * - Cancelled: cancelled markets, which were only on the Markets page too.
@@ -42,11 +50,14 @@ export function discoverOtherSections<T extends DiscoverOtherMarket>(
     .filter((market) => market.headlineAt && market.id !== motd?.id)
     .sort((a, b) => Date.parse(b.headlineAt ?? "") - Date.parse(a.headlineAt ?? ""))
     .slice(0, 5);
+  const older = live.filter((market) => typeof market.question === "string" && typeof market.category === "string"
+    && isOlderMarket(market as unknown as HomeCategoryMarket));
   const waiting = markets.filter((market) => !liveIds.has(market.id) && !settledIds.has(market.id)
     && (status(market) === "OPEN" || status(market) === "CLOSED"));
   const cancelled = markets.filter((market) => !settledIds.has(market.id) && status(market) === "CANCELLED");
   return [
     { key: "headlines", label: "Headline markets", markets: motd ? [motd, ...pinned] : pinned },
+    { key: "older", label: "Older markets", markets: older },
     { key: "waiting", label: "Waiting for a result", markets: waiting },
     { key: "cancelled", label: "Cancelled", markets: cancelled },
   ].filter((section) => section.markets.length > 0);

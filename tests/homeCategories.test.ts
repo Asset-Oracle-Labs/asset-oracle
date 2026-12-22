@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HOME_CATEGORIES, defaultSubcategoryKey, homeSubcategoriesFor, isFxRateMarket, marketsInHomeCategory } from "../src/content/homeCategories.ts";
+import { HOME_CATEGORIES, defaultSubcategoryKey, isFxRateMarket, isOlderMarket, marketsInHomeCategory } from "../src/content/homeCategories.ts";
 import { isCommunityMarket } from "../src/utils/communityMarket.ts";
 
 // Home's category row (owner, 22 Dec 2026).
@@ -44,9 +44,9 @@ test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays g
   assert.doesNotMatch(header, /DesktopNav|MobileNav|mobile-menu-button/);
 });
 
-test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days, NFT and Top coins (no All)", () => {
+test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days and NFT (no All, no Top coins)", () => {
   const crypto = HOME_CATEGORIES.find((category) => category.key === "crypto")!;
-  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range", "24 hours", "7 days", "NFT", "Top coins"]);
+  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range", "24 hours", "7 days", "NFT"]);
   const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}, metric = "price") =>
     ({ question: coinId || metric, category: "Digital Assets", resolutionRule: { sourceId, metric, query: { coinId, ...query } } });
   const markets = [
@@ -67,8 +67,10 @@ test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days, NFT and Top
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
   // NFT: only AssetClaw's own markets (Genesis NFTs, the Pulse, whale trades).
   assert.deepEqual(sub("nft"), ["nft_mints_24h:assetclaw", "chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
-  // Top coins: Bitcoin, Ethereum and the other big coins, which only All showed before (not range sets).
-  assert.deepEqual(sub("top-coins"), ["bitcoin:coingecko"]);
+  // The earlier Bitcoin price market has no Home tab: it shows on Discover's other side (owner, 22 Dec 2026).
+  assert.equal(isOlderMarket(markets[0]), true);
+  assert.equal(isOlderMarket(markets[1]), false);
+  assert.equal(isOlderMarket(markets[9]), false); // a range set keeps its Range place
   // Quick Rounds and Range show their own sections, so they filter nothing.
   assert.equal(marketsInHomeCategory(markets, "crypto", "quick-rounds").length, markets.length);
   assert.equal(marketsInHomeCategory(markets, "crypto").length, markets.length);
@@ -127,16 +129,19 @@ test("no category has an All tab; each opens on its first tab, and one without t
   assert.equal(defaultSubcategoryKey("crypto", []), "quick-rounds");
 });
 
-test("Other shows only while a live market fits none of its category's tabs", () => {
-  const economics = HOME_CATEGORIES.find((category) => category.key === "economics")!;
-  const vix = { question: "Will the VIX close higher than 20.38?", category: "Economics", resolutionRule: { sourceId: "fred", query: { seriesId: "VIXCLS" } } };
-  const cpi = { question: "Will US CPI inflation be above 2.9%?", category: "Economics", resolutionRule: { sourceId: "bls", query: { seriesId: "CUUR0000SA0" } } };
-  assert.deepEqual(homeSubcategoriesFor(economics, [cpi]).map((sub) => sub.label), economics.subcategories.map((sub) => sub.label));
-  assert.equal(homeSubcategoriesFor(economics, [cpi, vix]).at(-1)?.label, "Other");
-  assert.deepEqual(marketsInHomeCategory([cpi, vix], "economics", "other"), [vix]);
-  // A category without tabs never gets Other.
-  const culture = HOME_CATEGORIES.find((category) => category.key === "culture")!;
-  assert.equal(homeSubcategoriesFor(culture, [{ question: "Page views", category: "Regional", resolutionRule: { sourceId: "wikipedia", query: {} } }]).length, 0);
+test("older markets: those no Home tab carries any more go to Discover's other side, not Home or its category rows", async () => {
+  const { discoverOtherSections, discoverSections } = await import("../src/content/discover.ts");
+  const coin = { id: "1576", question: "Will Bitcoin end the year above $45,600?", category: "Digital Assets", resolutionRule: { sourceId: "coingecko", query: { coinId: "bitcoin" } } };
+  const regional = { id: "2", question: "Will WKC rise?", category: "Digital Assets", resolutionRule: { sourceId: "dexscreener", query: {} } };
+  const community = { id: "230", question: "Will Asset Oracle go live on mainnet before the end of the year?", category: "Regional", resolutionRule: { sourceId: "human-validation", query: {} } };
+  const settled = { ...coin, id: "1500" };
+  assert.equal(isOlderMarket(coin), true);
+  assert.equal(isOlderMarket(regional), false);
+  assert.equal(isOlderMarket(community), false);
+  const rows = discoverSections([coin, regional, community]);
+  assert.deepEqual(rows.map((row) => [row.key, row.markets.map((market) => market.id)]), [["crypto", ["2"]], ["community", ["230"]]]);
+  const other = discoverOtherSections([coin, regional, settled], new Set(["1576", "2"]), new Set(["1500"]), null);
+  assert.deepEqual(other.map((row) => [row.label, row.markets.map((market) => market.id)]), [["Older markets", ["1576"]]]);
 });
 
 test("Franklin BENJI's automated fund market is RWA > Yield, not Community, though it carries a picture (owner, 22 Dec 2026)", () => {
@@ -267,7 +272,8 @@ test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemp
   assert.deepEqual(under("unemployment"), [markets[6].question]);
   // FX rate: every exchange-rate market, and only those.
   assert.deepEqual(under("fx-rate"), [markets[7].question, markets[9].question]);
-  assert.deepEqual(under("other"), [markets[8].question]);
+  // VIX fits no Economics tab, so it would show on Discover's other side.
+  assert.equal(isOlderMarket(markets[8]), true);
   // The FX range sets go with them, not with Crypto > Range.
   assert.equal(isFxRateMarket(rule("Will 1 USD buy more than 1,359 NGN on the daily rate a week from now?", "Economics", "exchangerate", { groupKey: "range:USD-NGN" })), true);
   assert.equal(isFxRateMarket(rule("Will Bitcoin be above $48,000?", "Digital Assets", "coingecko", { coinId: "bitcoin", groupKey: "range:btc" })), false);
