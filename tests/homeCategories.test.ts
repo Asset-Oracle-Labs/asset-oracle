@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HOME_CATEGORIES, marketsInHomeCategory } from "../src/content/homeCategories.ts";
+import { HOME_CATEGORIES, defaultSubcategoryKey, marketsInHomeCategory } from "../src/content/homeCategories.ts";
 
 // Home's category row (owner, 22 Dec 2026).
 const market = (category: string, sourceId = "", extra: Record<string, unknown> = {}) =>
@@ -41,9 +41,9 @@ test("the bottom menu bar is gone: the top-right menu is the only phone menu", (
   assert.match(readFileSync("src/components/Header.tsx", "utf8"), /<MobileNav\s+items=\{navItems\}/);
 });
 
-test("Crypto's subcategories: Quick Rounds, Range Markets, 24 hours, 7 days and NFT", () => {
+test("Crypto's subcategories: All, Quick Rounds, Range Markets, 24 hours, 7 days and NFT", () => {
   const crypto = HOME_CATEGORIES.find((category) => category.key === "crypto")!;
-  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range Markets", "24 hours", "7 days", "NFT"]);
+  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["All", "Quick Rounds", "Range Markets", "24 hours", "7 days", "NFT"]);
   const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}) =>
     ({ question: coinId, category: "Digital Assets", resolutionRule: { sourceId, query: { coinId, ...query } } });
   const markets = [
@@ -73,4 +73,51 @@ test("Zcash, HYPE and XRP join Quick Rounds once their contracts are set (owner,
   assert.deepEqual(quickRoundsAssets({}, true, address).map((asset) => asset.label), ["BTC"]);
   assert.equal(FEED_MARKETS.zec.coinbase, "ZEC-USD");
   assert.equal(FEED_MARKETS.xrp.binance, "XRPUSDT");
+});
+
+test("Sports tabs (owner, 22 Dec 2026): All, Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with a picture", () => {
+  const sports = HOME_CATEGORIES.find((category) => category.key === "sports")!;
+  assert.deepEqual(sports.subcategories.map((sub) => sub.label), ["All", "Soccer", "Basketball", "NFL", "Hockey", "UFC", "Tennis"]);
+  for (const sub of sports.subcategories) {
+    assert.ok(sub.icon, sub.label);
+    assert.ok(existsSync(`public${sub.icon}`), sub.icon);
+  }
+  const game = (sport: string | null, sourceId: string, question: string) => ({ question, category: "Sports", sport, resolutionRule: { sourceId, query: {} } });
+  const markets = [
+    game("football", "football-data", "Arsenal v Chelsea"),
+    game(null, "api-nba", "Lakers v Celtics"),
+    game("american-football", "api-american-football", "Chiefs v Bills"),
+    game(null, "api-hockey", "Rangers v Bruins"),
+    game("mma", "api-mma", "UFC 310 main event"),
+    game("tennis", "livetennisapi", "Sinner v Alcaraz"),
+  ];
+  const tab = (key: string) => marketsInHomeCategory(markets, "sports", key).map((market) => market.question);
+  assert.equal(tab("all").length, markets.length);
+  assert.deepEqual(tab("soccer"), ["Arsenal v Chelsea"]);
+  assert.deepEqual(tab("basketball"), ["Lakers v Celtics"]);
+  assert.deepEqual(tab("nfl"), ["Chiefs v Bills"]);
+  assert.deepEqual(tab("hockey"), ["Rangers v Bruins"]);
+  assert.deepEqual(tab("ufc"), ["UFC 310 main event"]);
+  assert.deepEqual(tab("tennis"), ["Sinner v Alcaraz"]);
+});
+
+test("tapping Crypto or Sports opens on All; categories without subcategories open on none", () => {
+  assert.equal(defaultSubcategoryKey("crypto"), "all");
+  assert.equal(defaultSubcategoryKey("sports"), "all");
+  assert.equal(defaultSubcategoryKey("rwa"), null);
+});
+
+test("soccer, basketball, NFL, hockey, UFC and tennis markets moved off the Markets page to Home (owner, 22 Dec 2026)", async () => {
+  const { isHomeSportsMarket } = await import("../src/utils/marketGroups.ts");
+  const game = (sport: string | null, sourceId: string) => ({ question: "Will the home side win?", category: "Sports", sport, resolutionRule: { sourceId, query: {} } });
+  for (const [sport, source] of [["football", "football-data"], [null, "api-nba"], ["american-football", "api-american-football"], [null, "api-hockey"], ["mma", "api-mma"], ["tennis", "livetennisapi"]] as const) {
+    assert.equal(isHomeSportsMarket(game(sport, source)), true, source);
+  }
+  assert.equal(isHomeSportsMarket(game("cricket", "cricketdata")), false);
+  assert.equal(isHomeSportsMarket({ question: "Bitcoin", category: "Digital Assets", resolutionRule: { sourceId: "coingecko", query: {} } }), false);
+  const app = readFileSync("src/App.tsx", "utf8");
+  assert.match(app, /markets=\{filteredMarkets\.filter\(\(market\) => !isRangeMarket\(market\) && !isHomeSportsMarket\(market\)\)\}/);
+  assert.match(app, /closingSoonMarkets=\{activeMarkets\.filter\(\(market\) => !isRangeMarket\(market\) && !isHomeSportsMarket\(market\)\)\}/);
+  // Home lists every one of them under the Sports tabs.
+  assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /category\.key === "sports" \? \([\s\S]*?<HomeSportsMarkets markets=\{inCategory\}/);
 });

@@ -10,7 +10,7 @@ export type MarketProposalInput = {
   question: string;
   description: string;
   category: "Digital Assets" | "Sports" | "Economics" | "RWA" | "Regional";
-  sport?: "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
+  sport?: "football" | "basketball" | "tennis" | "american-football" | "hockey" | "cricket" | "mma" | "rugby" | "formula-1";
   closesAt: string;
   resolvesAt: string;
   resolutionRule: {

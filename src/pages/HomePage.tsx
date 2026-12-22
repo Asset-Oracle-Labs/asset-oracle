@@ -3,8 +3,9 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { HOME_CATEGORIES, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
+import { ALL_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, marketsInHomeCategory, type HomeCategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
+import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import { RangeMarketsSection } from "./MarketsPage";
 import { NETWORK } from "../config/network";
@@ -41,7 +42,7 @@ export type DisplayMarket = {
   question: string;
   description: string;
   category: "Digital Assets" | "Sports" | "Economics" | "RWA" | "Regional";
-  sport?: "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
+  sport?: "football" | "basketball" | "tennis" | "american-football" | "hockey" | "cricket" | "mma" | "rugby" | "formula-1";
   closesAt: string;
   resolvesAt: string;
   status: string;
@@ -93,13 +94,15 @@ function HomeSubcategoryStrip({ category, active, onSelect }: { category: HomeCa
         <button
           key={sub.key}
           type="button"
-          className={sub.key === active ? "home-subcategory is-on" : "home-subcategory"}
+          className={`home-subcategory${sub.icon ? " has-icon" : ""}${sub.key === active ? " is-on" : ""}`}
           aria-pressed={sub.key === active}
           onClick={(event) => {
-            onSelect(sub.key === active ? null : sub.key);
+            // Tapping the picked tab again goes back to All (or to no tab where there is no All).
+            onSelect(sub.key === active ? defaultSubcategoryKey(category.key) : sub.key);
             event.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
           }}
         >
+          {sub.icon && <img className="home-subcategory-icon" src={sub.icon} alt="" width="22" height="22" />}
           {sub.label}
         </button>
       ))}
@@ -244,7 +247,7 @@ export default function HomePage({
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
   const sub = subKey ? category.subcategories.find((item) => item.key === subKey) ?? null : null;
   const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
-  const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;
+  const placeLabel = sub && sub.key !== ALL_SUBCATEGORY_KEY ? `${category.label} ${sub.label}` : category.label;
   const liveNow = inCategory.filter((market) => market.status.toLowerCase() === "open" || market.status.toLowerCase() === "live");
   const spotlightMarkets = (liveNow.length ? liveNow : inCategory).slice(0, 5);
 
@@ -252,7 +255,7 @@ export default function HomePage({
     <>
       {/* Mainnet only: the wallet's chain and "Connect your AI", above the categories. */}
       {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
-      <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(null); }} />
+      <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(defaultSubcategoryKey(key)); }} />
       <HomeSubcategoryStrip category={category} active={sub?.key ?? null} onSelect={setSubKey} />
 
       {sub?.view === "quick-rounds" ? (
@@ -283,8 +286,11 @@ export default function HomePage({
             <div className="featured-market-placeholder" role="status">
               <span className="featured-market-orbit" aria-hidden="true">◎</span>
               <strong>{category.key === "live" ? "No live markets right now." : `No live ${placeLabel} markets right now.`}</strong>
-              <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>
+              {category.key !== "sports" && <button className="text-action" type="button" onClick={onExploreMarkets}>Browse markets <ArrowUpRight size={15} /></button>}
             </div>
+          ) : category.key === "sports" ? (
+            // Sports markets live here, not on the Markets page (owner, 22 Dec 2026): every match, not a spotlight.
+            <HomeSportsMarkets markets={inCategory} onOpenMarket={onOpenMarket} />
           ) : (
             <MarketSpotlight key={`${categoryKey}:${sub?.key ?? ""}`} markets={spotlightMarkets} onOpenMarket={onOpenMarket} />
           )}

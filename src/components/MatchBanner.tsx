@@ -9,7 +9,7 @@ export type MatchIdentity = {
   away: { name: string; crest: string | null };
   competition?: string;
   /** Football by default; "basketball" for NBA games; "american-football" for NFL games; "tennis" for tennis. */
-  sport?: "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
+  sport?: "football" | "basketball" | "tennis" | "american-football" | "hockey" | "cricket" | "mma" | "rugby" | "formula-1";
   /** Kickoff (tip-off) in milliseconds, when it can be worked out from the market. */
   kickoffMs?: number;
   /** A match the community proposed (owner, 13 Dec 2026): marked as such, in the same space as a kickoff line. */
@@ -161,7 +161,7 @@ export default function MatchBanner({ identity }: { identity: MatchIdentity }) {
   const colorSport = basketball ? "basketball" : "football";
   const homeColor = teamColor(identity.home.name, colorSport);
   const awayColor = teamColor(identity.away.name, colorSport);
-  const extraTags: Record<string, string> = { cricket: "CRICKET", mma: "UFC", rugby: "RUGBY", "formula-1": "FORMULA 1" };
+  const extraTags: Record<string, string> = { hockey: "HOCKEY", cricket: "CRICKET", mma: "UFC", rugby: "RUGBY", "formula-1": "FORMULA 1" };
   const sportTag = basketball ? "NBA" : identity.sport === "american-football" ? "NFL" : identity.sport === "tennis" ? "TENNIS"
     : extraTags[identity.sport ?? ""] ?? "MATCH";
   const tag = identity.community ? `COMMUNITY · ${sportTag}` : sportTag;

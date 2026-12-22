@@ -36,7 +36,7 @@ export default function MatchCard<T extends MatchMarket>({ group, kicker, onOpen
   const kickoffMs = Date.parse(group.closesAt);
   const countdown = useCountdown(kickoffMs);
   const favourite = crowdFavourite(group);
-  const sport = (["basketball", "american-football", "tennis", "cricket", "mma", "rugby", "formula-1"] as const).find((kind) => kind === group.sport) ?? "football";
+  const sport = (["basketball", "american-football", "hockey", "tennis", "cricket", "mma", "rugby", "formula-1"] as const).find((kind) => kind === group.sport) ?? "football";
   return (
     <article
       className="market-card market-card-compact market-card-match match-card"

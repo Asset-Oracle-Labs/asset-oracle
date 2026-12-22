@@ -3,17 +3,24 @@
 /** `unavailable`: a tab built ahead of a paid data source (Milestone 3); it shows "Not available yet" until switched on. */
 export type SubTab = { key: string; label: string; unavailable?: string; mainnetOnly?: boolean };
 
+/**
+ * The Markets page's Sports sub-tabs. Football (soccer), basketball, NFL, hockey, UFC and tennis moved to Home's Sports
+ * tabs (owner, 22 Dec 2026), so only the sports Home doesn't cover stay here.
+ */
 export const SPORT_TABS: SubTab[] = [
-  { key: "football", label: "Football" },
-  { key: "basketball", label: "Basketball" },
-  { key: "american-football", label: "NFL" },
-  { key: "tennis", label: "Tennis" },
   // Added 16 Dec 2026 (owner): the sports with the biggest audiences after football and basketball.
   { key: "cricket", label: "Cricket" },
-  { key: "mma", label: "UFC / MMA" },
   { key: "rugby", label: "Rugby" },
   { key: "formula-1", label: "Formula 1" },
 ];
+
+/** The games whose markets show only on Home's Sports tabs, not on the Markets page (owner, 22 Dec 2026). */
+export const HOME_SPORTS: readonly SportKey[] = ["football", "basketball", "american-football", "hockey", "mma", "tennis"];
+
+/** A Sports market whose game lives on Home's Sports tabs. */
+export function isHomeSportsMarket(market: Groupable & { category?: string }): boolean {
+  return market.category === "Sports" && HOME_SPORTS.includes(sportOf(market));
+}
 
 export const DIGITAL_ASSET_TABS: SubTab[] = [
   { key: "major", label: "Major Coins" },
@@ -83,11 +90,11 @@ const REGIONAL_COIN_IDS = new Set([
 const text = (market: Groupable) => `${market.question} ${market.description ?? ""}`.toLowerCase();
 
 /** The game a sports market belongs to. A stored sport wins; older markets fall back to their wording. */
-export type SportKey = "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
-const SPORT_KEYS: readonly SportKey[] = ["football", "basketball", "tennis", "american-football", "cricket", "mma", "rugby", "formula-1"];
+export type SportKey = "football" | "basketball" | "tennis" | "american-football" | "hockey" | "cricket" | "mma" | "rugby" | "formula-1";
+const SPORT_KEYS: readonly SportKey[] = ["football", "basketball", "tennis", "american-football", "hockey", "cricket", "mma", "rugby", "formula-1"];
 const SPORT_BY_SOURCE: Record<string, SportKey> = {
   "api-nba": "basketball", "api-american-football": "american-football", livetennisapi: "tennis",
-  cricketdata: "cricket", "api-mma": "mma", "api-rugby": "rugby", "jolpica-f1": "formula-1",
+  "api-hockey": "hockey", cricketdata: "cricket", "api-mma": "mma", "api-rugby": "rugby", "jolpica-f1": "formula-1",
 };
 
 export function sportOf(market: Groupable): SportKey {
@@ -96,6 +103,7 @@ export function sportOf(market: Groupable): SportKey {
   if (bySource) return bySource;
   const words = text(market);
   if (/\b(nfl|american football|gridiron)\b/.test(words)) return "american-football";
+  if (/\b(nhl|ice hockey|hockey|stanley cup)\b/.test(words)) return "hockey";
   if (/\b(nba|basketball|court|three[- ]pointer|dunk)\b/.test(words)) return "basketball";
   if (/\b(tennis|wimbledon|atp|wta|grand slam|set point)\b/.test(words)) return "tennis";
   return "football";

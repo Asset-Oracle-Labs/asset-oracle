@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type SportKind = "football" | "basketball" | "tennis" | "american-football" | "cricket" | "mma" | "rugby" | "formula-1";
+export type SportKind = "football" | "basketball" | "tennis" | "american-football" | "hockey" | "cricket" | "mma" | "rugby" | "formula-1";
 
 type SportIconProps = {
   sport: SportKind;
@@ -19,6 +19,7 @@ const labels: Record<SportKind, string> = {
   basketball: "Basketball",
   tennis: "Tennis",
   "american-football": "NFL",
+  hockey: "Hockey",
   cricket: "Cricket",
   mma: "UFC / MMA",
   rugby: "Rugby",
@@ -56,9 +57,12 @@ export default function SportIcon({ sport, size = 28, className }: SportIconProp
       </svg>
     );
   }
+  // Hockey (22 Dec 2026): the same picture as Home's Hockey tab.
+  const src = sport === "hockey" ? "/sports/hockey.webp"
+    : `data:image/webp;base64,${sport === "american-football" ? icons.football : icons[sport]}`;
   return (
     <img
-      src={`data:image/webp;base64,${sport === "american-football" ? icons.football : icons[sport]}`}
+      src={src}
       alt={labels[sport]}
       width={size}
       height={size}
