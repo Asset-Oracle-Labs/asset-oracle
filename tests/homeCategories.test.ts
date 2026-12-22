@@ -289,3 +289,21 @@ test("Live's tab carries a blinking green dot, like Trending's (owner, 22 Dec 20
   assert.match(readFileSync("src/components/HomeMarketRail.tsx", "utf8"), /key === "live" && <span className="home-rail-trending-dot is-live"/);
   assert.match(readFileSync("src/pages/homeCategories.css", "utf8"), /\.home-rail-trending-dot\.is-live,\s*\.home-rail-trending-dot\.is-live::after \{\s*background: #2FD98A;/);
 });
+
+test("Benji on the live site: the market list keeps who made each market, so Community can leave the platform's own out", () => {
+  // The site's list dropped `origin`, so the fix in isCommunityMarket never saw AUTOMATED (owner, 22 Dec 2026).
+  assert.match(readFileSync("src/data/queries.ts", "utf8"), /origin: market\.origin \?\? null,/);
+  assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /origin\?: "MANUAL" \| "AUTOMATED" \| null;/);
+});
+
+test("RWA > Fintech holds the AfriFlux markets, also while they wait for a result; Home's top row leaves older markets out", async () => {
+  const { isStablecoinAppMarket, FINTECH_SUBCATEGORY_KEY } = await import("../src/content/homeCategories.ts");
+  const obiex = { question: "Will Obiex take in more than $24,800,000 in stablecoins this week?", category: "Regional", resolutionRule: { sourceId: "afriflux", metric: "inflow_usd", query: { venue: "Obiex" } } };
+  assert.equal(isStablecoinAppMarket(obiex), true);
+  assert.deepEqual(marketsInHomeCategory([obiex], "rwa", FINTECH_SUBCATEGORY_KEY), [obiex]);
+  assert.deepEqual(marketsInHomeCategory([obiex], "culture"), []);
+  const home = readFileSync("src/pages/HomePage.tsx", "utf8");
+  assert.match(home, /sub\?\.key === FINTECH_SUBCATEGORY_KEY\s*\? railMarkets\.filter\(\(market\) => isStablecoinAppMarket\(market\) && !liveMarketIds\.has\(market\.id\) && !settledMarketIds\.has\(market\.id\)/);
+  assert.match(home, /const homeRailMarkets = railMarkets\.filter\(\(market\) => !isOlderMarket\(market\)\);/);
+  assert.match(home, /<HomeMarketRail markets=\{homeRailMarkets\}/);
+});

@@ -4,7 +4,7 @@ import { isUploadedImage } from "./proposalImage";
 export type CommunityMarket = {
   question: string;
   closesAt?: string;
-  origin?: string;
+  origin?: string | null;
   resolutionRule?: { sourceId?: unknown; query?: unknown } | null;
 };
 

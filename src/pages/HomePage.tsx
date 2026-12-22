@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
+import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
@@ -63,6 +63,8 @@ export type DisplayMarket = {
   oddsYes?: number | null;
   assetIdentity?: { name: string; logoUrl: string } | null;
   teamIdentity?: { home: { name: string; logoUrl: string | null }; away: { name: string; logoUrl: string | null } } | null;
+  /** Who made the market: AUTOMATED (the platform) or MANUAL (a person's proposal). Community leaves AUTOMATED out. */
+  origin?: "MANUAL" | "AUTOMATED" | null;
   /** Pinned by the owner as a headline market (shown in Discover's Headline markets row). */
   headlineAt?: string | null;
   /** Deep audit D1: a player could move this market's number, so it carries a label and stake caps. */
@@ -221,7 +223,17 @@ export default function HomePage({
   // Discover's other side instead.
   const tabs: HomeSubcategory[] = category.subcategories;
   const sub = (subKey ? tabs.find((item) => item.key === subKey) : undefined) ?? tabs[0] ?? null;
-  const inCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
+  const liveInCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
+  // RWA > Fintech (owner, 22 Dec 2026): the AfriFlux stablecoin app markets, also while they wait for a result, since
+  // they are weekly and spend days closed between rounds.
+  const waitingFintech = sub?.key === FINTECH_SUBCATEGORY_KEY
+    ? railMarkets.filter((market) => isStablecoinAppMarket(market) && !liveMarketIds.has(market.id) && !settledMarketIds.has(market.id)
+      && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
+    : [];
+  const inCategory = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))];
+  // Older markets (no Home tab carries them) wait on Discover's other side until they settle, so Home's top row leaves
+  // them out too, whatever their state (owner, 22 Dec 2026).
+  const homeRailMarkets = railMarkets.filter((market) => !isOlderMarket(market));
   const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;
   // Exchange-rate range sets show under Economics > FX rate (owner, 22 Dec 2026), the rest under Crypto > Range.
   const fxRangeMarkets = rangeMarkets.filter(isFxRateMarket);
@@ -233,7 +245,7 @@ export default function HomePage({
     <>
       {/* Mainnet only: the wallet's chain and "Connect your AI". Testnet starts with the top row, under the header. */}
       {onOpenAgents && <ConnectAiLine onOpen={onOpenAgents} />}
-      <HomeMarketRail markets={railMarkets} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
+      <HomeMarketRail markets={homeRailMarkets} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
         marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onOpenMarket={onOpenMarket} onVerify={onVerify} />
 
       <section className="home-all-markets" aria-labelledby="home-all-markets-title" ref={allMarketsRef}>

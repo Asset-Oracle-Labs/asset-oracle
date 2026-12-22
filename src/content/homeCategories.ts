@@ -88,7 +88,9 @@ function isYieldMarket(market: HomeCategoryMarket): boolean {
 }
 
 /** Fintech: the stablecoin app markets (AfriFlux: money flowing into apps such as Spenda and Grey). */
-const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
+export const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
+/** RWA > Fintech: Home also shows its AfriFlux markets while they wait for a result. */
+export const FINTECH_SUBCATEGORY_KEY = "fintech";
 
 /**
  * FX rate (owner, 22 Dec 2026): exchange-rate markets, such as the dollar against the naira, cedi, shilling or rand
@@ -188,7 +190,7 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market), subcategories: [
     { key: "stock", label: "Stock", matches: (market) => market.category === "RWA" && isStockMarket(market) },
     { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) },
-    { key: "fintech", label: "Fintech", matches: isStablecoinAppMarket },
+    { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
     // Wealth: the owner will say what goes here.
     ...placeholderTabs([["wealth", "Wealth"]]),
