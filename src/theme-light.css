@@ -1772,6 +1772,48 @@
     border: 1px solid #E4E0D6;
     color: #0B1F2A
 }
+:root[data-theme="light"] .discover-strip {
+    border-block: 1px solid #E4E0D6;
+    background: #F7F5F0
+}
+:root[data-theme="light"] .discover-strip-item {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .discover-spotlight {
+    background: #F7F5F0
+}
+:root[data-theme="light"] .spot-grid {
+    background-image: linear-gradient(rgba(99, 243, 255, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 243, 255, 0.3) 1px, transparent 1px)
+}
+:root[data-theme="light"] .spot-nav {
+    border: 1px solid rgba(11, 31, 42, 0.325);
+    background: rgba(11, 31, 42, 0.048);
+    color: #0B1F2A
+}
+:root[data-theme="light"] .spot-seg span {
+    background: rgba(11, 31, 42, 0.22)
+}
+:root[data-theme="light"] .spot-kicker {
+    background: rgba(11, 31, 42, 0.04)
+}
+:root[data-theme="light"] .spot-question {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .spot-meta {
+    color: #5B6B73
+}
+:root[data-theme="light"] .spot-meta b {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .spot-ring-track {
+    stroke: rgba(11, 31, 42, 0.12)
+}
+:root[data-theme="light"] .spot-ring-text b {
+    color: #0B1F2A
+}
+:root[data-theme="light"] .spot-ring-text span {
+    color: #5B6B73
+}
 :root[data-theme="light"] .faq-section h2 {
     color: var(--ao-muted, #5B6B73)
 }

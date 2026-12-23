@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { DisplayMarket } from "../pages/HomePage";
 import MarketCard from "./MarketCard";
 import { useProgressiveCount } from "../hooks/useProgressiveCount";
+import { useDriftRow } from "../hooks/useDriftRow";
 import { useRegionalReadings } from "../data/queries";
 import { regionalSceneOf } from "../utils/regionalScene";
 import type { RegionalReading } from "../markets/marketApi";
@@ -21,6 +22,8 @@ type MarketCardRowProps = {
   onVerify: (market: DisplayMarket) => void;
   /** Trending (owner, 22 Dec 2026): the row moves by itself, one card at a time, back to the start at the end. */
   autoScroll?: boolean;
+  /** Discover (owner, 23 Dec 2026): the row drifts on its own, smoothly and without end, in this direction (see useDriftRow). */
+  drift?: "left" | "right";
   ariaLabel: string;
 };
 
@@ -28,10 +31,11 @@ type MarketCardRowProps = {
  * One sideways row of normal market cards (the Markets page's card), as on the Markets page: swipe left and right,
  * cards drawn a few at a time. Home uses it for Trending, Live, Disputed, Refunded and Settled, and for each category.
  */
-export default function MarketCardRow({ markets, listKey, liveMarketIds, settledMarketIds, onOpenMarket, onVerify, autoScroll = false, ariaLabel }: MarketCardRowProps) {
+export default function MarketCardRow({ markets, listKey, liveMarketIds, settledMarketIds, onOpenMarket, onVerify, autoScroll = false, drift, ariaLabel }: MarketCardRowProps) {
   const row = useRef<HTMLDivElement>(null);
   const progressive = useProgressiveCount(markets.length, listKey, { row });
   const shown = markets.slice(0, progressive.count);
+  const cloneCount = useDriftRow(row, { direction: drift ?? "left", enabled: Boolean(drift), itemCount: shown.length, complete: shown.length >= markets.length });
   const regionalIds = shown.filter((market) => market.category === "Regional" && regionalSceneOf(market)).map((market) => market.id).slice(0, 40).sort().join(",");
   const regionalReadings: Record<string, RegionalReading> = useRegionalReadings(regionalIds).data ?? {};
 
@@ -77,6 +81,10 @@ export default function MarketCardRow({ markets, listKey, liveMarketIds, settled
       <div className="market-grid" ref={row}>
         {shown.map((market, index) => (
           <MarketCard key={market.id} market={market} index={index} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
+            regionalReading={regionalReadings[market.id]} onOpenMarket={onOpenMarket} onVerify={onVerify} />
+        ))}
+        {markets.slice(0, cloneCount).map((market, index) => (
+          <MarketCard key={`loop-${market.id}`} market={market} index={index} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
             regionalReading={regionalReadings[market.id]} onOpenMarket={onOpenMarket} onVerify={onVerify} />
         ))}
       </div>

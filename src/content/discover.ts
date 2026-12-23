@@ -62,3 +62,30 @@ export function discoverOtherSections<T extends DiscoverOtherMarket>(
     { key: "cancelled", label: "Cancelled", markets: cancelled },
   ].filter((section) => section.markets.length > 0);
 }
+
+/** Each Discover category's colour (owner, 23 Dec 2026): the Spotlight stage and the odds strip wear it. */
+export const DISCOVER_ACCENTS: Record<string, string> = {
+  crypto: "#12D9F5",
+  sports: "#4F8CFF",
+  rwa: "#2FD98A",
+  economics: "#F5B93A",
+  culture: "#F26B8A",
+  weather: "#7DD3FC",
+  community: "#C79BFF",
+  more: "#12D9F5",
+};
+
+/**
+ * Discover's Spotlight (owner, 23 Dec 2026): the stage at the top plays one market from each category in turn, the
+ * category's most active live market, in the categories' own order.
+ */
+export function discoverSpotlight<T>(sections: ReadonlyArray<{ key: string; label: string; markets: readonly T[] }>) {
+  return sections
+    .filter((section) => section.key in DISCOVER_ACCENTS && section.markets.length > 0)
+    .map((section) => ({ key: section.key, label: section.label, accent: DISCOVER_ACCENTS[section.key]!, market: section.markets[0]! }));
+}
+
+/** Discover's moving rows (owner, 23 Dec 2026): neighbouring rows drift in opposite directions. */
+export function driftDirection(index: number): "left" | "right" {
+  return index % 2 === 0 ? "left" : "right";
+}
