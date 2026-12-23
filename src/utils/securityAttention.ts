@@ -120,7 +120,8 @@ export function attentionItems(report: SecurityReport, now: number = Date.now())
     if (singleKey > 0) items.push({ tone: "warn", chain: at, text: `${singleKey} contract${singleKey > 1 ? "s are" : " is"} owned by a single key, not a multisig or timelock (AUD-M4).` });
     for (const contract of chain.contracts) {
       if (!contract.hasCode) { items.push({ tone: "bad", chain: at, text: `${contract.name}: no contract at ${shortAddress(contract.address)}. Check the address in EVM_CHAINS_JSON.` }); continue; }
-      if (contract.paused) items.push({ tone: "warn", chain: at, text: `${contract.name} is paused.` });
+      // A paused Quick Rounds contract is already named under its price alerts.
+      if (contract.paused && !contract.key.startsWith("quickRounds")) items.push({ tone: "warn", chain: at, text: `${contract.name} is paused.` });
       const gateway = gatewayState(contract);
       if (gateway === "unset") items.push({ tone: "bad", chain: at, text: `${contract.name}: agent gateway not set. Keep the site from asking for exchange approval on this chain (AUD-M3).` });
       if (gateway === "wrong") items.push({ tone: "bad", chain: at, text: `${contract.name}: agent gateway is ${shortAddress(contract.agentGateway)}, not the Agent Allowance. It can't be changed (AUD-M3).` });

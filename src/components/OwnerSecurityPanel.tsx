@@ -7,6 +7,7 @@ import {
   SEVERITY_ORDER, attentionItems, findingProgress, findingTotals, gatewayState, isResolved, relativeTime, shortAddress,
   type ChainSecurity, type FindingStatus, type SecurityReport, type Severity,
 } from "../utils/securityAttention";
+import "./OwnerHealthPanel.css";
 import "./OwnerSecurityPanel.css";
 
 /**
