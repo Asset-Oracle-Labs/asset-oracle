@@ -1,7 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readMarketInfluence } from "../utils/marketInfluence";
-import BrandedSelect from "./BrandedSelect";
 import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
@@ -9,7 +8,8 @@ import ReferralReviewPanel from "./ReferralReviewPanel";
 import BotActivity from "./BotActivity";
 import OwnerHealthPanel from "./OwnerHealthPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
-import OwnerSettingsPanel from "./OwnerSettingsPanel";
+import OwnerSettingsPanel, { type SettingsGroup } from "./OwnerSettingsPanel";
+import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import OwnerValidationPanel from "./OwnerValidationPanel";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
@@ -22,10 +22,68 @@ import ProviderEvidenceReviewPanel from "./ProviderEvidenceReviewPanel";
 import { friendlyError } from "../utils/friendlyError";
 import { API_BASE_URL } from "../config/env";
 
-// Each section has its own address: /admin/automated, /market-creators/candidates…
+// Each section has its own address: /admin/automated, /market-creators/candidates, /admin/fees…
 // No "validators" section: on Markets V5 the owner is not one of the five Verify validators, so voting tools are
 // shown only to validators on their own page.
-const ADMIN_SECTIONS = ["proposals", "automated", "candidates", "publication", "referrals", "evidence", "health", "chains", "competition", "comments", "support", "points", "ambassadors", "validation", "database", "settings"] as const;
+// "settings" is only an old address (/admin/settings/fees): it opens the matching Settings section.
+const ADMIN_SECTIONS = [
+  "proposals", "automated", "candidates", "publication",
+  "evidence", "validation",
+  "health", "chains", "database",
+  "referrals", "points", "competition", "ambassadors", "support", "comments",
+  "ownership", "fee-wallets", "fees", "pausing",
+  "settings",
+] as const;
+type AdminSection = Exclude<typeof ADMIN_SECTIONS[number], "settings">;
+
+const SECTION_LABELS: Record<AdminSection, string> = {
+  proposals: "Normal proposals",
+  automated: "Automated markets",
+  candidates: "Generated candidates",
+  publication: "Awaiting publication",
+  evidence: "Provider evidence",
+  validation: "Validation",
+  health: "Health",
+  chains: "EVM chains",
+  database: "Database",
+  referrals: "Referral review",
+  points: "Points",
+  competition: "Weekly competition",
+  ambassadors: "Ambassadors",
+  support: "Support inbox",
+  comments: "Comments",
+  ownership: "Ownership",
+  "fee-wallets": "Fee wallets",
+  fees: "Fees",
+  pausing: "Pausing",
+};
+
+// Owner, 23 Dec 2026: the sections are grouped in five categories, each with its own row of sections.
+// Settings will also hold Security once that page is built.
+const ADMIN_CATEGORIES: { key: string; label: string; sections: AdminSection[] }[] = [
+  { key: "market", label: "Market", sections: ["proposals", "automated", "candidates", "publication"] },
+  { key: "verify", label: "Verify", sections: ["evidence", "validation"] },
+  { key: "status", label: "Status", sections: ["health", "chains", "database"] },
+  { key: "approval", label: "Approval", sections: ["referrals", "points", "competition", "ambassadors", "support", "comments"] },
+  { key: "settings", label: "Settings", sections: ["ownership", "fee-wallets", "fees", "pausing"] },
+];
+
+const SETTINGS_SECTION_GROUP: Partial<Record<AdminSection, SettingsGroup>> = {
+  ownership: "ownership",
+  "fee-wallets": "fee-wallets",
+  fees: "fees",
+  pausing: "control",
+};
+const OLD_SETTINGS_ADDRESS: Record<string, AdminSection> = { ownership: "ownership", fees: "fees", "fee-wallets": "fee-wallets", control: "pausing" };
+
+/** Who sees each section. Unchanged from the single Section menu: market creators see the Market reviews only, and
+ * the Settings sections show to every admin wallet allowed on /admin except market creators. */
+function canSeeSection(section: AdminSection, role: WalletRole): boolean {
+  if (section === "automated") return true;
+  if (section === "proposals" || section === "candidates") return role === "OWNER" || role === "MARKET_CREATOR";
+  if (SETTINGS_SECTION_GROUP[section]) return role !== "MARKET_CREATOR";
+  return role === "OWNER";
+}
 
 function formatProposalTime(value: string) {
   const date = new Date(value);
@@ -124,7 +182,7 @@ export default function AdminDashboard({
   const [confirmation, setConfirmation] = useState<{ id: string; status: Decision } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const [noteError, setNoteError] = useState("");
-  const [activeSection, setActiveSection] = useRouteTab(`admin-section:${role}`, ADMIN_SECTIONS, "proposals");
+  const [routeSection, setActiveSection] = useRouteTab(`admin-section:${role}`, ADMIN_SECTIONS, "proposals");
   // Only the owner can press "Publish". The lifecycle bot publishes approved markets automatically;
   // the owner is the backup when the bot has not done it.
 
@@ -132,14 +190,34 @@ export default function AdminDashboard({
     if (role === "MARKET_CREATOR") setActiveSection("proposals");
   }, [role]);
 
+  // An old /admin/settings/<group> address opens the matching Settings section.
+  useEffect(() => {
+    if (routeSection !== "settings") return;
+    const group = decodeURIComponent(window.location.pathname.split("/").filter(Boolean)[2] ?? "");
+    setActiveSection(OLD_SETTINGS_ADDRESS[group] ?? "ownership");
+  }, [routeSection]);
+
+  const categories = useMemo(() => ADMIN_CATEGORIES
+    .map((category) => ({ ...category, sections: category.sections.filter((section) => canSeeSection(section, role)) }))
+    .filter((category) => category.sections.length > 0), [role]);
+  const visibleSections = categories.flatMap((category) => category.sections);
+  // A section this wallet cannot see (or the old "settings" address, until it is redirected) opens the first one it can.
+  const activeSection: AdminSection = (visibleSections as readonly string[]).includes(routeSection)
+    ? routeSection as AdminSection
+    : (visibleSections[0] ?? "automated");
+  const activeCategory = categories.find((category) => category.sections.includes(activeSection)) ?? categories[0];
+  // The section last opened in each category, so going back to a category returns to it.
+  const lastInCategory = useRef(new Map<string, AdminSection>());
+  if (activeCategory) lastInCategory.current.set(activeCategory.key, activeSection);
+
   const authenticate = useCallback(async () => {
     if (!address) throw new Error("Connect your admin wallet first.");
 
     const session = await ensureWalletSession(address, signMessage);
     return { address, token: session.token };
   }, [address, signMessage]);
-  // Settings (Ownership, Fees, Control) holds the owner's setup items, so they don't push the daily tools down the page.
-  const settingsSection = role !== "MARKET_CREATOR";
+  // The Settings sections (Ownership, Fee wallets, Fees, Pausing) hold the owner's setup items.
+  const settingsGroup = SETTINGS_SECTION_GROUP[activeSection];
 
   const loadProposals = useCallback(async () => {
     if (!address) {
@@ -402,6 +480,11 @@ export default function AdminDashboard({
     );
   }
 
+  const chooseSection = (section: AdminSection) => {
+    setActiveSection(section);
+    if (section === "evidence") void loadEvidenceProposals();
+  };
+
   return (
     <section className="page-section admin-dashboard">
       <div className="section-heading">
@@ -413,46 +496,37 @@ export default function AdminDashboard({
         <ShieldCheck size={30} />
       </div>
 
-      {isOwner && activeSection !== "support" && <SupportInboxNotice address={address} onOpen={() => setActiveSection("support")} />}
+      {isOwner && activeSection !== "support" && <SupportInboxNotice address={address} onOpen={() => chooseSection("support")} />}
 
-      <div className="admin-section-nav admin-section-select">
-        <label htmlFor="admin-section-select">Section</label>
-        <BrandedSelect
-          id="admin-section-select"
-          ariaLabel="Market operations section"
-          value={activeSection}
-          options={[
-            ...(role === "OWNER" || role === "MARKET_CREATOR" ? [{ value: "proposals", label: "Normal proposals" }] : []),
-            { value: "automated", label: "Automated markets" },
-            ...(role === "OWNER" || role === "MARKET_CREATOR" ? [{ value: "candidates", label: "Generated candidates" }] : []),
-            ...(role === "OWNER" ? [
-              { value: "publication", label: "Awaiting publication" },
-              { value: "evidence", label: "Provider evidence" },
-              { value: "referrals", label: "Referral review" },
-              { value: "health", label: "Health" },
-              { value: "chains", label: "EVM chains" },
-              { value: "competition", label: "Weekly competition" },
-              { value: "comments", label: "Comments" },
-              { value: "support", label: "Support inbox (from the Support admin)" },
-              { value: "points", label: "Points" },
-              { value: "ambassadors", label: "Ambassadors" },
-              { value: "validation", label: "Validation" },
-              { value: "database", label: "Database (read only)" },
-            ] : []),
-            ...(settingsSection ? [{ value: "settings", label: "Settings: ownership, fees, control" }] : []),
-          ]}
-          onChange={(value) => {
-            setActiveSection(value as typeof activeSection);
-            if (value === "evidence") void loadEvidenceProposals();
-          }}
-        />
-      </div>
+      {categories.length > 1 && (
+        <ResponsiveSectionTabs as="nav" className="page-section-tabs admin-category-tabs" ariaLabel="Admin category">
+          {categories.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              aria-pressed={category.key === activeCategory?.key}
+              onClick={() => chooseSection(lastInCategory.current.get(category.key) ?? category.sections[0])}
+            >
+              {category.label}
+            </button>
+          ))}
+        </ResponsiveSectionTabs>
+      )}
+      {activeCategory && (
+        <ResponsiveSectionTabs as="div" className="page-section-tabs admin-subsection-tabs" ariaLabel={`${activeCategory.label} sections`}>
+          {activeCategory.sections.map((section) => (
+            <button key={section} type="button" aria-pressed={section === activeSection} onClick={() => chooseSection(section)}>
+              {SECTION_LABELS[section]}
+            </button>
+          ))}
+        </ResponsiveSectionTabs>
+      )}
 
       {/* Not gated on the backend's OWNER role:
           a new owner wallet must reach the ownership tools before the backend's ADMIN_WALLET_ADDRESS is switched to it.
           The /admin page itself is limited to VITE_ADMIN_WALLET_ADDRESSES. */}
-      {settingsSection && activeSection === "settings" && (
-        <OwnerSettingsPanel address={address} isOwner={isOwner} authenticate={authenticate} />
+      {settingsGroup && (
+        <OwnerSettingsPanel group={settingsGroup} address={address} isOwner={isOwner} authenticate={authenticate} />
       )}
 
       {(role === "OWNER" || role === "MARKET_CREATOR") && activeSection === "proposals" && <>

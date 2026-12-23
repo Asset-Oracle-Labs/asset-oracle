@@ -9,6 +9,7 @@ import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
 import { useFitCards } from "../hooks/useFitCards";
+import { useScrollEdges } from "../hooks/useScrollEdges";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
@@ -93,9 +94,10 @@ type HomePageProps = {
  * always picked, so a second tap on it keeps it.
  */
 function HomeSubcategoryStrip({ category, tabs, active, onSelect }: { category: HomeCategory; tabs: HomeSubcategory[]; active: string | null; onSelect: (key: string) => void }) {
+  const [rowRef, edges] = useScrollEdges<HTMLElement>(tabs.length);
   if (tabs.length === 0) return null;
   return (
-    <nav className="home-category-strip home-subcategory-strip" aria-label={`${category.label} subcategories`}>
+    <nav ref={rowRef} className={`home-category-strip home-subcategory-strip ${edges}`} aria-label={`${category.label} subcategories`}>
       {tabs.map((sub) => (
         <button
           key={sub.key}
@@ -117,8 +119,9 @@ function HomeSubcategoryStrip({ category, tabs, active, onSelect }: { category: 
 
 /** The category row (owner, 22 Dec 2026): one line that scrolls sideways; a tap shows that category's live markets. */
 function HomeCategoryStrip({ active, onSelect }: { active: HomeCategory["key"]; onSelect: (key: HomeCategory["key"]) => void }) {
+  const [rowRef, edges] = useScrollEdges<HTMLElement>();
   return (
-    <nav className="home-category-strip" aria-label="Market categories">
+    <nav ref={rowRef} className={`home-category-strip ${edges}`} aria-label="Market categories">
       {HOME_CATEGORIES.map((category) => (
         <button
           key={category.key}

@@ -49,3 +49,29 @@
   .app .page-section .section-heading > .account-page-icon,
   .app .page-section .section-heading > .referral-heading-icon { display: none; }
 }
+
+/*
+ * Phones too (owner, 23 Dec 2026: every page and tab on mobile lines up edge to edge with the header, and a row that
+ * is too long scrolls from side to side). Checked page by page on testnet at phone width.
+ */
+/* A market's own page had 12 px of side padding on phones (up to 30 px on computers), so its cards sat inside the
+   header's edges. The Back link sat in the middle of the row. */
+.app .page-content > section.market-detail-page { padding-left: 0 !important; padding-right: 0 !important; }
+.app .market-detail-page > .market-detail-back { align-self: flex-start; }
+@media (max-width: 640px) {
+  .app .market-detail-page > .market-detail-back { margin-bottom: 0; }
+}
+/* A notice that stands alone on a page ("Connect a validator wallet", "Admin access unavailable") was 5% narrower on
+   each side. */
+.app .page-content > .empty-state { width: 100%; max-width: none; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box; }
+/* Guide: the test USDC box and the last two buttons fill the card instead of shrinking to their content. */
+.app .role-guide-section > .test-usdc-claim,
+.app .role-guide-section > .proposal-actions { align-self: stretch; width: 100%; box-sizing: border-box; }
+.app .role-guide-section > .proposal-actions { flex-direction: row; margin: 4px 0 8px; }
+.app .role-guide-section > .proposal-actions > button { flex: 1 1 160px; min-width: 0; width: auto; }
+
+/* Rows that swipe sideways (Home's categories and subcategories, Quick Rounds' round buttons) fade at the end that has
+   more past it, so they read as "swipe for more" (hooks/useScrollEdges). */
+.scroll-edges.has-more-right { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.scroll-edges.has-more-left { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+.scroll-edges.has-more-left.has-more-right { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }

@@ -1,6 +1,7 @@
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
 import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
+import { useScrollEdges } from "../hooks/useScrollEdges";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
@@ -561,6 +562,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     return (params.get("asset") ?? "").toLowerCase() === asset.key ? prefill : readAgentPrefill("");
   });
   const [tab, setTab] = useState<Tab>(() => agentPrefill.tab ?? "live");
+  const [roundsRowRef, roundsEdges] = useScrollEdges<HTMLElement>(tab);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (event: TouchEvent) => { const t = event.touches[0]; if (t) touch.current = { x: t.clientX, y: t.clientY }; };
   const onTouchEnd = (event: TouchEvent) => {
@@ -885,7 +887,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       {tab === "live" && <div className="qr-live">
         {/* Computers: rounds and chart on the left, the ticket beside them (owner, 23 Dec 2026). Phones: one column. */}
         <div className="qr-main">
-        <nav className="qr-rounds" aria-label="Rounds">
+        <nav ref={roundsRowRef} className={`qr-rounds ${roundsEdges}`} aria-label="Rounds">
           {([
             ["live", "Live", clock(betting - ROUND)],
             ["next", "Taking bets", clock(betting)],

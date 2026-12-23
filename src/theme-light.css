@@ -1773,7 +1773,7 @@
     color: #0B1F2A
 }
 :root[data-theme="light"] .discover-strip {
-    border-block: 1px solid #E4E0D6;
+    border: 1px solid #E4E0D6;
     background: #F7F5F0
 }
 :root[data-theme="light"] .discover-strip-item {

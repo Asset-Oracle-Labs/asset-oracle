@@ -13,8 +13,10 @@
 
 /* ---------- Live odds strip ---------- */
 .discover-strip {
-  margin: 4px -16px 6px;
-  border-block: 1px solid #123945;
+  /* Lines up with the header's edges, like every other block (owner, 23 Dec 2026); it used to run to the screen edges. */
+  margin: 4px 0 6px;
+  border: 1px solid #123945;
+  border-radius: 14px;
   background: #0B1F2A;
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
