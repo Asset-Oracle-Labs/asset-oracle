@@ -4,7 +4,8 @@ import { useAccount, useChainId, useReadContract, useSwitchChain, useWaitForTran
 import { KeyRound, ShieldCheck } from "lucide-react";
 import {
   AGENT_ACTIONS, AGENT_ALLOWANCE_CONTRACTS, LAUNCH_DAILY_CEILING_USDT, MAX_ACTIONS_PER_DAY, MAX_ALLOWANCE_DAYS, actionMask, actionsIn,
-  agentAllowanceAbi, allowanceProblem, allowanceSummary, allowanceWarnings, erc20AllowanceAbi, type AgentActionKey, type AllowanceForm,
+  agentAllowanceAbi, agentKeyChecked, allowanceProblem, allowanceSummary, allowanceWarnings, buysIn, defaultAllowanceForm,
+  erc20AllowanceAbi, needsExtraConfirm, priceBps, sellsIn, type AgentActionKey, type AllowanceForm,
 } from "../config/agentAllowance";
 import { productionChainById } from "../config/productionChainRegistry";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
@@ -20,9 +21,13 @@ const numberParam = (params: URLSearchParams, key: string) => {
 
 /**
  * Agent allowance setup and management (next contract version). Opened at /agents/allowance, usually from a link an
- * AI prepared (?agent=0x...&chain=56&budget=..&days=..). The person chooses every limit, reads them back in plain words
- * and confirms twice in their own wallet: a USDT approval for the total, then the allowance. They can cancel one agent,
- * every agent, or the approval itself at any time, without Asset Oracle.
+ * AI prepared (?agent=0x...&chain=56&budget=..&days=..). A link can carry anyone's agent key, so a key from the link
+ * must be checked by typing the last 6 characters the person's own AI app shows. The link's budget and length are only
+ * suggestions, and the starting limits are small: per action a tenth of the day, per market a quarter, 50 actions a
+ * day, an approval of one day's budget, and no selling or buying positions until the person turns them on with a price
+ * limit. The person reads every limit back in plain words and confirms twice in their own wallet (a third, separate
+ * confirmation for budgets of half the ceiling or more, or longer than 30 days). They can cancel one agent, every
+ * agent, or the approval itself at any time, without Asset Oracle.
  */
 export default function AgentAllowancePanel() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -38,15 +43,14 @@ export default function AgentAllowancePanel() {
   const decimals = chain?.feeToken.decimals ?? transaction.feeTokenDecimals;
   const token = chain?.feeToken.address;
 
-  const [agentText, setAgentText] = useState(() => params.get("agent") ?? "");
-  const budget = numberParam(params, "budget") ?? 1_000;
-  const [form, setForm] = useState<AllowanceForm>(() => ({
-    dailyBudget: budget, perAction: budget, perMarket: budget,
-    days: Math.min(MAX_ALLOWANCE_DAYS, Math.round(numberParam(params, "days") ?? 30)),
-    maxActionsPerDay: MAX_ACTIONS_PER_DAY, actions: ["STAKE", "QUICK_BET"],
-  }));
-  const [total, setTotal] = useState(() => String(budget * Math.min(30, form.days)));
+  const agentFromLink = params.get("agent");
+  const [agentText, setAgentText] = useState(() => agentFromLink ?? "");
+  const [agentEnding, setAgentEnding] = useState("");
+  const [form, setForm] = useState<AllowanceForm>(() => defaultAllowanceForm(numberParam(params, "budget"), numberParam(params, "days")));
+  // The approval starts at one day's budget; the person can raise it.
+  const [total, setTotal] = useState(() => String(form.dailyBudget));
   const [confirmed, setConfirmed] = useState(false);
+  const [confirmedLarge, setConfirmedLarge] = useState(false);
   const [message, setMessage] = useState("");
   const [step, setStep] = useState<Step | null>(null);
 
@@ -69,11 +73,18 @@ export default function AgentAllowancePanel() {
   });
 
   const ceiling = ceilingRead.data !== undefined ? Number(formatUnits(ceilingRead.data, decimals)) : LAUNCH_DAILY_CEILING_USDT;
-  const problem = !agent ? "Paste the address of your AI's agent key." : agent === address ? "The agent key must be a different address from your wallet." : allowanceProblem(form, ceiling);
+  const keyChecked = agent ? agentKeyChecked(agent, agentFromLink, agentEnding) : false;
+  const problem = !agent ? "Paste the address of your AI's agent key."
+    : agent === address ? "The agent key must be a different address from your wallet."
+      : !keyChecked ? "This agent key came in a link. Type the last 6 characters your own AI app shows for its key, to check it's yours."
+        : allowanceProblem(form, ceiling);
+  const large = needsExtraConfirm(form, ceiling);
+  const allConfirmed = confirmed && (!large || confirmedLarge);
   const endsAt = new Date(Date.now() + form.days * 86_400_000);
   const warnings = allowanceWarnings(form, ceiling);
   const totalUnits = (() => { try { return parseUnits(total || "0", decimals); } catch { return 0n; } })();
-  const sells = form.actions.some((key) => AGENT_ACTIONS.find((action) => action.key === key)?.sells);
+  const sells = sellsIn(form.actions);
+  const buys = buysIn(form.actions);
 
   const { writeContract, data: hash, isPending, reset } = useWriteContract({
     mutation: { onError: (error) => { setMessage(friendlyError(error)); setStep(null); } },
@@ -119,6 +130,7 @@ export default function AgentAllowancePanel() {
     const value = Number(event.target.value);
     setForm((old) => ({ ...old, [key]: value }));
     setConfirmed(false);
+    setConfirmedLarge(false);
   };
 
   return (
@@ -127,6 +139,17 @@ export default function AgentAllowancePanel() {
         <h2><KeyRound size={18} aria-hidden="true" /> Your AI's agent key</h2>
         <p className="site-note">The address your AI app shows for its own key. Asset Oracle never has this key, and it can't move your money by itself.</p>
         <input className="agent-allowance-input" value={agentText} onChange={(event) => { setAgentText(event.target.value); setConfirmed(false); }} placeholder="0x..." spellCheck={false} />
+        {agent && agentFromLink && agentFromLink.trim().toLowerCase() === agent.toLowerCase() && (
+          <div className="agent-allowance-check">
+            <p className="site-note agent-allowance-warning">
+              This key came in a link, and a link can carry anyone's key. Only continue if your own AI app shows a key ending <strong>{agent.slice(-6)}</strong>.
+            </p>
+            <label>Last 6 characters your AI app shows
+              <input className="agent-allowance-input" value={agentEnding} maxLength={8} onChange={(event) => { setAgentEnding(event.target.value); setConfirmed(false); }} spellCheck={false} />
+            </label>
+            {keyChecked && <p className="site-note" role="status">Matches. Paired with the key ending {agent.slice(-6)}.</p>}
+          </div>
+        )}
       </div>
 
       {has && live && (
@@ -136,6 +159,8 @@ export default function AgentAllowancePanel() {
             <li>Daily budget: {formatUnits(live[0].dailyBudget, decimals)} USDT (spent today: {formatUnits(live[3], decimals)})</li>
             <li>Largest action: {formatUnits(live[0].perAction, decimals)} USDT. Most per market: {formatUnits(live[0].perMarket, decimals)} USDT</li>
             <li>May: {actionsIn(live[0].actions).map((key) => AGENT_ACTIONS.find((action) => action.key === key)?.label).join(", ")}</li>
+            {actionsIn(live[0].actions).some((key) => AGENT_ACTIONS.find((action) => action.key === key)?.sells) && <li>Lowest sell price: {live[0].minSellPriceBps / 10_000} per unit</li>}
+            {actionsIn(live[0].actions).some((key) => AGENT_ACTIONS.find((action) => action.key === key)?.buys) && <li>Highest buy price: {live[0].maxBuyPriceBps / 10_000} per unit</li>}
             <li>Ends: {new Date(Number(live[0].validUntil) * 1000).toLocaleString()} {live[1] ? "" : "(not active now)"}</li>
           </ul>
           <div className="agent-allowance-actions">
@@ -160,6 +185,13 @@ export default function AgentAllowancePanel() {
             <label key={action.key}><input type="checkbox" checked={form.actions.includes(action.key)} onChange={() => { toggle(action.key); setConfirmed(false); }} /> {action.label}</label>
           ))}
         </fieldset>
+        {(sells || buys) && (
+          <div className="agent-allowance-grid">
+            {sells && <label>Lowest sell price per unit (0 to 1)<input type="number" min={0.01} max={1} step={0.01} value={form.minSellPrice} onChange={set("minSellPrice")} /></label>}
+            {buys && <label>Highest buy price per unit (0 to 1)<input type="number" min={0.01} max={1} step={0.01} value={form.maxBuyPrice} onChange={set("maxBuyPrice")} /></label>}
+          </div>
+        )}
+        {(sells || buys) && <p className="site-note agent-allowance-warning">A unit pays about 1 USDT if its side wins. The contract refuses any sale or purchase outside these prices, whatever your AI signs.</p>}
         <p className="site-note">Today's ceiling on {chain.name} is {ceiling.toLocaleString("en-US")} USDT a day. Claims need no allowance: winnings always go straight to your wallet.</p>
       </div>
 
@@ -170,21 +202,25 @@ export default function AgentAllowancePanel() {
             <p>{allowanceSummary(form, chain.name, endsAt)}</p>
             {warnings.map((warning) => <p key={warning} className="site-note agent-allowance-warning">{warning}</p>)}
             <label className="agent-allowance-confirm"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /> I've read these limits.</label>
+            {large && (
+              <label className="agent-allowance-confirm"><input type="checkbox" checked={confirmedLarge} onChange={(event) => setConfirmedLarge(event.target.checked)} /> I understand my AI could spend up to {form.dailyBudget.toLocaleString("en-US")} USDT every day for {form.days} days.</label>
+            )}
             <div className="agent-allowance-actions">
-              <button className="primary-action" type="button" disabled={!confirmed || busy || totalUnits === 0n} onClick={() => send("approve", () => writeContract({ address: token!, abi: erc20AllowanceAbi, functionName: "approve", args: [gateway, totalUnits], chainId }))}>
+              <button className="primary-action" type="button" disabled={!allConfirmed || busy || totalUnits === 0n} onClick={() => send("approve", () => writeContract({ address: token!, abi: erc20AllowanceAbi, functionName: "approve", args: [gateway, totalUnits], chainId }))}>
                 1. Approve {total} USDT
               </button>
-              <button className="primary-action" type="button" disabled={!confirmed || busy || (approved.data ?? 0n) === 0n} onClick={() => send("grant", () => writeContract({
+              <button className="primary-action" type="button" disabled={!allConfirmed || busy || (approved.data ?? 0n) === 0n} onClick={() => send("grant", () => writeContract({
                 address: gateway, abi: agentAllowanceAbi, functionName: "grant", chainId,
                 args: [agent!, {
                   dailyBudget: toUnits(form.dailyBudget), perAction: toUnits(form.perAction), perMarket: toUnits(form.perMarket),
                   actions: actionMask(form.actions), maxActionsPerDay: form.maxActionsPerDay, validUntil: BigInt(Math.floor(endsAt.getTime() / 1000)),
+                  minSellPriceBps: sells ? priceBps(form.minSellPrice) : 0, maxBuyPriceBps: buys ? priceBps(form.maxBuyPrice) : 0,
                 }],
               }))}>
                 2. {has ? "Replace the allowance" : "Give the allowance"}
               </button>
               {sells && operator.data === false && manager && exchange && (
-                <button className="primary-action" type="button" disabled={!confirmed || busy} onClick={() => send("operator", () => writeContract({ address: manager, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange, true], chainId }))}>
+                <button className="primary-action" type="button" disabled={!allConfirmed || busy} onClick={() => send("operator", () => writeContract({ address: manager, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange, true], chainId }))}>
                   3. Let the exchange move positions you sell
                 </button>
               )}
