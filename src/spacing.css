@@ -20,3 +20,32 @@
   .app .page-section .section-heading { margin-bottom: 12px; }
   .app .site-footer { margin-top: 24px; }
 }
+
+/*
+ * One column for every page (owner, 23 Dec 2026: "well aligned and structured" on phones and computers). Each page
+ * lines up with the header's left and right edges: no page is narrower and centred on its own (Referrals was 1,120 px,
+ * a market 1,080, Portfolio and the Leaderboard 1,100, Settings 640). Long text keeps a readable line length inside.
+ */
+.app .page-content > .page-section,
+.app .page-content > section.market-detail-page,
+.app .page-content > .verification-details-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box;
+}
+.app .page-section .section-heading p { max-width: 72ch; }
+
+/* The same gap under every row of section tabs, so a tab row never touches the card below it (My Proposals, History). */
+.app .account-page > .responsive-section-tabs { margin-bottom: 16px; }
+.app .page-section.portfolio-tabs { padding-bottom: 0; }
+.app .page-section.portfolio-tabs + .page-section { padding-top: 16px; }
+
+/* A page's heading icon sits at the top right beside the title on computers; on phones it is left out, since it would
+   drop below the text on its own line (Referrals, Claims and History did). */
+.app .account-page > .section-heading { align-items: flex-start; flex-wrap: nowrap; }
+@media (max-width: 600px) {
+  .app .page-section .section-heading > .account-page-icon,
+  .app .page-section .section-heading > .referral-heading-icon { display: none; }
+}

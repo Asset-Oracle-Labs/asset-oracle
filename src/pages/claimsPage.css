@@ -1,5 +1,6 @@
-/* The Claims tab under Portfolio (owner, 22 Dec 2026): one summary panel, Ready to claim / Paid tabs with counts,
-   one card per claim with the amount up front, and a short list of paid claims. Theme colours only (light and dark). */
+/* The Claims tab under Portfolio (owner, 22 and 23 Dec 2026). Payouts are automatic, so the page shows what is on its
+   way and what was paid: one summary panel with both totals, On the way / Paid tabs with counts, one card per payout
+   with the amount up front, and a list of paid ones. Theme colours only (light and dark). */
 .claims-hero {
   position: relative;
   overflow: hidden;
@@ -30,15 +31,15 @@
   color: var(--text); background: var(--secondary); border: 1px solid var(--border);
 }
 .claims-refresh:disabled { opacity: 0.7; cursor: progress; }
-.claims-hero-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-.claims-hero-amount { font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.05; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
-.claims-hero-note { margin: 0; font-size: 0.85rem; color: var(--muted); }
-.claims-hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.claims-hero-stats span {
-  display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 999px;
-  font-size: 0.8rem; color: var(--muted); background: var(--secondary); border: 1px solid var(--border);
+.claims-hero-note { margin: 0; max-width: 62ch; font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.claims-hero-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.claims-figure {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 16px; border-radius: 16px;
+  background: var(--secondary); border: 1px solid var(--border);
 }
-.claims-hero-stats b { color: var(--text); font-size: 0.92rem; }
+.claims-figure > span { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.claims-figure > strong { font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.1; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.claims-figure > small { font-size: 0.8rem; color: var(--muted); }
 .claims-hero-refreshing { margin: 4px 0 0; font-size: 0.78rem; color: var(--accent); }
 
 .claims-tabs {
@@ -59,7 +60,7 @@
 .claims-tabs button.is-on .claims-tab-count { background: color-mix(in srgb, var(--background) 22%, transparent); }
 
 .claims-section { margin-top: 14px; }
-.claims-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.claims-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: stretch; }
 .claim-card {
   display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px;
   background: var(--surface); border: 1px solid var(--border);
@@ -83,8 +84,9 @@
 .claim-facts div { min-width: 0; }
 .claim-facts dt { font-size: 0.7rem; color: var(--muted); }
 .claim-facts dd { margin: 2px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.claim-button { width: 100%; min-height: 46px; }
-.claim-manager { font-size: 0.72rem; color: var(--muted); }
+.claim-status { margin: auto 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--teal); }
+.claim-fallback { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--muted); }
+.claim-fallback .text-action { min-height: 32px; padding: 0; font-size: 0.8rem; }
 
 .claims-empty {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
@@ -112,8 +114,13 @@
 .claims-paid-right strong { font-size: 0.95rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .claims-paid-right a { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--accent); text-decoration: none; }
 
+@media (min-width: 900px) {
+  .claims-hero { padding: 22px 24px; }
+}
 @media (max-width: 420px) {
   .claims-hero { padding: 16px; }
+  .claims-hero-figures { gap: 8px; }
+  .claims-figure { padding: 12px; }
   .claims-paid-right a { font-size: 0; gap: 0; }
   .claims-paid-right a svg { width: 14px; height: 14px; }
 }
