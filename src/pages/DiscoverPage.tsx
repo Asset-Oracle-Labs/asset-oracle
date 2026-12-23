@@ -1,11 +1,14 @@
 import type { DisplayMarket } from "./HomePage";
 import MarketCardRow from "../components/MarketCardRow";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
+import DiscoverOddsStrip from "../components/DiscoverOddsStrip";
+import DiscoverSpotlight from "../components/DiscoverSpotlight";
 import { MarketGridSkeleton } from "../components/Skeletons";
-import { discoverOtherSections, discoverSections } from "../content/discover";
+import { DISCOVER_ACCENTS, discoverOtherSections, discoverSections, discoverSpotlight, driftDirection } from "../content/discover";
 import { useMarketOfTheDay } from "../data/queries";
 import { useFitCards } from "../hooks/useFitCards";
 import "./bottomBarPages.css";
+import "./discoverMotion.css";
 
 type DiscoverPageProps = {
   /** Live markets only, most active first. */
@@ -26,16 +29,25 @@ type DiscoverPageProps = {
  * market cards; Sports keeps its match cards. The Markets page was removed the same day, so Discover's other side
  * carries the markets only that page showed: the owner's headline markets, markets waiting for a result and cancelled
  * markets. The track record has its own page, linked only from the footer.
+ *
+ * Motion (owner, 23 Dec 2026, a mix of three demos): a strip of live odds runs across the top, a Spotlight stage plays
+ * one market from each category in turn, and every row drifts sideways on its own, neighbouring rows in opposite
+ * directions. Discover only: Home keeps its still rows. Everything stops with the device's reduce-motion setting.
  */
 export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify }: DiscoverPageProps) {
   useFitCards();
   const motd = useMarketOfTheDay().data ?? null;
+  const categorySections = discoverSections(markets);
   const sections = [
-    ...discoverSections(markets),
+    ...categorySections,
     ...discoverOtherSections(otherMarkets, liveMarketIds, settledMarketIds, motd?.id ?? null),
   ];
+  const accentOf = new Map(categorySections.flatMap((section) => section.markets.map((market) => [market.id, DISCOVER_ACCENTS[section.key] ?? DISCOVER_ACCENTS.more!] as const)));
+  const stripItems = markets.filter((market) => accentOf.has(market.id)).map((market) => ({ market, accent: accentOf.get(market.id)! }));
+  const ready = !marketsLoading && !marketsError;
   return (
     <section className="page-section bar-page" aria-labelledby="discover-title">
+      {ready && <DiscoverOddsStrip items={stripItems} onOpenMarket={onOpenMarket} />}
       <h1 id="discover-title" className="bar-page-title">Discover</h1>
       <p className="bar-page-lede">{marketsLoading ? "Every live market, by category." : `${markets.length} live ${markets.length === 1 ? "market" : "markets"}, by category.`}</p>
       {marketsLoading ? (
@@ -46,15 +58,20 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
         </div>
       ) : sections.length === 0 ? (
         <p className="bar-empty" role="status">No live markets right now.</p>
-      ) : sections.map((section) => (
-        <section key={section.key} className="bar-section" aria-labelledby={`discover-${section.key}`}>
-          <h2 id={`discover-${section.key}`} className="bar-section-title">{section.label} <span>{section.markets.length}</span></h2>
-          {section.key === "sports"
-            ? <HomeSportsMarkets markets={section.markets} onOpenMarket={onOpenMarket} />
-            : <MarketCardRow markets={section.markets} listKey={`discover:${section.key}`} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
-                onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${section.label} markets`} />}
-        </section>
-      ))}
+      ) : (
+        <>
+          <DiscoverSpotlight slides={discoverSpotlight(categorySections)} onOpenMarket={onOpenMarket} />
+          {sections.map((section, index) => (
+            <section key={section.key} className="bar-section" aria-labelledby={`discover-${section.key}`}>
+              <h2 id={`discover-${section.key}`} className="bar-section-title">{section.label} <span>{section.markets.length}</span></h2>
+              {section.key === "sports"
+                ? <HomeSportsMarkets markets={section.markets} onOpenMarket={onOpenMarket} drift={driftDirection(index)} />
+                : <MarketCardRow markets={section.markets} listKey={`discover:${section.key}`} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
+                    onOpenMarket={onOpenMarket} onVerify={onVerify} drift={driftDirection(index)} ariaLabel={`${section.label} markets`} />}
+            </section>
+          ))}
+        </>
+      )}
     </section>
   );
 }

@@ -1,0 +1,385 @@
+/*
+ * Discover's motion (owner, 23 Dec 2026): the live odds strip, the Spotlight stage and the drifting rows. Discover
+ * only; Home keeps its still rows. Anything that moves changes only transform, opacity or a scroll position, and every
+ * effect stops under the device's reduce-motion setting.
+ */
+
+/* ---------- Drifting rows (hooks/useDriftRow) ---------- */
+/* Snapping would pull the row back to a card edge on every step of the drift. */
+.markets-section .market-grid.drift-row {
+  scroll-snap-type: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Live odds strip ---------- */
+.discover-strip {
+  margin: 4px -16px 6px;
+  border-block: 1px solid #123945;
+  background: #0B1F2A;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.discover-strip-track {
+  display: flex;
+  width: max-content;
+  animation: discover-strip var(--strip-seconds, 90s) linear infinite;
+}
+
+.discover-strip:hover .discover-strip-track,
+.discover-strip:active .discover-strip-track,
+.discover-strip:focus-within .discover-strip-track {
+  animation-play-state: paused;
+}
+
+.discover-strip-run {
+  display: flex;
+  gap: 26px;
+  padding: 8px 13px;
+}
+
+.discover-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #E8F6F8;
+  font: 600 13px Inter, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.discover-strip-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--strip-accent);
+  transform: rotate(45deg);
+}
+
+.discover-strip-item b {
+  color: var(--strip-accent);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes discover-strip {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Spotlight stage ---------- */
+.discover-spotlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 400px;
+  margin: 14px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--spot-accent) 55%, transparent);
+  border-radius: 24px;
+  background: #071A24;
+  transition: border-color .8s ease;
+  touch-action: pan-y;
+}
+
+.spot-glow {
+  position: absolute;
+  z-index: -1;
+  inset: -25%;
+  background:
+    radial-gradient(48% 48% at 30% 30%, color-mix(in srgb, var(--spot-accent) 50%, transparent), transparent 70%),
+    radial-gradient(40% 44% at 78% 78%, color-mix(in srgb, var(--spot-accent) 30%, transparent), transparent 70%);
+  animation: spot-spin 24s linear infinite;
+}
+
+.spot-grid {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: .22;
+  background-image: linear-gradient(rgba(99, 243, 255, .2) 1px, transparent 1px), linear-gradient(90deg, rgba(99, 243, 255, .2) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(70% 70% at 50% 40%, #000, transparent);
+  mask-image: radial-gradient(70% 70% at 50% 40%, #000, transparent);
+}
+
+@keyframes spot-spin {
+  to { transform: rotate(360deg); }
+}
+
+.spot-bars {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.spot-nav {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(242, 252, 255, .25);
+  border-radius: 50%;
+  background: rgba(7, 26, 36, .6);
+  color: #F2FCFF;
+  cursor: pointer;
+}
+
+.spot-seg {
+  flex: 1;
+  height: 24px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.spot-seg span {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(242, 252, 255, .22);
+  overflow: hidden;
+}
+
+.spot-seg span::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #F2FCFF;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.spot-seg.is-done span::after {
+  transform: scaleX(1);
+}
+
+/* The stage moves on when this fill ends (DiscoverSpotlight). */
+.spot-seg.is-current span::after {
+  animation: spot-fill var(--spot-seconds, 6s) linear forwards;
+}
+
+.discover-spotlight.is-held .spot-seg.is-current span::after,
+.discover-spotlight.is-held .spot-glow,
+.discover-spotlight.is-held .spot-orbit {
+  animation-play-state: paused;
+}
+
+@keyframes spot-fill {
+  to { transform: scaleX(1); }
+}
+
+.spot-slide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 64px 22px 22px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .6s ease;
+}
+
+.spot-slide.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.spot-kicker {
+  display: inline-flex;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--spot-accent) 55%, transparent);
+  border-radius: 999px;
+  background: rgba(7, 26, 36, .5);
+  color: var(--spot-accent);
+  font: 800 13px Inter, sans-serif;
+}
+
+.spot-question {
+  margin: 14px 0 16px;
+  color: #F2FCFF;
+  font: 900 clamp(24px, 4.6vw, 42px) / 1.1 Inter, sans-serif;
+  letter-spacing: -.02em;
+}
+
+.spot-word {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: .08em;
+  margin-right: .25em;
+  vertical-align: top;
+}
+
+.spot-word > span {
+  display: inline-block;
+  transform: translateY(110%);
+  transition: transform .7s cubic-bezier(.2, .9, .2, 1);
+  transition-delay: calc(var(--k) * 40ms + 150ms);
+}
+
+.spot-slide.is-on .spot-word > span {
+  transform: none;
+}
+
+.spot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: #8DA9B3;
+  font: 600 13px Inter, sans-serif;
+}
+
+.spot-meta b {
+  display: block;
+  color: #F2FCFF;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.spot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.spot-actions button {
+  min-width: 112px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 14px;
+  font: 800 15px Inter, sans-serif;
+  cursor: pointer;
+}
+
+.spot-yes {
+  background: #22C55E;
+  color: #04220F;
+}
+
+.spot-no {
+  background: #FF5C7A;
+  color: #2A0710;
+}
+
+.spot-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 230px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.spot-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.spot-ring circle {
+  fill: none;
+  stroke-width: 9;
+}
+
+.spot-ring-track {
+  stroke: rgba(242, 252, 255, .12);
+}
+
+.spot-ring-fill {
+  stroke: var(--spot-accent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 1.4s cubic-bezier(.2, .9, .2, 1) .3s;
+}
+
+.spot-orbit {
+  position: absolute;
+  inset: -6%;
+  border: 1px dashed color-mix(in srgb, var(--spot-accent) 50%, transparent);
+  border-radius: 50%;
+  animation: spot-spin 30s linear infinite;
+}
+
+.spot-orbit::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--spot-accent);
+}
+
+.spot-ring-text {
+  text-align: center;
+}
+
+.spot-ring-text b {
+  display: block;
+  color: #F2FCFF;
+  font: 900 clamp(36px, 7vw, 56px) / 1 Inter, sans-serif;
+  letter-spacing: -.03em;
+}
+
+.spot-ring-text span {
+  color: #8DA9B3;
+  font: 600 13px Inter, sans-serif;
+}
+
+@media (max-width: 700px) {
+  .discover-spotlight {
+    min-height: 580px;
+  }
+
+  .spot-slide {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 8px;
+    padding: 62px 18px 18px;
+  }
+
+  .spot-ring {
+    width: 160px;
+  }
+}
+
+/* ---------- Less motion: everything holds still ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .discover-strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .discover-strip-track,
+  .spot-glow,
+  .spot-orbit,
+  .spot-seg.is-current span::after {
+    animation: none;
+  }
+
+  .discover-strip-run[aria-hidden="true"] {
+    display: none;
+  }
+
+  .spot-slide,
+  .spot-word > span,
+  .spot-ring-fill {
+    transition: none;
+  }
+}

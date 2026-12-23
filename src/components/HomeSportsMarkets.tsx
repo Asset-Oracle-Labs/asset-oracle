@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { cloneElement, useRef, useState } from "react";
+import { useDriftRow } from "../hooks/useDriftRow";
 import { ArrowUpRight } from "lucide-react";
 import type { DisplayMarket } from "../pages/HomePage";
 import MatchCard from "./MatchCard";
@@ -12,8 +13,9 @@ import { sportOf } from "../utils/marketGroups";
  * the Markets page. Each match shows as one card, as it did on the Markets page; a tap opens its picks. A market that
  * shown alone gets a plain card that opens the market.
  */
-export default function HomeSportsMarkets({ markets, onOpenMarket }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void }) {
+export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void; drift?: "left" | "right" }) {
   const [openMatchKey, setOpenMatchKey] = useState<string | null>(null);
+  const row = useRef<HTMLDivElement>(null);
   const ordered = [...markets].sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);
   const openMatch = openMatchKey ? groups.find((group) => group.key === openMatchKey) ?? null : null;
@@ -30,10 +32,16 @@ export default function HomeSportsMarkets({ markets, onOpenMarket }: { markets: 
       </article>
     ) })),
   ].sort((a, b) => (Number.isNaN(a.at) ? 1 : Number.isNaN(b.at) ? -1 : a.at - b.at));
+  // Discover (owner, 23 Dec 2026): the row can drift on its own like the other Discover rows; the first cards are drawn
+  // again after the last so it loops without a gap.
+  const cloneCount = useDriftRow(row, { direction: drift ?? "left", enabled: Boolean(drift), itemCount: cards.length, complete: true });
 
   return (
     <div className="markets-section home-sports-markets">
-      <div className="market-grid">{cards.map((card) => card.node)}</div>
+      <div className="market-grid" ref={row}>
+        {cards.map((card) => card.node)}
+        {cards.slice(0, cloneCount).map((card) => cloneElement(card.node, { key: `loop-${String(card.node.key)}` }))}
+      </div>
       {openMatch && <MatchPicks group={openMatch} onClose={() => setOpenMatchKey(null)} />}
     </div>
   );
