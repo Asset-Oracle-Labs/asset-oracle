@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
-import { useAccount, useChainId, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useChainId, useReadContract, useSwitchChain, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import {
   applyAmbassador, getApplicationQuestions, getMyAmbassador, getRewardClaims, submitAmbassadorContent,
   type AmbassadorDashboard, type ApplicationQuestion, type ApplicationStatus, type RewardWeek,
@@ -11,6 +11,9 @@ import {
   claimableNow, daysUntil, formatTokenAmount, lagosDate, LEVEL_LABEL, percentOfBps, progressPercent, REFERRAL_STATE_LABEL,
 } from "../utils/rewards";
 import { chainNameFor, REWARDS_POT_ABI, rewardsPotFor, rewardTokenDecimals } from "../config/rewardsPots";
+import { RewardsPausedNotice } from "../components/RewardsPausedNotice";
+import { REWARDS_PAUSE_TERMS } from "../config/rewardsTerms";
+import "./claimsPage.css";
 
 type Sign = (message: string) => Promise<string>;
 
@@ -101,6 +104,7 @@ function ProgrammeRules() {
         <li>Shares come only from the trading fee on stakes, never from the settlement fee. Real USDT shares start on mainnet and are paid weekly: you claim them from your own wallet 24 hours after each week is posted.</li>
         <li>Each person can be referred only once. Wallets funded from your own wallet, or linked devices, mean removal and the loss of all points.</li>
         <li>Posts and videos earn points only after we approve them. Points track contribution and have no set value.</li>
+        {REWARDS_PAUSE_TERMS.map((line) => <li key={line}>{line}</li>)}
       </ul>
     </details>
   );
@@ -233,6 +237,7 @@ function Earnings({ address, data }: { address: string; data: AmbassadorDashboar
       <h2>Earnings</h2>
       <p>Your share of your referrals' trading fees, worked out every Monday. Each week can be claimed from your own wallet 24 hours after it's posted.</p>
       <p>Last week: <strong>{perChainAmount(data.earnings.thisWeek)}</strong></p>
+      <RewardsPausedNotice address={address} />
       {(weeks ?? []).length === 0 && <p>No earnings yet. {data.status === "TRIAL" ? "The trial earns points only." : ""}</p>}
       {(weeks ?? []).length > 0 && (
         <table className="ambassador-table">
@@ -260,10 +265,15 @@ function ClaimCell({ address, week }: { address: string; week: RewardWeek }) {
   const { switchChain } = useSwitchChain();
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash, query: { enabled: Boolean(hash) } });
+  const paused = useReadContract({
+    address: pot ?? undefined, abi: REWARDS_POT_ABI, functionName: "frozen", args: [address as `0x${string}`], chainId: week.chainId,
+    query: { enabled: Boolean(pot) },
+  });
   if (week.status !== "POSTED") return <span>Being posted</span>;
   if (!claimableNow(week)) return <span>Claimable from {lagosDate(week.claimableFrom)}</span>;
   if (!pot) return <span>Ready</span>;
   if (receipt.isSuccess) return <span role="status">Claimed</span>;
+  if (paused.data === true) return <span>Paused</span>;
   if (!connected || connected.toLowerCase() !== address.toLowerCase()) return <span>Connect this wallet to claim</span>;
   if (chainId !== week.chainId) {
     return <button type="button" className="secondary-button" onClick={() => switchChain({ chainId: week.chainId })}>Switch to {chainNameFor(week.chainId)}</button>;

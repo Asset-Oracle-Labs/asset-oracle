@@ -53,3 +53,16 @@ export function lagosDate(iso: string | null): string {
   if (!iso) return "—";
   return new Date(Date.parse(iso) + 3_600_000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+/** The chains where the rewards pot reports this wallet as paused (frozen). Anything other than a plain true counts as not paused. */
+export function pausedChainIds(reads: { chainId: number; frozen: unknown }[]): number[] {
+  return reads.filter((read) => read.frozen === true).map((read) => read.chainId);
+}
+
+/** What the wallet's owner reads when rewards are paused on one or more chains, or null when nothing is paused. */
+export function rewardsPausedText(chainNames: string[]): string | null {
+  const names = [...new Set(chainNames.filter(Boolean))];
+  if (names.length === 0) return null;
+  const where = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return `Rewards are paused for this wallet on ${where} while we look into it. Your earnings stay yours, and you can claim them as usual once the pause is lifted.`;
+}

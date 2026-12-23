@@ -20,6 +20,14 @@ export function rewardsPotFor(chainId: number): Address | null {
   return value && /^0x[0-9a-fA-F]{40}$/.test(value) ? (value as Address) : null;
 }
 
+/** Every chain with a rewards pot set at build time, with its pot. */
+export function configuredRewardsPots(): { chainId: number; pot: Address }[] {
+  return Object.keys(raw).map(Number).flatMap((chainId) => {
+    const pot = rewardsPotFor(chainId);
+    return pot ? [{ chainId, pot }] : [];
+  });
+}
+
 export function chainNameFor(chainId: number): string {
   return Object.values(PRODUCTION_CHAIN_REGISTRY).find((chain) => chain.chainId === chainId)?.name ?? NETWORK.label;
 }
