@@ -958,7 +958,8 @@ export async function getPointsLeaderboard(season?: "current") {
 
 /** The Leaderboard page (owner, 22 Dec 2026): points this week, this season or all time, optionally on one category's markets. */
 export type BoardPeriod = "week" | "season" | "all";
-export type BoardCategory = "all" | "crypto" | "sports" | "rwa" | "economics" | "weather";
+/** All, Referral (referral points) and On-chain (every other point), owner 22 Dec 2026. */
+export type BoardCategory = "all" | "referral" | "onchain";
 export type PointsBoardRow = {
   rank: number;
   wallet: string;
@@ -1469,8 +1470,16 @@ export type WalletStats = {
   wallet: string; predictions: number; settled: number; wins: number; winRate: number | null; currentStreak: number; bestStreak: number;
   bestCalls: Array<{ marketId: string; question: string; side: "YES" | "NO"; crowdWithYou: number }>;
   categories: Array<{ category: string; settled: number; wins: number }>;
+  /** Each settled result with its market, so My stats can use the Home categories (newer API only). */
+  results?: Array<{ marketId: string; won: boolean; market: StatsResultMarket | null }>;
   badges: Array<{ id: string; label: string; detail: string }>;
   practice: { balance: number; picks: number; settled: number; wins: number };
+};
+export type StatsResultMarket = {
+  question: string; description: string | null; category: string; closesAt: string | null; sport: string | null; origin: string | null;
+  resolutionRule: { sourceId?: string | null; metric?: string | null; query?: Record<string, unknown> | null; refundIfUnchanged?: boolean | null } | null;
+  /** Counted as Community on the site: proposed by people, with a picture or decided by validators. */
+  community: boolean;
 };
 export type PredictorRow = { rank: number; wallet: string; wins: number; settled: number; winRate: number; username?: string | null };
 export type PredictorBoard = { period: "week" | "all"; week: string; weekEndsAt: string; category: string | null; minimumSettled: number; leaderboard: PredictorRow[] };

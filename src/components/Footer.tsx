@@ -19,7 +19,6 @@ const columns: Array<{ title: string; links: FooterLink[] }> = [
     title: "Product",
     links: [
       { label: "Discover", page: "Discover" },
-      { label: "Referrals", page: "Referrals" },
       { label: "Developers", page: "Developers" },
       // The Ambassador page is linked only here, so people who apply came looking for it (owner, 21 Dec 2026).
       { label: "Ambassadors", page: "Ambassador" },

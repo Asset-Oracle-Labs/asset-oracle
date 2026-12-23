@@ -94,3 +94,9 @@
 .market-comments-live.is-on .market-comments-live-dot { background: var(--teal); }
 @media (prefers-reduced-motion: no-preference) { .market-comments-live.is-on .market-comments-live-dot { animation: live-pulse 1.6s ease-in-out infinite; } }
 @keyframes live-pulse { 50% { opacity: 0.35; } }
+/* My stats by Home category (owner, 22 Dec 2026): each category's subcategories as small chips under its row. */
+.stats-category-list li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.stats-category-list li > strong { text-align: right; }
+.stats-subcats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.stats-list .stats-subcat { font-size: .74rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.stats-subcat b { color: var(--text); font-weight: 700; }

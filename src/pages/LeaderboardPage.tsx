@@ -13,7 +13,7 @@ import "./leaderboardPage.css";
 
 /**
  * The Leaderboard (owner, 22 Dec 2026, approved from the preview): This week, This season and All time; a category
- * filter; your own row marked You in its place, or pinned on top when you are outside the list (owner, 22 Dec 2026);
+ * filter (All, Referral, On-chain); your own row marked You in its place, or pinned on top when you are outside the list (owner, 22 Dec 2026);
  * drawn gold, silver and bronze medals for the top 3; arrows for places moved since a week ago;
  * and Last week and Total points columns.
  */
@@ -80,13 +80,13 @@ export default function LeaderboardPage({ address, onBack }: { address?: string;
           <ol className="board-list">
             {pinned && row(pinned, true)}
             {rows.length === 0
-              ? <li className="board-empty"><Trophy size={26} /><p>{category === "all" ? "No points yet for this period." : "No points yet on these markets for this period."}</p></li>
+              ? <li className="board-empty"><Trophy size={26} /><p>{category === "referral" ? "No referral points yet for this period." : category === "onchain" ? "No on-chain points yet for this period." : "No points yet for this period."}</p></li>
               : rows.map((item) => row(item, inList && item.wallet.toLowerCase() === you?.wallet.toLowerCase()))}
           </ol>
         )}
 
       <p className="board-note">
-        Arrows show places gained or lost since a week ago; New means no points then. Weeks start Monday, Lagos time, and a season is a calendar month. {category !== "all" && "A category counts only points earned on its markets. "}Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.
+        Arrows show places gained or lost since a week ago; New means no points then. Weeks start Monday, Lagos time, and a season is a calendar month. {category === "referral" ? "Referral counts only referral points. " : category === "onchain" ? "On-chain counts points from predictions, streaks, Quick Rounds, votes and proposals, without referral points. " : "All is referral and on-chain points together. "}Tiers: Bronze 100, Silver 1,000, Gold 5,000, Diamond 20,000 all-time points.
       </p>
     </section>
   );

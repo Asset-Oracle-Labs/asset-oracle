@@ -1,0 +1,119 @@
+/* The Claims tab under Portfolio (owner, 22 Dec 2026): one summary panel, Ready to claim / Paid tabs with counts,
+   one card per claim with the amount up front, and a short list of paid claims. Theme colours only (light and dark). */
+.claims-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, var(--surface) 0%, var(--secondary) 100%);
+}
+.claims-hero-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.claims-hero-icon {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.claims-hero-title { min-width: 0; flex: 1; }
+.claims-hero-title .eyebrow { display: block; font-size: 0.68rem; letter-spacing: 0.14em; }
+.claims-hero-title h1 { margin: 2px 0 0; font-size: 1.5rem; line-height: 1.1; }
+.claims-refresh {
+  width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); background: var(--secondary); border: 1px solid var(--border);
+}
+.claims-refresh:disabled { opacity: 0.7; cursor: progress; }
+.claims-hero-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.claims-hero-amount { font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.05; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.claims-hero-note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.claims-hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.claims-hero-stats span {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 999px;
+  font-size: 0.8rem; color: var(--muted); background: var(--secondary); border: 1px solid var(--border);
+}
+.claims-hero-stats b { color: var(--text); font-size: 0.92rem; }
+.claims-hero-refreshing { margin: 4px 0 0; font-size: 0.78rem; color: var(--accent); }
+
+.claims-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-top: 14px;
+  border-radius: 16px; background: var(--secondary); border: 1px solid var(--border);
+}
+.claims-tabs button {
+  min-height: 42px; border: 0; border-radius: 12px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 700; font-size: 0.9rem; color: var(--muted); background: transparent;
+}
+.claims-tabs button.is-on { color: var(--background); background: var(--accent); }
+.claims-tab-count {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; font-size: 0.75rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+.claims-tabs button.is-on .claims-tab-count { background: color-mix(in srgb, var(--background) 22%, transparent); }
+
+.claims-section { margin-top: 14px; }
+.claims-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.claim-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.claim-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.claim-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.74rem; font-weight: 700;
+}
+.claim-pill.is-win { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+.claim-pill.is-refund { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.claim-market-id { font-size: 0.75rem; color: var(--muted); }
+.claim-card h3 { margin: 0; font-size: 1rem; line-height: 1.35; color: var(--text); }
+.claim-amount {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border-radius: 14px; background: var(--secondary); border: 1px solid var(--border);
+}
+.claim-amount span { font-size: 0.8rem; color: var(--muted); }
+.claim-amount strong { font-size: 1.35rem; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.claim-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.claim-facts div { min-width: 0; }
+.claim-facts dt { font-size: 0.7rem; color: var(--muted); }
+.claim-facts dd { margin: 2px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.claim-button { width: 100%; min-height: 46px; }
+.claim-manager { font-size: 0.72rem; color: var(--muted); }
+
+.claims-empty {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 28px 18px; border-radius: 18px; background: var(--surface); border: 1px dashed var(--border);
+}
+.claims-empty-icon {
+  width: 52px; height: 52px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.claims-empty h2 { margin: 4px 0 0; font-size: 1.1rem; }
+.claims-empty p { margin: 0; max-width: 420px; font-size: 0.86rem; color: var(--muted); }
+
+.claims-paid-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.claims-paid-row {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+}
+.claims-paid-icon { width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.claims-paid-icon.is-win { color: var(--teal); background: color-mix(in srgb, var(--teal) 14%, transparent); }
+.claims-paid-icon.is-refund { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.claims-paid-what { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.claims-paid-what strong { font-size: 0.9rem; color: var(--text); }
+.claims-paid-what small { font-size: 0.74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.claims-paid-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.claims-paid-right strong { font-size: 0.95rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.claims-paid-right a { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--accent); text-decoration: none; }
+
+@media (max-width: 420px) {
+  .claims-hero { padding: 16px; }
+  .claims-paid-right a { font-size: 0; gap: 0; }
+  .claims-paid-right a svg { width: 14px; height: 14px; }
+}
