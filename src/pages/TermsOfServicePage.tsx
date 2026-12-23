@@ -1,6 +1,7 @@
 import { ArrowLeft, FileText, ShieldAlert } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { SITE } from "../config/site";
+import { REWARDS_PAUSE_TERMS } from "../config/rewardsTerms";
 
 type TermsOfServicePageProps = {
   onBack: () => void;
@@ -90,6 +91,7 @@ const sections: TermsSection[] = [
     title: "10. Referrals and rewards",
     body: [
       "Any referral programme, reward, point, or incentive we offer is discretionary, may have eligibility conditions, and may be changed, paused, or ended at any time. Unless expressly stated in writing, it has no cash value and creates no right to any token, payment, or future benefit. We may withhold or reverse rewards where we reasonably suspect abuse, fraud, or a breach of these Terms.",
+      REWARDS_PAUSE_TERMS.join(" "),
     ],
   },
   {
@@ -182,7 +184,7 @@ export default function TermsOfServicePage({ onBack }: TermsOfServicePageProps) 
         <span className="eyebrow">ASSET ORACLE · PLATFORM POLICIES</span>
         <h1>Terms of Service</h1>
         <p>Please read these terms before using Asset Oracle. They explain {NETWORK.isTestnet ? "the current development status" : "the networks and tokens used"}, wallet and account responsibilities, data and resolution limitations, acceptable use, and key risks of using the platform.</p>
-        <div className="terms-meta"><span>Effective date: 12 December 2026</span><span>Version 1.2 · {NETWORK.isTestnet ? "Testnet" : "Mainnet"}</span></div>
+        <div className="terms-meta"><span>Effective date: 23 December 2026</span><span>Version 1.3 · {NETWORK.isTestnet ? "Testnet" : "Mainnet"}</span></div>
       </div>
 
       <div className="terms-notice" role="note">

@@ -15,6 +15,7 @@ import { useSelectedTransactionContext } from "../config/useSelectedTransactionC
 import { productionChainById } from "../config/productionChainRegistry";
 import { NETWORK } from "../config/network";
 import { describePosition } from "../utils/positionStatus";
+import { RewardsPausedNotice } from "../components/RewardsPausedNotice";
 import "./claimsPage.css";
 
 type AccountPageProps = {
@@ -274,6 +275,7 @@ function AccountPage({
             </div>
           </div>
           {walletConnected && refreshing && !loading && <p className="claims-hero-refreshing" role="status">Refreshing…</p>}
+          {walletConnected && <RewardsPausedNotice address={address} />}
         </div>
       ) : (
         <div className="section-heading">
