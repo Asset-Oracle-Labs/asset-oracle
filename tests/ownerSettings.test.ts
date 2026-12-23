@@ -8,7 +8,7 @@ test("Admin Settings has four groups, with fee wallets apart from ownership", ()
   // Since 23 Dec 2026 the groups are sections of the Admin page's Settings category.
   const admin = readFileSync("src/components/AdminDashboard.tsx", "utf8");
   assert.match(admin, /"fee-wallets": "Fee wallets"/);
-  assert.match(admin, /\{ key: "settings", label: "Settings", sections: \["ownership", "fee-wallets", "fees", "pausing"\] \}/);
+  assert.match(admin, /\{ key: "settings", label: "Settings", sections: \["ownership", "fee-wallets", "fees", "pausing", "security"\] \}/);
   assert.match(admin, /pausing: "control"/);
   // Ownership shows only the transfer of ownership; the fee wallets show under Where fees go.
   assert.match(settings, /group === "ownership"[^]*?<OwnerWalletChangePanel part="ownership" \/>[^]*?group === "fee-wallets"[^]*?<OwnerWalletChangePanel part="fees" \/>/);

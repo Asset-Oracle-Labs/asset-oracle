@@ -7,6 +7,7 @@ import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-r
 import ReferralReviewPanel from "./ReferralReviewPanel";
 import BotActivity from "./BotActivity";
 import OwnerHealthPanel from "./OwnerHealthPanel";
+import OwnerSecurityPanel from "./OwnerSecurityPanel";
 import ChainAdminPanel from "./ChainAdminPanel";
 import OwnerSettingsPanel, { type SettingsGroup } from "./OwnerSettingsPanel";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
@@ -31,7 +32,7 @@ const ADMIN_SECTIONS = [
   "evidence", "validation",
   "health", "chains", "database",
   "referrals", "points", "competition", "ambassadors", "support", "comments",
-  "ownership", "fee-wallets", "fees", "pausing",
+  "ownership", "fee-wallets", "fees", "pausing", "security",
   "settings",
 ] as const;
 type AdminSection = Exclude<typeof ADMIN_SECTIONS[number], "settings">;
@@ -56,16 +57,17 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   "fee-wallets": "Fee wallets",
   fees: "Fees",
   pausing: "Pausing",
+  security: "Security",
 };
 
 // Owner, 23 Dec 2026: the sections are grouped in five categories, each with its own row of sections.
-// Settings will also hold Security once that page is built.
+// Settings also holds Security (owner only): the audit findings and the on-chain controls on every chain.
 const ADMIN_CATEGORIES: { key: string; label: string; sections: AdminSection[] }[] = [
   { key: "market", label: "Market", sections: ["proposals", "automated", "candidates", "publication"] },
   { key: "verify", label: "Verify", sections: ["evidence", "validation"] },
   { key: "status", label: "Status", sections: ["health", "chains", "database"] },
   { key: "approval", label: "Approval", sections: ["referrals", "points", "competition", "ambassadors", "support", "comments"] },
-  { key: "settings", label: "Settings", sections: ["ownership", "fee-wallets", "fees", "pausing"] },
+  { key: "settings", label: "Settings", sections: ["ownership", "fee-wallets", "fees", "pausing", "security"] },
 ];
 
 const SETTINGS_SECTION_GROUP: Partial<Record<AdminSection, SettingsGroup>> = {
@@ -783,6 +785,7 @@ export default function AdminDashboard({
       </>}
       {role === "OWNER" && activeSection === "referrals" && <ReferralReviewPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "health" && <OwnerHealthPanel address={address} authenticate={authenticate} />}
+      {role === "OWNER" && activeSection === "security" && <OwnerSecurityPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "chains" && <ChainAdminPanel address={address} authenticate={authenticate} />}
       {role === "OWNER" && activeSection === "competition" && <CompetitionAdmin />}
       {role === "OWNER" && activeSection === "comments" && <CommentModeration />}
