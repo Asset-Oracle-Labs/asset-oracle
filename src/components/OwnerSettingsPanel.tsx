@@ -4,14 +4,13 @@ import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import OwnerWalletChangePanel from "./OwnerWalletChangePanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
 import { NETWORK } from "../config/network";
-import { useRouteTab } from "../hooks/useRouteTab";
 
 export const SETTINGS_GROUPS = ["ownership", "fees", "fee-wallets", "control"] as const;
-type Group = typeof SETTINGS_GROUPS[number];
-
-const GROUP_LABELS: Record<Group, string> = { ownership: "Ownership", fees: "Fees", "fee-wallets": "Where fees go", control: "Control" };
+export type SettingsGroup = typeof SETTINGS_GROUPS[number];
 
 type Props = {
+  /** Which part to show. The Admin page's Settings category picks it (Ownership, Fee wallets, Fees, Pausing). */
+  group: SettingsGroup;
   address?: string;
   isOwner: boolean;
   authenticate: ComponentProps<typeof OwnerFeesPanel>["authenticate"];
@@ -24,28 +23,16 @@ type Props = {
  *   changing the owner wallet on mainnet).
  * - Fees: every platform fee per chain, and fees credited to this wallet.
  * - Where fees go: each contract's fee wallet, pointing future fees at a new wallet, sending waiting fees on (mainnet).
- * - Control: pausing new markets and stakes.
+ * - Control (shown as Pausing): pausing new markets and stakes.
  * Owner tools need only the owner wallet's sign-in (the owner fingerprint check was removed on 12 Dec 2026).
+ * Since 23 Dec 2026 the four parts are sections of the Admin page's Settings category, so this panel has no tab row
+ * of its own.
  */
-export default function OwnerSettingsPanel({ address, isOwner, authenticate }: Props) {
-  const [group, setGroup] = useRouteTab("admin-settings-group", SETTINGS_GROUPS, "ownership", 2);
+export default function OwnerSettingsPanel({ group, address, isOwner, authenticate }: Props) {
   const ownerWalletChange = !NETWORK.isTestnet && !NETWORK.customChain;
 
   return (
     <section className="owner-settings" aria-label="Settings">
-      <nav className="admin-section-nav owner-settings-nav" aria-label="Settings group">
-        {SETTINGS_GROUPS.map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={item === group ? "primary-button" : "secondary-button"}
-            aria-current={item === group ? "page" : undefined}
-            onClick={() => setGroup(item)}
-          >
-            {GROUP_LABELS[item]}
-          </button>
-        ))}
-      </nav>
 
       {group === "ownership" && <>
         <p className="site-note">Transfer of ownership: contracts handed to this wallet, and moving ownership to a new wallet. A contract waiting for you shows here with an Accept button.</p>
