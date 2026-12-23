@@ -42,13 +42,52 @@ export type ChainSecurity = {
   disputes: Dispute[]; disputeCheck: "ok" | "unsupported" | "failed" | "none"; questionsChecked: number;
   quickRounds: QuickPrice[]; rewardsWeeks: RewardsWeek[];
 };
+export type AttackKind = "unknown_path" | "rate_limited" | "owner_denied" | "bad_signature";
+export type AttackWindow = { total: number; probes: number; addresses: number; byKind: Record<AttackKind, number> };
+/** Blocked scans and attacks counted on the backend (owner, 23 Dec 2026). Addresses arrive only as a short hash. */
+export type AttackSummary = {
+  generatedAt: string; counted: "backend";
+  last24h: AttackWindow; last7d: AttackWindow;
+  hourly: { hour: string; count: number }[];
+  topPaths: { path: string; kind: AttackKind; probe: boolean; count: number }[];
+  busiestAddresses: { address: string; count: number }[];
+};
+
 export type SecurityReport = {
   network: string; checkedAt: string; sample?: boolean;
   findingsSource: "env" | "file" | "none"; findingsError: string | null;
   audit: { reportDate: string; commit: string; verdict: string } | null;
   findings: Finding[]; keyHolders: KeyHolder[]; signOff: SignOffStep[];
   chains: ChainSecurity[];
+  /** Missing on an older backend; null when the counts couldn't be read. */
+  attacks?: AttackSummary | null;
 };
+
+export const ATTACK_KIND_LABEL: Record<AttackKind, string> = {
+  unknown_path: "Paths that don't exist",
+  rate_limited: "Too many requests",
+  owner_denied: "Refused owner sign-ins",
+  bad_signature: "Bad wallet signatures",
+};
+
+/** Pure: the last 24 hours as 24 hourly counts, oldest first, with hours that had none filled in as 0. */
+export function hourlySeries(summary: AttackSummary, now: number): { hour: string; count: number }[] {
+  const byHour = new Map(summary.hourly.map((row) => [Date.parse(row.hour), row.count]));
+  const current = Math.floor(now / 3_600_000) * 3_600_000;
+  return Array.from({ length: 24 }, (_, i) => {
+    const at = current - (23 - i) * 3_600_000;
+    return { hour: new Date(at).toISOString(), count: byHour.get(at) ?? 0 };
+  });
+}
+
+/** Pure: a "Check" line when the last day is well above the week's daily average (and big enough to matter). */
+export function attackAttention(summary: AttackSummary | null | undefined): Attention | null {
+  if (!summary) return null;
+  const day = summary.last24h.total;
+  const average = summary.last7d.total / 7;
+  if (day < 500 || day < 3 * Math.max(average, 1)) return null;
+  return { tone: "warn", text: `${day.toLocaleString("en-US")} blocked requests on the backend in the last 24 hours, about ${Math.round(day / Math.max(average, 1))} times the week's daily average. Nothing was let through; see Blocked scans and attacks below.` };
+}
 
 export type Attention = { tone: "bad" | "warn"; chain?: string; text: string };
 
@@ -108,6 +147,8 @@ export function findingTotals(findings: readonly Finding[]) {
 export function attentionItems(report: SecurityReport, now: number = Date.now()): Attention[] {
   const items: Attention[] = [];
   if (report.findingsError) items.push({ tone: "warn", text: report.findingsError });
+  const attacks = attackAttention(report.attacks);
+  if (attacks) items.push(attacks);
   for (const finding of report.findings) {
     if (finding.severity === "HIGH" && finding.status === "OPEN") {
       items.push({ tone: "bad", text: `${finding.id} is open: ${finding.title}. Mainnet sign-off waits on it.` });
