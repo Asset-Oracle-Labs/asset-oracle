@@ -4,8 +4,9 @@ import { API_BASE_URL } from "../config/env";
 import { formatLagosDeadline } from "../utils/timeSlots";
 import { useScrollEdges } from "../hooks/useScrollEdges";
 import {
-  SEVERITY_ORDER, attentionItems, findingProgress, findingTotals, gatewayState, isResolved, relativeTime, shortAddress,
-  type ChainSecurity, type FindingStatus, type SecurityReport, type Severity,
+  ATTACK_KIND_LABEL, SEVERITY_ORDER, attentionItems, findingProgress, findingTotals, gatewayState, hourlySeries, isResolved,
+  relativeTime, shortAddress, type AttackKind, type AttackSummary, type ChainSecurity, type FindingStatus, type SecurityReport,
+  type Severity,
 } from "../utils/securityAttention";
 import "./OwnerHealthPanel.css";
 import "./OwnerSecurityPanel.css";
@@ -14,7 +15,7 @@ import "./OwnerSecurityPanel.css";
  * Owner-only: Admin → Settings → Security. Read-only. Shows what needs someone now (worked out from everything below),
  * every audit finding with its fix progress, and per chain the controls that protect user funds: owners, pending
  * owners, pauses, agent gateways, pending validator and operator changes, open disputes, Quick Rounds prices and
- * rewards weeks; then the key plan and the path to mainnet sign-off. Nothing here sends a transaction: pausing or
+ * rewards weeks; blocked scans and attacks counted on the backend; then the key plan and the path to mainnet sign-off. Nothing here sends a transaction: pausing or
  * cancelling a change is done from the owner wallet or the guardian key, following the security runbook.
  *
  * `sample` renders without a backend (the design preview does this); the live page never shows sample data.
@@ -111,6 +112,8 @@ export default function OwnerSecurityPanel({ address, authenticate, sample }: {
             </ul>
           )}
         </section>
+
+        {report.attacks !== undefined && <AttackBlock summary={report.attacks} network={report.network} now={now} />}
 
         <section className="owner-health-block">
           <h3>Audit findings</h3>
@@ -301,6 +304,67 @@ function ChainBlock({ chain, now }: { chain: ChainSecurity; now: number }) {
             ))}
           </div>
         </>}
+      </>}
+    </section>
+  );
+}
+
+function AttackBlock({ summary, network, now }: { summary: AttackSummary | null; network: string; now: number }) {
+  if (!summary) {
+    return (
+      <section className="owner-health-block">
+        <h3>Blocked scans and attacks</h3>
+        <p className="site-note">The counts couldn't be read just now. Try Refresh.</p>
+      </section>
+    );
+  }
+  const series = hourlySeries(summary, now);
+  const peak = Math.max(1, ...series.map((point) => point.count));
+  const kinds = Object.keys(ATTACK_KIND_LABEL) as AttackKind[];
+  return (
+    <section className="owner-health-block owner-security-attacks">
+      <h3>Blocked scans and attacks <small>(backend)</small></h3>
+      <p className="site-note">
+        Requests the backend turned away. Nothing here got through. Addresses are kept only as a code, never the address itself.
+        {network === "mainnet" ? " Scans of the website itself show in Cloudflare, under Security, Events." : " The testnet website is a static site on Render, which doesn't count scans."}
+      </p>
+      <div className="account-summary-grid admin-summary-grid owner-security-counts">
+        <article className="account-summary-card"><span>Last 24 hours</span><strong>{summary.last24h.total.toLocaleString("en-US")}</strong><small>{summary.last24h.addresses.toLocaleString("en-US")} addresses</small></article>
+        <article className="account-summary-card"><span>Last 7 days</span><strong>{summary.last7d.total.toLocaleString("en-US")}</strong><small>{summary.last7d.addresses.toLocaleString("en-US")} addresses</small></article>
+        <article className="account-summary-card"><span>Scanner probes, 24 h</span><strong>{summary.last24h.probes.toLocaleString("en-US")}</strong><small>Like /.env or /wp-admin</small></article>
+      </div>
+      <div className="owner-security-hours" role="img" aria-label={`Blocked requests in each of the last 24 hours, up to ${peak} in one hour`}>
+        {series.map((point) => (
+          <span key={point.hour} title={`${formatLagosDeadline(Date.parse(point.hour))}: ${point.count}`} style={{ height: `${Math.max(4, Math.round((point.count / peak) * 100))}%` }} className={point.count === 0 ? "is-empty" : ""} />
+        ))}
+      </div>
+      <p className="site-note owner-security-hours-legend"><span>24 hours ago</span><span>Now</span></p>
+      <h4>By kind</h4>
+      <div className="owner-health-table">
+        <div className="owner-health-row owner-security-attack-row is-head" aria-hidden><span>Kind</span><span>24 hours</span><span>7 days</span></div>
+        {kinds.map((kind) => (
+          <div key={kind} className="owner-health-row owner-security-attack-row">
+            <span>{ATTACK_KIND_LABEL[kind]}</span>
+            <span data-label="24 h">{summary.last24h.byKind[kind].toLocaleString("en-US")}</span>
+            <span data-label="7 days">{summary.last7d.byKind[kind].toLocaleString("en-US")}</span>
+          </div>
+        ))}
+      </div>
+      {summary.topPaths.length > 0 && <>
+        <h4>Most asked for, last 7 days</h4>
+        <div className="owner-health-table">
+          {summary.topPaths.map((row) => (
+            <div key={`${row.kind}-${row.path}`} className="owner-health-row owner-security-attack-row">
+              <span><code>{row.path}</code></span>
+              <span>{row.probe ? <span className="owner-health-pill is-warn">Probe</span> : <small>{ATTACK_KIND_LABEL[row.kind]}</small>}</span>
+              <span>{row.count.toLocaleString("en-US")}</span>
+            </div>
+          ))}
+        </div>
+      </>}
+      {summary.busiestAddresses.length > 0 && <>
+        <h4>Busiest addresses, last 24 hours</h4>
+        <p className="site-note">{summary.busiestAddresses.map((row) => `${row.address} (${row.count.toLocaleString("en-US")})`).join(", ")}</p>
       </>}
     </section>
   );

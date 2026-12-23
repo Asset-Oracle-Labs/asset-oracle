@@ -61,3 +61,15 @@
   .owner-security-key { grid-template-columns: 1fr auto; }
   .owner-security-key > span:nth-child(2), .owner-security-key > span:nth-child(3) { grid-column: 1 / -1; order: 2; }
 }
+
+/* Blocked scans and attacks: 24 hourly bars, then rows by kind and path. */
+.owner-security-hours { display: flex; align-items: flex-end; gap: 2px; height: 72px; margin: 10px 0 2px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; }
+.owner-security-hours > span { flex: 1 1 0; min-width: 2px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.owner-security-hours > span.is-empty { opacity: 0.2; }
+.owner-security-hours-legend { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 0.75rem; }
+.owner-security-attack-row { grid-template-columns: minmax(160px, 1.6fr) 1fr auto; }
+.owner-security-attack-row code { word-break: break-all; }
+@media (max-width: 640px) {
+  .owner-security-attack-row { grid-template-columns: 1fr auto auto; }
+}
+.owner-security-attack-row.is-head { border-style: dashed; color: var(--muted); font-size: 0.8rem; padding-block: 6px; }

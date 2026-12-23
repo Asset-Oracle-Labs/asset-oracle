@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { attentionItems, findingProgress, findingTotals, gatewayState, relativeTime, type ChainSecurity, type ContractState, type SecurityReport } from "../src/utils/securityAttention.ts";
+import { attackAttention, attentionItems, findingProgress, findingTotals, gatewayState, hourlySeries, relativeTime, type ChainSecurity, type ContractState, type SecurityReport } from "../src/utils/securityAttention.ts";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
 const hours = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
@@ -111,4 +111,28 @@ test("Security is an owner-only section under Settings", () => {
   // The panel uses only theme colours, so the Light theme needs nothing new.
   const css = readFileSync("src/components/OwnerSecurityPanel.css", "utf8");
   assert.doesNotMatch(css.replace(/white-space/g, ""), /#[0-9a-fA-F]{3,8}\b|rgba?\(|\b(white|black)\b/);
+});
+
+const attacks = (over: Partial<import("../src/utils/securityAttention.ts").AttackSummary> = {}) => ({
+  generatedAt: hours(0), counted: "backend" as const,
+  last24h: { total: 120, probes: 90, addresses: 14, byKind: { unknown_path: 100, rate_limited: 15, owner_denied: 4, bad_signature: 1 } },
+  last7d: { total: 700, probes: 500, addresses: 60, byKind: { unknown_path: 600, rate_limited: 80, owner_denied: 15, bad_signature: 5 } },
+  hourly: [{ hour: new Date(Math.floor(NOW / 3_600_000) * 3_600_000).toISOString(), count: 9 }],
+  topPaths: [], busiestAddresses: [], ...over,
+});
+
+test("security attention: the hourly view fills the 24 hours, oldest first", () => {
+  const series = hourlySeries(attacks(), NOW);
+  assert.equal(series.length, 24);
+  assert.equal(series[23].count, 9);
+  assert.equal(series[0].count, 0);
+});
+
+test("security attention: a day of blocked requests well above the week's average is worth a check", () => {
+  assert.equal(attackAttention(attacks()), null, "an ordinary day");
+  assert.equal(attackAttention(null), null);
+  const busy = attackAttention(attacks({ last24h: { ...attacks().last24h, total: 2_000 } }));
+  assert.equal(busy?.tone, "warn");
+  assert.match(busy?.text ?? "", /2,000 blocked requests/);
+  assert.ok(attentionItems(report({ attacks: attacks({ last24h: { ...attacks().last24h, total: 2_000 } }) }), NOW).some((item) => /blocked requests/.test(item.text)));
 });
