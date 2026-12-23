@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { MarketGridSkeleton, ValueSkeleton } from "../components/Skeletons";
 import { isAddress, type Address } from "viem";
-import { CheckCircle2, CircleHelp, History, WalletCards, ExternalLink, RefreshCw, Gift, Undo2 } from "lucide-react";
+import { CheckCircle2, CircleHelp, Clock3, History, WalletCards, ExternalLink, RefreshCw, Gift, Undo2 } from "lucide-react";
 import { useChainId, usePublicClient, useWriteContract } from "wagmi";
 import {
   assetOracleMarketManagerAbi,
@@ -99,14 +99,16 @@ function AccountPage({
       (item.outcome === 2 && Number.parseFloat(item.noStake) > 0);
   });
   const completedClaims = history.filter((item) => item.type === "Claimed" || item.type === "Refunded");
-  // Claims shows one summary panel instead of three count cards (owner, 22 Dec 2026): what is ready to claim now,
-  // how many claims are ready and how many were paid. History shows no count cards (owner, 22 Dec 2026).
-  const toFinalize = claimable.filter((item) => Number(item.claimableAmount) === 0).length;
-  const readyTotal = claimable.reduce((sum, item) => {
-    const value = Number.parseFloat(item.claimableAmount);
-    return Number.isFinite(value) ? sum + value : sum;
+  // Payouts are automatic (owner, 23 Dec 2026): after a market settles the bot sends every winner's payout, and
+  // every refund, straight to the wallet (distributePayouts / distributeRefunds). This page shows what is on its way
+  // and what has been paid; claiming by hand is only a fallback for a payout the batch skipped.
+  const sumOf = (values: Array<string | null | undefined>) => values.reduce((sum, value) => {
+    const number = Number.parseFloat(value ?? "");
+    return Number.isFinite(number) ? sum + number : sum;
   }, 0);
-  const readyTotalLabel = readyTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  const money = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  const readyTotal = sumOf(claimable.map((item) => item.claimableAmount));
+  const paidTotal = sumOf(completedClaims.map((item) => item.amount));
 
   async function handleClaim(position: WalletPositionRecord) {
     if (!address || !publicClient) {
@@ -249,25 +251,28 @@ function AccountPage({
           <div className="claims-hero-top">
             <span className="claims-hero-icon" aria-hidden="true"><WalletCards size={22} /></span>
             <div className="claims-hero-title">
-              <span className="eyebrow">YOUR REWARDS</span>
+              <span className="eyebrow">PAID AUTOMATICALLY</span>
               <h1>Claims</h1>
             </div>
             {walletConnected && (
-              <button className="claims-refresh" type="button" onClick={() => { void onRetry(); }} disabled={refreshing} aria-label={refreshing ? "Refreshing your claims" : "Refresh your claims"} title="Refresh">
+              <button className="claims-refresh" type="button" onClick={() => { void onRetry(); }} disabled={refreshing} aria-label={refreshing ? "Refreshing your payouts" : "Refresh your payouts"} title="Refresh">
                 <RefreshCw size={17} className={refreshing ? "refresh-action-spinning" : ""} />
               </button>
             )}
           </div>
-          <span className="claims-hero-label">Ready to claim</span>
-          <strong className="claims-hero-amount">{!walletConnected ? "—" : loading ? <ValueSkeleton /> : readyTotalLabel}</strong>
-          <p className="claims-hero-note">Winnings and refunds from settled markets. Claiming sends them to your wallet.</p>
-          {walletConnected && (
-            <div className="claims-hero-stats">
-              <span><b>{loading ? "…" : claimable.length}</b> ready</span>
-              <span><b>{loading ? "…" : completedClaims.length}</b> paid so far</span>
-              {toFinalize > 0 && <span><b>{toFinalize}</b> to finalize</span>}
+          <p className="claims-hero-note">There's nothing to claim by hand. When a market settles, winnings and refunds are sent to your wallet automatically.</p>
+          <div className="claims-hero-figures">
+            <div className="claims-figure">
+              <span>On the way</span>
+              <strong>{!walletConnected ? "—" : loading ? <ValueSkeleton /> : money(readyTotal)}</strong>
+              <small>{!walletConnected ? "Connect your wallet" : loading ? "Loading…" : `${claimable.length} ${claimable.length === 1 ? "payout" : "payouts"} being sent`}</small>
             </div>
-          )}
+            <div className="claims-figure">
+              <span>Paid to you</span>
+              <strong>{!walletConnected ? "—" : loading ? <ValueSkeleton /> : money(paidTotal)}</strong>
+              <small>{!walletConnected ? "Connect your wallet" : loading ? "Loading…" : `${completedClaims.length} ${completedClaims.length === 1 ? "payout" : "payouts"} so far`}</small>
+            </div>
+          </div>
           {walletConnected && refreshing && !loading && <p className="claims-hero-refreshing" role="status">Refreshing…</p>}
         </div>
       ) : (
@@ -304,7 +309,7 @@ function AccountPage({
           {actionError && <p className="wallet-message" role="alert">{actionError}</p>}
 
           {isClaims && <div className="claims-tabs" role="tablist" aria-label="Claims sections">
-            <button type="button" role="tab" aria-selected={activeAccountSection === "primary"} className={activeAccountSection === "primary" ? "is-on" : ""} onClick={() => setActiveAccountSection("primary")}>Ready to claim <span className="claims-tab-count">{claimable.length}</span></button>
+            <button type="button" role="tab" aria-selected={activeAccountSection === "primary"} className={activeAccountSection === "primary" ? "is-on" : ""} onClick={() => setActiveAccountSection("primary")}>On the way <span className="claims-tab-count">{claimable.length}</span></button>
             <button type="button" role="tab" aria-selected={activeAccountSection === "secondary"} className={activeAccountSection === "secondary" ? "is-on" : ""} onClick={() => setActiveAccountSection("secondary")}>Paid <span className="claims-tab-count">{completedClaims.length}</span></button>
           </div>}
           {isClaims ? (
@@ -313,8 +318,8 @@ function AccountPage({
               {claimable.length === 0 && !loading ? (
                 <div className="claims-empty">
                   <span className="claims-empty-icon" aria-hidden="true"><Gift size={24} /></span>
-                  <h2>Nothing to claim right now</h2>
-                  <p>When a market you won settles, or a market you joined is cancelled, it shows up here ready to claim. Losing predictions are not shown.</p>
+                  <h2>Nothing on the way right now</h2>
+                  <p>When a market you won settles, or a market you joined is cancelled, its payout shows here until it reaches your wallet. You don't need to do anything.</p>
                 </div>
               ) : (
                 <div className="claims-list">
@@ -341,12 +346,15 @@ function AccountPage({
                         <div><dt>NO stake</dt><dd>{item.noStake}</dd></div>
                         <div><dt>Result</dt><dd>{view.outcomeLabel}</dd></div>
                       </dl>
+                      <p className="claim-status"><Clock3 size={14} aria-hidden="true" /> Being sent to your wallet automatically</p>
                       {canClaim && (
-                        <button className="primary-button claim-button" type="button" disabled={busyMarketKey !== null} onClick={() => void handleClaim(item)}>
-                          {busyMarketKey === itemKey ? "Confirming…" : item.status === 3 ? "Claim payout" : "Claim refund"}
-                        </button>
+                        <div className="claim-fallback">
+                          <span>Still not in your wallet after a while?</span>
+                          <button className="text-action" type="button" disabled={busyMarketKey !== null} onClick={() => void handleClaim(item)}>
+                            {busyMarketKey === itemKey ? "Confirming in your wallet…" : "Collect it yourself"}
+                          </button>
+                        </div>
                       )}
-                      <small className="claim-manager">Contract {itemManagerAddress === "unknown" ? "unavailable" : `${itemManagerAddress.slice(0, 8)}…${itemManagerAddress.slice(-6)}`}</small>
                     </article>
                     );
                   })}
@@ -357,8 +365,8 @@ function AccountPage({
               {completedClaims.length === 0 ? (
                 <div className="claims-empty">
                   <span className="claims-empty-icon" aria-hidden="true"><CheckCircle2 size={24} /></span>
-                  <h2>No claims paid yet</h2>
-                  <p>Claims and refunds you collect show up here with a link to the transaction.</p>
+                  <h2>No payouts yet</h2>
+                  <p>Winnings and refunds sent to your wallet show up here, each with a link to its transaction.</p>
                 </div>
               ) : (
                 <ul className="claims-paid-list">
@@ -366,7 +374,7 @@ function AccountPage({
                     <li className="claims-paid-row" key={item.transactionHash + item.type + item.marketId}>
                       <span className={`claims-paid-icon ${item.type === "Refunded" ? "is-refund" : "is-win"}`} aria-hidden="true">{item.type === "Refunded" ? <Undo2 size={16} /> : <CheckCircle2 size={16} />}</span>
                       <span className="claims-paid-what">
-                        <strong>{item.type === "Refunded" ? "Refund paid" : "Claim paid"}</strong>
+                        <strong>{item.type === "Refunded" ? "Refund paid" : "Winnings paid"}</strong>
                         <small>Market #{item.marketId} · {formatTimestamp(item.timestamp)}</small>
                       </span>
                       <span className="claims-paid-right">

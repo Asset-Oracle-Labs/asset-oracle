@@ -194,14 +194,14 @@ export default function ReferralsPage({
           </div>
         )}
         <div className="referral-link-field">
-          <span>{referralLink || (address ? `${address.slice(0, 8)}…${address.slice(-6)} · No link yet` : "Connect your wallet to get started")}</span>
+          <span>{referralLink || (address ? `${address.slice(0, 8)}…${address.slice(-6)} · No link yet` : "Connect your wallet to create your unique link")}</span>
           {referralLink ? (
             <button className="referral-copy-button" type="button" onClick={() => { void copyReferralLink(); }} aria-label="Copy referral link">
               <Copy size={16} /><span>{copyMessage === "Referral link copied." ? "Copied" : "Copy link"}</span>
             </button>
           ) : (
             !address
-              ? <span className="referral-link-status" role="status">Connect your wallet to create your unique link</span>
+              ? null
               : teamRole
                 ? <span className="referral-link-status" role="status">Team wallets don't get referral links</span>
                 : <button className="referral-copy-button" type="button" onClick={onGetReferralLink} disabled={actionLoading}>
