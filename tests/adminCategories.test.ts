@@ -10,7 +10,7 @@ test("Owner Admin groups its sections in Market, Verify, Status, Approval and Se
     ["Verify", ["evidence", "validation"]],
     ["Status", ["health", "chains", "database"]],
     ["Approval", ["referrals", "points", "competition", "ambassadors", "support", "comments"]],
-    ["Settings", ["ownership", "fee-wallets", "fees", "pausing"]],
+    ["Settings", ["ownership", "fee-wallets", "fees", "pausing", "security"]],
   ];
   for (const [label, sections] of expected) {
     const list = sections.map((section) => `"${section}"`).join(", ");
