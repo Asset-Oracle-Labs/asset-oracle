@@ -7,6 +7,7 @@ import { friendlyError } from "../utils/friendlyError";
 import BotRefundSetup from "./BotRefundSetup";
 import { safeHttpUrl } from "../utils/safeUrl";
 import { useQueryTab } from "../hooks/useRouteTab";
+import { readinessOf, type EvidenceStatus, type Readiness } from "../utils/evidenceReadiness";
 
 const EVIDENCE_TABS = ["collect", "notready", "collected"] as const;
 
@@ -18,9 +19,6 @@ type Props = {
 
 /** Used only if the server's own end-of-window time is not available yet. */
 const BOT_GRACE_MS = 2 * 3_600_000;
-
-/** What the bot reports for each market: stored evidence, why the last attempt failed, and when it stops trying. */
-type EvidenceStatus = { proposalId: string; hasEvidence: boolean; lastAttemptedAt: string | null; lastError: string | null; windowEndsAt: string };
 
 function providerLabel(value: string) {
   const labels: Record<string, string> = {
@@ -58,24 +56,6 @@ function readableValue(value: unknown): string {
     return Object.keys(record).length ? "Data received" : "No data returned";
   }
   return "Unavailable";
-}
-
-type Readiness = "human" | "checking" | "collected" | "ready" | "not-ready";
-
-/** Evidence can only be collected once the market's observation time has passed, and only from a data provider. */
-function readinessOf(proposal: StoredMarketProposal, evidence: ProviderMarketEvidence[] | undefined, now: number, status?: EvidenceStatus): Readiness {
-  if (proposal.resolutionRule.sourceId.trim().toLowerCase() === "human-validation") return "human";
-  if (status?.hasEvidence || (evidence && evidence.length > 0)) return "collected";
-  if (evidence === undefined && !status) return "checking";
-  const observation = Date.parse(proposal.resolutionRule.observationTime);
-  if (Number.isFinite(observation) && observation > now) return "not-ready";
-  if (status) {
-    // The bot's time is over: the owner takes over, so it stays in "To collect".
-    if (now > Date.parse(status.windowEndsAt)) return "ready";
-    // The bot tried and the provider has no result yet: it waits here until the next try.
-    if (status.lastError) return "not-ready";
-  }
-  return "ready";
 }
 
 function formatWhen(value: string): string {
@@ -185,7 +165,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
   }
 
   const approved = proposals.filter((proposal) => proposal.status === "APPROVED");
-  const groups: Record<Readiness, StoredMarketProposal[]> = { ready: [], "not-ready": [], collected: [], checking: [], human: [] };
+  const groups: Record<Readiness, StoredMarketProposal[]> = { ready: [], "not-ready": [], collected: [], checking: [], human: [], finished: [] };
   for (const proposal of approved) groups[readinessOf(proposal, evidenceByProposal[proposal.id], now, statusById[proposal.id])].push(proposal);
   // After the bot's window ends (the server says when), these markets need the owner.
   const resolutionPassed = (proposal: StoredMarketProposal) => {
@@ -298,6 +278,7 @@ export default function ProviderEvidenceCollectionPanel({ address, signMessage, 
                 {active.items.length === 0
                   ? <div className="empty-state"><p>{active.empty}</p></div>
                   : <div className="market-grid admin-proposal-grid">{active.items.map((proposal) => renderCard(proposal, readinessOf(proposal, evidenceByProposal[proposal.id], now, statusById[proposal.id]) === "checking" ? "checking" : active.kind))}</div>}
+                {groups.finished.length > 0 && <p className="market-description">{groups.finished.length} {groups.finished.length === 1 ? "market is" : "markets are"} already settled or refunded on chain without stored evidence, so there is nothing left to collect.</p>}
                 {groups.human.length > 0 && <p className="market-description">{groups.human.length} approved {groups.human.length === 1 ? "market is" : "markets are"} decided by validators from their own research, so there is no provider evidence to collect.</p>}
               </>
             );
