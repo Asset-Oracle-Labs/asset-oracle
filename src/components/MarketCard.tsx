@@ -10,8 +10,10 @@ import MatchBanner, { getMatchIdentity } from "./MatchBanner";
 import MarketDataPanel, { getDataPanelModel } from "./MarketDataPanel";
 import RegionalCard from "./RegionalCard";
 import GenesisCard from "./GenesisCard";
+import AssetChainCard from "./AssetChainCard";
 import { appFlowModelOf } from "../utils/appFlow";
 import { genesisCardModel } from "../utils/genesisCard";
+import { assetChainCardModel } from "../utils/assetChainCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
@@ -236,6 +238,19 @@ export default function MarketCard({ market, index: categoryIndex, mini = false,
       <article className="genesis-card" data-kind={genesisModel.kind} key={market.id} role="button" tabIndex={0} onClick={open}
         onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
         <GenesisCard model={genesisModel} market={market} status={status} closes={formatClosingDateTime(market.closesAt)}
+          onPick={status !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
+      </article>
+    );
+  }
+  // Markets about the Asset Chain blockchain itself (owner, 25 Dec 2026): the blue Asset Chain card with its logo.
+  const assetChainModel = mini ? null : assetChainCardModel(market.resolutionRule as Parameters<typeof assetChainCardModel>[0]);
+  if (assetChainModel) {
+    const open = () => settledMarketIds.has(market.id) ? onVerify(market) : onOpenMarket(market);
+    const status = cardStatus(market, liveMarketIds, settledMarketIds);
+    return (
+      <article className="genesis-card asset-chain-card" data-kind={assetChainModel.kind} key={market.id} role="button" tabIndex={0} onClick={open}
+        onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }}>
+        <AssetChainCard model={assetChainModel} market={market} status={status} closes={formatClosingDateTime(market.closesAt)}
           onPick={status !== "OPEN" ? undefined : (side) => onOpenMarket(market, side)} />
       </article>
     );
