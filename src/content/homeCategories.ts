@@ -217,22 +217,64 @@ function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Weather tabs (owner, 22 Dec 2026). Open-Meteo temperature markets are Temperature and its sea-wave markets
- * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); rain, air quality, rivers and wildfires (NASA FIRMS)
- * are Climate; USGS earthquakes are Earthquake.
+ * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); rain, air quality and rivers are Climate; USGS
+ * earthquakes are Earthquake; wildfires (NASA FIRMS) are Fire (owner, 24 Dec 2026).
  */
-type WeatherKind = "temperature" | "climate" | "earthquake" | "wave";
+type WeatherKind = "temperature" | "climate" | "earthquake" | "wave" | "fire";
 function weatherKindOf(market: HomeCategoryMarket): WeatherKind | null {
   if (market.category !== "Regional") return null;
   const source = sourceOf(market);
   const kind = queryText(market, "kind");
   if (source === "usgs") return "earthquake";
-  if (source === "nasa-firms") return "climate";
+  // Fire (owner, 24 Dec 2026): wildfire markets (NASA FIRMS) have their own tab, out of Climate.
+  if (source === "nasa-firms") return "fire";
   if (source !== "open-meteo") return null;
   if (kind.startsWith("temperature") || /\b(temperature|hotter|colder|heat)\b/.test(wordingOf(market)) && !kind) return "temperature";
   if (kind.startsWith("wave") || /\bwaves?\b/.test(wordingOf(market)) && !kind) return "wave";
   return "climate";
 }
 const isWeatherMarket = (market: HomeCategoryMarket) => weatherKindOf(market) !== null;
+
+/**
+ * Soccer competitions (owner, 24 Dec 2026): Sports > Soccer has a tab for each competition with live markets, in this
+ * order. A match market carries its competition's name (query.competition) and, from Highlightly, its key
+ * (query.competitionKey); a market with neither goes under Other.
+ */
+export const SOCCER_COMPETITIONS: ReadonlyArray<{ key: string; label: string; pattern: RegExp }> = [
+  { key: "premier-league", label: "Premier League", pattern: /^(english )?premier league$/ },
+  { key: "champions-league", label: "Champions League", pattern: /^(uefa )?champions league$/ },
+  { key: "europa", label: "Europa League", pattern: /^(uefa )?europa league$/ },
+  { key: "conference", label: "Conference League", pattern: /^(uefa )?(europa )?conference league$/ },
+  { key: "fa-cup", label: "FA Cup", pattern: /^(the |england )?fa cup$/ },
+  { key: "la-liga", label: "La Liga", pattern: /^(primera division|la ?liga|laliga)$/ },
+  { key: "serie-a", label: "Serie A", pattern: /^serie a$/ },
+  { key: "bundesliga", label: "Bundesliga", pattern: /^bundesliga$/ },
+  { key: "ligue-1", label: "Ligue 1", pattern: /^ligue 1$/ },
+  { key: "eredivisie", label: "Eredivisie", pattern: /^eredivisie$/ },
+  { key: "primeira-liga", label: "Primeira Liga", pattern: /^primeira liga$/ },
+  { key: "brasileirao", label: "Brasileirão", pattern: /^campeonato brasileiro|^brasileir/ },
+  { key: "npfl", label: "NPFL", pattern: /^(npfl|nigeria premier football league|nigeria professional football league)$/ },
+  { key: "caf-cl", label: "CAF Champions League", pattern: /^caf champions league$/ },
+  { key: "world-cup", label: "World Cup", pattern: /world cup$/ },
+  { key: "euros", label: "Euros", pattern: /^(uefa )?european championship$|^euro \d{4}$/ },
+];
+const OTHER_SOCCER = { key: "other", label: "Other" } as const;
+
+/** Pure: the key of a soccer market's competition (see SOCCER_COMPETITIONS), or "other". */
+export function soccerCompetitionOf(market: HomeCategoryMarket): string {
+  const key = queryText(market, "competitionKey");
+  if (key && SOCCER_COMPETITIONS.some((item) => item.key === key)) return key;
+  const name = queryText(market, "competition").replace(/\s+/g, " ").trim();
+  return SOCCER_COMPETITIONS.find((item) => item.pattern.test(name))?.key ?? OTHER_SOCCER.key;
+}
+
+/** Pure: the Soccer competition tabs for these markets, in SOCCER_COMPETITIONS order, only those with a market. */
+export function soccerCompetitionTabs(markets: readonly HomeCategoryMarket[]): HomeSubcategory[] {
+  const present = new Set(markets.map(soccerCompetitionOf));
+  return [...SOCCER_COMPETITIONS, OTHER_SOCCER]
+    .filter((item) => present.has(item.key))
+    .map((item) => ({ key: item.key, label: item.label, matches: (market: HomeCategoryMarket) => soccerCompetitionOf(market) === item.key }));
+}
 
 /** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
 function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
@@ -294,6 +336,7 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: "climate", label: "Climate", matches: (market) => weatherKindOf(market) === "climate" },
     { key: "earthquake", label: "Earthquake", matches: (market) => weatherKindOf(market) === "earthquake" },
     { key: "wave", label: "Wave", matches: (market) => weatherKindOf(market) === "wave" },
+    { key: "fire", label: "Fire", matches: (market) => weatherKindOf(market) === "fire" },
   ] },
   // Community: markets people proposed, decided by validators or carrying the proposer's picture, in any category.
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },
