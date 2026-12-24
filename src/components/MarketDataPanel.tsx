@@ -50,12 +50,8 @@ export type DataPanelModel = {
   formatValue: (value: number) => string;
   /** The value at listing, when known: the card then shows the price now as its big number. */
   listingValue?: number;
-  gauge?: {
-    nowPos: number;
-    targetPos: number;
-    nowText: string;
-    targetText: string;
-  };
+  /** True when the big number is the value at listing, so the target is not the headline. */
+  listingHeadline?: boolean;
   targetText: string;
   /** The label over the live figure, when it is not the market's own figure ("Price now" on a volume card). */
   nowLabel?: string;
@@ -298,20 +294,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
     ...(activityMove ? { nowLabel: "Price now" } : {}),
   };
 
-  if (snapshot && !activityMove) {
-    // The track is as wide as the gap on either side of the two values, so "now" and the target sit apart.
-    const gap = Math.abs(target - snapshot.value);
-    const low = Math.min(target, snapshot.value) - gap;
-    const high = Math.max(target, snapshot.value) + gap;
-    const position = (value: number) => (gap === 0 ? 50 : ((value - low) / (high - low)) * 100);
-    const delta = snapshot.value !== 0 ? ((target - snapshot.value) / Math.abs(snapshot.value)) * 100 : null;
-    model.gauge = {
-      nowPos: position(snapshot.value),
-      targetPos: position(target),
-      nowText: format(snapshot.value),
-      targetText: delta === null ? targetText : `${targetText} (${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%)`,
-    };
-  }
+  if (snapshot && !activityMove) model.listingHeadline = true;
   return model;
 }
 
@@ -460,10 +443,11 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const change = trend ? trendChangePercent(trend) : undefined;
   const up = (change ?? 0) >= 0;
   const now = trend?.[trend.length - 1];
-  // With a chart the big number is the latest real value. The target moves to the gauge when there is a listing value,
-  // and to a line under the chart when there is not (an AssetClaw token whose listing median could not be read).
+  // With a chart the big number is the latest real value. When the headline was the target, the target moves to a line
+  // under the chart (an AssetClaw token whose listing median could not be read). A card with a listing value shows no
+  // price bar under the chart (owner, 24 Dec 2026): the question already names the target.
   const showNow = now !== undefined;
-  const targetLine = showNow && !model.gauge ? model.headline : null;
+  const targetLine = showNow && !model.listingHeadline ? model.headline : null;
   const headline = showNow ? { label: model.nowLabel ?? "Now", value: model.formatValue(now) } : model.headline;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
@@ -503,22 +487,6 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
       {targetLine && (
         <div className="data-panel-gauge-labels">
           <span>{targetLine.label} <b>{targetLine.value}</b></span>
-        </div>
-      )}
-      {model.gauge && (
-        <div className="data-panel-gauge" role="img" aria-label={`At listing ${model.gauge.nowText}, target ${model.gauge.targetText}`}>
-          <div className="data-panel-track">
-            <span
-              className="data-panel-fill"
-              style={{ left: `${Math.min(model.gauge.nowPos, model.gauge.targetPos)}%`, width: `${Math.abs(model.gauge.targetPos - model.gauge.nowPos)}%` }}
-            />
-            <span className="data-panel-now" style={{ left: `${model.gauge.nowPos}%` }} />
-            <span className="data-panel-target" style={{ left: `${model.gauge.targetPos}%` }} />
-          </div>
-          <div className="data-panel-gauge-labels">
-            <span>At listing <b>{model.gauge.nowText}</b></span>
-            <span>Target <b>{model.gauge.targetText}</b></span>
-          </div>
         </div>
       )}
     </div>

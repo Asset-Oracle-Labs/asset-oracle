@@ -321,16 +321,6 @@
     background: rgba(255, 122, 142, 0.182);
     color: #B30F27
 }
-:root[data-theme="light"] .data-panel-track {
-    background: rgba(11, 31, 42, 0.078)
-}
-:root[data-theme="light"] .data-panel-now {
-    border: 2px solid var(--background, #D4DADD);
-    background: #FFFFFF
-}
-:root[data-theme="light"] .data-panel-target {
-    box-shadow: 0 0 8px var(--accent, rgba(9, 194, 220, 0.5))
-}
 :root[data-theme="light"] .data-panel-gauge-labels {
     color: var(--muted, #5B6B73)
 }
@@ -1687,12 +1677,6 @@
 }
 :root[data-theme="light"] .market-theme .data-panel-value strong {
     color: #0B1F2A
-}
-:root[data-theme="light"] .market-theme .data-panel-track {
-    background: rgba(11, 31, 42, 0.18)
-}
-:root[data-theme="light"] .market-theme .data-panel-now {
-    border-color: #D4DADD
 }
 :root[data-theme="light"] .market-theme .data-panel-spark {
     filter: drop-shadow(0 4px 10px rgba(11, 31, 42, 0.055))
