@@ -22,6 +22,7 @@ import "./motion.css";
 import "./compactCards.css";
 import "./spacing.css";
 import { installDepthEffects } from "./ui/depth";
+import { installTabRowMarquee } from "./ui/tabRowMarquee";
 import { isServerWaking } from "./markets/marketApi";
 import { legacyMarketsRedirect, withQuery } from "./utils/legacyMarketsRoutes";
 import { OPEN_IN_WALLET_EVENT } from "./components/ConnectWalletSheet";
@@ -98,6 +99,8 @@ if ("serviceWorker" in navigator) {
 }
 // Milestone 5: opened from the Telegram bot's menu button? Tell Telegram we are ready and use the full height.
 installTapRipple();
+// Tab rows too long for the screen move on their own, in a loop, so people see there are more tabs (owner, 24 Dec 2026).
+installTabRowMarquee();
 const root = createRoot(rootElement);
 
 function renderApp() {

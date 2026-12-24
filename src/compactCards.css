@@ -462,3 +462,8 @@ h1, h2, h3, h1 *, h2 *, h3 * {
 @media (max-width: 360px) {
   .proposal-section-tabs.responsive-section-tabs-row > * { font-size: 12px !important; padding: 8px 6px !important; }
 }
+
+/* Tab rows that move on their own (owner, 24 Dec 2026; ui/tabRowMarquee): while a row loops, snapping and smooth
+   scrolling are off, or they would pull it back on every step. */
+.tab-marquee.tab-marquee { scroll-snap-type: none !important; scroll-behavior: auto !important; }
+.tab-marquee.tab-marquee > * { scroll-snap-align: none !important; }

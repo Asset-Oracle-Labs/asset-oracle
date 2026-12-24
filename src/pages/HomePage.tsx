@@ -97,7 +97,7 @@ function HomeSubcategoryStrip({ category, tabs, active, onSelect }: { category: 
   const [rowRef, edges] = useScrollEdges<HTMLElement>(tabs.length);
   if (tabs.length === 0) return null;
   return (
-    <nav ref={rowRef} className={`home-category-strip home-subcategory-strip ${edges}`} aria-label={`${category.label} subcategories`}>
+    <nav ref={rowRef} className={`home-category-strip home-subcategory-strip home-subcategory-strip--${category.key} ${edges}`} aria-label={`${category.label} subcategories`}>
       {tabs.map((sub) => (
         <button
           key={sub.key}
