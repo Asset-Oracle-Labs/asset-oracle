@@ -205,7 +205,11 @@
 :root:not(#_) .market-card[data-look] .data-panel-source,
 :root:not(#_) .market-card[data-look] .data-panel-names span,
 :root:not(#_) .market-card[data-look] .data-panel-value small,
-:root:not(#_) .market-card[data-look] .data-panel-gauge-labels { color: var(--lk-quiet); }
+:root:not(#_) .market-card[data-look] .data-panel-gauge-labels,
+:root:not(#_) .market-card[data-look] .data-panel-target-foot { color: var(--lk-quiet); }
+:root:not(#_) .market-card[data-look] .data-panel-target-label { color: var(--lk-copy); }
+:root:not(#_) .market-card[data-look] .data-panel-target-line { stroke: var(--lk-copy); }
+:root:not(#_) .market-card[data-look] .data-panel-target-start { border-color: var(--lk-copy); }
 
 /* ---------- Community: the picture banner, with one picture or two ---------- */
 :root:not(#_) .market-card[data-look="community"] .community-banner,

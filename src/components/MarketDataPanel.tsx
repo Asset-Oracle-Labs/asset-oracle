@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { targetChart, targetComparison, TARGET_CHART_HEIGHT, TARGET_CHART_WIDTH, type TargetChart, type TargetComparison } from "../utils/targetChart";
 import "./MarketDataPanel.css";
 import { API_BASE_URL } from "../config/env";
 import {
@@ -52,6 +53,11 @@ export type DataPanelModel = {
   listingValue?: number;
   /** True when the big number is the value at listing, so the target is not the headline. */
   listingHeadline?: boolean;
+  /**
+   * The target as a number in the chart's own unit, with the market's comparison, when the card can draw it on its
+   * chart (not for volume or trades markets, whose chart is the token's price, nor a median move with no listing).
+   */
+  chartTarget?: { value: number; comparison: TargetComparison };
   targetText: string;
   /** The label over the live figure, when it is not the market's own figure ("Price now" on a volume card). */
   nowLabel?: string;
@@ -295,6 +301,10 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   };
 
   if (snapshot && !activityMove) model.listingHeadline = true;
+  const chartComparison = targetComparison(rule.comparison);
+  if (chartComparison && !activityMove && !(medianMove && !snapshot) && Number.isFinite(target)) {
+    model.chartTarget = { value: target, comparison: chartComparison };
+  }
   return model;
 }
 
@@ -401,6 +411,44 @@ function Sparkline({ values, color, label }: { values: number[]; color: string; 
   );
 }
 
+/** The mini chart: price line, dashed target line, open start dot and a live dot coloured for the side ahead. */
+function TargetChartView({ chart, color, targetText, openedText, label }: {
+  chart: TargetChart; color: string; targetText: string; openedText: string | null; label: string;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const h = TARGET_CHART_HEIGHT;
+  const pct = (y: number) => `${((y / h) * 100).toFixed(2)}%`;
+  // The target's label sits under the dashed line in the top half of the chart and over it in the bottom half.
+  const labelStyle = chart.targetY < h / 2 ? { top: `calc(${pct(chart.targetY)} + 3px)` } : { bottom: `calc(${pct(h - chart.targetY)} + 3px)` };
+  const leader = chart.leader;
+  return (
+    <div className="data-panel-target-chart">
+      <div className="data-panel-target-plot">
+        <svg viewBox={`0 0 ${TARGET_CHART_WIDTH} ${h}`} preserveAspectRatio="none" role="img" aria-label={label}>
+          <defs>
+            <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity="0.35" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={chart.area} fill={`url(#${uid}-fill)`} />
+          <path d={chart.line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <line className="data-panel-target-line" x1="0" x2={TARGET_CHART_WIDTH} y1={chart.targetY} y2={chart.targetY} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span className="data-panel-target-start" style={{ top: pct(chart.startY) }} aria-hidden="true" />
+        <span className={`data-panel-target-live${leader ? ` is-${leader}` : ""}`} style={{ top: pct(chart.endY) }} aria-hidden="true" />
+        <span className="data-panel-target-label" style={labelStyle}>Target {targetText}</span>
+      </div>
+      {(openedText || leader) && (
+        <div className="data-panel-target-foot">
+          <span>{openedText ? `Opened ${openedText}` : ""}</span>
+          {leader && <b className={`is-${leader}`}>{leader === "yes" ? "Yes ahead now" : "No ahead now"}</b>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 type PanelProps = {
   model: DataPanelModel;
   /** The logo or flag, when there is one. */
@@ -447,7 +495,10 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   // under the chart (an AssetClaw token whose listing median could not be read). A card with a listing value shows no
   // price bar under the chart (owner, 24 Dec 2026): the question already names the target.
   const showNow = now !== undefined;
-  const targetLine = showNow && !model.listingHeadline ? model.headline : null;
+  // Mini chart, version 3 (owner, 24 Dec 2026): the chart carries the target as a dashed line, so the card needs
+  // no separate target line under it.
+  const chart = trend && model.chartTarget ? targetChart(trend, model.chartTarget.value, model.chartTarget.comparison) : null;
+  const targetLine = showNow && !chart && !model.listingHeadline ? model.headline : null;
   const headline = showNow ? { label: model.nowLabel ?? "Now", value: model.formatValue(now) } : model.headline;
   return (
     <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
@@ -477,7 +528,16 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           )}
         </span>
       </div>
-      {trend && (
+      {chart && model.chartTarget && (
+        <TargetChartView
+          chart={chart}
+          color={up ? "#46e39a" : "#ff7a8e"}
+          targetText={model.formatValue(model.chartTarget.value)}
+          openedText={model.listingValue !== undefined && model.listingHeadline ? model.formatValue(model.listingValue) : null}
+          label={`${model.title}: ${fetchedTrend?.window === "1h" ? "last hour, live from" : "last 24 hours, from"} ${fetchedTrend?.from}, with the target ${model.formatValue(model.chartTarget.value)}`}
+        />
+      )}
+      {trend && !chart && (
         <Sparkline
           values={trend}
           color={up ? "#46e39a" : "#ff7a8e"}

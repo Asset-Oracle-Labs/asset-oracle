@@ -49,7 +49,8 @@
 .market-theme .data-panel-source,
 .market-theme .data-panel-names span,
 .market-theme .data-panel-value small,
-.market-theme .data-panel-gauge-labels { color: rgba(242, 250, 252, .72); }
+.market-theme .data-panel-gauge-labels,
+.market-theme .data-panel-target-foot { color: rgba(242, 250, 252, .72); }
 .market-theme .data-panel-names strong { color: #fff; }
 .market-theme .data-panel-value strong { color: #fff; }
 .market-theme .data-panel-spark { height: 50px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .25)); }

@@ -170,6 +170,82 @@
   height: 46px;
 }
 
+/* Mini chart, version 3 (owner, 24 Dec 2026): price line, dashed target line, open start dot, live dot. */
+.data-panel-target-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.data-panel-target-plot {
+  position: relative;
+  height: 72px;
+}
+.data-panel-target-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.data-panel-target-line {
+  stroke: #F2FCFF;
+  stroke-opacity: 0.7;
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+.data-panel-target-start,
+.data-panel-target-live {
+  position: absolute;
+  border-radius: 50%;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+}
+.data-panel-target-start {
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #F2FCFF;
+  background: #071A24;
+}
+.data-panel-target-live {
+  left: 100%;
+  width: 10px;
+  height: 10px;
+  background: #F2FCFF;
+}
+.data-panel-target-live.is-yes {
+  background: #46e39a;
+  box-shadow: 0 0 0 3px #46e39a29;
+}
+.data-panel-target-live.is-no {
+  background: #ff7a8e;
+  box-shadow: 0 0 0 3px #ff7a8e29;
+}
+.data-panel-target-label {
+  position: absolute;
+  left: 10px;
+  color: #F2FCFFD9;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-panel-target-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted, #8DA9B3);
+  font-size: 10px;
+}
+.data-panel-target-foot b {
+  font-weight: 700;
+}
+.data-panel-target-foot b.is-yes {
+  color: #46e39a;
+}
+.data-panel-target-foot b.is-no {
+  color: #ff7a8e;
+}
+
 .data-panel-gauge-labels {
   display: flex;
   justify-content: space-between;
