@@ -321,15 +321,30 @@
     background: rgba(255, 122, 142, 0.182);
     color: #B30F27
 }
-:root[data-theme="light"] .data-panel-track {
-    background: rgba(11, 31, 42, 0.078)
+:root[data-theme="light"] .data-panel-target-line {
+    stroke: #0B1F2A
 }
-:root[data-theme="light"] .data-panel-now {
-    border: 2px solid var(--background, #D4DADD);
-    background: #FFFFFF
+:root[data-theme="light"] .data-panel-target-start {
+    border: 2px solid #0B1F2A;
+    background: #F7F5F0
 }
-:root[data-theme="light"] .data-panel-target {
-    box-shadow: 0 0 8px var(--accent, rgba(9, 194, 220, 0.5))
+:root[data-theme="light"] .data-panel-target-live.is-yes {
+    box-shadow: 0 0 0 3px rgba(30, 199, 121, 0.08)
+}
+:root[data-theme="light"] .data-panel-target-live.is-no {
+    box-shadow: 0 0 0 3px rgba(230, 0, 35, 0.08)
+}
+:root[data-theme="light"] .data-panel-target-label {
+    color: rgba(11, 31, 42, 0.851)
+}
+:root[data-theme="light"] .data-panel-target-foot {
+    color: var(--muted, #5B6B73)
+}
+:root[data-theme="light"] .data-panel-target-foot b.is-yes {
+    color: #19A866
+}
+:root[data-theme="light"] .data-panel-target-foot b.is-no {
+    color: #B30F27
 }
 :root[data-theme="light"] .data-panel-gauge-labels {
     color: var(--muted, #5B6B73)
@@ -1679,7 +1694,8 @@
 :root[data-theme="light"] .market-theme .data-panel-source,
 :root[data-theme="light"] .market-theme .data-panel-names span,
 :root[data-theme="light"] .market-theme .data-panel-value small,
-:root[data-theme="light"] .market-theme .data-panel-gauge-labels {
+:root[data-theme="light"] .market-theme .data-panel-gauge-labels,
+:root[data-theme="light"] .market-theme .data-panel-target-foot {
     color: rgba(11, 31, 42, 0.72)
 }
 :root[data-theme="light"] .market-theme .data-panel-names strong {
@@ -1687,12 +1703,6 @@
 }
 :root[data-theme="light"] .market-theme .data-panel-value strong {
     color: #0B1F2A
-}
-:root[data-theme="light"] .market-theme .data-panel-track {
-    background: rgba(11, 31, 42, 0.18)
-}
-:root[data-theme="light"] .market-theme .data-panel-now {
-    border-color: #D4DADD
 }
 :root[data-theme="light"] .market-theme .data-panel-spark {
     filter: drop-shadow(0 4px 10px rgba(11, 31, 42, 0.055))

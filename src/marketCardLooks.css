@@ -27,10 +27,6 @@
   --lk-glass-rim: rgba(255, 255, 255, 0.13);
   --lk-tag: #FFD879;
   --lk-tag-on: #2A1A00;
-  --lk-gauge: linear-gradient(90deg, #FFD879, #FFFFFF);
-  --lk-track: rgba(255, 255, 255, 0.16);
-  --lk-trace: #FFD879;
-  --lk-dot-gap: #0E3442;
 }
 :root[data-theme="light"] .market-card[data-look="economics"] {
   --lk-fill:
@@ -50,10 +46,6 @@
   --lk-glass-rim: rgba(255, 255, 255, 0.95);
   --lk-tag: #0B1F2A;
   --lk-tag-on: #FFD879;
-  --lk-gauge: linear-gradient(90deg, #0A7F99, #B8790A);
-  --lk-track: rgba(11, 31, 42, 0.1);
-  --lk-trace: #B8790A;
-  --lk-dot-gap: #FFFFFF;
 }
 
 /* ---------- RWA: Vault ---------- */
@@ -76,10 +68,6 @@
   --lk-glass-rim: rgba(255, 255, 255, 0.13);
   --lk-tag: #B9F5D8;
   --lk-tag-on: #03261A;
-  --lk-gauge: linear-gradient(90deg, #2FD98A, #B9F5D8);
-  --lk-track: rgba(255, 255, 255, 0.16);
-  --lk-trace: #B9F5D8;
-  --lk-dot-gap: #0A2E36;
 }
 :root[data-theme="light"] .market-card[data-look="rwa"] {
   --lk-fill:
@@ -99,10 +87,6 @@
   --lk-glass-rim: rgba(255, 255, 255, 0.95);
   --lk-tag: #0B3A2E;
   --lk-tag-on: #B9F5D8;
-  --lk-gauge: linear-gradient(90deg, #2FD98A, #0B7A4B);
-  --lk-track: rgba(11, 31, 42, 0.1);
-  --lk-trace: #0B7A4B;
-  --lk-dot-gap: #FFFFFF;
 }
 
 /* ---------- Community: Prism (one picture, or two in an app race) ---------- */
@@ -221,14 +205,11 @@
 :root:not(#_) .market-card[data-look] .data-panel-source,
 :root:not(#_) .market-card[data-look] .data-panel-names span,
 :root:not(#_) .market-card[data-look] .data-panel-value small,
-:root:not(#_) .market-card[data-look] .data-panel-gauge-labels { color: var(--lk-quiet); }
-:root:not(#_) .market-card[data-look] .data-panel-track { background: var(--lk-track); }
-:root:not(#_) .market-card[data-look] .data-panel-fill { background: var(--lk-gauge); }
-:root:not(#_) .market-card[data-look] .data-panel-now { border-color: var(--lk-dot-gap); }
-:root:not(#_) .market-card[data-look] .data-panel-target {
-  background: var(--lk-trace);
-  box-shadow: 0 0 8px var(--lk-trace);
-}
+:root:not(#_) .market-card[data-look] .data-panel-gauge-labels,
+:root:not(#_) .market-card[data-look] .data-panel-target-foot { color: var(--lk-quiet); }
+:root:not(#_) .market-card[data-look] .data-panel-target-label { color: var(--lk-copy); }
+:root:not(#_) .market-card[data-look] .data-panel-target-line { stroke: var(--lk-copy); }
+:root:not(#_) .market-card[data-look] .data-panel-target-start { border-color: var(--lk-copy); }
 
 /* ---------- Community: the picture banner, with one picture or two ---------- */
 :root:not(#_) .market-card[data-look="community"] .community-banner,
