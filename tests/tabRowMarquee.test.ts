@@ -35,7 +35,7 @@ test("the motion starts with the app, holds for less motion, and turns snapping 
   const source = read("src/ui/tabRowMarquee.ts");
   assert.match(source, /prefers-reduced-motion: reduce/);
   assert.match(source, /aria-hidden/);
-  assert.match(read("src/compactCards.css"), /\.tab-marquee\.tab-marquee \{ scroll-snap-type: none !important; scroll-behavior: auto !important; \}/);
+  assert.match(read("src/compactCards.css"), /\[data-tab-marquee\]\[data-tab-marquee\] \{ scroll-snap-type: none !important; scroll-behavior: auto !important; \}/);
 });
 
 test("Crypto's tabs fit side by side on a phone and spread edge to edge", () => {
@@ -53,7 +53,7 @@ test("the row glides: whole pixels of scroll plus the part of a pixel the tabs s
   const { scroll, shift } = splitPosition(12.75);
   assert.equal(scroll, 12);
   assert.ok(Math.abs(shift - 0.75) < 1e-9);
-  assert.match(read("src/compactCards.css"), /\.tab-marquee\.tab-marquee > \* \{ translate: var\(--marquee-shift, 0px\) 0; will-change: translate; \}/);
+  assert.match(read("src/compactCards.css"), /\[data-tab-marquee\]\[data-tab-marquee\] > \* \{ translate: var\(--marquee-shift, 0px\) 0; will-change: translate; \}/);
 });
 
 test("Home's categories move right, their subcategories and every other row move left", async () => {
@@ -67,4 +67,11 @@ test("a tapped row waits 30 seconds, and the motion is a little slower than Disc
   const { MARQUEE_RESUME_AFTER_MS, MARQUEE_PX_PER_SECOND } = await import("../src/ui/tabRowMarquee.ts");
   assert.equal(MARQUEE_RESUME_AFTER_MS, 30_000);
   assert.ok(MARQUEE_PX_PER_SECOND >= 20 && MARQUEE_PX_PER_SECOND < 35);
+});
+
+test("a moving row is marked by an attribute React leaves alone, not a class it rewrites", () => {
+  const source = read("src/ui/tabRowMarquee.ts");
+  assert.match(source, /row\.toggleAttribute\(MARQUEE_ATTRIBUTE, lap > 0\)/);
+  assert.doesNotMatch(source, /classList\.(toggle|add)\(/);
+  assert.doesNotMatch(read("src/compactCards.css"), /\.tab-marquee/);
 });

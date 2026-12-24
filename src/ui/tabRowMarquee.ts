@@ -51,8 +51,12 @@ export const MARQUEE_RIGHTWARD_SELECTOR = ".home-category-strip:not(.home-subcat
 
 /** Marks the copies, so they are never copied again or counted as real tabs. */
 const COPY_ATTRIBUTE = "data-marquee-copy";
-/** The class a moving row carries (compactCards.css turns snapping and smooth scrolling off for it). */
-export const MARQUEE_CLASS = "tab-marquee";
+/**
+ * The attribute a moving row carries (compactCards.css turns snapping and smooth scrolling off for it and slides its
+ * tabs). An attribute, not a class: React rewrites a row's class list whenever the row draws again (its swipe fade,
+ * for one), which took a class away, let snapping pull the row back and stopped it every few seconds.
+ */
+export const MARQUEE_ATTRIBUTE = "data-tab-marquee";
 
 /** Pure: does a row with tabs this wide (the real ones, side by side) need to move in a box this wide? */
 export function tabsOverflow(tabsWidth: number, boxWidth: number): boolean {
@@ -170,7 +174,7 @@ function watchRow(row: HTMLElement, win: Window): RowState {
       row.append(...copies);
       lap = copies[0]!.offsetLeft - first!.offsetLeft;
     }
-    row.classList.toggle(MARQUEE_CLASS, lap > 0);
+    row.toggleAttribute(MARQUEE_ATTRIBUTE, lap > 0);
     row.scrollLeft = keep;
     lastSet = row.scrollLeft;
     position = lastSet + (lap > 0 ? shift : 0);
@@ -276,7 +280,7 @@ function watchRow(row: HTMLElement, win: Window): RowState {
       row.removeEventListener("pointerleave", onPointerLeave);
       row.removeEventListener("click", onClick, true);
       doc.removeEventListener("visibilitychange", onVisibility);
-      if (row.isConnected) { removeCopies(); row.classList.remove(MARQUEE_CLASS); row.style.removeProperty("--marquee-shift"); }
+      if (row.isConnected) { removeCopies(); row.removeAttribute(MARQUEE_ATTRIBUTE); row.style.removeProperty("--marquee-shift"); }
     },
   };
 }
@@ -297,7 +301,7 @@ export function installTabRowMarquee(doc: Document = document): () => void {
     }
     doc.querySelectorAll<HTMLElement>(TAB_ROW_SELECTOR).forEach((row) => {
       // A row inside another moving row, or a copy, is left alone.
-      if (rows.has(row) || isCopy(row) || row.parentElement?.closest(`.${MARQUEE_CLASS}`)) return;
+      if (rows.has(row) || isCopy(row) || row.parentElement?.closest(`[${MARQUEE_ATTRIBUTE}]`)) return;
       rows.set(row, watchRow(row, win));
     });
   };
