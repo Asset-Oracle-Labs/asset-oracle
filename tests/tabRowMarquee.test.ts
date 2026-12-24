@@ -44,3 +44,27 @@ test("Crypto's tabs fit side by side on a phone and spread edge to edge", () => 
   assert.match(css, /@media \(max-width: 768px\) \{\n  \.home-subcategory \{ flex: 1 0 auto;/);
   assert.match(css, /\.home-subcategory-strip--crypto \.home-subcategory \{ padding: 6px 7px; font-size: 12px; \}/);
 });
+
+// Smooth, nonstop motion (owner, 24 Dec 2026): like Discover's odds strip, a little slower; categories right,
+// subcategories left; a tapped row stays still for 30 seconds.
+test("the row glides: whole pixels of scroll plus the part of a pixel the tabs slide by", async () => {
+  const { splitPosition } = await import("../src/ui/tabRowMarquee.ts");
+  assert.deepEqual(splitPosition(12), { scroll: 12, shift: 0 });
+  const { scroll, shift } = splitPosition(12.75);
+  assert.equal(scroll, 12);
+  assert.ok(Math.abs(shift - 0.75) < 1e-9);
+  assert.match(read("src/compactCards.css"), /\.tab-marquee\.tab-marquee > \* \{ translate: var\(--marquee-shift, 0px\) 0; will-change: translate; \}/);
+});
+
+test("Home's categories move right, their subcategories and every other row move left", async () => {
+  const { marqueeStep, MARQUEE_RIGHTWARD_SELECTOR } = await import("../src/ui/tabRowMarquee.ts");
+  assert.equal(marqueeStep(true), -1);
+  assert.equal(marqueeStep(false), 1);
+  assert.equal(MARQUEE_RIGHTWARD_SELECTOR, ".home-category-strip:not(.home-subcategory-strip)");
+});
+
+test("a tapped row waits 30 seconds, and the motion is a little slower than Discover's odds strip", async () => {
+  const { MARQUEE_RESUME_AFTER_MS, MARQUEE_PX_PER_SECOND } = await import("../src/ui/tabRowMarquee.ts");
+  assert.equal(MARQUEE_RESUME_AFTER_MS, 30_000);
+  assert.ok(MARQUEE_PX_PER_SECOND >= 20 && MARQUEE_PX_PER_SECOND < 35);
+});
