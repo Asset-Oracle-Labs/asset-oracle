@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
+import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import HomeMarketRail from "../components/HomeMarketRail";
@@ -217,6 +217,8 @@ export default function HomePage({
   const [start] = useState(() => homeStartFromSearch(typeof window === "undefined" ? "" : window.location.search));
   const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>(start.categoryKey);
   const [subKey, setSubKey] = useState<string | null>(start.subKey);
+  // Sports > Soccer > competition (owner, 24 Dec 2026).
+  const [competitionKey, setCompetitionKey] = useState<string | null>(null);
   const allMarketsRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (start.fromLink) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
@@ -233,7 +235,11 @@ export default function HomePage({
     ? railMarkets.filter((market) => isStablecoinAppMarket(market) && !liveMarketIds.has(market.id) && !settledMarketIds.has(market.id)
       && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
     : [];
-  const inCategory = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))];
+  const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))];
+  // Sports > Soccer: a tab for each competition with live markets; the first is shown until another is picked.
+  const competitionTabs = category.key === "sports" && sub?.key === "soccer" ? soccerCompetitionTabs(categoryMarkets) : [];
+  const competition = (competitionKey ? competitionTabs.find((item) => item.key === competitionKey) : undefined) ?? competitionTabs[0] ?? null;
+  const inCategory = competition?.matches ? categoryMarkets.filter((market) => competition.matches!(market)) : categoryMarkets;
   // Older markets (no Home tab carries them) wait on Discover's other side until they settle, so Home's top row leaves
   // them out too, whatever their state (owner, 22 Dec 2026).
   const homeRailMarkets = railMarkets.filter((market) => !isOlderMarket(market));
@@ -254,7 +260,10 @@ export default function HomePage({
       <section className="home-all-markets" aria-labelledby="home-all-markets-title" ref={allMarketsRef}>
         <h2 id="home-all-markets-title" className="home-all-markets-title">All markets</h2>
         <HomeCategoryStrip active={categoryKey} onSelect={(key) => { setCategoryKey(key); setSubKey(defaultSubcategoryKey(key, markets)); }} />
-        <HomeSubcategoryStrip category={category} tabs={tabs} active={sub?.key ?? null} onSelect={setSubKey} />
+        <HomeSubcategoryStrip category={category} tabs={tabs} active={sub?.key ?? null} onSelect={(key) => { setSubKey(key); setCompetitionKey(null); }} />
+        {competitionTabs.length > 0 && (
+          <HomeSubcategoryStrip category={{ ...category, label: "Soccer" }} tabs={competitionTabs} active={competition?.key ?? null} onSelect={setCompetitionKey} />
+        )}
 
         {sub?.view === "quick-rounds" ? (
           <section className="home-sub-view" aria-label="Quick Rounds">

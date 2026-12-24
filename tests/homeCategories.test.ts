@@ -198,9 +198,9 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("Weather tabs: Temperature, Climate, Earthquake and Wave, with every wave market under Wave (owner, 22 Dec 2026)", () => {
+test("Weather tabs: Temperature, Climate, Earthquake, Wave and Fire, with every wave market under Wave (owner, 22 and 24 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wave"]);
+  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wave", "Fire"]);
   const markets = [
     market("Regional", "open-meteo", { kind: "temperature_max" }),
     market("Regional", "open-meteo", { kind: "precipitation" }),
@@ -214,7 +214,8 @@ test("Weather tabs: Temperature, Climate, Earthquake and Wave, with every wave m
   const under = (sub: string) => marketsInHomeCategory(markets, "weather", sub).map((item) => `${item.resolutionRule.sourceId}:${String(item.resolutionRule.query.kind ?? "")}`);
   assert.deepEqual(under("temperature"), ["open-meteo:temperature_max"]);
   // The tab was Wind: no wind markets exist, so any that come later sit under Climate.
-  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "nasa-firms:", "open-meteo:wind_speed_max"]);
+  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "open-meteo:wind_speed_max"]);
+  assert.deepEqual(under("fire"), ["nasa-firms:"]);
   assert.deepEqual(under("earthquake"), ["usgs:"]);
   assert.deepEqual(under("wave"), ["open-meteo:wave_height"]);
 });
@@ -389,4 +390,26 @@ test("Support admin page: the Wealth lines tool sets next week's lines (owner, 2
   const desk = readFileSync("src/components/support/SupportDesk.tsx", "utf8");
   assert.match(desk, /\{ value: "wealth", label: "Wealth lines", Tool: WealthLines \}/);
   assert.match(readFileSync("src/markets/marketApi.ts", "utf8"), /"\/wealth-lines\/session"/);
+});
+
+test("soccer markets get a tab for each competition, in the owner's order, and fires get their own Weather tab", async () => {
+  const { soccerCompetitionOf, soccerCompetitionTabs, HOME_CATEGORIES } = await import("../src/content/homeCategories.ts");
+  const match = (competition: string | undefined, competitionKey?: string) => ({
+    id: `${competition ?? competitionKey}`, question: "Will Arsenal beat Chelsea?", category: "Sports",
+    resolutionRule: { sourceId: "football-data", query: { ...(competition ? { competition } : {}), ...(competitionKey ? { competitionKey } : {}) } },
+  }) as never;
+  assert.equal(soccerCompetitionOf(match("Premier League")), "premier-league");
+  assert.equal(soccerCompetitionOf(match("UEFA Champions League")), "champions-league");
+  assert.equal(soccerCompetitionOf(match("Primera Division")), "la-liga");
+  assert.equal(soccerCompetitionOf(match("UEFA Europa League", "europa")), "europa");
+  assert.equal(soccerCompetitionOf(match(undefined, "fa-cup")), "fa-cup");
+  assert.equal(soccerCompetitionOf(match("Campeonato Brasileiro Série A")), "brasileirao");
+  assert.equal(soccerCompetitionOf(match(undefined)), "other");
+  const tabs = soccerCompetitionTabs([match(undefined), match("Serie A"), match("Premier League"), match("Premier League")]);
+  assert.deepEqual(tabs.map((tab) => tab.label), ["Premier League", "Serie A", "Other"]);
+  const weather = HOME_CATEGORIES.find((item) => item.key === "weather")!;
+  assert.deepEqual(weather.subcategories.map((tab) => tab.label), ["Temperature", "Climate", "Earthquake", "Wave", "Fire"]);
+  const fire = { id: "f", question: "Will Nigeria have more than 120 fires?", category: "Regional", resolutionRule: { sourceId: "nasa-firms", query: { country: "NGA" } } } as never;
+  assert.equal(weather.subcategories.find((tab) => tab.key === "fire")!.matches!(fire), true);
+  assert.equal(weather.subcategories.find((tab) => tab.key === "climate")!.matches!(fire), false);
 });
