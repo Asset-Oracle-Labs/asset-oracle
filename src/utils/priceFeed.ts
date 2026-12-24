@@ -197,20 +197,31 @@ export function applyTick(candles: Candle[], price: number, time: number, step =
   return [...candles, ...quiet, { time: minute, open, high: Math.max(open, price), low: Math.min(open, price), close: price }].slice(-CHART_MINUTES);
 }
 
-/** Dollars with cents, like the rest of Quick Rounds. */
-export function dollars(value: number): string {
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/**
+ * Pure: how many decimals a price needs. Cents for coins worth a dollar or more; more for cheaper coins such as Pi
+ * Network (about $0.06), whose moves are a fraction of a cent and would otherwise show as no move at all.
+ */
+export function priceDecimals(price: number): number {
+  const value = Math.abs(price);
+  return !(value > 0) || value >= 1 ? 2 : value >= 0.01 ? 5 : 7;
+}
+
+/** Dollars with cents, like the rest of Quick Rounds. `scale` is the price this amount belongs to (for a difference). */
+export function dollars(value: number, scale: number = value): string {
+  const decimals = priceDecimals(scale);
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 }
 
 /** The move from one price to another, for the cards: "+$12.40 (+0.02%)". Null if either price is missing. */
 export function priceMove(from: number, to: number): { text: string; direction: "up" | "down" | "same" } | null {
   if (!(from > 0) || !(to > 0)) return null;
   const diff = to - from;
-  const cents = Math.round(diff * 100) / 100;
+  const unit = 10 ** priceDecimals(from);
+  const cents = Math.round(diff * unit) / unit;
   const direction = cents > 0 ? "up" : cents < 0 ? "down" : "same";
   const sign = direction === "up" ? "+" : direction === "down" ? "-" : "";
   const pct = (diff / from) * 100;
-  return { text: `${sign}${dollars(Math.abs(cents))} (${sign}${Math.abs(pct).toFixed(2)}%)`, direction };
+  return { text: `${sign}${dollars(Math.abs(cents), from)} (${sign}${Math.abs(pct).toFixed(2)}%)`, direction };
 }
 
 /** A contract price (8 decimals) as a number of dollars; 0 when not recorded yet. */

@@ -24,3 +24,14 @@ test("Pi's chart comes from Asset Oracle's server, in Binance's kline shape", ()
   const candles = parseBinanceCandles([[1_800_000_000_000, "0.2", "0.21", "0.19", "0.205"]]);
   assert.equal(candles[0]!.close, 0.205);
 });
+
+test("cheap coins like Pi show enough decimals to see a move", async () => {
+  const { dollars, priceDecimals, priceMove } = await import("../src/utils/priceFeed.ts");
+  assert.equal(priceDecimals(87_000), 2);
+  assert.equal(priceDecimals(0.0555), 5);
+  assert.equal(dollars(0.05551), "$0.05551");
+  assert.equal(dollars(84123.456), "$84,123.46");
+  assert.equal(dollars(0.53, 84_000), "$0.53");
+  assert.deepEqual(priceMove(0.05551, 0.05572), { text: "+$0.00021 (+0.38%)", direction: "up" });
+  assert.equal(priceMove(100, 100.004)?.direction, "same");
+});

@@ -3,7 +3,7 @@ import {
   CandlestickSeries, createChart, createSeriesMarkers, HistogramSeries, LineSeries, LineStyle,
   type IChartApi, type IPriceLine, type ISeriesApi, type ISeriesMarkersPluginApi, type SeriesMarker, type Time, type UTCTimestamp,
 } from "lightweight-charts";
-import type { Candle } from "../utils/priceFeed";
+import { priceDecimals, type Candle } from "../utils/priceFeed";
 import { highLow } from "../utils/quickRoundsPlay";
 
 /**
@@ -29,7 +29,8 @@ const UP = "#0ECB81";
 const DOWN = "#F6465D";
 /** Entry lines: amber, so they stand apart from the green and red candles. */
 const ENTRY = "#F0B90B";
-const PRICE_FORMAT = { type: "price" as const, precision: 2, minMove: 0.01 };
+const priceFormat = (decimals: number) => ({ type: "price" as const, precision: decimals, minMove: 1 / 10 ** decimals });
+const PRICE_FORMAT = priceFormat(2);
 
 const localTime = (time: Time) => new Date(Number(time) * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const asTime = (time: number) => time as UTCTimestamp;
@@ -54,7 +55,7 @@ function mutedColour(host: HTMLElement) {
   return { text: colour, faint: (alpha: number) => `rgba(${rgb}, ${alpha})` };
 }
 
-const priceText = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const priceText = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: priceDecimals(value), maximumFractionDigits: priceDecimals(value) });
 
 export default function QuickRoundsChart({ candles, startPrice, entries, label, step = MINUTE, bets = [], closesIn = "" }: {
   candles: Candle[]; startPrice: number | null; entries: ChartEntry[]; label: string;
@@ -71,6 +72,7 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label, 
   const entryLines = useRef(new Map<number, ISeriesApi<"Line">>());
   const startLine = useRef<IPriceLine | null>(null);
   const shownFirst = useRef<number | null>(null);
+  const shownDecimals = useRef(2);
   const markers = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const betLines = useRef(new Map<number, IPriceLine>());
   const muted = useRef("#9DB8C2");
@@ -134,6 +136,12 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label, 
   useEffect(() => {
     const candlesSeries = series.current;
     if (!candlesSeries || candles.length === 0) return;
+    // Cheap coins (Pi, about $0.06) need more decimals on the axis than cents.
+    const decimals = priceDecimals(candles[candles.length - 1]!.close);
+    if (decimals !== shownDecimals.current) {
+      shownDecimals.current = decimals;
+      candlesSeries.applyOptions({ priceFormat: priceFormat(decimals) });
+    }
     candlesSeries.setData(candles.map((c) => ({ time: asTime(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
     // Round ticks only on 1-minute candles: with 5-minute candles every candle is a round.
     marks.current?.setData(candles.map((c) => ({ time: asTime(c.time), value: step === MINUTE && (c.time + MINUTE) % ROUND === 0 ? 1 : 0 })));
@@ -160,7 +168,7 @@ export default function QuickRoundsChart({ candles, startPrice, entries, label, 
         wanted.add(entry.round);
         const options = {
           color: ENTRY, lineWidth: 2 as const, lineStyle: entry.running ? LineStyle.Dashed : LineStyle.Solid,
-          title: entry.label, lastValueVisible: true, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: PRICE_FORMAT,
+          title: entry.label, lastValueVisible: true, priceLineVisible: false, crosshairMarkerVisible: false, priceFormat: priceFormat(priceDecimals(entry.price)),
         };
         let line = lines.get(entry.round);
         if (line) line.applyOptions(options);
