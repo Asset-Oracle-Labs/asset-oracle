@@ -12,7 +12,7 @@
  *
  * This file is pure (no React), so it can be tested.
  */
-import { FEED_MARKETS, type Candle, type FeedSource } from "./priceFeed";
+import { FEED_MARKETS, quickCandlesUrl, type Candle, type FeedSource } from "./priceFeed";
 import type { QuickAssetKey } from "../config/quickRoundsAssets";
 
 /** One bet's start price. `amount` is the stake in token units, as a string (bigint text). */
@@ -79,8 +79,9 @@ export function yourStartPrice(saved: SavedStartPrices, round: number, bets?: Re
 }
 
 /** The exchange's 1-minute candle for the minute that starts at `minute` (Unix seconds). */
-export function candleAtUrl(source: FeedSource, asset: QuickAssetKey, minute: number): string {
+export function candleAtUrl(source: FeedSource, asset: QuickAssetKey, minute: number, apiBase: string = ""): string {
   const start = Math.floor(minute / 60) * 60;
+  if (source === "OKX") return quickCandlesUrl(apiBase, asset, 60, start);
   if (source === "Coinbase") {
     const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
     return `https://api.exchange.coinbase.com/products/${FEED_MARKETS[asset].coinbase}/candles?granularity=60&start=${iso(start)}&end=${iso(start + 60)}`;

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { QuickAssetKey } from "../config/quickRoundsAssets";
+import { API_BASE_URL } from "../config/env";
 import {
   applyTick, binanceCandlesUrl, CHART_SOURCES, binanceSocketUrl, coinbaseCandlesUrl, coinbaseSubscribe, COINBASE_SOCKET,
-  parseBinanceCandles, parseCoinbaseCandles, parseTick, type Candle, type FeedSource,
+  parseBinanceCandles, parseCoinbaseCandles, parseTick, quickCandlesUrl, type Candle, type FeedSource,
 } from "../utils/priceFeed";
 
 export type PriceFeed = { candles: Candle[]; price: number | null; source: FeedSource | null; status: "loading" | "live" | "error" };
@@ -33,7 +34,8 @@ export function usePriceFeed(asset: QuickAssetKey, step: number = 60): PriceFeed
     setFeed({ candles: [], price: null, source: null, status: "loading" });
 
     const fetchCandles = async (from: FeedSource): Promise<Candle[]> => {
-      const response = await fetch(from === "Coinbase" ? coinbaseCandlesUrl(asset, step) : binanceCandlesUrl(asset, step), { cache: "no-store" });
+      const url = from === "Coinbase" ? coinbaseCandlesUrl(asset, step) : from === "Binance" ? binanceCandlesUrl(asset, step) : quickCandlesUrl(API_BASE_URL, asset, step);
+      const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error(`${from} ${response.status}`);
       const body: unknown = await response.json();
       const candles = from === "Coinbase" ? parseCoinbaseCandles(body, step) : parseBinanceCandles(body, step);
@@ -46,7 +48,9 @@ export function usePriceFeed(asset: QuickAssetKey, step: number = 60): PriceFeed
     };
     const load = async () => {
       try { show(await fetchCandles(source)); return true; } catch { /* try the other exchange */ }
-      source = source === "Coinbase" ? "Binance" : "Coinbase";
+      const [first, second] = CHART_SOURCES[asset];
+      if (first === second) return false;
+      source = source === first ? second : first;
       try { show(await fetchCandles(source)); return true; } catch { return false; }
     };
     const startPolling = () => {
@@ -54,7 +58,8 @@ export function usePriceFeed(asset: QuickAssetKey, step: number = 60): PriceFeed
       poll = window.setInterval(() => { void load(); }, POLL_MS);
     };
     const openSocket = () => {
-      if (stopped || typeof WebSocket === "undefined") { startPolling(); return; }
+      // Pi has no live socket here, so its chart is fetched again every few seconds.
+      if (stopped || typeof WebSocket === "undefined" || source === "OKX") { startPolling(); return; }
       try {
         socket = new WebSocket(source === "Coinbase" ? COINBASE_SOCKET : binanceSocketUrl(asset));
       } catch { startPolling(); return; }

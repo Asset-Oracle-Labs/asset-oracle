@@ -9,7 +9,8 @@ import type { QuickAssetKey } from "../config/quickRoundsAssets";
 
 /** One minute of prices. `time` is the minute's start in Unix seconds. */
 export type Candle = { time: number; open: number; high: number; low: number; close: number };
-export type FeedSource = "Coinbase" | "Binance";
+/** OKX: Pi Network's prices, which the browser reads through Asset Oracle's server (OKX, then Bitget or Kraken). */
+export type FeedSource = "Coinbase" | "Binance" | "OKX";
 
 /** Each coin's market on each exchange. Gold is PAX Gold (one token = one troy ounce), as in the rounds. */
 export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: string }> = {
@@ -21,6 +22,8 @@ export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: st
   zec: { coinbase: "ZEC-USD", binance: "ZECUSDT" },
   hype: { coinbase: "HYPE-USD", binance: "HYPEUSDT" },
   xrp: { coinbase: "XRP-USD", binance: "XRPUSDT" },
+  // Not on Coinbase or Binance: read through Asset Oracle's server (quickCandlesUrl).
+  pi: { coinbase: "", binance: "" },
 };
 
 /**
@@ -36,7 +39,22 @@ export const CHART_SOURCES: Record<QuickAssetKey, [FeedSource, FeedSource]> = {
   zec: ["Coinbase", "Binance"],
   hype: ["Coinbase", "Binance"],
   xrp: ["Coinbase", "Binance"],
+  pi: ["OKX", "OKX"],
 };
+
+/** Pure: the chart sources to try for a coin, each once. */
+export function chartSourcesFor(asset: QuickAssetKey): FeedSource[] {
+  return [...new Set(CHART_SOURCES[asset])];
+}
+
+/**
+ * Pi's candles from Asset Oracle's server, which reads OKX (then Bitget or Kraken). Same shape as Binance's klines.
+ * `at` asks for the one 1-minute candle that opens at that minute.
+ */
+export function quickCandlesUrl(apiBase: string, asset: QuickAssetKey, step: number = 60, at?: number): string {
+  const query = at === undefined ? `step=${step === 300 ? 300 : 60}` : `at=${Math.floor(at / 60) * 60}`;
+  return `${apiBase.replace(/\/+$/, "")}/api/quick-rounds/candles?asset=${asset.toUpperCase()}&${query}`;
+}
 
 /** How many candles the chart shows: the last hour of 1-minute candles, or the last 5 hours of 5-minute ones. */
 export const CHART_MINUTES = 60;

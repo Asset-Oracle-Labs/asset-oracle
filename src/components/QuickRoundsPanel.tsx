@@ -7,10 +7,11 @@ import { formatUnits, parseAbiItem, parseUnits, type Address } from "viem";
 import { useAccount, useChainId, usePublicClient, useReadContracts, useSwitchChain, useWriteContract } from "wagmi";
 import { CONFIGURED_CHAIN_ID, EXPLORER_URL, FEE_TOKEN_ADDRESS, feeTokenAbi, feeTokenDecimals } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
+import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import { usePriceFeed } from "../hooks/usePriceFeed";
-import { CHART_MINUTES, CHART_SOURCES, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries, TIMEFRAMES, type Timeframe } from "../utils/priceFeed";
+import { CHART_MINUTES, chartSourcesFor, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries, TIMEFRAMES, type Timeframe } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
 import type { ChartBet, ChartEntry } from "./QuickRoundsChart";
@@ -150,7 +151,7 @@ const COIN_LOGO_URLS: Partial<Record<QuickAsset["key"], string>> = {
 /** Each asset's mark, drawn in a 48×48 box (Bitcoin and Ethereum marks are public domain; the others are simple drawings). */
 function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolean; asset: QuickAsset["key"] }) {
   const label = asset === "btc" ? "Bitcoin" : asset === "eth" ? "Ethereum" : asset === "gold" ? "Gold" : asset === "bnb" ? "BNB"
-    : asset === "zec" ? "Zcash" : asset === "hype" ? "Hyperliquid" : asset === "xrp" ? "XRP" : "Solana";
+    : asset === "zec" ? "Zcash" : asset === "hype" ? "Hyperliquid" : asset === "xrp" ? "XRP" : asset === "pi" ? "Pi Network" : "Solana";
   const a11y = inverse ? { role: "img", "aria-label": label } : { "aria-hidden": true as const, style: { flexShrink: 0 } };
   // Zcash, Hyperliquid and XRP use each coin's own logo, as CoinGecko shows it.
   const logoUrl = COIN_LOGO_URLS[asset];
@@ -177,6 +178,13 @@ function Coin({ size, inverse = false, asset }: { size: number; inverse?: boolea
       </svg>
     );
   }
+  if (asset === "pi") return (
+    // A simple drawing: the letter pi in a purple circle.
+    <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
+      <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#5B2A86"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
+      <path d="M13 17h22v3.5h-4.2v10.2c0 1.4.5 2 1.7 2 .7 0 1.3-.1 1.9-.3v3.3c-.9.3-2 .5-3.1.5-3.1 0-4.5-1.6-4.5-4.9V20.5h-5.4c-.4 6.4-1.6 11.4-3.6 15.2h-4.1c2.1-3.9 3.4-8.8 3.8-15.2H13Z" fill={inverse ? "#5B2A86" : "#F5B900"} />
+    </svg>
+  );
   if (asset === "eth") return (
     <svg width={size} height={size} viewBox="0 0 48 48" {...a11y}>
       <circle cx="24" cy="24" r={inverse ? 23 : 24} fill={inverse ? "#FFFFFF" : "#627EEA"} stroke={inverse ? "#1B0E00" : "none"} strokeWidth="2" />
@@ -408,9 +416,9 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           const block = await publicClient.getBlock({ blockNumber: BigInt(blockKey) });
           const time = Number(block.timestamp);
           let price: number | null = null;
-          for (const source of CHART_SOURCES[asset.key]) {
+          for (const source of chartSourcesFor(asset.key)) {
             try {
-              const response = await fetch(candleAtUrl(source, asset.key, time), { cache: "force-cache" });
+              const response = await fetch(candleAtUrl(source, asset.key, time, API_BASE_URL), { cache: "force-cache" });
               if (!response.ok) continue;
               const body: unknown = await response.json();
               price = priceAt(source === "Coinbase" ? parseCoinbaseCandles(body) : parseBinanceCandles(body), time);
@@ -590,10 +598,10 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       const found: Record<string, number> = {};
       for (const boundary of boundariesNeeded.split(",").map(Number)) {
         boundaryTried.current.add(boundary);
-        for (const source of CHART_SOURCES[asset.key]) {
+        for (const source of chartSourcesFor(asset.key)) {
           try {
             // The price at a boundary: the close of the minute that ends there.
-            const response = await fetch(candleAtUrl(source, asset.key, boundary - 60), { cache: "force-cache" });
+            const response = await fetch(candleAtUrl(source, asset.key, boundary - 60, API_BASE_URL), { cache: "force-cache" });
             if (!response.ok) continue;
             const body: unknown = await response.json();
             const price = priceAt(source === "Coinbase" ? parseCoinbaseCandles(body) : parseBinanceCandles(body), boundary - 1);
@@ -1037,7 +1045,9 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           })()}
           <p className="quick-round-note">
             {step === 300 ? "5-minute" : "1-minute"} candles{feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
-            {!NETWORK.isTestnet
+            {asset.key === "pi"
+              ? " Results use the middle price of Kraken, OKX and Bitget, so this chart can differ from it slightly."
+              : !NETWORK.isTestnet
               ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
               : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
           </p>
