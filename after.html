@@ -11021,6 +11021,9 @@ h1, h2, h3, h1 *, h2 *, h3 * {
    scrolling are off, or they would pull it back on every step. */
 .tab-marquee.tab-marquee { scroll-snap-type: none !important; scroll-behavior: auto !important; }
 .tab-marquee.tab-marquee > * { scroll-snap-align: none !important; }
+/* The part of a pixel the row has moved past its whole-pixel scroll: the tabs slide by it, so the row glides smoothly
+   like Discover's odds strip. Its own layer for each tab keeps the slide off the page's layout. */
+.tab-marquee.tab-marquee > * { translate: var(--marquee-shift, 0px) 0; will-change: translate; }
 
 /*
  * Page rhythm: one consistent, tighter set of gaps for every page, loaded last so it wins over the older rules
@@ -11780,8 +11783,12 @@ document.addEventListener("click", (event) => {
  * - The loop shows one copy of the row's tabs after the real ones. The copies are hidden from screen readers and
  *   can't be tabbed to. Tapping a copy picks the real tab under the finger: the row jumps one lap back first, so the
  *   real tab sits exactly where the copy was and nothing moves on screen.
- * - A touch, swipe, wheel or keyboard focus pauses the motion for a few seconds and the row carries on from where the
- *   person left it; picking a tab pauses it a little longer. A mouse over the row holds it still.
+ * - Smooth and without stops (owner, 24 Dec 2026: "like the first motion on Discover, a little slower"): the row's
+ *   scroll position moves in whole pixels and the tabs slide by the part of a pixel left over, so the row glides
+ *   instead of stepping one pixel at a time.
+ * - Home's category row moves to the right and every other row to the left (owner, 24 Dec 2026).
+ * - Tapping, touching or swiping a row stops that row; it starts again after 30 seconds with no touch. Other rows keep
+ *   moving: picking a category never stops the subcategory row under it. A mouse over the row holds it still.
  * - It stops while the row is off screen or the tab is hidden, and nothing moves when the device asks for less
  *   motion (the row is then a plain swipe row, as before).
  * Only the row's scroll position changes, once a frame.
@@ -11810,14 +11817,12 @@ export const TAB_ROW_SELECTORS = [
 ]         ;
 export const TAB_ROW_SELECTOR = TAB_ROW_SELECTORS.join(",");
 
-/** Pixels a second: slow enough to read a tab as it passes, about one short tab every four seconds. */
-export const MARQUEE_PX_PER_SECOND = 20;
-/** After a touch, swipe, wheel or focus, the row waits this long before it moves again. */
-export const MARQUEE_RESUME_AFTER_MS = 4000;
-/** After a tab is picked, the row holds a little longer so the picked tab can be read. */
-export const MARQUEE_RESUME_AFTER_PICK_MS = 6000;
-/** A row waits this long after it appears before it starts to move. */
-const MARQUEE_START_DELAY_MS = 1500;
+/** Pixels a second: a little slower than Discover's odds strip (about 35 a second). */
+export const MARQUEE_PX_PER_SECOND = 28;
+/** After a tap, touch, swipe, wheel or focus, the row stays still this long before it moves again (owner, 24 Dec 2026). */
+export const MARQUEE_RESUME_AFTER_MS = 30_000;
+/** Rows that move to the right; every other row moves to the left. Home's category row (not its subcategory rows). */
+export const MARQUEE_RIGHTWARD_SELECTOR = ".home-category-strip:not(.home-subcategory-strip)";
 
 /** Marks the copies, so they are never copied again or counted as real tabs. */
 const COPY_ATTRIBUTE = "data-marquee-copy";
@@ -11827,6 +11832,20 @@ export const MARQUEE_CLASS = "tab-marquee";
 /** Pure: does a row with tabs this wide (the real ones, side by side) need to move in a box this wide? */
 export function tabsOverflow(tabsWidth        , boxWidth        )          {
   return boxWidth > 0 && tabsWidth > boxWidth + 2;
+}
+
+/** Pure: which way a row moves, +1 (content slides left) or -1 (content slides right). */
+export function marqueeStep(rightward         )         {
+  return rightward ? -1 : 1;
+}
+
+/**
+ * Pure: splits a position into the whole pixels the row scrolls by and the part of a pixel the tabs slide by, so the
+ * motion stays smooth where a browser keeps scroll positions in whole pixels.
+ */
+export function splitPosition(position        )                                    {
+  const scroll = Math.floor(position);
+  return { scroll, shift: position - scroll };
 }
 
 /** Pure: keeps a scroll position inside one lap (0 up to the lap's width), so the loop never runs out. */
@@ -11871,7 +11890,15 @@ function watchRow(row             , win        )           {
   let lap = 0;
   let position = row.scrollLeft;
   let lastSet = position;
-  let pausedUntil = Date.now() + MARQUEE_START_DELAY_MS;
+  let pausedUntil = 0;
+  const step = marqueeStep(row.matches(MARQUEE_RIGHTWARD_SELECTOR));
+  // The part of a pixel the tabs slide by (compactCards.css reads it as --marquee-shift).
+  let shift = 0;
+  const setShift = (value        ) => {
+    if (Math.abs(value - shift) < 0.001) return;
+    shift = value;
+    if (value === 0) row.style.removeProperty("--marquee-shift"); else row.style.setProperty("--marquee-shift", `${(-value).toFixed(3)}px`);
+  };
   let hovering = false;
   let visible = false;
   let frame = 0;
@@ -11920,8 +11947,9 @@ function watchRow(row             , win        )           {
     }
     row.classList.toggle(MARQUEE_CLASS, lap > 0);
     row.scrollLeft = keep;
-    position = row.scrollLeft;
-    lastSet = position;
+    lastSet = row.scrollLeft;
+    position = lastSet + (lap > 0 ? shift : 0);
+    if (lap === 0) setShift(0);
     observer.observe(row, { childList: true, subtree: true, attributes: true, characterData: true });
     if (lap > 0) run(); else halt();
   };
@@ -11947,26 +11975,29 @@ function watchRow(row             , win        )           {
     last = time;
     if (lap > 0 && !hovering && Date.now() >= pausedUntil) {
       // Someone swiped: carry on from where they left it.
-      if (Math.abs(row.scrollLeft - lastSet) > 2) position = row.scrollLeft;
-      position = wrapPosition(position + MARQUEE_PX_PER_SECOND * elapsed / 1000, lap);
-      row.scrollLeft = position;
+      if (Math.abs(row.scrollLeft - lastSet) > 2) { position = row.scrollLeft; setShift(0); }
+      position = wrapPosition(position + step * MARQUEE_PX_PER_SECOND * elapsed / 1000, lap);
+      const { scroll, shift: part } = splitPosition(position);
+      if (scroll !== lastSet) row.scrollLeft = scroll;
       lastSet = row.scrollLeft;
+      // A browser that refused the whole pixel (none known) gets no slide, so the two never add up wrong.
+      setShift(lastSet === scroll ? part : 0);
     }
     if (lap > 0 && visible && !doc.hidden) frame = win.requestAnimationFrame(tick);
   };
   function run() { if (!frame && lap > 0 && visible && !doc.hidden) { last = 0; frame = win.requestAnimationFrame(tick); } }
   function halt() { if (frame) win.cancelAnimationFrame(frame); frame = 0; }
 
-  const pause = () => { pausedUntil = Math.max(pausedUntil, Date.now() + MARQUEE_RESUME_AFTER_MS); };
+  const pause = () => { pausedUntil = Date.now() + MARQUEE_RESUME_AFTER_MS; };
   const onScroll = () => {
     // A scroll the row didn't make itself is the person's (a swipe, or a picked tab brought into view).
-    if (Math.abs(row.scrollLeft - lastSet) > 2) pause();
+    if (Math.abs(row.scrollLeft - lastSet) > 2) { pause(); setShift(0); }
   };
   const onPointerEnter = (event              ) => { if (event.pointerType === "mouse") hovering = true; };
   const onPointerLeave = () => { hovering = false; };
   // Tapping a copy picks the real tab: one lap back first, so the real tab is where the copy was.
   const onClick = (event            ) => {
-    pausedUntil = Date.now() + MARQUEE_RESUME_AFTER_PICK_MS;
+    pause();
     const target = event.target instanceof Element ? event.target.closest(`[${COPY_ATTRIBUTE}]`) : null;
     if (!target || target.parentElement !== row) return;
     event.preventDefault();
@@ -11976,8 +12007,8 @@ function watchRow(row             , win        )           {
     if (!real) return;
     if (lap > 0) {
       row.scrollLeft = Math.max(0, row.scrollLeft - lap);
-      position = row.scrollLeft;
-      lastSet = position;
+      lastSet = row.scrollLeft;
+      position = lastSet + shift;
     }
     real.click();
   };
@@ -12020,7 +12051,7 @@ function watchRow(row             , win        )           {
       row.removeEventListener("pointerleave", onPointerLeave);
       row.removeEventListener("click", onClick, true);
       doc.removeEventListener("visibilitychange", onVisibility);
-      if (row.isConnected) { removeCopies(); row.classList.remove(MARQUEE_CLASS); }
+      if (row.isConnected) { removeCopies(); row.classList.remove(MARQUEE_CLASS); row.style.removeProperty("--marquee-shift"); }
     },
   };
 }
