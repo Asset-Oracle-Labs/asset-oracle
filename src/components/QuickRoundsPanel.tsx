@@ -129,9 +129,10 @@ function readView(result: unknown): RoundView | null {
 }
 type Stake = { round: number; amount: bigint; up: boolean; claimed: boolean; payout: bigint; view: RoundView | null };
 
-const usd = (price: bigint) => price === 0n ? "—" : `$${(Number(price) / 1e8).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const usd = (price: bigint) => price === 0n ? "—" : dollars(Number(price) / 1e8);
 const clock = (seconds: number) => new Date(seconds * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const sourceName = (source: number) => source === 1 ? "Coinbase" : source === 2 ? "Binance" : source === 3 ? "Coinbase, Binance and Kraken (middle price)" : "";
+const sourceName = (source: number, asset?: QuickAsset["key"]) => source === 1 ? "Coinbase" : source === 2 ? "Binance"
+  : source === 3 ? (asset === "pi" ? "Kraken, OKX and Bitget (middle price)" : "Coinbase, Binance and Kraken (middle price)") : "";
 function countdown(seconds: number): string {
   const s = Math.max(0, seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -812,7 +813,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     // The player's own start price, the price now (moving), and the round's price that decides the result.
     const yours = yourStartPrice(startPrices, stake.round, myBets[String(stake.round)])?.price ?? null;
     const judged = contractPrice(stake.view?.startPrice ?? 0n);
-    const sourceTitle = stake.view?.startSource ? `From ${sourceName(stake.view.startSource)}` : undefined;
+    const sourceTitle = stake.view?.startSource ? `From ${sourceName(stake.view.startSource, asset.key)}` : undefined;
     const rows: [string, ReactNode][] = [["Your start price", yours !== null ? dollars(yours) : <span className="qr-muted">{feed.status === "error" ? "Not available" : "Finding it…"}</span>]];
     if (state === S.AWAITING) rows.push(["Close price", <span className="qr-muted">Coming in about a minute</span>]);
     else if (priceNow !== null) rows.push(["Price now", <>{dollars(priceNow)}{yours !== null ? <span className="qr-card-move">{moveText(yours, priceNow)}</span> : null}</>]);
@@ -918,7 +919,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             {winning && (
               <p className={`qr-winning ${winning.side === "up" ? "is-up" : winning.side === "down" ? "is-down" : ""}`} role="status">
                 {winning.side === "level" ? "Level so far. If it ends at the same price, everyone is refunded."
-                  : `${winning.side === "up" ? "▲ UP" : "▼ DOWN"} is winning by ${dollars(winning.by)} so far`}
+                  : `${winning.side === "up" ? "▲ UP" : "▼ DOWN"} is winning by ${dollars(winning.by, liveStart)} so far`}
               </p>
             )}
           </section>
