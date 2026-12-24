@@ -147,6 +147,9 @@
 .quick-rounds[data-asset="hype"] .qr-count { color: #062420; }
 .quick-rounds[data-asset="xrp"] { --qr-brand: #E6EAEE; --qr-brand-bg: linear-gradient(135deg, #3A4550 0%, #23292F 60%, #111417 100%); --qr-on-brand: #FFFFFF; }
 .quick-rounds[data-asset="xrp"] .qr-count { color: #111417; }
+/* Pi Network (owner, 24 Dec 2026): the card in Pi's purple, with its gold for the dots and the active tab. */
+.quick-rounds[data-asset="pi"] { --qr-brand: #F5B900; --qr-brand-bg: linear-gradient(135deg, #8A5CC4 0%, #6B3A9E 55%, #5B2A86 100%); --qr-on-brand: #FFFFFF; }
+.quick-rounds[data-asset="pi"] .qr-count { color: #2A1145; }
 
 /* Live price chart (owner's request, 11 Dec 2026): the picked coin's own chart above the ticket. Colours come from
    .qr-details and the chart reads .qr-muted / .qr-green / .qr-red, so both themes work without new colour rules. */
