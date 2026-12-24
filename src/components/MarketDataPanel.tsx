@@ -42,6 +42,8 @@ export type DataPanelModel = {
   trendQuery?: string;
   /** An AssetClaw token's live chart from our server: one price every 30 seconds over the last hour. */
   liveQuery?: string;
+  /** How far back the server's chart reaches, when not the last day ("7d": RWA and Economics, from Asset Oracle Data). */
+  trendWindow?: "7d";
   /**
    * Coins that trade on Coinbase and Binance: the chart is the last hour of 1-minute prices read live from the
    * exchanges, the same feed as Quick Rounds, refreshed every minute. The server's chart is used only if both fail.
@@ -100,6 +102,9 @@ const SOURCE_LABELS: Record<string, string> = {
 
 /** Display names for Asset Chain tokens read from AssetClaw. */
 const ASSET_CHAIN_TOKEN_NAMES: Record<string, string> = { SHALOM: "Shalom", WNT: "Wicrypt" };
+
+/** Providers whose card chart comes from Asset Oracle Data's stored readings (see the server's /public/trend). */
+const FEED_CHART_SOURCES = new Set(["defillama", "exchangerate", "fred", "world-bank"]);
 
 const COMPARISON_TEXT: Record<string, string> = {
   ABOVE: "above", AT_LEAST: "at least", BELOW: "below", EQUALS: "equal to",
@@ -301,6 +306,14 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   };
 
   if (snapshot && !activityMove) model.listingHeadline = true;
+  // RWA and Economics charts (owner, 24 Dec 2026): the last week of the readings Asset Oracle Data keeps for the same
+  // figure. The server matches the market's provider, figure and query to one of its feeds; with no match, no chart.
+  if (!model.trendQuery && FEED_CHART_SOURCES.has(source) && rule.metric) {
+    const params = new URLSearchParams({ source: "feed", sourceId: source, metric: rule.metric.trim() });
+    for (const [key, value] of Object.entries(query)) if (typeof value === "string") params.set(`q.${key}`, value);
+    model.trendQuery = params.toString();
+    model.trendWindow = "7d";
+  }
   const chartComparison = targetComparison(rule.comparison);
   if (chartComparison && !activityMove && !(medianMove && !snapshot) && Number.isFinite(target)) {
     model.chartTarget = { value: target, comparison: chartComparison };
@@ -464,7 +477,7 @@ type PanelProps = {
 /** The data panel for Digital Assets, RWA and Economics market cards. */
 export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind = "asset", icon, fallbackText }: PanelProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const [fetchedTrend, setFetchedTrend] = useState<{ values: number[]; window: "1h" | "24h"; from: string } | null>(null);
+  const [fetchedTrend, setFetchedTrend] = useState<{ values: number[]; window: "1h" | "24h" | "7d"; from: string } | null>(null);
   const exchangeKey = model.exchange?.coinbase;
   useEffect(() => {
     setFetchedTrend(null);
@@ -479,7 +492,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
       if (cancelled) return;
       if (serverLive) { setFetchedTrend({ values: serverLive, window: "1h", from: model.source }); return; }
       const day = model.trendQuery ? await fetchTrend(model.trendQuery) : null;
-      if (!cancelled && day) setFetchedTrend({ values: day, window: "24h", from: model.source });
+      if (!cancelled && day) setFetchedTrend({ values: day, window: model.trendWindow ?? "24h", from: model.source });
     };
     void load();
     const every = model.exchange ? LIVE_REFRESH_MS : model.liveQuery ? ASSETCLAW_LIVE_REFRESH_MS : TREND_REFRESH_MS;
@@ -534,14 +547,14 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
           color={up ? "#46e39a" : "#ff7a8e"}
           targetText={model.formatValue(model.chartTarget.value)}
           openedText={model.listingValue !== undefined && model.listingHeadline ? model.formatValue(model.listingValue) : null}
-          label={`${model.title}: ${fetchedTrend?.window === "1h" ? "last hour, live from" : "last 24 hours, from"} ${fetchedTrend?.from}, with the target ${model.formatValue(model.chartTarget.value)}`}
+          label={`${model.title}: ${fetchedTrend?.window === "1h" ? "last hour, live from" : fetchedTrend?.window === "7d" ? "last 7 days, from" : "last 24 hours, from"} ${fetchedTrend?.from}, with the target ${model.formatValue(model.chartTarget.value)}`}
         />
       )}
       {trend && !chart && (
         <Sparkline
           values={trend}
           color={up ? "#46e39a" : "#ff7a8e"}
-          label={`${model.title}: last ${fetchedTrend?.window === "1h" ? "hour, live from" : "24 hours, from"} ${fetchedTrend?.from}`}
+          label={`${model.title}: last ${fetchedTrend?.window === "1h" ? "hour, live from" : fetchedTrend?.window === "7d" ? "7 days, from" : "24 hours, from"} ${fetchedTrend?.from}`}
         />
       )}
       {targetLine && (
