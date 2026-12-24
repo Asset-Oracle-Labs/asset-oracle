@@ -370,8 +370,7 @@
 
 /* Phones (owner, 24 Dec 2026): a subcategory row that fits stretches across the screen, edge to edge, as on computers,
    instead of sitting packed to the left. Crypto's five tabs (Quick Rounds, Range, 24 hours, 7 days, NFT) are set a
-   little tighter so they fit side by side on a phone; a screen too narrow even for that moves the row on its own
-   (ui/tabRowMarquee). */
+   little tighter so they fit side by side on a phone; a screen too narrow even for that swipes the row. */
 @media (max-width: 768px) {
   .home-subcategory { flex: 1 0 auto; justify-content: center; text-align: center; }
 }
