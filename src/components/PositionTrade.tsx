@@ -13,6 +13,7 @@ import { AGENT_PREFILL_NOTE, linkAmountWarning, readAgentPrefill } from "../util
 import { stakeAllowedByPlaySettings } from "../markets/marketApi";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
 import { VIEW_ONLY_NOTE } from "../utils/viewOnlyWallet";
+import { useExchangeGatewayReady } from "../config/useExchangeGatewayReady";
 
 const PLAY_LIMIT_MESSAGE = "This wallet has a daily limit or a break in place, so this position can't be bought now. See Portfolio → Responsible play.";
 
@@ -86,6 +87,9 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
     address: managerAddress, abi: marketManagerV6Abi, functionName: "positionOperator", args: [address!, exchange!],
     query: { enabled: enabled && Boolean(address) },
   });
+  // Final audit AUD-M3: on the next contract version, the approval waits until the exchange is linked to this chain's
+  // Agent Allowance contract.
+  const gatewayReady = useExchangeGatewayReady(transaction.chainId, exchange);
   const allowance = useReadContract({
     address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, exchange!],
     query: { enabled: enabled && Boolean(address) && onChain, refetchInterval: 15_000 },
@@ -137,6 +141,10 @@ export default function PositionTrade({ marketId, managerAddress, closeTime }: {
   }
   function needsOperator(): boolean {
     if (operator.data) return false;
+    if (!gatewayReady) {
+      setMessage("Selling positions opens once the exchange on this network has finished its setup. Try again shortly.");
+      return true;
+    }
     setLastAction("allow");
     writeContract({ address: activeManager!, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange!, true], chainId: transaction.chainId });
     return true;
