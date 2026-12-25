@@ -1,13 +1,14 @@
-/* Coming soon for a mainnet chain that isn't released yet: off-white, in the logo's colours
-   (navy #021331, blue #01619B, cyan #00CFFF, teal #00828F), the same palette as the off-white brand banners. */
+/* Coming soon for a mainnet chain that isn't released yet: off-white, in the logo's colours (navy, blue, cyan and
+   teal on warm off-white, as on the off-white brand banners). The screen looks the same in the dark and light themes,
+   so its colours are written as hsl(), which scripts/build-light-theme.mjs leaves alone. */
 .chain-soon {
-  --soon-bg: #F5F3EE;
-  --soon-ink: #021331;
-  --soon-soft: #425668;
-  --soon-blue: #01619B;
-  --soon-cyan: #00CFFF;
-  --soon-teal: #00828F;
-  --soon-line: #DEDAD1;
+  --soon-bg: hsl(42.9 25.9% 94.7%);
+  --soon-ink: hsl(218.3 92.2% 10%);
+  --soon-soft: hsl(208.4 22.4% 33.3%);
+  --soon-blue: hsl(202.6 98.7% 30.6%);
+  --soon-cyan: hsl(191.3 100% 50%);
+  --soon-teal: hsl(185.5 100% 28%);
+  --soon-line: hsl(41.5 16.5% 84.5%);
   position: relative;
   overflow: hidden;
   display: flex;
@@ -37,7 +38,7 @@
   width: 360px;
   height: 360px;
   border-radius: 50%;
-  border: 22px solid rgba(0, 207, 255, 0.16);
+  border: 22px solid hsl(191.3 100% 50% / 0.16);
   pointer-events: none;
 }
 .chain-soon-ring::after {
@@ -45,7 +46,7 @@
   position: absolute;
   inset: 34px;
   border-radius: 50%;
-  border: 2px solid rgba(0, 130, 143, 0.22);
+  border: 2px solid hsl(185.5 100% 28% / 0.22);
 }
 
 .chain-soon-logos {
@@ -62,7 +63,7 @@
 }
 .chain-soon-chain {
   border-radius: 14px;
-  background: #FFFFFF;
+  background: hsl(0 0% 100%);
   padding: 6px;
   box-shadow: 0 0 0 1px var(--soon-line);
 }
@@ -139,13 +140,13 @@
 .chain-soon-switch {
   border: 0;
   background: var(--soon-ink);
-  color: #FFFFFF;
+  color: hsl(0 0% 100%);
 }
 .chain-soon-switch:hover { background: var(--soon-blue); }
 .chain-soon-switch:disabled { opacity: 0.75; cursor: progress; }
 .chain-soon-disconnect {
   border: 1px solid var(--soon-line);
-  background: #FFFFFF;
+  background: hsl(0 0% 100%);
   color: var(--soon-ink);
 }
 .chain-soon-disconnect:hover { border-color: var(--soon-teal); }
@@ -162,7 +163,7 @@
 
 .chain-soon-error {
   margin: 14px 0 0;
-  color: #B42318;
+  color: hsl(4.2 76.5% 40%);
   font-size: 14px;
 }
 

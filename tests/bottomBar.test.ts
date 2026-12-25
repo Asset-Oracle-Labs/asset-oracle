@@ -49,11 +49,13 @@ test("Discover lists live markets by category, with a last row for any other liv
   assert.match(read("src/App.tsx"), /<DiscoverPage markets=\{homeMarkets\}/);
 });
 
-test("Fund: mainnet copies the wallet address for USDT on the site's chains and shows Owllet Pay; testnet does neither", () => {
+test("Fund: mainnet copies the wallet address for USDT on the site's released chains and shows Owllet Pay; testnet does neither", () => {
   const sheet = read("src/components/FundSheet.tsx");
   assert.match(sheet, /Fund your wallet/);
   assert.match(sheet, /navigator\.clipboard\.writeText\(address\)/);
-  assert.match(sheet, /SUPPORTED_CHAINS\.map/);
+  // Only released chains (Asset Chain until BNB and Base are released in config/chainRelease.ts).
+  assert.match(sheet, /RELEASED_CHAINS\.map/);
+  assert.doesNotMatch(sheet, /SUPPORTED_CHAINS/);
   assert.match(sheet, /<OwlletPayCard \/>/);
   // Testnet branch comes before the mainnet tabs and holds no address to send real USDT to.
   const testnet = sheet.slice(sheet.indexOf(") : NETWORK.isTestnet ? ("), sheet.indexOf('<div className="fund-tabs"'));
