@@ -1,0 +1,183 @@
+/* Coming soon for a mainnet chain that isn't released yet: off-white, in the logo's colours
+   (navy #021331, blue #01619B, cyan #00CFFF, teal #00828F), the same palette as the off-white brand banners. */
+.chain-soon {
+  --soon-bg: #F5F3EE;
+  --soon-ink: #021331;
+  --soon-soft: #425668;
+  --soon-blue: #01619B;
+  --soon-cyan: #00CFFF;
+  --soon-teal: #00828F;
+  --soon-line: #DEDAD1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 140px);
+  min-height: calc(100dvh - 140px);
+  padding: 40px 16px 56px;
+  background: var(--soon-bg);
+  color: var(--soon-ink);
+}
+
+.chain-soon-card {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  color: var(--soon-ink);
+  text-align: center;
+  font-family: 'Bricolage Grotesque', sans-serif;
+}
+
+/* An orbit ring that echoes the logo, mostly off the screen's top-right corner. */
+.chain-soon-ring {
+  position: absolute;
+  top: -140px;
+  right: -140px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  border: 22px solid rgba(0, 207, 255, 0.16);
+  pointer-events: none;
+}
+.chain-soon-ring::after {
+  content: "";
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 130, 143, 0.22);
+}
+
+.chain-soon-logos {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.chain-soon-logos img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+.chain-soon-chain {
+  border-radius: 14px;
+  background: #FFFFFF;
+  padding: 6px;
+  box-shadow: 0 0 0 1px var(--soon-line);
+}
+.chain-soon-plus {
+  color: var(--soon-teal);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.chain-soon-eyebrow {
+  position: relative;
+  margin: 0 0 6px;
+  color: var(--soon-teal);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chain-soon-title {
+  position: relative;
+  margin: 0 0 14px;
+  color: var(--soon-ink);
+  font-size: clamp(36px, 9vw, 52px);
+  font-weight: 800;
+  line-height: 1.05;
+}
+.chain-soon-title::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 4px;
+  margin: 14px auto 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--soon-blue), var(--soon-cyan));
+}
+
+.chain-soon-lede {
+  position: relative;
+  margin: 0 auto 10px;
+  max-width: 420px;
+  color: var(--soon-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.chain-soon-note {
+  margin: 0 auto 24px;
+  max-width: 420px;
+  color: var(--soon-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.chain-soon-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.chain-soon-switch,
+.chain-soon-disconnect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chain-soon-switch {
+  border: 0;
+  background: var(--soon-ink);
+  color: #FFFFFF;
+}
+.chain-soon-switch:hover { background: var(--soon-blue); }
+.chain-soon-switch:disabled { opacity: 0.75; cursor: progress; }
+.chain-soon-disconnect {
+  border: 1px solid var(--soon-line);
+  background: #FFFFFF;
+  color: var(--soon-ink);
+}
+.chain-soon-disconnect:hover { border-color: var(--soon-teal); }
+.chain-soon-switch:focus-visible,
+.chain-soon-disconnect:focus-visible,
+.chain-soon-follow a:focus-visible {
+  outline: 3px solid var(--soon-cyan);
+  outline-offset: 2px;
+}
+
+.chain-soon-spin { animation: chain-soon-spin 0.9s linear infinite; }
+@keyframes chain-soon-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chain-soon-spin { animation: none; } }
+
+.chain-soon-error {
+  margin: 14px 0 0;
+  color: #B42318;
+  font-size: 14px;
+}
+
+.chain-soon-follow {
+  margin: 22px 0 0;
+  color: var(--soon-soft);
+  font-size: 13px;
+}
+.chain-soon-follow a {
+  color: var(--soon-blue);
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .chain-soon { align-items: flex-start; padding: 44px 20px 48px; }
+  .chain-soon-actions { flex-direction: column; }
+  .chain-soon-switch, .chain-soon-disconnect { width: 100%; }
+}

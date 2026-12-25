@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useAccount } from "wagmi";
 import { Check, Copy, QrCode, Wallet, X } from "lucide-react";
 import { NETWORK } from "../config/network";
-import { SUPPORTED_CHAINS } from "../config/chains";
+import { RELEASED_CHAINS } from "../config/chains";
 import { OwlletPayCard } from "./OwlletPay";
 import { TestUsdcClaim, testUsdcClaimable } from "./TestUsdcClaim";
 import "./FundSheet.css";
@@ -15,7 +15,7 @@ type FundTab = "crypto" | "owllet";
 
 /**
  * Fund your wallet (owner, 22 Dec 2026), opened from the bottom bar's Fund button. Mainnet: "Send USDT" (copy your
- * connected wallet's address and send USDT to it on Asset Chain, BNB Smart Chain or Base) beside "Owllet Pay" (the
+ * connected wallet's address and send USDT to it on the released chains: Asset Chain for now) beside "Owllet Pay" (the
  * Add money / Cash out card). Testnet has no real USDT, so it offers the free test USDC instead.
  */
 export default function FundSheet({ onClose, onConnect }: { onClose: () => void; onConnect: () => void }) {
@@ -41,7 +41,7 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
     } catch { /* clipboard blocked: the full address is still shown to copy by hand */ }
   }
 
-  const chainNames = SUPPORTED_CHAINS.map((chain) => chain.name.replace(" Smart Chain", " Chain"));
+  const chainNames = RELEASED_CHAINS.map((chain) => chain.name.replace(" Smart Chain", " Chain"));
   const chainList = chainNames.length > 1 ? `${chainNames.slice(0, -1).join(", ")} or ${chainNames[chainNames.length - 1]}` : chainNames[0] ?? "";
 
   return createPortal(
@@ -84,7 +84,7 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
                     <span>Send USDT to it on {chainList}.</span>
                   </div>
                   <span className="fund-chains" aria-hidden="true">
-                    {SUPPORTED_CHAINS.map((chain) => <img key={chain.chainId} src={chain.logo} alt="" width={22} height={22} />)}
+                    {RELEASED_CHAINS.map((chain) => <img key={chain.chainId} src={chain.logo} alt="" width={22} height={22} />)}
                   </span>
                 </div>
                 <div className="fund-address">
