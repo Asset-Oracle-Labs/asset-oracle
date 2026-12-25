@@ -234,23 +234,63 @@ export default function QuickRoundsPanel() {
   const [picked, setPicked] = useState<string>(() => {
     try { return new URLSearchParams(window.location.search).get("asset") ?? window.localStorage.getItem(PICKED_KEY) ?? "btc"; } catch { return "btc"; }
   });
+  const comingSoon = NETWORK.isTestnet ? COMING_SOON : [];
+  const soonPicked = comingSoon.find((item) => item.key === picked) ?? null;
   const asset = assets.find((item) => item.key === picked) ?? assets[0];
   if (!asset) return null;
   const pick = (key: string) => { setPicked(key); try { window.localStorage.setItem(PICKED_KEY, key); } catch { /* storage blocked */ } };
+  const tiles = assets.length + comingSoon.length;
   return (<>
-    {assets.length > 1 && (
-      // Owner's rule (23 Dec 2026): full asset names on one line; the row spreads across the width and swipes when
-      // it doesn't fit (replaces the 11 Dec rule, which cut names to "B…" on narrow screens).
-      <div className="qr-assets" role="tablist" aria-label="Choose an asset" style={{ "--qr-count": assets.length } as CSSProperties}>
-        {assets.map((item) => (
-          <button key={item.key} type="button" role="tab" aria-selected={item.key === asset.key} className={item.key === asset.key ? "is-active" : ""} onClick={() => pick(item.key)}>
-            <Coin size={20} asset={item.key} /><span className="qr-asset-label">{item.label}</span>
+    {tiles > 1 && (
+      // Owner's rule (25 Dec 2026): ten coins in a fixed grid, five a row, so the picker never swipes left and right
+      // (replaces the 23 Dec swiping row).
+      <div className="qr-assets" role="tablist" aria-label="Choose an asset" style={{ "--qr-count": tiles } as CSSProperties}>
+        {assets.map((item) => {
+          const active = !soonPicked && item.key === asset.key;
+          return (
+            <button key={item.key} type="button" role="tab" aria-selected={active} className={active ? "is-active" : ""} onClick={() => pick(item.key)}>
+              <Coin size={20} asset={item.key} /><span className="qr-asset-label">{item.label}</span>
+            </button>
+          );
+        })}
+        {comingSoon.map((item) => (
+          <button key={item.key} type="button" role="tab" aria-selected={soonPicked?.key === item.key} className={`qr-asset-soon${soonPicked?.key === item.key ? " is-active" : ""}`} onClick={() => pick(item.key)}>
+            <img src={item.logo} alt="" width={20} height={20} className="qr-asset-soon-logo" /><span className="qr-asset-label">{item.label}</span>
+            <span className="qr-soon-badge">Soon</span>
           </button>
         ))}
       </div>
     )}
-    <QuickRoundsAssetPanel key={asset.key} asset={asset} />
+    {soonPicked ? <QuickRoundsComingSoon item={soonPicked} /> : <QuickRoundsAssetPanel key={asset.key} asset={asset} />}
   </>);
+}
+
+/**
+ * Owner, 25 Dec 2026: Asset Chain's own RWA token is the tenth Quick Rounds coin. It isn't live yet (Zenith Finance's
+ * RWA is a different token), so testnet shows its place as "Coming soon"; rounds open on testnet and mainnet once the
+ * token trades. Mainnet shows nothing until then.
+ */
+const COMING_SOON: Array<{ key: string; label: string; name: string; logo: string }> = [
+  { key: "rwa", label: "RWA", name: "Asset Chain RWA", logo: "/rwa-logo.png" },
+];
+
+function QuickRoundsComingSoon({ item }: { item: (typeof COMING_SOON)[number] }) {
+  return (
+    <section className="quick-rounds" data-asset={item.key} aria-label={`Quick Rounds: ${item.name}, coming soon`}>
+      <article className="qr-ticket qr-ticket-soon">
+        <div className="qr-ticket-top">
+          <span className="qr-coin-logo is-inverse qr-soon-logo"><img src={item.logo} alt="" width={72} height={72} /></span>
+          <strong className="qr-ticket-title">{item.name}</strong>
+          <span className="qr-ticket-sub">Quick Rounds</span>
+          <strong className="qr-ticket-countdown qr-soon-title">Coming soon</strong>
+        </div>
+        <p className="qr-soon-note">
+          Five-minute UP or DOWN rounds on Asset Chain's own RWA token open as soon as the token goes live. Until then,
+          pick another coin above to play.
+        </p>
+      </article>
+    </section>
+  );
 }
 
 /** How much one "allow" covers: 100, the most a round takes. */
