@@ -9,7 +9,7 @@ has its own question, closing time and resolution criteria. Read them before you
 |---|---|---|
 | Weather | Rain and heat tomorrow in African cities such as Lagos, Abuja, Accra, Nairobi and Johannesburg | Open-Meteo daily readings, confirmed by validators |
 | Air, Sea & Rivers | Air quality (PM2.5), wave height and river flow | Open-Meteo readings, confirmed by validators |
-| Earthquakes & Fires | Earthquakes and wildfires in the region | USGS earthquake records and NASA FIRMS fire detections |
+| Earthquakes | Earthquakes in the region | USGS earthquake records |
 | Wikipedia | Weekly page views of African people, places and events | Wikipedia's public page-view counts |
 | Stablecoin Apps | Weekly stablecoin inflows of African apps: "Will Monica take in more stablecoins than Quidax this week?", and whether Spenda, Obiex, Grey Finance or Busha take in more than a line set from that app's own latest 7 days | AfriFlux data |
 | Fuel Prices | Shows "Not available yet" until the fuel price data plan is added | |

@@ -120,7 +120,7 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
   Market of the day, Headline markets and Closing soon blocks.
 - **Markets sections**: Quick Rounds, Range markets (every range market set, open and settled), Browse markets, Track record. **Propose a market**
   is the first tab of My Proposals (`/my-proposals/propose`); the old `/markets/propose` link goes there.
-- **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, fires, Wikipedia).
+- **Regional cards** each have their type's colour and drawing (rain, heat, air, waves, river, quakes, Wikipedia).
 - **RWA**: always written "RWA", never "Real World Assets".
 - **Theme** (Settings → Theme: Light, Dark, Same as my device; **Light is the default** since 6 Dec 2026). The Light theme is generated
   from the stylesheets: after changing any CSS run `npm run theme:light` (a test fails when `src/theme-light.css` is stale).
