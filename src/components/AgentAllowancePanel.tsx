@@ -5,9 +5,11 @@ import { KeyRound, ShieldCheck } from "lucide-react";
 import {
   AGENT_ACTIONS, AGENT_ALLOWANCE_CONTRACTS, LAUNCH_DAILY_CEILING_USDT, MAX_ACTIONS_PER_DAY, MAX_ALLOWANCE_DAYS, actionMask, actionsIn,
   agentAllowanceAbi, agentKeyChecked, allowanceProblem, allowanceSummary, allowanceWarnings, buysIn, defaultAllowanceForm,
-  erc20AllowanceAbi, needsExtraConfirm, priceBps, sellsIn, type AgentActionKey, type AllowanceForm,
+  erc20AllowanceAbi, needsExtraConfirm, newPairingCode, pairingMessage, pairingSigned, priceBps, sellsIn, type AgentActionKey,
+  type AllowanceForm,
 } from "../config/agentAllowance";
 import { productionChainById } from "../config/productionChainRegistry";
+import { useExchangeGatewayReady } from "../config/useExchangeGatewayReady";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { marketManagerV6Abi } from "../contracts/mainnetExtras";
 import { friendlyError } from "../utils/friendlyError";
@@ -22,12 +24,13 @@ const numberParam = (params: URLSearchParams, key: string) => {
 /**
  * Agent allowance setup and management (next contract version). Opened at /agents/allowance, usually from a link an
  * AI prepared (?agent=0x...&chain=56&budget=..&days=..). A link can carry anyone's agent key, so a key from the link
- * must be checked by typing the last 6 characters the person's own AI app shows. The link's budget and length are only
+ * counts only once it has signed this page's pairing message (final audit AUD-M2). The link's budget and length are only
  * suggestions, and the starting limits are small: per action a tenth of the day, per market a quarter, 50 actions a
  * day, an approval of one day's budget, and no selling or buying positions until the person turns them on with a price
  * limit. The person reads every limit back in plain words and confirms twice in their own wallet (a third, separate
  * confirmation for budgets of half the ceiling or more, or longer than 30 days). They can cancel one agent, every
- * agent, or the approval itself at any time, without Asset Oracle.
+ * agent, or the approval itself at any time, without Asset Oracle. The exchange approval for sales is offered only once
+ * the exchange reports this chain's Agent Allowance contract as its gateway (AUD-M3).
  */
 export default function AgentAllowancePanel() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -45,7 +48,9 @@ export default function AgentAllowancePanel() {
 
   const agentFromLink = params.get("agent");
   const [agentText, setAgentText] = useState(() => agentFromLink ?? "");
-  const [agentEnding, setAgentEnding] = useState("");
+  const [pairingCode] = useState(() => newPairingCode());
+  const [pairingSignature, setPairingSignature] = useState("");
+  const [paired, setPaired] = useState(false);
   const [form, setForm] = useState<AllowanceForm>(() => defaultAllowanceForm(numberParam(params, "budget"), numberParam(params, "days")));
   // The approval starts at one day's budget; the person can raise it.
   const [total, setTotal] = useState(() => String(form.dailyBudget));
@@ -67,16 +72,26 @@ export default function AgentAllowancePanel() {
   });
   const manager = chain?.contracts.marketManager;
   const exchange = chain?.contracts.positionExchange;
+  const gatewayReady = useExchangeGatewayReady(chainId, exchange);
   const operator = useReadContract({
     address: manager, abi: marketManagerV6Abi, functionName: "positionOperator", args: address && exchange ? [address, exchange] : undefined,
     chainId, query: { enabled: ready && Boolean(manager && exchange) },
   });
 
   const ceiling = ceilingRead.data !== undefined ? Number(formatUnits(ceilingRead.data, decimals)) : LAUNCH_DAILY_CEILING_USDT;
-  const keyChecked = agent ? agentKeyChecked(agent, agentFromLink, agentEnding) : false;
+  const fromLink = Boolean(agent && agentFromLink && agentFromLink.trim().toLowerCase() === agent.toLowerCase());
+  const pairing = agent && address ? pairingMessage({ wallet: address, agent, chainId, code: pairingCode }) : "";
+  useEffect(() => {
+    let live = true;
+    setPaired(false);
+    if (!fromLink || !agent || !address || !pairingSignature.trim()) return;
+    void pairingSigned({ wallet: address, agent, chainId, code: pairingCode, signature: pairingSignature }).then((ok) => { if (live) setPaired(ok); });
+    return () => { live = false; };
+  }, [fromLink, agent, address, chainId, pairingCode, pairingSignature]);
+  const keyChecked = agent ? agentKeyChecked(agent, agentFromLink, paired) : false;
   const problem = !agent ? "Paste the address of your AI's agent key."
     : agent === address ? "The agent key must be a different address from your wallet."
-      : !keyChecked ? "This agent key came in a link. Type the last 6 characters your own AI app shows for its key, to check it's yours."
+      : !keyChecked ? "This agent key came in a link. Ask your own AI app to sign the pairing message below with this key, then paste the signature."
         : allowanceProblem(form, ceiling);
   const large = needsExtraConfirm(form, ceiling);
   const allConfirmed = confirmed && (!large || confirmedLarge);
@@ -139,15 +154,19 @@ export default function AgentAllowancePanel() {
         <h2><KeyRound size={18} aria-hidden="true" /> Your AI's agent key</h2>
         <p className="site-note">The address your AI app shows for its own key. Asset Oracle never has this key, and it can't move your money by itself.</p>
         <input className="agent-allowance-input" value={agentText} onChange={(event) => { setAgentText(event.target.value); setConfirmed(false); }} placeholder="0x..." spellCheck={false} />
-        {agent && agentFromLink && agentFromLink.trim().toLowerCase() === agent.toLowerCase() && (
+        {fromLink && agent && (
           <div className="agent-allowance-check">
             <p className="site-note agent-allowance-warning">
-              This key came in a link, and a link can carry anyone's key. Only continue if your own AI app shows a key ending <strong>{agent.slice(-6)}</strong>.
+              This key came in a link, and a link can carry anyone's key. Ask your own AI app to sign this message with its agent key
+              (a personal_sign message signature), then paste the signature below. Signing it moves no money.
             </p>
-            <label>Last 6 characters your AI app shows
-              <input className="agent-allowance-input" value={agentEnding} maxLength={8} onChange={(event) => { setAgentEnding(event.target.value); setConfirmed(false); }} spellCheck={false} />
+            <pre className="agent-allowance-pairing">{pairing}</pre>
+            <button className="text-action" type="button" onClick={() => { void navigator.clipboard?.writeText(pairing); }}>Copy the pairing message</button>
+            <label>Signature from your AI app
+              <input className="agent-allowance-input" value={pairingSignature} placeholder="0x..." onChange={(event) => { setPairingSignature(event.target.value); setConfirmed(false); }} spellCheck={false} />
             </label>
-            {keyChecked && <p className="site-note" role="status">Matches. Paired with the key ending {agent.slice(-6)}.</p>}
+            {paired && <p className="site-note" role="status">Signed by this key. Paired with the key ending {agent.slice(-6)}.</p>}
+            {!paired && pairingSignature.trim() && <p className="site-note" role="alert">That signature isn't this key's signature over the message above.</p>}
           </div>
         )}
       </div>
@@ -219,12 +238,15 @@ export default function AgentAllowancePanel() {
               }))}>
                 2. {has ? "Replace the allowance" : "Give the allowance"}
               </button>
-              {sells && operator.data === false && manager && exchange && (
+              {sells && operator.data === false && manager && exchange && gatewayReady && (
                 <button className="primary-action" type="button" disabled={!allConfirmed || busy} onClick={() => send("operator", () => writeContract({ address: manager, abi: marketManagerV6Abi, functionName: "setPositionOperator", args: [exchange, true], chainId }))}>
                   3. Let the exchange move positions you sell
                 </button>
               )}
             </div>
+            {sells && operator.data === false && manager && exchange && !gatewayReady && (
+              <p className="site-note">Selling through your AI opens once the exchange on {chain.name} is linked to this chain's allowance contract.</p>
+            )}
             {totalUnits === maxUint256 && <p className="site-note">An unlimited approval isn't offered: choose a total.</p>}
           </>
         )}

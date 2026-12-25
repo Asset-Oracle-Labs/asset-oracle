@@ -5,6 +5,7 @@ import { useAccount, useChainId, useSignMessage, useSwitchChain } from "wagmi";
 import { ArrowDownLeft, ArrowUpRight, BadgePercent, Building2, Check, ExternalLink, Fingerprint, ShieldCheck, Wallet, X } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { SUPPORTED_CHAINS } from "../config/chains";
+import { isChainReleased } from "../config/chainGate";
 import { productionChainById } from "../config/productionChainRegistry";
 import { checkOwlletPaySession, getOwlletPayConfig, startOwlletPaySession } from "../markets/marketApi";
 import { friendlyError } from "../utils/friendlyError";
@@ -36,7 +37,8 @@ function OwlMark({ size = 16, className = "" }: { size?: number; className?: str
 function useOwlletPay() {
   const config = useQuery({ queryKey: ["owllet-pay-config"], queryFn: getOwlletPayConfig, staleTime: 5 * 60_000, enabled: !NETWORK.isTestnet });
   const chainId = useChainId();
-  const chains = config.data?.enabled ? config.data.chains : [];
+  // Owllet works on BNB Smart Chain and Base only, so it stays hidden until one of them is released (chainRelease.ts).
+  const chains = config.data?.enabled ? config.data.chains.filter((chain) => isChainReleased(chain.chainId)) : [];
   return { available: chains.length > 0, chains, here: chains.find((chain) => chain.chainId === chainId) ?? null };
 }
 

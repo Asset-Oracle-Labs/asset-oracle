@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useHomeViewState } from "../ui/homeView";
 import type { DisplayMarket } from "../pages/HomePage";
 import MarketCardRow from "./MarketCardRow";
 import { MarketGridSkeleton } from "./Skeletons";
@@ -29,8 +29,8 @@ type HomeMarketRailProps = {
  * stay still and swipe left and right.
  */
 export default function HomeMarketRail({ markets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify }: HomeMarketRailProps) {
-  // Not kept anywhere: every visit to Home lands on Trending.
-  const [tab, setTab] = useState<HomeRailTab>("trending");
+  // Every visit to Home lands on Trending, except coming back from a market opened here (owner, 25 Dec 2026).
+  const [tab, setTab] = useHomeViewState<HomeRailTab>("rail", "trending");
   const shown = railMarkets(markets, tab, liveMarketIds, settledMarketIds);
   return (
     <section className="home-rail" aria-label="Markets by status">

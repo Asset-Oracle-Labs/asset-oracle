@@ -60,3 +60,4 @@
 .agent-allowance-warning { color: #FFD38A; }
 .agent-allowance-check { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .agent-allowance-check label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; max-width: 260px; }
+.agent-allowance-pairing { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, rgba(99, 243, 255, 0.2)); white-space: pre-wrap; word-break: break-all; font-size: 13px; }

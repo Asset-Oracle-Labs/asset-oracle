@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAccount } from "wagmi";
 import { NETWORK } from "../config/network";
-import { SUPPORTED_CHAINS } from "../config/chains";
+import { RELEASED_CHAINS, SUPPORTED_CHAINS } from "../config/chains";
 import { MULTI_CHAIN, shortChainName } from "../config/switchableChains";
 import ConnectAiPill from "./ConnectAiPill";
 import "./NetworkStatusLine.css";
@@ -79,8 +79,9 @@ export function NetworkStatusPill({ networkState, onSwitch }: NetworkStatusPillP
 }
 
 /**
- * Mainnet's chain picker: Asset Chain, BNB and Base. The whole site (markets, balances, predictions, sign-in) follows
- * the chain the wallet is on, so a tap here asks the wallet to switch and the site follows once it has.
+ * Mainnet's chain picker: the released chains (Asset Chain; BNB and Base once the owner releases them in
+ * config/chainRelease.ts). The whole site (markets, balances, predictions, sign-in) follows the chain the wallet is on,
+ * so a tap here asks the wallet to switch and the site follows once it has.
  */
 export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Promise<boolean> }) {
   const { chainId: walletChainId } = useAccount();
@@ -119,7 +120,7 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
 
   return (
     <div className="chain-picker" role="group" aria-label="Choose a network">
-      {SUPPORTED_CHAINS.map((chain) => {
+      {RELEASED_CHAINS.map((chain) => {
         const active = chain.chainId === walletChainId;
         const switching = chain.chainId === pending;
         return (

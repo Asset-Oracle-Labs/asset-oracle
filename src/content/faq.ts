@@ -2,6 +2,9 @@
  * The FAQ: the FAQ page shows every question by section. The same text is
  * given to search engines (FAQPage structured data, added to index.html at build time), so the two always match.
  */
+import { PRODUCTION_CHAINS } from "../config/productionChainRegistry";
+import { MAINNET_CHAIN_RELEASE, chainNameList, releasedChainNames } from "../config/chainRelease";
+
 export const FAQ_SECTIONS = ["Getting started", "Markets and predicting", "Results and data", "Wallets and Asset Chain", "For developers"] as const;
 export type FaqSection = typeof FAQ_SECTIONS[number];
 export type FaqItem = { question: string; answer: string; section?: FaqSection };
@@ -14,12 +17,21 @@ export function searchFaq(items: readonly FaqItem[], query: string): FaqItem[] {
   return items.filter((item) => { const text = fold(`${item.question} ${item.answer}`); return words.every((word) => text.includes(word)); });
 }
 
-export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }): FaqItem[] {
+export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }, release = MAINNET_CHAIN_RELEASE): FaqItem[] {
+  // Mainnet chains: the released ones, and the ones still "coming soon" (owner, 24 Dec 2026; see config/chainRelease.ts).
+  const live = PRODUCTION_CHAINS.filter((chain) => release[chain.key]);
+  const soon = PRODUCTION_CHAINS.filter((chain) => !release[chain.key]);
+  const liveOr = releasedChainNames("or", release);
+  const liveAnd = releasedChainNames("and", release);
+  const otherLive = live.filter((chain) => chain.key !== "asset").map((chain) => chain.name);
+  const soonAnd = chainNameList(soon.map((chain) => chain.name), "and");
+  const soonLine = soon.length ? ` ${soonAnd} ${soon.length > 1 ? "are" : "is"} coming soon: a wallet on ${soon.length > 1 ? "either" : "it"} sees a coming soon screen until ${soon.length > 1 ? "each one opens" : "it opens"}.` : "";
+  const baseLive = Boolean(release.base);
   return [
     {
       question: "What is Asset Oracle?",
       section: "Getting started",
-      answer: `Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know how it is meant to be decided. Every result is settled on-chain${network.isTestnet ? " on the Asset Chain testnet" : ", on Asset Chain, BNB Smart Chain or Base"}.`,
+      answer: `Asset Oracle is a prediction-market platform for real-world events in crypto, sports, economics, RWA and regional news. Every market states its question, its data source and its rules up front, so you know how it is meant to be decided. Every result is settled on-chain${network.isTestnet ? " on the Asset Chain testnet" : `, on ${liveOr}`}.`,
     },
     {
       question: "How do I make a prediction?",
@@ -51,7 +63,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       section: "Wallets and Asset Chain",
       answer: network.isTestnet
         ? "Asset Chain is a blockchain built for RWA. Asset Oracle's testnet runs on its Enugu testnet, so every stake, result and payout is recorded on-chain where anyone can verify it."
-        : "Asset Chain is a blockchain built for RWA. Asset Oracle runs on it, as well as on BNB Smart Chain and Base, so every stake, result and payout is recorded on-chain where anyone can verify it.",
+        : `Asset Chain is a blockchain built for RWA. Asset Oracle runs on it${otherLive.length ? `, as well as on ${chainNameList(otherLive, "and")}` : ""}, so every stake, result and payout is recorded on-chain where anyone can verify it.`,
     },
     {
       question: "Which wallets can I use?",
@@ -78,7 +90,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       section: "Getting started",
       answer: network.isTestnet
         ? "Not yet. Asset Oracle is running on the Asset Chain testnet, a test environment where tokens have no real-world value. Use it to learn how the platform works. Mainnet, with real USDT, runs separately at assetoracleapp.xyz."
-        : `Yes. On mainnet Asset Oracle runs on Asset Chain, BNB Smart Chain and Base, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
+        : `Yes. On mainnet Asset Oracle runs on ${liveAnd}, and stakes and fees use real ${network.feeTokenSymbol}. Only stake what you can afford to lose, and always confirm the network and contract before signing.`,
     },
     {
       question: "Has Asset Oracle been audited?",
@@ -119,8 +131,10 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
       question: "Which networks does Asset Oracle run on?",
       section: "Wallets and Asset Chain",
       answer: network.isTestnet
-        ? "The testnet runs on the Asset Chain testnet (Enugu, chain ID 42421) only. On mainnet the site also runs on BNB Smart Chain and Base."
-        : "Asset Chain, BNB Smart Chain and Base. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on all three, each with its own pool. Quick Rounds run on Asset Chain only. On Base, where USDT is a bridged token, this site caps stakes at 50 a wallet and 500 a market (the contract doesn't enforce this yet).",
+        ? `The testnet runs on the Asset Chain testnet (Enugu, chain ID 42421) only.${otherLive.length ? ` On mainnet the site also runs on ${chainNameList(otherLive, "and")}.` : ""}${soon.length ? ` ${soonAnd} ${soon.length > 1 ? "are" : "is"} coming soon on mainnet.` : ""}`
+        : live.length > 1
+          ? `${liveAnd}. Pick one with the network button beside your wallet and the whole site follows it: balances, positions, pools and explorer links. Every market is open on each of them, each with its own pool. Quick Rounds run on Asset Chain only.${baseLive ? " On Base, where USDT is a bridged token, this site caps stakes at 50 a wallet and 500 a market (the contract doesn't enforce this yet)." : ""}${soonLine}`
+          : `${liveAnd}, for now. Every market, Quick Rounds and everything else run there.${soonLine}`,
     },
     {
       question: "Can I use a light theme?",
@@ -135,7 +149,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "My wallet is on the wrong network or won't switch. What do I do?",
       section: "Wallets and Asset Chain",
-      answer: `Tap Switch network when the site asks${network.isTestnet ? "" : " and pick Asset Chain, BNB Smart Chain or Base"}. If your wallet refuses, add ${network.isTestnet ? "Asset Chain Testnet" : "the network"} in your wallet's network settings (the site's wallet help shows the details), then try again. You can also tap Disconnect, then connect again.`,
+      answer: `Tap Switch network when the site asks${network.isTestnet ? "" : ` and pick ${liveOr}`}. If your wallet refuses, add ${network.isTestnet ? "Asset Chain Testnet" : "the network"} in your wallet's network settings (the site's wallet help shows the details), then try again. You can also tap Disconnect, then connect again.`,
     },
   ];
 }

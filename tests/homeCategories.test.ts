@@ -191,7 +191,7 @@ test("Home's top row: Trending (live markets with a stake), Live, Disputed, Refu
 
 test("Home: the top row opens on Trending and moves by itself; All markets replaces What would you back?", () => {
   const rail = readFileSync("src/components/HomeMarketRail.tsx", "utf8");
-  assert.match(rail, /useState<HomeRailTab>\("trending"\)/);
+  assert.match(rail, /useHomeViewState<HomeRailTab>\("rail", "trending"\)/);
   assert.match(rail, /autoScroll=\{tab === "trending"\}/);
   const row = readFileSync("src/components/MarketCardRow.tsx", "utf8");
   assert.match(row, /<MarketCard key=/);

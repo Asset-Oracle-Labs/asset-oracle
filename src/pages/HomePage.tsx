@@ -13,6 +13,7 @@ import { useScrollEdges } from "../hooks/useScrollEdges";
 import { QuickRoundsOnAssetChain } from "../components/QuickRoundsPanel";
 import RangeMarketsSection from "../components/RangeMarketsSection";
 import { NETWORK } from "../config/network";
+import { comingBackToCard, useHomeViewState } from "../ui/homeView";
 import { ArrowRight, Lightbulb } from "lucide-react";
 
 export type DisplayResolutionRule = {
@@ -215,14 +216,16 @@ export default function HomePage({
   // "All markets" opens on Crypto's first tab, Quick Rounds (owner, 22 Dec 2026: no "All" tab; Live left the category
   // row for the top row's Live tab). An old Markets link (/markets/range-markets) opens Crypto > Range.
   const [start] = useState(() => homeStartFromSearch(typeof window === "undefined" ? "" : window.location.search));
-  const [categoryKey, setCategoryKey] = useState<HomeCategory["key"]>(start.categoryKey);
-  const [subKey, setSubKey] = useState<string | null>(start.subKey);
+  // Back from a market lands on the same tabs, so the remembered card is found again (owner, 25 Dec 2026).
+  const [comingBack] = useState(comingBackToCard);
+  const [categoryKey, setCategoryKey] = useHomeViewState<HomeCategory["key"]>("category", start.categoryKey);
+  const [subKey, setSubKey] = useHomeViewState<string | null>("sub", start.subKey);
   // Sports > Soccer > competition (owner, 24 Dec 2026).
-  const [competitionKey, setCompetitionKey] = useState<string | null>(null);
+  const [competitionKey, setCompetitionKey] = useHomeViewState<string | null>("competition", null);
   const allMarketsRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (start.fromLink) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
-  }, [start.fromLink]);
+    if (start.fromLink && !comingBack) allMarketsRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [start.fromLink, comingBack]);
   const category = HOME_CATEGORIES.find((item) => item.key === categoryKey) ?? HOME_CATEGORIES[0];
   // There is no All tab, so an unknown tab falls back to the first. Markets that fit no tab (older coin markets) are on
   // Discover's other side instead.

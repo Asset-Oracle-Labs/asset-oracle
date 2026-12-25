@@ -4,7 +4,15 @@ import { assetChain } from "../config/assetChain";
 import { NETWORK } from "../config/network";
 import { ChainPicker, NetworkStatusPill } from "./NetworkStatusLine";
 import { MULTI_CHAIN } from "../config/switchableChains";
+import { releasedProductionChains } from "../config/chainRelease";
 import "./WrongNetworkBanner.css";
+
+/** "Switch to Asset Chain to continue." while it is the only released chain; a pick once BNB or Base is released. */
+function mainnetPickLine(): string {
+  const names = releasedProductionChains().map((chain) => chain.name.replace(" Smart Chain", ""));
+  if (names.length <= 1) return `Switch to ${names[0] ?? "Asset Chain"} to continue.`;
+  return `Pick ${names.slice(0, -1).join(", ")} or ${names[names.length - 1]} to continue. The whole site runs on the network you pick.`;
+}
 
 type Props = {
   networkState: "disconnected" | "detecting" | "correct" | "wrong";
@@ -36,7 +44,7 @@ export default function WrongNetworkBanner({ networkState, onSwitch, onDisconnec
         <strong>Your wallet is on another network.</strong>
       </div>
       {MULTI_CHAIN
-        ? <p>Pick Asset Chain, BNB or Base to continue. The whole site runs on the network you pick. If your wallet won't switch, add Asset Chain below or disconnect.</p>
+        ? <p>{mainnetPickLine()} If your wallet won't switch, add Asset Chain below or disconnect.</p>
         : <p>Switch to {NETWORK.chainName} to continue. If your wallet won't switch, add the network below or disconnect.</p>}
       <div className="wrong-network-actions">
         {MULTI_CHAIN ? <ChainPicker onSwitch={onSwitch} /> : <NetworkStatusPill networkState={networkState} onSwitch={onSwitch} />}
