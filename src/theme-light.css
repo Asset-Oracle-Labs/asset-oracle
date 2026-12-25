@@ -897,6 +897,9 @@
     border: 1px solid #E4E0D6;
     color: #56666E
 }
+:root[data-theme="light"] .qr-soon-note {
+    color: var(--text, #0B1F2A)
+}
 :root[data-theme="light"] .qr-assets button.is-active {
     background: #E3F4F1;
     border-color: #17BFA4;
@@ -904,6 +907,10 @@
 }
 :root[data-theme="light"] .quick-rounds[data-asset="xrp"] {
     --qr-brand-bg: linear-gradient(135deg, #E6E8EA 0%, #EFF0F1 60%, #F6F6F7 100%)
+}
+:root[data-theme="light"] .quick-rounds[data-asset="rwa"] .qr-ticket {
+    border-color: #0051D6;
+    background: #F7F8F9
 }
 :root[data-theme="light"] .qr-coin-logo.is-inverse {
     border: 2px solid #DDD9D4

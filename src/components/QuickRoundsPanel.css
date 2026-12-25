@@ -120,19 +120,32 @@
    on phones the coin sits above its short name so all five fit even on the smallest screens. */
 /* Asset buttons (owner, 23 Dec 2026): full names on one line, spread across the width; a row too wide for the
    screen swipes sideways instead of cutting names to "B…". */
-.qr-assets { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.qr-assets::-webkit-scrollbar { display: none; }
-.qr-assets button { flex: 1 0 auto; white-space: nowrap; }
+/* Owner, 25 Dec 2026: a fixed grid of five coins a row (two rows for ten), so the picker never swipes sideways. */
+.qr-assets {
+  display: grid; grid-template-columns: repeat(min(5, var(--qr-count, 5)), minmax(0, 1fr)); gap: 8px; margin: 0 0 12px;
+}
 .qr-assets button {
-  min-width: max-content; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px;
+  position: relative; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 8px;
   border-radius: 999px; border: 1px solid #16485A; background: transparent; color: #9DB8C2; font: 700 14px Inter, sans-serif; cursor: pointer;
 }
-.qr-asset-label { white-space: nowrap; }
+.qr-asset-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 520px) {
   .qr-assets { gap: 6px; }
-  .qr-assets button { flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 10px; border-radius: 14px; font-size: 12px; line-height: 1.1; }
-  .qr-assets button svg { width: 18px; height: 18px; }
+  .qr-assets button { flex-direction: column; gap: 3px; height: auto; min-height: 52px; padding: 6px 4px; border-radius: 14px; font-size: 12px; line-height: 1.1; }
+  .qr-assets button svg, .qr-assets button .qr-coin-logo { width: 18px !important; height: 18px !important; }
 }
+/* Asset Chain RWA, coming soon (owner, 25 Dec 2026). */
+.qr-asset-soon-logo { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+@media (max-width: 520px) { .qr-asset-soon-logo { width: 18px; height: 18px; } }
+.qr-soon-badge {
+  position: absolute; top: -7px; right: 4px; padding: 1px 5px; border-radius: 999px; background: #31B8FF; color: #04101E;
+  font: 700 9px Inter, sans-serif; letter-spacing: 0.02em; text-transform: uppercase;
+}
+.qr-ticket-soon .qr-ticket-top { cursor: default; }
+.qr-soon-logo { border-radius: 50%; overflow: hidden; }
+.qr-soon-logo img { border-radius: 50%; }
+.qr-soon-title { font-size: 34px; }
+.qr-soon-note { margin: 0; padding: 16px 18px 18px; color: var(--text, #F2FCFF); font-size: 14px; line-height: 1.5; text-align: center; }
 .qr-assets button.is-active { background: #0F3A47; border-color: #2EE6C8; color: #F2FCFF; }
 
 /* Each asset's own colour on the top of the ticket, the active tab and the dots (Bitcoin keeps its orange). */
@@ -150,6 +163,9 @@
 /* Pi Network (owner, 24 Dec 2026): the card in Pi's purple, with its gold for the dots and the active tab. */
 .quick-rounds[data-asset="pi"] { --qr-brand: #F5B900; --qr-brand-bg: linear-gradient(135deg, #8A5CC4 0%, #6B3A9E 55%, #5B2A86 100%); --qr-on-brand: #FFFFFF; }
 .quick-rounds[data-asset="pi"] .qr-count { color: #2A1145; }
+/* Asset Chain RWA (owner, 25 Dec 2026): the logo's blue to cyan, with its dark navy around it. */
+.quick-rounds[data-asset="rwa"] { --qr-brand: #31B8FF; --qr-brand-bg: linear-gradient(135deg, #0640DF 0%, #0060FF 50%, #35D5DF 100%); --qr-on-brand: #FFFFFF; }
+.quick-rounds[data-asset="rwa"] .qr-ticket { border-color: #0060FF; background: #070D17; }
 
 /* Live price chart (owner's request, 11 Dec 2026): the picked coin's own chart above the ticket. Colours come from
    .qr-details and the chart reads .qr-muted / .qr-green / .qr-red, so both themes work without new colour rules. */
