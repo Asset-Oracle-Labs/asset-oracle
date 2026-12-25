@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Activity, CloudRain, Droplet, Flame, Globe, ThermometerSun, Waves, Wind } from "lucide-react";
+import { Activity, CloudRain, Droplet, Globe, ThermometerSun, Waves, Wind } from "lucide-react";
 import { regionalSceneLabel, type RegionalScene } from "../utils/regionalScene";
 import type { RegionalReading } from "../markets/marketApi";
 import { formatNumber } from "../utils/intlCache";
@@ -12,7 +12,7 @@ type CardMarket = Parameters<typeof regionalSceneLabel>[0] & { question: string;
 
 const ICONS: Record<RegionalScene, ReactElement> = {
   rain: <CloudRain size={15} />, heat: <ThermometerSun size={15} />, air: <Wind size={15} />, waves: <Waves size={15} />,
-  river: <Droplet size={15} />, quake: <Activity size={15} />, fire: <Flame size={15} />, wiki: <Globe size={15} />,
+  river: <Droplet size={15} />, quake: <Activity size={15} />, wiki: <Globe size={15} />,
 };
 
 
@@ -24,7 +24,6 @@ const ART: Record<RegionalScene, ReactElement> = {
   waves: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round"><path d="M10 50q12-14 24 0t24 0 24 0 24 0" /><path d="M10 72q12-14 24 0t24 0 24 0 24 0" /></g>,
   river: <g><path d="M58 18c14 18 24 30 24 44a24 24 0 0 1-48 0c0-14 10-26 24-44z" /><path d="M6 92q18-10 36 0t36 0 36 0" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></g>,
   quake: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 60h22l8-26 12 52 12-62 10 50 8-14h30" /></g>,
-  fire: <g><path d="M62 12c6 18 26 26 26 50a26 26 0 0 1-52 0c0-12 6-20 12-26 0 10 6 16 12 16-6-14 0-28 2-40z" /></g>,
   wiki: <g fill="none" stroke="currentColor" strokeWidth="5"><circle cx="62" cy="54" r="36" /><ellipse cx="62" cy="54" rx="15" ry="36" /><path d="M26 54h72M32 36h60M32 72h60" /></g>,
 };
 
@@ -108,14 +107,6 @@ function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalRe
       return (<>
         <div className="rc-dots">{Array.from({ length: shown }, (_, i) => <span key={i} className={i < count ? "is-hit" : i === shown - 1 ? "is-goal" : ""} />)}</div>
         <div className="rc-sub">{value === null ? soon : <>{num(count)} so far · needs {needs}{daysLeft(reading?.endDate) ? ` · ${daysLeft(reading?.endDate)}` : ""}</>}</div>
-      </>);
-    }
-    case "fire": {
-      const max = Math.max(line * 1.2, (value ?? 0) * 1.1, 1);
-      return (<>
-        <div className="rc-count"><span className="rc-big" style={{ color: "#FF8A3D" }}>{value === null ? "–" : num(value)}</span><span className="rc-sub">hotspots so far</span></div>
-        <Track fill={value} max={max} line={line} color="#FF8A3D" />
-        <div className="rc-sub">Line {num(line)}</div>
       </>);
     }
     case "wiki": {

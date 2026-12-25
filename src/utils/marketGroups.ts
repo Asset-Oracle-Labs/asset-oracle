@@ -31,7 +31,7 @@ export const DIGITAL_ASSET_TABS: SubTab[] = [
 export const REGIONAL_TABS: SubTab[] = [
   { key: "weather", label: "Weather" },
   { key: "environment", label: "Air, Sea & Rivers" },
-  { key: "earth", label: "Earthquakes & Fires" },
+  { key: "earth", label: "Earthquakes" },
   { key: "culture", label: "Wikipedia" },
   // AfriFlux stablecoin apps (8 Dec 2026). Shown on testnet too since 14 Dec 2026, when testnet started opening them.
   { key: "apps", label: "Stablecoin Apps" },
@@ -55,12 +55,12 @@ type Groupable = {
 
 const AFRICAN_CURRENCIES = new Set(["NGN", "GHS", "KES", "ZAR", "EGP", "XOF", "XAF", "MAD", "UGX", "TZS", "ZMW", "ETB", "RWF"]);
 
-/** A Regional market's group (Milestone 3): weather, air/sea/rivers, earthquakes and fires, Wikipedia, or a creator's own market. */
+/** A Regional market's group (Milestone 3): weather, air/sea/rivers, earthquakes, Wikipedia, or a creator's own market. */
 export function regionalGroupOf(market: Groupable): "weather" | "environment" | "earth" | "culture" | "apps" | "fuel" | "community" {
   const source = (market.resolutionRule?.sourceId ?? "").trim().toLowerCase();
   const kind = String((market.resolutionRule?.query as { kind?: unknown } | null | undefined)?.kind ?? "");
   if (source === "open-meteo") return ["pm2_5", "wave_height", "river_discharge"].includes(kind) ? "environment" : "weather";
-  if (source === "usgs" || source === "nasa-firms") return "earth";
+  if (source === "usgs") return "earth";
   if (source === "wikipedia") return "culture";
   if (source === "afriflux") return "apps";
   if (/\b(petrol|diesel|fuel|kerosene)\b/.test(text(market))) return "fuel";

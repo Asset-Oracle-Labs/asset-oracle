@@ -212,7 +212,7 @@ export default function MarketCard({ market, index: categoryIndex, mini = false,
   const ticker = getMarketTicker(market);
   // When the data panel carries the logo, the card's corner shows a small category mark instead.
   const headerEconomicKind = dataPanel ? null : economicKind;
-  // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, fires, views).
+  // Regional markets get a drawn banner of what they are about (rain, heat, air, waves, river, quakes, views).
   const regionalScene = !mini && !dataPanel && !matchIdentity && (market as { category?: string }).category === "Regional" ? regionalSceneOf(market) : null;
   // Community markets (owner, 13 Dec 2026): their own banner with the proposer's picture as the hero.
   const communityBanner = !mini && !dataPanel && !matchIdentity && !regionalScene && isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]);

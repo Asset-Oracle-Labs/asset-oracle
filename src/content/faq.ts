@@ -110,7 +110,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "Where does the data come from?",
       section: "Results and data",
-      answer: "Every market names a source with history, and the bot reads it automatically where it can: CoinGecko and AssetClaw for crypto and tokenised stocks, RWA Pipe and DeFiLlama for tokenised funds, ExchangeRate-API (with the European Central Bank's rates as a second check for euro, pound and rand) for exchange rates, FRED and the US Bureau of Labor Statistics for US data, Open-Meteo for weather, air quality, waves and rivers, USGS for earthquakes, NASA FIRMS for wildfires, Wikipedia for page views, and football-data.org and API-Sports for sports. Lines such as 'above 31°C' or 'over 2.5 goals' are set from recent data, not fixed numbers.",
+      answer: "Every market names a source with history, and the bot reads it automatically where it can: CoinGecko and AssetClaw for crypto and tokenised stocks, RWA Pipe and DeFiLlama for tokenised funds, ExchangeRate-API (with the European Central Bank's rates as a second check for euro, pound and rand) for exchange rates, FRED and the US Bureau of Labor Statistics for US data, Open-Meteo for weather, air quality, waves and rivers, USGS for earthquakes, Wikipedia for page views, and football-data.org and API-Sports for sports. Lines such as 'above 31°C' or 'over 2.5 goals' are set from recent data, not fixed numbers.",
     },
     {
       question: "Why do some tabs say Not available yet?",
