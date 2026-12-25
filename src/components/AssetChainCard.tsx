@@ -1,8 +1,9 @@
-import { ASSET_CHAIN_LOGO, type AssetChainCardModel } from "../utils/assetChainCard";
+import { ASSET_CHAIN_MARK, type AssetChainCardModel } from "../utils/assetChainCard";
 
 /**
- * The blue Asset Chain card (owner, 25 Dec 2026): the Asset Chain logo over a deep blue banner, what the market counts,
- * the question, the line, YES / NO and the closing time. Same size as every market card; it shares the Genesis card's
+ * The blue Asset Chain card (owner, 25 Dec 2026): a deep blue banner with the name tag and status on the left and the
+ * Asset Chain mark on its own on the right as a large, faint watermark (owner's pick, 25 Dec 2026), then what the market
+ * counts, the question, the line, YES / NO and the closing time. Same size as every market card; it shares the Genesis card's
  * blue palette and YES / NO buttons (marketCardLayout.css).
  */
 type CardMarket = { question: string; oddsYes?: number | null };
@@ -13,8 +14,7 @@ export default function AssetChainCard({ model, market, status, closes, onPick }
   const yes = market.oddsYes;
   return (<>
     <div className="gc-banner acc-banner">
-      <div className="acc-glow" />
-      <img className="acc-logo" src={ASSET_CHAIN_LOGO} alt="Asset Chain" width={40} height={40} loading="lazy" decoding="async" />
+      <img className="acc-watermark" src={ASSET_CHAIN_MARK} alt="" width={76} height={73} loading="lazy" decoding="async" />
       <div className="gc-chips">
         <span className="gc-brand">ASSET CHAIN</span>
         {status && <span className="gc-status">{status}</span>}

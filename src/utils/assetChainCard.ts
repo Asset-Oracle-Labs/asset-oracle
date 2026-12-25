@@ -10,7 +10,8 @@ type Rule = { sourceId?: unknown; metric?: unknown; targetValue?: unknown; query
 
 /** The server's source for these markets (backend assetChainNetwork.ts). */
 export const ASSET_CHAIN_NETWORK_SOURCE = "assetchain-network";
-export const ASSET_CHAIN_LOGO = "/logos/assetchain.webp";
+/** The Asset Chain mark (transparent), shown in white as the banner's watermark. */
+export const ASSET_CHAIN_MARK = "/partners/assetchain-mark.webp";
 
 const KINDS: Record<string, AssetChainKind> = { transactions: "transactions", dex_volume_usd: "dex", tvl_usd: "tvl" };
 
