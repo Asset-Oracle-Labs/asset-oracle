@@ -26,6 +26,9 @@ export type CardSpot = {
   /** How far the tapped card's left edge was from the left edge of its row of cards (the row scrolls sideways). */
   cardLeft: number | null;
   scrollY: number;
+  /** Which cards row (counting every .market-grid on the page) and which card in it, to find the card again. */
+  rowIndex: number | null;
+  cardIndex: number | null;
   /** How many cards the list had drawn. */
   shown: number;
   rows: SidewaysRow[];
@@ -87,6 +90,8 @@ export function rememberCard(marketId: string): void {
     inGrid: Boolean(card),
     cardTop: card ? card.getBoundingClientRect().top : null,
     cardLeft: card && row ? card.getBoundingClientRect().left - row.getBoundingClientRect().left : null,
+    rowIndex: row ? Array.from(document.getElementsByClassName("market-grid")).indexOf(row) : null,
+    cardIndex: card && row ? Array.from(row.children).indexOf(card) : null,
     scrollY: window.scrollY,
     shown: currentList?.shown ?? 0,
     // The cards row itself is put back by its card (pinCard); other sideways rows by how far they were scrolled.
@@ -112,6 +117,17 @@ export function spotPath(): string | null {
 
 export function forgetCard(): void {
   spot = null;
+}
+
+/**
+ * Put the tapped card back where it was on the screen, down the page and along its row (owner, 25 Dec 2026: Back from
+ * a market on Home started the row again from its first card).
+ */
+export function pinRememberedCard(saved: CardSpot): void {
+  if (saved.rowIndex === null || saved.rowIndex < 0 || saved.cardIndex === null || saved.cardIndex < 0 || saved.cardTop === null) return;
+  const rowIndex = saved.rowIndex;
+  const cardIndex = saved.cardIndex;
+  pinCard(() => document.getElementsByClassName("market-grid")[rowIndex]?.children[cardIndex] ?? null, saved.cardTop, saved.cardLeft);
 }
 
 /** Put the sideways rows back where they were. */

@@ -1,4 +1,5 @@
-import { cloneElement, useRef, useState } from "react";
+import { cloneElement, useRef } from "react";
+import { useHomeViewState } from "../ui/homeView";
 import { useDriftRow } from "../hooks/useDriftRow";
 import { ArrowUpRight } from "lucide-react";
 import type { DisplayMarket } from "../pages/HomePage";
@@ -14,7 +15,7 @@ import { sportOf } from "../utils/marketGroups";
  * shown alone gets a plain card that opens the market.
  */
 export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void; drift?: "left" | "right" }) {
-  const [openMatchKey, setOpenMatchKey] = useState<string | null>(null);
+  const [openMatchKey, setOpenMatchKey] = useHomeViewState<string | null>("match", null);
   const row = useRef<HTMLDivElement>(null);
   const ordered = [...markets].sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);

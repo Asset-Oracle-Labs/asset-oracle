@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
-import { forgetCard, rememberCard, restoreRows, spotFor } from "./ui/returnToCard";
+import { forgetCard, pinRememberedCard, rememberCard, restoreRows, spotFor } from "./ui/returnToCard";
 import { isServerWaking } from "./markets/marketApi";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
 import RoleGuidePage, { type GuideKind } from "./pages/RoleGuidePage";
@@ -777,6 +777,7 @@ export default function App() {
     forgetCard();
     window.scrollTo({ top: saved.scrollY, behavior: "instant" });
     restoreRows(saved);
+    pinRememberedCard(saved);
   }, [page, selectedMarketId, verificationMarketId]);
 
   // Hash-based navigation can preserve the previous scroll position. Start
