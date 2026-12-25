@@ -1,5 +1,6 @@
 import { NETWORK } from "./network";
 import { PRODUCTION_CHAINS } from "./productionChainRegistry";
+import { isChainReleased } from "./chainGate";
 
 /** Chains shown as supported by the production application. */
 export type SupportedChain = {
@@ -18,7 +19,7 @@ const ASSET_CHAIN: SupportedChain = {
   explorerUrl: "https://scan.assetchain.org",
 };
 
-const MAINNET_CHAIN_PRESENTATION: Readonly<Record<number, SupportedChain>> = {
+export const MAINNET_CHAIN_PRESENTATION: Readonly<Record<number, SupportedChain>> = {
   42420: ASSET_CHAIN,
   56: {
     name: "BNB Smart Chain",
@@ -57,3 +58,9 @@ export function supportedChainsFor(primary: SupportedChain, isTestnet: boolean):
 }
 
 export const SUPPORTED_CHAINS: readonly SupportedChain[] = supportedChainsFor(PRIMARY_CHAIN, NETWORK.isTestnet);
+
+/**
+ * The chains people are invited to use: on mainnet, only the released ones (Asset Chain until the owner releases BNB
+ * Smart Chain and Base in chainRelease.ts). Testnet and custom builds: their one chain.
+ */
+export const RELEASED_CHAINS: readonly SupportedChain[] = SUPPORTED_CHAINS.filter((chain) => isChainReleased(chain.chainId));

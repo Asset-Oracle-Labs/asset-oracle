@@ -18,7 +18,7 @@ import {
   Settings as SettingsIcon,
   Medal,
 } from "lucide-react";
-import { useReadContracts, useSignMessage } from "wagmi";
+import { useAccount, useReadContracts, useSignMessage } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { MARKET_STATUS, assetOracleMarketManagerAbi, assetOracleMarketManagerAddress } from "./contracts/assetOracle";
 import { NETWORK } from "./config/network";
@@ -65,6 +65,9 @@ import TrackRecordPanel from "./components/TrackRecordPanel";
 import StatsPage from "./pages/StatsPage";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import WrongNetworkBanner from "./components/WrongNetworkBanner";
+import ChainComingSoon from "./components/ChainComingSoon";
+import { releasedChainNames } from "./config/chainRelease";
+import { unreleasedChainFor } from "./config/chainGate";
 import AgentChainBanner from "./components/AgentChainBanner";
 import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import { useWalletStatus } from "./hooks/useWalletStatus";
@@ -510,6 +513,10 @@ export default function App() {
     : "";
   // The owner sees Admin when either the deployment allow-list or the backend names this wallet.
   const isAdmin = isEnvAdmin || walletRole?.isOwner === true;
+  // BNB Smart Chain and Base stay "coming soon" on mainnet until the owner releases each one (config/chainRelease.ts).
+  // The owner and admins still get the full site there, to set up and check a chain before it is released.
+  const { chainId: accountChainId, isConnected: accountConnected } = useAccount();
+  const comingSoonChain = accountConnected && !isAdmin ? unreleasedChainFor(accountChainId) : null;
   const validatorAccess = useValidatorAccess(address, networkState === "correct");
   const canAccessValidatorDashboard = validatorAccess.status === "allowed";
   // Asset Oracle Verify has its own validators (some are not Markets validators). Markets validators and the owner
@@ -623,7 +630,7 @@ export default function App() {
   // connecting, before it can use the site.
   const walletProfileQuery = useWalletProfile(address);
   const walletProfile = walletProfileQuery.data && walletProfileQuery.data.address === address?.toLowerCase() ? walletProfileQuery.data : null;
-  const showProfileSetup = Boolean(address && walletProfile?.needsSetup && networkState !== "wrong");
+  const showProfileSetup = Boolean(address && walletProfile?.needsSetup && networkState !== "wrong" && !comingSoonChain);
 
   // The shared link uses the personal code (…?ref=CHIDI) once there is one; links already shared keep working.
   useEffect(() => {
@@ -1585,7 +1592,7 @@ export default function App() {
       <ConnectWalletSheet open={connectSheetOpen} onClose={closeConnectSheet} />
       {/* The 18+ real-money notice is mainnet only (owner, 21 Dec 2026). */}
       {/* The setup page carries the same 18+ box, so the separate notice waits until setup is done. */}
-      {!showProfileSetup && (walletProfile || walletProfileQuery.isError) && !NETWORK.isTestnet && <RiskNotice />}
+      {!showProfileSetup && !comingSoonChain && (walletProfile || walletProfileQuery.isError) && !NETWORK.isTestnet && <RiskNotice />}
       {showProfileSetup && address && walletProfile && (
         <ProfileSetupPage
           key={address.toLowerCase()}
@@ -1617,6 +1624,12 @@ export default function App() {
         </p>
       )}
 
+      {comingSoonChain ? (
+        // A wallet on BNB Smart Chain or Base before the owner releases it sees only "coming soon", on every page.
+        <main className="page-content">
+          <ChainComingSoon chain={comingSoonChain} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
+        </main>
+      ) : (<>
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
       {networkState !== "wrong" && <AgentChainBanner onSwitch={handleSwitchNetwork} />}
       <ExtensionBrowserTip connected={Boolean(address)} />
@@ -1631,6 +1644,7 @@ export default function App() {
 
       {!workspace && <BottomBar page={page} fundOpen={fundOpen} onNavigate={navigateTo} onFund={() => setFundOpen(true)} />}
       {fundOpen && <FundSheet onClose={() => setFundOpen(false)} onConnect={openWalletHelp} />}
+      </>)}
 
       <Footer
         pathFor={pathForPage}
@@ -1699,7 +1713,7 @@ export default function App() {
                   <h3>Stay safe</h3>
                   <p>{NETWORK.isTestnet
                     ? "Asset Oracle is a developing testnet platform. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Testnet assets may have no real-world value. This platform is not financial advice."
-                    : `Asset Oracle runs on Asset Chain, BNB Smart Chain and Base mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
+                    : `Asset Oracle runs on ${releasedChainNames("and")} mainnet with real ${NETWORK.feeToken.symbol}. Market availability and features can change; do not assume a market action is enabled just because a market is visible. Only stake what you can afford to lose. This platform is not financial advice.`}</p>
                 </div>
               </article>
             </div>
