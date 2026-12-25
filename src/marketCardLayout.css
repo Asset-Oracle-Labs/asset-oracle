@@ -330,3 +330,15 @@
 .gc-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--gc-grey); }
 .gc-foot a { text-decoration: none; font-weight: 600; }
 .gc-foot a:hover { text-decoration: underline; }
+/* The blue Asset Chain card (owner, 25 Dec 2026): markets about the Asset Chain blockchain itself, with its logo. It is
+   also a .genesis-card, so it shares that card's palette, size, YES / NO buttons and carousel rules. */
+.asset-chain-card {
+  --acc-royal: #0D2A73; --acc-night: #0A1F55; --acc-flare: rgba(46, 107, 255, 0.55); --acc-flare-off: rgba(10, 26, 63, 0);
+  --acc-shine: rgba(18, 217, 245, 0.35); --acc-shine-off: rgba(18, 217, 245, 0); --acc-edge: rgba(18, 217, 245, 0.6);
+  background: linear-gradient(180deg, var(--acc-night) 0%, var(--gc-navy) 45%, var(--gc-deep) 100%);
+}
+.acc-banner { overflow: hidden; background: radial-gradient(120% 140% at 85% 0%, var(--acc-flare) 0%, var(--acc-flare-off) 60%), linear-gradient(135deg, var(--acc-royal) 0%, var(--gc-navy) 70%); }
+.acc-glow { position: absolute; right: -30px; top: -40px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, var(--acc-shine) 0%, var(--acc-shine-off) 70%); }
+.acc-logo { position: absolute; right: 14px; bottom: 8px; width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: var(--gc-snow); box-shadow: 0 0 0 2px var(--acc-edge), 0 6px 18px var(--gc-glare); }
+.asset-chain-card .gc-chips { right: 64px; }
+.acc-source { color: var(--gc-sky); }

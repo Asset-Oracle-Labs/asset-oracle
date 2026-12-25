@@ -56,8 +56,15 @@ const metricOf = (market: HomeCategoryMarket) => String(market.resolutionRule?.m
  * be read after staking closes; older weekly ones stay too), the daily Asset Chain Pulse and daily whale trades. The
  * Genesis mint markets wait on Discover's Older markets.
  */
-const NFT_TAB_METRICS = new Set(["nft_sales_24h", "nft_sales_7d", "chain_pulse", "whale_trades_24h"]);
+const NFT_TAB_METRICS = new Set(["nft_sales_24h", "nft_sales_7d"]);
 const isNftTabMarket = (market: HomeCategoryMarket) => isNftMarket(market) && NFT_TAB_METRICS.has(metricOf(market));
+/**
+ * Crypto > Asset Chain (owner, 25 Dec 2026): markets about the Asset Chain blockchain itself, its daily transactions,
+ * DEX volume and value locked, with AssetClaw's Asset Chain Pulse and whale trades, which moved here from NFT.
+ */
+const ASSET_CHAIN_TAB_ASSETCLAW_METRICS = new Set(["chain_pulse", "whale_trades_24h"]);
+const isAssetChainTabMarket = (market: HomeCategoryMarket) => sourceOf(market) === "assetchain-network"
+  || (sourceOf(market) === "assetclaw" && ASSET_CHAIN_TAB_ASSETCLAW_METRICS.has(metricOf(market)));
 /**
  * One market per 24-hour token (owner, 22 Dec 2026): SHALOM, WNT and the other Asset Chain tokens keep only the median
  * price market, and the CoinGecko tokens (WKC, GTAN, Xend Finance and the rest) only "beat its last-day average"
@@ -287,13 +294,14 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // "Range Markets" became "Range" (owner, 22 Dec 2026). FX range sets show under Economics > FX rate instead.
     { key: "range", label: "Range", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
-    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && isCurrentTokenMarket(market)
+    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && !isAssetChainTabMarket(market) && isCurrentTokenMarket(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
     { key: "7d", label: "7 days", matches: (market) => !isRange(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
-    // AssetClaw's own markets: Genesis NFTs, the Pulse and whale trades. SHALOM and WNT are under 24 hours.
+    // AssetClaw's Genesis NFT sales. SHALOM and WNT are under 24 hours; the Pulse and whale trades under Asset Chain.
     { key: "nft", label: "NFT", matches: isNftTabMarket },
+    { key: "asset-chain", label: "Asset Chain", matches: isAssetChainTabMarket },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
     sportTab("soccer", "Soccer", "football"),

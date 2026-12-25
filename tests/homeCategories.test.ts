@@ -44,9 +44,9 @@ test("the old bottom menu (Home, Markets, My Proposals, Portfolio, More) stays g
   assert.doesNotMatch(header, /DesktopNav|MobileNav|mobile-menu-button/);
 });
 
-test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days and NFT (no All, no Top coins)", () => {
+test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days, NFT and Asset Chain (no All, no Top coins)", () => {
   const crypto = HOME_CATEGORIES.find((category) => category.key === "crypto")!;
-  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range", "24 hours", "7 days", "NFT"]);
+  assert.deepEqual(crypto.subcategories.map((sub) => sub.label), ["Quick Rounds", "Range", "24 hours", "7 days", "NFT", "Asset Chain"]);
   const coin = (coinId: string, sourceId = "coingecko", query: Record<string, unknown> = {}, metric = "price") =>
     ({ question: coinId || metric, category: "Digital Assets", resolutionRule: { sourceId, metric, query: { coinId, ...query } } });
   const markets = [
@@ -60,14 +60,18 @@ test("Crypto's subcategories: Quick Rounds, Range, 24 hours, 7 days and NFT (no 
     coin("", "assetclaw", { tokenSymbol: "CLAW" }, "chain_pulse"),
     coin("", "assetclaw", { tokenSymbol: "CLAW" }, "whale_trades_24h"),
     coin("bitcoin", "coingecko", { groupKey: "range:btc-week" }),
+    coin("", "assetchain-network", { startDate: "2026-12-27", endDate: "2026-12-27" }, "transactions"),
   ];
   const sub = (key: string) => marketsInHomeCategory(markets, "crypto", key).map((market) => `${market.question}:${market.resolutionRule.sourceId}`);
   // Owner, 22 Dec 2026: SHALOM and WNT are regional tokens (24 hours) though AssetClaw supplies their data.
   // One market per token (owner, 22 Dec 2026): SHALOM's volume market is no longer a 24-hour market.
   assert.deepEqual(sub("24h"), ["wiki-cat:coingecko", "giant-token:coingecko", "wicrypt:assetclaw"]);
   assert.deepEqual(sub("7d"), ["tether:coingecko"]);
-  // NFT: AssetClaw's Genesis sales, the Pulse and whale trades; the mint market is no longer one of them.
-  assert.deepEqual(sub("nft"), ["chain_pulse:assetclaw", "whale_trades_24h:assetclaw"]);
+  // NFT: AssetClaw's Genesis sales; the mint market is no longer one of them, and the Pulse and whale trades moved to
+  // Asset Chain with the markets about the chain itself (owner, 25 Dec 2026).
+  assert.deepEqual(sub("nft"), []);
+  assert.deepEqual(sub("asset-chain"), ["chain_pulse:assetclaw", "whale_trades_24h:assetclaw", "transactions:assetchain-network"]);
+  assert.equal(isOlderMarket(markets[10]), false);
   // The earlier Bitcoin price market has no Home tab: it shows on Discover's other side (owner, 22 Dec 2026).
   assert.equal(isOlderMarket(markets[0]), true);
   assert.equal(isOlderMarket(markets[1]), false);
@@ -357,7 +361,7 @@ test("RWA: Nigerian stocks comes right after Stock and holds NGX markets (owner,
   assert.equal(isNigerianStockMarket({ question: "Will Cuba's inflation rise?", category: "Economics", resolutionRule: { sourceId: "imf", query: {} } }), false);
 });
 
-test("one market per token: 24 hours keeps the median and 'beat its last-day average' markets; NFT keeps daily sales, Pulse, whales", () => {
+test("one market per token: 24 hours keeps the median and 'beat its last-day average' markets; NFT keeps daily sales; Asset Chain has Pulse, whales", () => {
   const rule = (sourceId: string, metric: string, query: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
     ({ question: `${sourceId} ${metric}`, category: "Digital Assets", resolutionRule: { sourceId, metric, query, ...extra } });
   const shalom = { tokenSymbol: "SHALOM", tokenAddress: "0xf20f989caf263c513f9183b4fed88f14fc04c8db" };
@@ -372,7 +376,8 @@ test("one market per token: 24 hours keeps the median and 'beat its last-day ave
   const whales = rule("assetclaw", "whale_trades_24h", { tokenSymbol: "CLAW" });
   const all = [median, volume, trades, oldAverage, newAverage, mints, sales, pulse, whales];
   assert.deepEqual(marketsInHomeCategory(all, "crypto", "24h"), [median, newAverage]);
-  assert.deepEqual(marketsInHomeCategory(all, "crypto", "nft"), [sales, pulse, whales]);
+  assert.deepEqual(marketsInHomeCategory(all, "crypto", "nft"), [sales]);
+  assert.deepEqual(marketsInHomeCategory(all, "crypto", "asset-chain"), [pulse, whales]);
   // The dropped types wait on Discover's Older markets until they settle.
   for (const market of [volume, trades, oldAverage, mints]) assert.equal(isOlderMarket(market), true, market.question);
   for (const market of [median, newAverage, sales, pulse, whales]) assert.equal(isOlderMarket(market), false, market.question);
