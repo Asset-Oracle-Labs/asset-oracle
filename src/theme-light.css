@@ -1765,6 +1765,9 @@
 :root[data-theme="light"] .agent-allowance-warning {
     color: #B3750F
 }
+:root[data-theme="light"] .agent-allowance-pairing {
+    border: 1px solid var(--border, rgba(0, 198, 214, 0.2))
+}
 :root[data-theme="light"] .bar-page-title {
     color: #0B1F2A
 }

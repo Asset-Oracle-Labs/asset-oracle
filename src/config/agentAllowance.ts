@@ -1,4 +1,4 @@
-import type { Address } from "viem";
+import { recoverMessageAddress, type Address, type Hex } from "viem";
 
 /**
  * Agent allowances (next contract version, not deployed). A person lets their own AI agent's key act for them on
@@ -74,14 +74,62 @@ export function defaultAllowanceForm(budget = 100, days = 7): AllowanceForm {
 export const priceBps = (price: number) => Math.round(price * 10_000);
 
 /**
- * Pure: whether the person has checked an agent key that came in a link. A link can carry anyone's key, so the
- * person types the last 6 characters their own AI app shows; a key they typed or pasted themselves needs no check.
+ * Pairing (final audit AUD-M2). A link can carry anyone's agent key, so a key that came in a link counts only once
+ * that key has signed the pairing message the page shows: the person's wallet, the key, the chain and a one-time code
+ * made on this page, so a signature made for another person, chain or visit doesn't work. Signing moves no money.
+ * A key the person typed or pasted themselves needs no pairing.
  */
-export function agentKeyChecked(agent: string, fromLink: string | null, typedEnding: string): boolean {
-  if (!fromLink || fromLink.trim().toLowerCase() !== agent.trim().toLowerCase()) return true;
-  const ending = typedEnding.trim().toLowerCase().replace(/^0x/, "");
-  return ending.length === 6 && agent.trim().toLowerCase().endsWith(ending);
+export function newPairingCode(random: (bytes: Uint8Array) => Uint8Array = (bytes) => crypto.getRandomValues(bytes)): string {
+  return Array.from(random(new Uint8Array(5)), (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
 }
+
+/** Pure: the exact text the agent key signs (EIP-191 personal_sign). */
+export function pairingMessage(input: { wallet: string; agent: string; chainId: number; code: string }): string {
+  return [
+    "Asset Oracle: pair this agent key",
+    `Wallet: ${input.wallet.toLowerCase()}`,
+    `Agent key: ${input.agent.toLowerCase()}`,
+    `Chain: ${input.chainId}`,
+    `Code: ${input.code}`,
+    "Signing this only shows that this AI holds the agent key. It moves no money.",
+  ].join("\n");
+}
+
+/** True when `signature` is the agent key's own signature over this page's pairing message. */
+export async function pairingSigned(input: { wallet: string; agent: string; chainId: number; code: string; signature: string }): Promise<boolean> {
+  const signature = input.signature.trim();
+  if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return false;
+  try {
+    const signer = await recoverMessageAddress({ message: pairingMessage(input), signature: signature as Hex });
+    return signer.toLowerCase() === input.agent.trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/** Pure: whether an agent key may be used: one that came in a link needs a valid pairing signature. */
+export function agentKeyChecked(agent: string, fromLink: string | null, paired: boolean): boolean {
+  if (!fromLink || fromLink.trim().toLowerCase() !== agent.trim().toLowerCase()) return true;
+  return paired;
+}
+
+/**
+ * Pure (final audit AUD-M3): whether the site may ask for the exchange approval (setPositionOperator). On the next
+ * contract version the exchange's one-time agent gateway can move approved positions, so the approval waits until the
+ * exchange answers agentGateway() with this chain's own Agent Allowance contract. With no allowance contract set for
+ * the chain, today's exchange (which has no agentGateway) is fine, and an exchange that does answer waits.
+ */
+export function exchangeApprovalReady(configuredGateway: string | undefined, read: { status: "pending" | "error" | "success"; data?: unknown }): boolean {
+  if (read.status === "pending") return false;
+  if (configuredGateway) {
+    return read.status === "success" && typeof read.data === "string" && read.data.toLowerCase() === configuredGateway.toLowerCase();
+  }
+  return read.status === "error";
+}
+
+export const agentGatewayAbi = [
+  { type: "function", name: "agentGateway", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "address" }] },
+] as const;
 
 /** Pure: allowances big or long enough to ask for a second, separate confirmation. */
 export function needsExtraConfirm(form: AllowanceForm, ceiling: number): boolean {

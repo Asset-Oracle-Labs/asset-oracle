@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { privateKeyToAccount } from "viem/accounts";
 import {
   AGENT_ACTIONS, LAUNCH_DAILY_CEILING_USDT, actionMask, actionsIn, agentKeyChecked, allowanceProblem, allowanceSummary, allowanceWarnings,
-  defaultAllowanceForm, needsExtraConfirm, priceBps, type AllowanceForm,
+  defaultAllowanceForm, exchangeApprovalReady, needsExtraConfirm, newPairingCode, pairingMessage, pairingSigned, priceBps, type AllowanceForm,
 } from "../src/config/agentAllowance.ts";
 
 const form: AllowanceForm = {
@@ -41,13 +42,43 @@ test("agent allowance: large budgets, long allowances and sales get a warning", 
   assert.equal(allowanceWarnings({ ...form, dailyBudget: 6_000, days: 120, actions: ["FILL_BUY"] }, 10_000).length, 3);
 });
 
-test("agent allowance: a link's agent key counts only once the person types its last 6 characters", () => {
+test("agent allowance: a link's agent key counts only once it has signed the pairing message", () => {
   const key = "0x1111111111111111111111111111111111aBcDeF";
-  assert.equal(agentKeyChecked(key, key, ""), false);
-  assert.equal(agentKeyChecked(key, key, "abcdee"), false);
-  assert.equal(agentKeyChecked(key, key, "ABCDEF"), true);
-  assert.equal(agentKeyChecked(key, null, ""), true, "a key the person pasted themselves");
-  assert.equal(agentKeyChecked(key, "0x2222222222222222222222222222222222222222", ""), true, "the person replaced the link's key");
+  assert.equal(agentKeyChecked(key, key, false), false);
+  assert.equal(agentKeyChecked(key, key, true), true);
+  assert.equal(agentKeyChecked(key, null, false), true, "a key the person pasted themselves");
+  assert.equal(agentKeyChecked(key, "0x2222222222222222222222222222222222222222", false), true, "the person replaced the link's key");
+});
+
+test("agent allowance: the pairing signature must be the agent key's, for this wallet, chain and code (AUD-M2)", async () => {
+  const agent = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
+  const thief = privateKeyToAccount("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a");
+  const wallet = "0x3333333333333333333333333333333333333333";
+  const pairing = { wallet, agent: agent.address, chainId: 56, code: "A1B2C3D4E5" };
+  const message = pairingMessage(pairing);
+  assert.match(message, /Agent key: 0x[0-9a-f]{40}/);
+  assert.match(message, /Code: A1B2C3D4E5/);
+  assert.match(message, /moves no money/);
+  const signature = await agent.signMessage({ message });
+  assert.equal(await pairingSigned({ ...pairing, signature }), true);
+  assert.equal(await pairingSigned({ ...pairing, signature: await thief.signMessage({ message }) }), false, "another key's signature");
+  assert.equal(await pairingSigned({ ...pairing, code: "FFFFFFFFFF", signature }), false, "a signature from another visit");
+  assert.equal(await pairingSigned({ ...pairing, chainId: 8453, signature }), false, "a signature for another chain");
+  assert.equal(await pairingSigned({ ...pairing, wallet: "0x4444444444444444444444444444444444444444", signature }), false, "a signature for another person");
+  assert.equal(await pairingSigned({ ...pairing, signature: "0x1234" }), false);
+  assert.match(newPairingCode(), /^[0-9A-F]{10}$/);
+  assert.notEqual(newPairingCode(), newPairingCode());
+});
+
+test("agent allowance: the exchange approval waits for the exchange's gateway to be this chain's allowance (AUD-M3)", () => {
+  const gateway = "0x5555555555555555555555555555555555555555";
+  assert.equal(exchangeApprovalReady(gateway, { status: "success", data: gateway.toUpperCase().replace("0X", "0x") }), true);
+  assert.equal(exchangeApprovalReady(gateway, { status: "success", data: "0x0000000000000000000000000000000000000000" }), false, "gateway not set yet");
+  assert.equal(exchangeApprovalReady(gateway, { status: "success", data: "0x6666666666666666666666666666666666666666" }), false, "a different gateway");
+  assert.equal(exchangeApprovalReady(gateway, { status: "error" }), false, "can't read it on the next version");
+  assert.equal(exchangeApprovalReady(gateway, { status: "pending" }), false);
+  assert.equal(exchangeApprovalReady(undefined, { status: "error" }), true, "today's exchange has no gateway");
+  assert.equal(exchangeApprovalReady(undefined, { status: "success", data: "0x0000000000000000000000000000000000000000" }), false, "a next-version exchange before the site knows its allowance");
 });
 
 test("agent allowance: the starting limits are small, whatever budget a link suggests", () => {
