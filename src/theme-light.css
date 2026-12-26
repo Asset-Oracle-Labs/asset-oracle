@@ -1953,6 +1953,13 @@
 :root[data-theme="light"] .mc-sheet .mc-tabs {
     background: var(--background, #F7F5F0)
 }
+:root[data-theme="light"] .mc-share-button {
+    border: 1px solid #09B5CE;
+    color: #0A7F99
+}
+:root[data-theme="light"] .mc-share-preview {
+    box-shadow: 0 12px 30px rgba(11, 31, 42, 0.099)
+}
 :root[data-theme="light"] .m4-card {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7));
     background: var(--ao-surface-2, rgba(11, 31, 42, 0.048))

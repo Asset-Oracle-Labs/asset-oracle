@@ -19,7 +19,8 @@ import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
-import { cardWeight, pickProblem, togglePick, slipMasks, sampleShare, type CardPick } from "../utils/matchCardSlip";
+import { cardWeight, pickProblem, picksFromMasks, togglePick, slipMasks, sampleShare, type CardPick } from "../utils/matchCardSlip";
+import { canvasToPng, drawSlipStory, loadCrest } from "../utils/slipStory";
 
 /**
  * Match cards (owner, 26 Dec 2026): one card per game with every market in tabs. Picks on one card share one stake.
@@ -126,7 +127,7 @@ function MatchCardView({ card }: { card: MatchCardSummary }) {
           <button key={key} type="button" className={section === key ? "active" : ""} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>
         ))}
       </ResponsiveSectionTabs>
-      {section === "mine" && <MySlips slips={slips} />}
+      {section === "mine" && <MySlips card={card} slips={slips} />}
       {section === "holders" && <CardHolders card={card} slips={slips} />}
       {section === "activity" && <CardActivity slips={slips} />}
       {section === "rules" && <CardRules card={card} questions={detail.data?.questions ?? null} />}
@@ -248,7 +249,7 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
 /** A slip's state on the contract. Before the result it is in and counted, so it says "Placed", not "Waiting". */
 const SLIP_RESULT = ["Placed", "Won", "Lost", "Refunded"];
 
-type CardSlip = { id: bigint; owner: string; picks: number; stake: bigint; result: string };
+type CardSlip = { id: bigint; owner: string; picks: number; stake: bigint; result: string; outcome: string; pickedMask: bigint; yesMask: bigint };
 type CardSlips = { status: "loading" | "ready" | "error" | "none"; slips: CardSlip[]; mine: CardSlip[]; address?: string; decimals: number };
 
 /** Every slip on the card, newest first (the last 200), read from the contract. Holders, Activity and My slips use it. */
@@ -266,7 +267,9 @@ function useCardSlips(card: MatchCardSummary, enabled: boolean): CardSlips {
     if (!value) return;
     let picks = 0;
     for (let m = BigInt(value[1] as bigint); m > 0n; m &= m - 1n) picks++;
-    slips.push({ id: list[i]!, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : SLIP_RESULT[Number(value[3])] ?? "Placed" });
+    const outcome = SLIP_RESULT[Number(value[3])] ?? "Placed";
+    slips.push({ id: list[i]!, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : outcome, outcome,
+      pickedMask: BigInt(value[1] as bigint), yesMask: BigInt(value[2] as bigint) });
   });
   slips.reverse();
   const status = !card.cardId ? "none" : ids.isError || reads.isError ? "error" : ids.isLoading || (list.length > 0 && reads.isLoading) ? "loading" : "ready";
@@ -284,8 +287,9 @@ function slipsNote(slips: CardSlips): string | null {
   return null;
 }
 
-function MySlips({ slips }: { slips: CardSlips }) {
+function MySlips({ card, slips }: { card: MatchCardSummary; slips: CardSlips }) {
   const note = slipsNote(slips);
+  const [sharing, setSharing] = useState<CardSlip | null>(null);
   return (
     <section className="mc-my-slips market-tab-panel" aria-label="My slips">
       <h2>My slips</h2>
@@ -297,11 +301,15 @@ function MySlips({ slips }: { slips: CardSlips }) {
             {slips.mine.map((slip) => (
               <li key={slip.id.toString()}>
                 <span>Slip #{slip.id.toString()} · {slip.picks} pick{slip.picks === 1 ? "" : "s"} · {formatPrice(slip.stake, slips.decimals)} {FEE_TOKEN_SYMBOL}</span>
-                <strong>{slip.result}</strong>
+                <span className="mc-slip-actions">
+                  <strong>{slip.result}</strong>
+                  <button type="button" className="mc-share-button" aria-pressed={sharing?.id === slip.id} onClick={() => setSharing(sharing?.id === slip.id ? null : slip)}>Share slip</button>
+                </span>
               </li>
             ))}
           </ul>
         )}
+      {sharing && <ShareSlip key={sharing.id.toString()} card={card} slip={sharing} decimals={slips.decimals} onClose={() => setSharing(null)} />}
       <p className="mc-slip-rules">A placed slip is in the pot. It shows Won, Lost or Refunded once the match ends and the results are final, and winnings are sent to your wallet.</p>
     </section>
   );
@@ -386,5 +394,65 @@ function CardRules({ card, questions }: { card: MatchCardSummary; questions: Car
         </details>
       )}
     </section>
+  );
+}
+
+/**
+ * The shareable slip (owner's pick, 26 Dec 2026: design C, a status-sized picture). Crests come through our server,
+ * so the picture can be saved; a crest that can't be had shows the team's initials instead.
+ */
+function ShareSlip({ card, slip, decimals, onClose }: { card: MatchCardSummary; slip: CardSlip; decimals: number; onClose: () => void }) {
+  const [state, setState] = useState<{ url: string; file: File } | { error: string } | null>(null);
+  const payout = useReadContract({ address: card.contract as Address, abi: matchCardsAbi, functionName: "payoutOf", args: [slip.id], query: { enabled: slip.outcome === "Won" } });
+  const waitingForPayout = slip.outcome === "Won" && payout.isLoading;
+
+  useEffect(() => {
+    if (waitingForPayout) return;
+    let cancelled = false;
+    let url: string | null = null;
+    (async () => {
+      const crest = (side: "home" | "away", has: string | null | undefined) => (has ? `${API_BASE_URL}/api/match-cards/${encodeURIComponent(card.id)}/crest/${side}` : null);
+      const [homeCrest, awayCrest] = await Promise.all([loadCrest(crest("home", card.homeCrest)), loadCrest(crest("away", card.awayCrest))]);
+      const [home, away] = card.home && card.away ? [card.home, card.away] : card.title.split(/\s+(?:v|vs\.?|@)\s+/i).concat("", "").slice(0, 2);
+      const picks = picksFromMasks(card.rows, slip.pickedMask, slip.yesMask);
+      const won = typeof payout.data === "bigint" && payout.data > slip.stake ? payout.data - slip.stake : null;
+      const canvas = drawSlipStory({
+        home: home || card.title, away: away || "", competition: card.competition ?? null, kickoff: new Date(card.lockTime),
+        homeCrest, awayCrest, picks, stake: formatPrice(slip.stake, decimals), weight: cardWeight(picks.length),
+        result: slip.outcome as "Placed" | "Won" | "Lost" | "Refunded", payout: won === null ? null : formatPrice(won, decimals),
+        slipId: slip.id.toString(), token: FEE_TOKEN_SYMBOL,
+      });
+      const blob = await canvasToPng(canvas);
+      if (cancelled) return;
+      url = URL.createObjectURL(blob);
+      setState({ url, file: new File([blob], `asset-oracle-slip-${slip.id.toString()}.png`, { type: "image/png" }) });
+    })().catch((error: unknown) => { if (!cancelled) setState({ error: friendlyError(error, "The slip picture couldn't be made.") }); });
+    return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitingForPayout]);
+
+  const ready = state && "url" in state ? state : null;
+  const canShare = Boolean(ready && typeof navigator !== "undefined" && navigator.canShare?.({ files: [ready.file] }));
+  async function share() {
+    if (!ready) return;
+    try {
+      await navigator.share({ files: [ready.file], title: `${card.title}: my slip`, text: "My match card slip on Asset Oracle" });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setState({ error: "Sharing didn't work here. Download the picture and share it from your gallery." });
+    }
+  }
+
+  return (
+    <div className="mc-share" role="group" aria-label={`Share slip #${slip.id.toString()}`}>
+      {state === null && <p className="market-tab-empty" role="status">Making your slip picture…</p>}
+      {state && "error" in state && <p className="trade-message" role="status">{state.error}</p>}
+      {ready && <img className="mc-share-preview" src={ready.url} alt={`Slip #${slip.id.toString()} for ${card.title}`} />}
+      <div className="mc-share-buttons">
+        {ready && <a className="primary-button" href={ready.url} download={ready.file.name}>Download</a>}
+        {ready && canShare && <button type="button" className="secondary-button" onClick={() => void share()}>Share</button>}
+        <button type="button" className="secondary-button" onClick={onClose}>Close</button>
+      </div>
+    </div>
   );
 }

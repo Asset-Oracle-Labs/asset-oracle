@@ -49,3 +49,11 @@
 .mc-rules { padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; }
 .mc-question-list { margin-top: 14px; font-size: 0.88rem; }
 .mc-question-list ol { padding-left: 20px; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; }
+
+/* Shareable slip (owner, 26 Dec 2026): design C, a status-sized picture. */
+.mc-slip-actions { display: flex; align-items: center; gap: 10px; }
+.mc-share-button { padding: 4px 10px; border-radius: 999px; border: 1px solid #12D9F5; background: transparent; color: #63F3FF; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.mc-share { display: grid; gap: 12px; justify-items: center; margin: 12px 0; padding: 14px; border: 1px solid var(--border); border-radius: 16px; }
+.mc-share-preview { width: min(100%, 300px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.mc-share-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mc-share-buttons a { text-decoration: none; display: inline-grid; place-items: center; }

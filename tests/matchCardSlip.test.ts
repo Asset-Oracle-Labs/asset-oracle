@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { cardWeight, pickProblem, slipMasks, togglePick, type CardPick } from "../src/utils/matchCardSlip.ts";
+import { cardWeight, pickProblem, picksFromMasks, slipMasks, togglePick, type CardPick } from "../src/utils/matchCardSlip.ts";
 
 const pick = (questionIndex: number, yes = true, label = `q${questionIndex}`): CardPick => ({ rowKey: "r", rowTitle: "Row", label, questionIndex, yes });
 
@@ -29,4 +29,21 @@ test("a slip takes up to 10 picks and gives the contract's masks", () => {
   const masks = slipMasks([pick(0), pick(127, false)]);
   assert.equal(masks.picked, 1n | (1n << 127n));
   assert.equal(masks.yes, 1n);
+});
+
+test("a placed slip's picks are read back from its masks", () => {
+  const rows = [
+    { title: "Win", answers: [{ label: "Aston Villa", questionIndex: 0, yes: true }, { label: "Draw", questionIndex: 1, yes: true }, { label: "Leeds", questionIndex: 2, yes: true }] },
+    { title: "GG / NG", answers: [{ label: "GG", questionIndex: 3, yes: true }, { label: "NG", questionIndex: 3, yes: false }] },
+  ];
+  const { picked, yes } = slipMasks([
+    { rowKey: "w", rowTitle: "Win", label: "Aston Villa", questionIndex: 0, yes: true },
+    { rowKey: "g", rowTitle: "GG / NG", label: "NG", questionIndex: 3, yes: false },
+    { rowKey: "x", rowTitle: "?", label: "?", questionIndex: 9, yes: true },
+  ]);
+  assert.deepEqual(picksFromMasks(rows, picked, yes), [
+    { market: "Win", pick: "Aston Villa" },
+    { market: "GG / NG", pick: "NG" },
+    { market: "Market 10", pick: "Yes" },
+  ]);
 });
