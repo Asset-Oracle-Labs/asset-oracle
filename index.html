@@ -11,8 +11,14 @@
     />
     <meta name="robots" content="%ROBOTS%" />
     <link rel="canonical" href="%SITE_URL%/" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Site icon (owner's logo on the site's off-white, 26 Dec 2026), same on mainnet and testnet. /favicon.ico must
+         be a real file: many phone and wallet browsers ask for it directly, and without it the SPA fallback answered
+         with this page, so they showed a plain letter. ?v= makes browsers drop the old cached icon. -->
+    <link rel="icon" href="/favicon.ico?v=20261226" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png?v=20261226" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=20261226" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=20261226" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261226" />
 
     <!-- Open Graph: read directly from the initial HTML by social crawlers. %SITE_URL% is filled in by the
          build with the network's own site address (src/config/siteMeta.ts). -->
