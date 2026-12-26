@@ -17,10 +17,28 @@ function nameFromKey(key: string): string {
 }
 
 /**
- * Wealth people with a photo in public/people/<key>.webp (256×256, cut to a circle, like public/logos). Each one must
+ * Wealth people with a photo in public/people/<key>.webp (256×256, white background, shown in a circle like public/logos). Each one must
  * be a photo Asset Oracle may use, with its credit in public/people/CREDITS.md. Anyone not listed shows initials.
  */
-export const WEALTH_PHOTOS: ReadonlySet<string> = new Set<string>([]);
+export const WEALTH_PHOTOS: ReadonlySet<string> = new Set<string>([
+  "elon-musk",
+  "jeff-bezos",
+  "mark-zuckerberg",
+  "larry-page",
+  "michael-dell",
+  "aliko-dangote",
+  "abdul-samad-rabiu",
+  "mike-adenuga",
+  "femi-otedola",
+  "othman-benjelloun",
+  "strive-masiyiwa",
+  "changpeng-zhao",
+  "paolo-ardoino",
+  "chris-larsen",
+  "justin-sun",
+  "brian-armstrong",
+  "pavel-durov",
+]);
 
 function wealthPerson(query: Record<string, unknown>): string | null {
   const person = typeof query.person === "string" ? query.person.trim() : "";

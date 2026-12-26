@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { billionsShort, billionsText, wealthPanelOf, wealthPhotoOf } from "../src/utils/wealthPanel.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { billionsShort, billionsText, wealthPanelOf, wealthPhotoOf, WEALTH_PHOTOS } from "../src/utils/wealthPanel.ts";
 
 test("Wealth card: the person's name and the week's line, never the market's YES/NO target of 1", () => {
   const model = wealthPanelOf("official-release", { officialUrl: "https://www.forbes.com/profile/aliko-dangote/", person: "aliko-dangote", lineBillions: 28.6 });
@@ -33,8 +33,14 @@ test("Wealth card: the data panel uses it before any other RWA layout", () => {
   assert.match(panel, /const wealth = wealthPanelOf\(source, query\);\n  if \(wealth\) return \{ \.\.\.wealth, accent: ACCENTS\[kind\] \};/);
 });
 
-test("Wealth card: a person shows initials until their photo is added to public/people", () => {
-  assert.equal(wealthPhotoOf("official-release", { person: "aliko-dangote", lineBillions: 28.6 }), null);
+test("Wealth card: each person with a photo in public/people shows it, anyone else shows initials", () => {
+  assert.deepEqual(wealthPhotoOf("official-release", { person: "aliko-dangote", lineBillions: 28.6 }), { url: "/people/aliko-dangote.webp", alt: "Aliko Dangote" });
+  assert.equal(wealthPhotoOf("official-release", { person: "someone-new", lineBillions: 1 }), null);
+  assert.equal(wealthPhotoOf("coingecko", { person: "aliko-dangote" }), null);
+  for (const key of WEALTH_PHOTOS) {
+    assert.ok(existsSync(`public/people/${key}.webp`), `missing photo for ${key}`);
+    assert.match(readFileSync("public/people/CREDITS.md", "utf8"), new RegExp(`\\b${key}\\.webp\\b`), `missing credit for ${key}`);
+  }
   const card = readFileSync("src/components/MarketCard.tsx", "utf8");
   assert.match(card, /const wealthPhoto = wealthPhotoOf\(/);
 });
