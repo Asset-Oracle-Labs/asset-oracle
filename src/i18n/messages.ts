@@ -11,6 +11,7 @@ export const EN = {
   "nav.My Proposals": "My Proposals",
   "nav.Portfolio": "Portfolio",
   "nav.Referrals": "Referrals",
+  "nav.Developers": "Developers",
   "nav.Ambassador": "Ambassador",
   "nav.Settings": "Settings",
   "nav.Guide": "Guide",
