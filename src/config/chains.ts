@@ -11,6 +11,15 @@ export type SupportedChain = {
   explorerUrl: string;
 };
 
+/** Asset Chain mainnet, the home network. */
+export const ASSET_CHAIN_ID = 42420;
+/**
+ * Asset Chain's round logo with the mark filling the circle, for the small round spots where the home network should
+ * stand out: the network button beside the bell and the chain picker (owner, 26 Dec 2026: the usual logo's small mark
+ * in a large white circle looked too tiny there).
+ */
+export const ASSET_CHAIN_BADGE = "/logos/assetchain-badge.webp";
+
 const ASSET_CHAIN: SupportedChain = {
   name: "Asset Chain",
   logo: "/logos/assetchain.webp",

@@ -38,8 +38,9 @@ if (/^\/markets\/propose\/?$/.test(window.location.pathname)) window.history.rep
   if (moved) window.history.replaceState(window.history.state, "", withQuery(moved, window.location.search));
 }
 
-// The saved theme (Light unless the visitor picked Dark) goes on the page before anything is drawn.
-try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "light"); } catch { applyTheme("light"); }
+// The saved theme (the device's own, Light when it has none, unless the visitor picked one) goes on the page before
+// anything is drawn.
+try { applyTheme(featureOn("settings") ? parseSettings(window.localStorage.getItem(SETTINGS_KEY)).theme : "system"); } catch { applyTheme("light"); }
 
 /** Marks RainbowKit's "What is a Wallet?" Learn More link so walletPopup.css can hide that box on phones. */
 const WALLET_INTRO_MARKER = "wallet-intro";

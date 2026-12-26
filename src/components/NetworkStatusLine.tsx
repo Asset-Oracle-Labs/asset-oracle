@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAccount } from "wagmi";
 import { NETWORK } from "../config/network";
-import { RELEASED_CHAINS, SUPPORTED_CHAINS } from "../config/chains";
+import { ASSET_CHAIN_BADGE, ASSET_CHAIN_ID, RELEASED_CHAINS, SUPPORTED_CHAINS, type SupportedChain } from "../config/chains";
 import { MULTI_CHAIN, shortChainName } from "../config/switchableChains";
 import ConnectAiPill from "./ConnectAiPill";
 import "./NetworkStatusLine.css";
@@ -134,13 +134,20 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
           >
             {switching
               ? <Loader2 className="network-pill-spinner" size={14} aria-hidden="true" />
-              : <img src={chain.logo} alt="" width="18" height="18" />}
+              : <ChainLogo chain={chain} />}
             <span>{shortChainName(chain.chainId)}</span>
           </button>
         );
       })}
     </div>
   );
+}
+
+/** A chain's logo in the picker; Asset Chain, the home network, a little bigger with its mark filling the circle. */
+function ChainLogo({ chain }: { chain: SupportedChain }) {
+  return chain.chainId === ASSET_CHAIN_ID
+    ? <img className="is-home" src={ASSET_CHAIN_BADGE} alt="" width="22" height="22" />
+    : <img src={chain.logo} alt="" width="18" height="18" />;
 }
 
 /**
@@ -154,7 +161,7 @@ export function CurrentChainLabel() {
   return (
     <span className="chain-picker" role="status" aria-label={`Connected to ${chain.name}`}>
       <span className="chain-picker-option is-active" title={chain.name}>
-        <img src={chain.logo} alt="" width="18" height="18" />
+        <ChainLogo chain={chain} />
         <span>{shortChainName(chain.chainId)}</span>
       </span>
     </span>

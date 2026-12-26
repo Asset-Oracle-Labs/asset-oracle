@@ -5,20 +5,24 @@ import { parseSettings, resolveTheme } from "../src/settings/settingsStore.ts";
 // @ts-expect-error plain JavaScript build script
 import { lightColour, renderLightTheme } from "../scripts/build-light-theme.mjs";
 
-test("theme setting: dark by default, light or the device's choice when picked", () => {
-  assert.equal(parseSettings(null).theme, "dark");
-  assert.equal(parseSettings(JSON.stringify({ theme: "dark" })).theme, "dark");
-  assert.equal(parseSettings(JSON.stringify({ theme: "neon" })).theme, "dark");
-  // A "light" saved while Light was the default (6 to 11 Dec 2026) was never picked, so it opens Dark now.
-  assert.equal(parseSettings(JSON.stringify({ theme: "light", currency: "NGN" })).theme, "dark");
+test("theme setting: the device's own by default (Light when it has none), Light or Dark when picked", () => {
+  assert.equal(parseSettings(null).theme, "system");
+  assert.equal(parseSettings(JSON.stringify({ theme: "neon" })).theme, "system");
+  // A "light" or "dark" saved as the default of its day (Light 6 to 11 Dec, Dark 11 to 26 Dec 2026) was never picked,
+  // so it follows the device now.
+  assert.equal(parseSettings(JSON.stringify({ theme: "light", currency: "NGN" })).theme, "system");
+  assert.equal(parseSettings(JSON.stringify({ theme: "dark" })).theme, "system");
   assert.equal(parseSettings(JSON.stringify({ theme: "light", themePicked: true })).theme, "light");
+  assert.equal(parseSettings(JSON.stringify({ theme: "dark", themePicked: true })).theme, "dark");
   assert.equal(parseSettings(JSON.stringify({ theme: "system" })).theme, "system");
   // Changing another setting keeps a picked theme.
-  const picked = parseSettings(JSON.stringify({ theme: "light", themePicked: true }));
-  assert.equal(parseSettings(JSON.stringify({ ...picked, currency: "GHS" })).theme, "light");
-  assert.equal(resolveTheme("system", true), "light");
-  assert.equal(resolveTheme("system", false), "dark");
-  assert.equal(resolveTheme("dark", true), "dark");
+  const picked = parseSettings(JSON.stringify({ theme: "dark", themePicked: true }));
+  assert.equal(parseSettings(JSON.stringify({ ...picked, currency: "GHS" })).theme, "dark");
+  // "system": Dark only on a device set to dark; set to light, or no setting at all, gets Light.
+  assert.equal(resolveTheme("system", true), "dark");
+  assert.equal(resolveTheme("system", false), "light");
+  assert.equal(resolveTheme("dark", false), "dark");
+  assert.equal(resolveTheme("light", true), "light");
 });
 
 test("light partners: page off-white, light text navy, bright accents darkened for reading on white", () => {
@@ -32,8 +36,9 @@ test("light theme is up to date (run node scripts/build-light-theme.mjs after ch
   assert.equal(readFileSync("src/theme-light.css", "utf8"), renderLightTheme());
 });
 
-test("the opening screen uses the same theme rule as the app (dark unless Light was picked)", () => {
+test("the opening screen uses the same theme rule as the app (the device's own unless Light or Dark was picked)", () => {
   const splash = readFileSync("public/splash.js", "utf8");
-  assert.match(splash, /saved\.theme === "light" && saved\.themePicked === true/);
-  assert.match(splash, /: "dark";/);
+  assert.match(splash, /saved\.themePicked === true && \(saved\.theme === "light" \|\| saved\.theme === "dark"\)/);
+  assert.match(splash, /: "system";/);
+  assert.match(splash, /prefers-color-scheme: dark/);
 });
