@@ -51,3 +51,24 @@ export function sampleShare(picks: number): string {
   if (picks <= 1) return "One pick: your share of the pot is in proportion to your stake.";
   return `${picks} picks: if they all win, your stake counts ${cardWeight(picks)} times when the pot is shared.`;
 }
+
+/**
+ * Pure: a placed slip's picks in words, read back from the contract's masks and the card's rows. A question with no
+ * button on the card (it shouldn't happen) still shows, as "Market n" with Yes or No.
+ */
+export function picksFromMasks(
+  rows: ReadonlyArray<{ title: string; answers: ReadonlyArray<{ label: string; questionIndex: number; yes: boolean }> }>,
+  pickedMask: bigint,
+  yesMask: bigint,
+): Array<{ market: string; pick: string }> {
+  const picks: Array<{ market: string; pick: string }> = [];
+  for (let index = 0; index < 128; index++) {
+    const bit = 1n << BigInt(index);
+    if ((pickedMask & bit) === 0n) continue;
+    const yes = (yesMask & bit) !== 0n;
+    const row = rows.find((r) => r.answers.some((a) => a.questionIndex === index && a.yes === yes));
+    const answer = row?.answers.find((a) => a.questionIndex === index && a.yes === yes);
+    picks.push(row && answer ? { market: row.title, pick: answer.label } : { market: `Market ${index + 1}`, pick: yes ? "Yes" : "No" });
+  }
+  return picks;
+}
