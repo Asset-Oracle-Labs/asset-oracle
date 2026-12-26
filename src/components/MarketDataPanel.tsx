@@ -9,6 +9,7 @@ import {
 import { formatTiny } from "../utils/tinyNumber";
 import { nameInitials } from "../utils/initials";
 import { formatNumber } from "../utils/intlCache";
+import { wealthPanelOf } from "../utils/wealthPanel";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
@@ -164,6 +165,11 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   const snapshot = readSnapshot(query);
   const series = typeof query.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
   const fred = FRED_SERIES[series];
+
+  // RWA > Wealth (owner, 26 Dec 2026): the person's name, initials and the week's line, read from Forbes. The market's
+  // own target (1) is only its YES/NO outcome, so it is never shown, and there is no chart (no free net-worth feed).
+  const wealth = wealthPanelOf(source, query);
+  if (wealth) return { ...wealth, accent: ACCENTS[kind] };
 
   let tag = "DATA";
   let title = market.assetIdentity?.name ?? "";
