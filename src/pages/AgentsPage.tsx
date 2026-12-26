@@ -120,7 +120,7 @@ export default function AgentsPage({ onBack, onOpenDevelopers }: AgentsPageProps
       {!NETWORK.isTestnet && (
         <div className="site-section">
           <h2>No tap for every action</h2>
-          <p className="site-note">With Asset Oracle's next contract version, you can give your AI an allowance: a daily budget and the actions it may take, confirmed once in your wallet and cancelled any time. <a href="/agents/allowance">Set up or manage an allowance</a>.</p>
+          <p className="site-note">On Asset Chain, you can give your AI an allowance: a daily budget and the actions it may take, confirmed once in your wallet and cancelled any time. <a href="/agents/allowance">Set up or manage an allowance</a>.</p>
         </div>
       )}
 

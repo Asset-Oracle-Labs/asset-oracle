@@ -13,7 +13,7 @@ export const AGENT_ALLOWANCE_CONTRACTS: Readonly<Partial<Record<number, Address>
 /** The owner's launch ceiling (decided 20 December 2026): the most an allowance may spend in a day, per chain. */
 export const LAUNCH_DAILY_CEILING_USDT = 10_000;
 export const MAX_ALLOWANCE_DAYS = 180;
-/** Every Quick Round on all five assets, all day: 288 rounds a day times 5. */
+/** 288 Quick Rounds a day on five assets (the cap the allowance contract was built around). */
 export const MAX_ACTIONS_PER_DAY = 1_440;
 
 export const AGENT_ACTIONS = [

@@ -41,7 +41,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "What are Quick Rounds?",
       section: "Markets and predicting",
-      answer: "Quick Rounds are 5-minute rounds on whether Bitcoin, Ethereum, Gold, Solana or BNB goes up or down. Pick a coin to see its live price chart, then pick UP or DOWN before the round locks; 5 minutes later the price decides. Winners share the losing side's stakes, less 10% of their profit, and a round where the price doesn't move, or only one side was picked, is refunded in full. Collect wins from the Quick Rounds card.",
+      answer: "Quick Rounds are 5-minute rounds on whether Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP or Pi Network goes up or down. Pick a coin to see its live price chart, then pick UP or DOWN before the round locks; 5 minutes later the price decides. Winners share the losing side's stakes, less 10% of their profit, and a round where the price doesn't move, or only one side was picked, is refunded in full. Collect wins from the Quick Rounds card.",
     },
     {
       question: "How is a result decided?",
@@ -95,7 +95,9 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "Has Asset Oracle been audited?",
       section: "Getting started",
-      answer: "An independent security reviewer checked the code of the site, the server and the smart contracts on 21 December 2026 and found no new critical or high-risk issues. Its smaller findings are fixed in the next contract version, along with an earlier known issue in how a dispute ends if the validators don't decide it within 7 days. That version isn't live yet. A full audit of the exact contracts that go live is still to come, so only stake what you can afford to lose.",
+      answer: network.isTestnet
+        ? "An independent security reviewer checked the code of the site, the server and the smart contracts on 21 December 2026 and found no new critical or high-risk issues. Its fixes are in the contracts that went live on Asset Chain mainnet on 26 December 2026, which were reviewed again before they were deployed. The testnet keeps its earlier contracts. Smart contracts always carry risk, so only stake what you can afford to lose."
+        : "An independent security reviewer checked the code of the site, the server and the smart contracts on 21 December 2026 and found no new critical or high-risk issues. Its fixes, and a fix for an earlier known issue in how a dispute ends if the validators don't decide it within 7 days, are in the contracts that went live on Asset Chain on 26 December 2026, which were reviewed again before they were deployed. They are owned by a timelock, so any owner change waits 48 hours. Smart contracts always carry risk, so only stake what you can afford to lose.",
     },
     {
       question: "Why do I pick a username and a referral code?",
