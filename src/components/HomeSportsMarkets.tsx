@@ -1,3 +1,4 @@
+import { NETWORK } from "../config/network";
 import { cloneElement, useRef } from "react";
 import { useHomeViewState } from "../ui/homeView";
 import { useDriftRow } from "../hooks/useDriftRow";
@@ -39,6 +40,13 @@ export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { ma
 
   return (
     <div className="markets-section home-sports-markets">
+      {NETWORK.name === "testnet" && (
+        <a className="mc-home-link" href="/match-cards" onClick={(event) => {
+          event.preventDefault();
+          window.history.pushState({}, "", "/match-cards");
+          window.dispatchEvent(new PopStateEvent("popstate"));
+        }}>Match cards: one stake across every market of a game <ArrowUpRight size={15} aria-hidden="true" /></a>
+      )}
       <div className="market-grid" ref={row}>
         {cards.map((card) => card.node)}
         {cards.slice(0, cloneCount).map((card) => cloneElement(card.node, { key: `loop-${String(card.node.key)}` }))}

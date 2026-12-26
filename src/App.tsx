@@ -114,7 +114,7 @@ import "./components/Footer.css";
 
 const PENDING_REFERRAL_KEY = "asset-oracle:pending-referral-code";
 /** Pages every wallet can open, team wallets included: legal, contact and developer docs. */
-const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Agents", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Track Record", "Stats"]);
+const WORKSPACE_OPEN_PAGES = new Set<Page>(["Settings", "Terms of Service", "Developers", "Agents", "Privacy", "Contact", "FAQ", "Status", "Treasury", "Track Record", "Stats", "Match Cards"]);
 
 /**
  * Heavy screens most visitors never open load on demand, so the first visit downloads less.
@@ -147,6 +147,7 @@ const DevelopersPage = lazyScreen(() => import("./pages/DevelopersPage"));
 const AgentsPage = lazyScreen(() => import("./pages/AgentsPage"));
 const PrivacyPage = lazyScreen(() => import("./pages/PrivacyPage"));
 const SupportAdminPage = lazyScreen(() => import("./pages/SupportAdminPage"));
+const MatchCardsPage = lazyScreen(() => import("./pages/MatchCardsPage"));
 const LAZY_SCREENS = [MarketVerificationPage, MarketProposalForm, AdminDashboard, ValidatorDashboard, TermsOfServicePage, DevelopersPage, PrivacyPage];
 
 if (typeof window !== "undefined") {
@@ -208,6 +209,7 @@ function pathForPage(page: Page, marketId?: string): string {
     Treasury: "/treasury",
     "Track Record": "/track-record",
     Stats: "/stats",
+    "Match Cards": "/match-cards",
     "Not Found": "/",
   };
 
@@ -316,6 +318,7 @@ function parseRoutePath(pathname: string): {
     treasury: "Treasury",
     "track-record": "Track Record",
     stats: "Stats",
+    "match-cards": "Match Cards",
   };
 
   return {
@@ -1471,6 +1474,8 @@ export default function App() {
     if (page === "Leaderboard") {
       return <LeaderboardPage address={address} onBack={() => goBackOr("Portfolio")} />;
     }
+
+    if (page === "Match Cards") return <MatchCardsPage />;
 
     if (page === "Stats") {
       return (

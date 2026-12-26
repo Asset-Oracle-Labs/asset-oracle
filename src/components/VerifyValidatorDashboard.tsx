@@ -8,6 +8,7 @@ import { useAccount, useChainId, useReadContract, useReadContracts, useSignMessa
 import { ArrowUpRight, RefreshCw, ShieldCheck } from "lucide-react";
 import BrandedSelect from "./BrandedSelect";
 import PartnerQuestionsPanel from "./PartnerQuestionsPanel";
+import MatchCardVotesPanel from "./MatchCardVotesPanel";
 import { useRouteTab } from "../hooks/useRouteTab";
 import { getMarketResolutionVerification, recordValidatorSourceLink, type MarketResolutionVerification } from "../markets/marketApi";
 import { MARKET_STATUS, assetOracleMarketManagerAbi } from "../contracts/assetOracle";
@@ -26,7 +27,7 @@ import { shortTinyInText } from "../utils/tinyNumber";
  * Validator dashboard: results are decided on Asset Oracle Verify (5 validators, 3 matching votes), so votes go to
  * the Verify contract.
  */
-const SECTIONS = ["voting", "disputed", "partner"] as const;
+const SECTIONS = ["voting", "disputed", "partner", "cards"] as const;
 
 type ChainMarket = {
   id: bigint; question: string; resolutionRules: string; evidenceSource: string; closeTime: bigint;
@@ -338,8 +339,9 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
         <button type="button" className={section === "voting" ? "active" : ""} aria-pressed={section === "voting"} onClick={() => setSection("voting")}>Review & vote</button>
         <button type="button" className={section === "disputed" ? "active" : ""} aria-pressed={section === "disputed"} onClick={() => setSection("disputed")}>Disputed</button>
         {partnerTab && <button type="button" className={section === "partner" ? "active" : ""} aria-pressed={section === "partner"} onClick={() => setSection("partner")}>Partner questions</button>}
+        <button type="button" className={section === "cards" ? "active" : ""} aria-pressed={section === "cards"} onClick={() => setSection("cards")}>Match cards</button>
       </ResponsiveSectionTabs>
-      {section === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
+      {section === "cards" && address ? <MatchCardVotesPanel verifyAddress={verifyAddress} validator={address} /> : section === "partner" && address ? <PartnerQuestionsPanel address={address} signMessage={async (message) => await signMessageAsync({ message })} /> : <>
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">The vote was not submitted: the wallet rejected it or Verify refused it. Refresh and try again.</p>}
         {receipt.isSuccess && txHash && <p className="wallet-message" role="status">Vote confirmed. <a href={explorerTxUrl(txHash)} target="_blank" rel="noreferrer">View transaction <ArrowUpRight size={13} /></a></p>}
