@@ -6,6 +6,8 @@ import "./homeCategories.css";
 import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
+import { useOpenMatchCards } from "./MatchCardsPage";
+import { cardAsMarket, sportTabOfCard } from "../utils/matchCardSport";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
 import { useFitCards } from "../hooks/useFitCards";
@@ -239,10 +241,14 @@ export default function HomePage({
       && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
     : [];
   const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))];
-  // Sports > Soccer: a tab for each competition with live markets; the first is shown until another is picked.
-  const competitionTabs = category.key === "sports" && sub?.key === "soccer" ? soccerCompetitionTabs(categoryMarkets) : [];
+  // Match cards (owner, 26 Dec 2026): each card sits under its own sport tab, and a soccer card under its competition.
+  const openCards = useOpenMatchCards(category.key === "sports").data?.cards ?? [];
+  const tabCards = category.key === "sports" ? openCards.filter((card) => sportTabOfCard(card) === sub?.key) : [];
+  // Sports > Soccer: a tab for each competition with live markets or cards; the first is shown until another is picked.
+  const competitionTabs = category.key === "sports" && sub?.key === "soccer" ? soccerCompetitionTabs([...categoryMarkets, ...tabCards.map(cardAsMarket)]) : [];
   const competition = (competitionKey ? competitionTabs.find((item) => item.key === competitionKey) : undefined) ?? competitionTabs[0] ?? null;
   const inCategory = competition?.matches ? categoryMarkets.filter((market) => competition.matches!(market)) : categoryMarkets;
+  const cardsHere = competition?.matches ? tabCards.filter((card) => competition.matches!(cardAsMarket(card))) : tabCards;
   // Older markets (no Home tab carries them) wait on Discover's other side until they settle, so Home's top row leaves
   // them out too, whatever their state (owner, 22 Dec 2026).
   const homeRailMarkets = railMarkets.filter((market) => !isOlderMarket(market));
@@ -283,11 +289,11 @@ export default function HomePage({
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : inCategory.length === 0 && !showFxRange && category.key !== "sports" ? (
+        ) : inCategory.length === 0 && !showFxRange && cardsHere.length === 0 ? (
           <div className="featured-market-placeholder" role="status"><strong>{`No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
           // Sports markets live here (owner, 22 Dec 2026): each match as one card.
-          <HomeSportsMarkets markets={inCategory} onOpenMarket={onOpenMarket} />
+          <HomeSportsMarkets markets={inCategory} cards={cardsHere} onOpenMarket={onOpenMarket} />
         ) : (
           <>
             {inCategory.length > 0 && (

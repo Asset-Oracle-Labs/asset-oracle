@@ -1,5 +1,5 @@
 import PoolMatchCard from "./PoolMatchCard";
-import { MatchCardSheet, useOpenMatchCards } from "../pages/MatchCardsPage";
+import { MatchCardSheet, useOpenMatchCards, type MatchCardSummary } from "../pages/MatchCardsPage";
 import { cloneElement, useRef } from "react";
 import { useHomeViewState } from "../ui/homeView";
 import { useDriftRow } from "../hooks/useDriftRow";
@@ -16,12 +16,19 @@ import { sportOf } from "../utils/marketGroups";
  * the Markets page. Each match shows as one card, as it did on the Markets page; a tap opens its picks. A market that
  * shown alone gets a plain card that opens the market.
  */
-export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void; drift?: "left" | "right" }) {
+export default function HomeSportsMarkets({ markets, cards: tabCards, onOpenMarket, drift }: {
+  markets: DisplayMarket[];
+  /** The match cards for this tab (Home passes its sport tab's cards); Discover leaves it out and shows them all. */
+  cards?: MatchCardSummary[];
+  onOpenMarket: (market: DisplayMarket) => void;
+  drift?: "left" | "right";
+}) {
   const [openMatchKey, setOpenMatchKey] = useHomeViewState<string | null>("match", null);
   const row = useRef<HTMLDivElement>(null);
   // Match cards (owner, 26 Dec 2026, Option 1): each game with a card shows once, as its card; the game's old single
   // markets are left out here so they don't show beside it (no new ones are made, and open ones close on their own).
-  const poolCards = useOpenMatchCards().data?.cards ?? [];
+  const allCards = useOpenMatchCards(!tabCards).data?.cards ?? [];
+  const poolCards = tabCards ?? allCards;
   const [openPoolId, setOpenPoolId] = useHomeViewState<string | null>("match-card", null);
   const openPool = openPoolId ? poolCards.find((card) => card.id === openPoolId) ?? null : null;
   const covered = new Set(poolCards.map((card) => gameKey(card.home ?? "", card.away ?? "")));

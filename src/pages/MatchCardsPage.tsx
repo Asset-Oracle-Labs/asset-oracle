@@ -223,7 +223,8 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
   );
 }
 
-const SLIP_RESULT = ["Waiting", "Won", "Lost", "Refunded"];
+/** A slip's state on the contract. Before the result it is in and counted, so it says "Placed", not "Waiting". */
+const SLIP_RESULT = ["Placed", "Won", "Lost", "Refunded"];
 
 function MySlips({ card }: { card: MatchCardSummary }) {
   const { address } = useAccount();
@@ -238,6 +239,7 @@ function MySlips({ card }: { card: MatchCardSummary }) {
   return (
     <section className="mc-my-slips">
       <h2>My slips</h2>
+      <p className="mc-slip-rules">A placed slip is in the pot. It shows Won, Lost or Refunded once the match ends and the results are final, and winnings are sent to your wallet.</p>
       <ul>
         {mine.map(({ id, value }) => {
           const picked = BigInt(value![1] as bigint);
