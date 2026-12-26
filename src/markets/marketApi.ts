@@ -1515,6 +1515,14 @@ export async function postComment(address: string, marketId: string, body: strin
   await ensureWalletSession(address, signMessage);
   return requestWithServerMessage<{ id: string }>("/api/engagement/comments/session", { method: "POST", body: JSON.stringify({ address, marketId, body }) });
 }
+/** Match cards (owner, 26 Dec 2026): each card has its own comments, under its on-chain card number. */
+export async function getCardComments(cardId: string) {
+  return request<{ comments: MarketComment[] }>(`/api/engagement/comments/card/${encodeURIComponent(cardId)}`);
+}
+export async function postCardComment(address: string, cardId: string, body: string, signMessage: Sign) {
+  await ensureWalletSession(address, signMessage);
+  return requestWithServerMessage<{ id: string }>("/api/engagement/comments/session", { method: "POST", body: JSON.stringify({ address, cardId, body }) });
+}
 export async function reportMarketComment(address: string, commentId: string, signMessage: Sign) {
   await ensureWalletSession(address, signMessage);
   return request<{ ok: true }>(`/api/engagement/comments/${commentId}/report/session`, { method: "POST", body: JSON.stringify({ address }) });

@@ -3,7 +3,7 @@ import "../../pages/milestone4Pages.css";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Flag, MessageCircle } from "lucide-react";
-import { getComments, postComment, reportMarketComment } from "../../markets/marketApi";
+import { getCardComments, getComments, postCardComment, postComment, reportMarketComment } from "../../markets/marketApi";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "./useWallet";
 import { LINK_COMMENT_WARNING, readAgentAccount } from "../../utils/agentLink";
@@ -19,12 +19,14 @@ function ago(iso: string): string {
 }
 
 /** Milestone 5: a short discussion under each market. No links; 5 reports hide a comment until a moderator looks. */
-export default function MarketComments({ marketId }: { marketId: string }) {
+export default function MarketComments({ marketId, cardId }: { marketId?: string; cardId?: string }) {
+  // A match card's comments live under its card number; a market's under its market id.
+  const key = cardId ? `card-${cardId}` : marketId ?? "";
   const { address, signMessage } = useWalletSigner();
   const queryClient = useQueryClient();
   // Live chat (22 Dec 2026): while on, new comments arrive every 5 seconds and Enter sends.
   const [live, setLive] = useState(true);
-  const comments = useQuery({ queryKey: ["comments", marketId], queryFn: () => getComments(marketId), refetchInterval: live ? 5_000 : 30_000 });
+  const comments = useQuery({ queryKey: ["comments", key], queryFn: () => cardId ? getCardComments(cardId) : getComments(marketId ?? ""), refetchInterval: live ? 5_000 : 30_000 });
   // A comment from a link stays a separate draft until the person chooses to use it (full audit N9).
   const [linkDraft, setLinkDraft] = useState(() => readAgentAccount(window.location.search).comment);
   const [text, setText] = useState("");
@@ -37,9 +39,10 @@ export default function MarketComments({ marketId }: { marketId: string }) {
     setBusy(true);
     setMessage("");
     try {
-      await postComment(address, marketId, text, signMessage);
+      if (cardId) await postCardComment(address, cardId, text, signMessage);
+      else await postComment(address, marketId ?? "", text, signMessage);
       setText("");
-      await queryClient.invalidateQueries({ queryKey: ["comments", marketId] });
+      await queryClient.invalidateQueries({ queryKey: ["comments", key] });
     } catch (error) {
       setMessage(friendlyError(error, "Couldn't post your comment."));
     } finally {
@@ -65,7 +68,7 @@ export default function MarketComments({ marketId }: { marketId: string }) {
           <span className="market-comments-live-dot" aria-hidden="true" />{live ? "Live chat on" : "Live chat off"}
         </button>
       </div>
-      <p className="market-comments-note">Say why you think YES or NO. Be respectful: no links, no spam. Comments aren't advice.</p>
+      <p className="market-comments-note">{cardId ? "Talk about the match and your picks." : "Say why you think YES or NO."} Be respectful: no links, no spam. Comments aren't advice.</p>
       {linkDraft && (
         <div className="market-comments-draft" role="group" aria-labelledby="market-comments-draft-title">
           <p id="market-comments-draft-title" className="stake-disabled-note" role="note"><strong>Draft from a link.</strong> {LINK_COMMENT_WARNING}</p>
