@@ -1,8 +1,9 @@
 # Ambassadors and affiliates
 
 Asset Oracle rewards the people who bring real users. Only the **trading fee on stakes** is ever shared, never the
-settlement fee, the Position Exchange fee or the Quick Rounds fee. Real USDT shares start with the next mainnet
-contracts (Markets V7); until then, everything below earns points only.
+settlement fee, the Position Exchange fee or the Quick Rounds fee. Real USDT shares come from markets on Markets V7,
+live on Asset Chain since 26 December 2026: 40% of each released trading fee goes to the rewards pot, which pays the
+shares weekly. Points work as before.
 
 Points track contribution. They have no set value and are not a token, cash or a promise of one.
 

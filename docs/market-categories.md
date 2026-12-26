@@ -9,7 +9,7 @@ has its own question, closing time and resolution criteria. Read them before you
 |---|---|---|
 | Weather | Rain and heat tomorrow in African cities such as Lagos, Abuja, Accra, Nairobi and Johannesburg | Open-Meteo daily readings, confirmed by validators |
 | Air, Sea & Rivers | Air quality (PM2.5), wave height and river flow | Open-Meteo readings, confirmed by validators |
-| Earthquakes & Fires | Earthquakes and wildfires in the region | USGS earthquake records and NASA FIRMS fire detections |
+| Earthquakes & Fires | Earthquakes, and daily wildfire markets for Nigeria, Ghana, DR Congo, Angola and South Africa (also under **Weather → Fire**) | USGS earthquake records and NASA FIRMS fire detections |
 | Wikipedia | Weekly page views of African people, places and events | Wikipedia's public page-view counts |
 | Stablecoin Apps | Weekly stablecoin inflows of African apps: "Will Monica take in more stablecoins than Quidax this week?", and whether Spenda, Obiex, Grey Finance or Busha take in more than a line set from that app's own latest 7 days | AfriFlux data |
 | Fuel Prices | Shows "Not available yet" until the fuel price data plan is added | |
@@ -62,6 +62,19 @@ after the point). The market's rule keeps the full number.
 ## RWA
 
 Tokenized stocks (for example Apple, Nvidia and the S&P 500) and tokenized treasury funds (yields and fund sizes).
+
+**Wealth:** weekly "Will this person be worth more than $N billion?" markets on 17 of the world's richest people,
+found under **RWA → Wealth**:
+
+- **International:** Elon Musk, Jeff Bezos, Mark Zuckerberg, Larry Page and Michael Dell.
+- **Africa:** Aliko Dangote, Abdul Samad Rabiu, Mike Adenuga, Femi Otedola, Othman Benjelloun and Strive Masiyiwa.
+- **Crypto:** Changpeng Zhao, Paolo Ardoino, Chris Larsen, Justin Sun, Brian Armstrong and Pavel Durov.
+
+Each week's line is set by the Asset Oracle team, and one setting applies to testnet and mainnet. The markets open on
+Monday morning (Lagos time), and validators settle them on Friday night after the US market close from the person's
+**Forbes real-time net worth**, linked from each market. Staking closes a day before that reading. A person with no
+line for the week gets no market that week.
+The cards show the person's photo, name and the week's line.
 
 ## Sports
 

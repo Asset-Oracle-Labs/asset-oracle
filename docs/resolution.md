@@ -6,7 +6,7 @@ data providers, public records, event results or other sources specified by the 
 Evidence collection or an automated recommendation does not itself decide a market. Results are decided by
 validators voting on-chain through **Asset Oracle Verify**.
 
-## How a result is decided (Markets V5 and V6 with Asset Oracle Verify)
+## How a result is decided (Markets V5 and V7 with Asset Oracle Verify)
 
 1. When a market closes with stakes on both sides, it asks Asset Oracle Verify for the result.
 2. Five validators review the evidence and vote YES, NO or INVALID, each with a fingerprint of the evidence they used.
@@ -47,5 +47,5 @@ gets their stake back.
 
 For automated evidence checks, a recommendation is not a validator vote, and the bot never chooses an outcome.
 
-Quick Rounds are different: their result comes from recorded prices (Bitcoin, Ethereum, Gold, Solana or BNB), not from validators. See
+Quick Rounds are different: their result comes from recorded prices of the asset, not from validators. See
 [Quick Rounds](quick-rounds.md).

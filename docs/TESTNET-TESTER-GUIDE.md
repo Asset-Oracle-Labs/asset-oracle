@@ -2,7 +2,7 @@
 
 Asset Oracle is open for **testnet-only** participation at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz).
 You can play every market type: YES/NO markets on crypto, sports, RWA, economics and regional events
-(testnet opens the full market set, with new markets every day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold, Solana and BNB. All staking uses the Enugu testnet USDC
+(testnet opens the full market set, with new markets every day), and **Quick Rounds**, 5-minute up/down rounds on Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP and Pi Network. All staking uses the Enugu testnet USDC
 contract. Test tokens have no real-world value. (Mainnet, with real USDT, runs separately at
 [assetoracleapp.xyz](https://assetoracleapp.xyz).)
 
@@ -34,7 +34,7 @@ Approved test USDC for this deployment: Asset Oracle Test USDC (tUSDC) `0x5f7277
 ## 3. Play a Quick Round
 
 1. Open **Markets → Quick Rounds**.
-2. Pick a coin (Bitcoin, Ethereum, Gold, Solana or BNB). On the **Live** tab, choose **UP** or **DOWN** and enter 1 to 100 USDC.
+2. Pick a coin (Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP or Pi Network). On the **Live** tab, choose **UP** or **DOWN** and enter 1 to 100 USDC.
 3. Approve the exact USDC amount in your wallet if asked, then confirm the bet.
 4. Watch the round go live when it locks, and the result about 5 minutes later.
 5. On the **Settled** tab, tap **Collect all** to claim wins and refunds.

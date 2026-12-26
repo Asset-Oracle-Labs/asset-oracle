@@ -1,10 +1,15 @@
 # Asset Oracle
 
-Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute **Quick Rounds** (Bitcoin, Ethereum, Gold, Solana, BNB), browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
+Frontend for **Asset Oracle**, a prediction-market and real-world-data oracle on Asset Chain. Users play 5-minute **Quick Rounds** (Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP, Pi Network; RWA soon), browse YES/NO markets, propose new markets, and track their portfolio and referrals. Admin and validator dashboards handle market approval, evidence review, voting, contract ownership and pausing.
 
-> **Testnet live, mainnet in preparation.** The app runs on the Asset Chain **Enugu testnet** (chain ID `42421`), with YES/NO markets and Quick Rounds. Test tokens have no real-world value.
+> **Mainnet live on Asset Chain, testnet live on Enugu.** Mainnet (chain ID `42420`, real USDT) runs the contract set
+> deployed on 26 December 2026 (Markets V7, Verify V2 and the rest, owned by a 48-hour owner timelock); its Quick Rounds
+> are paused for now, and BNB Smart Chain and Base show "coming soon" until each is released in
+> `src/config/chainRelease.ts`. The **Enugu testnet** (chain ID `42421`) runs Markets V5 and Quick Rounds with test
+> tokens that have no real-world value.
 
-- Live app: https://testnet.assetoracleapp.xyz
+- Mainnet app: https://assetoracleapp.xyz
+- Testnet app: https://testnet.assetoracleapp.xyz
 - Documentation: https://docs.assetoracleapp.xyz (source in [`docs/`](docs/), synced to GitBook)
 - Backend API and contracts: [Asset-Oracle-Labs/asset-oracle-backend](https://github.com/Asset-Oracle-Labs/asset-oracle-backend)
 - Tester guide: [docs/TESTNET-TESTER-GUIDE.md](docs/TESTNET-TESTER-GUIDE.md)
@@ -38,8 +43,9 @@ These are read at **build time**: after changing one in the hosting settings, re
 | `VITE_TESTNET_QUICK_ROUNDS_START_BLOCK` | Optional: block the Quick Rounds contract was deployed in (history is read from there). Known for the live contracts. |
 | `VITE_TESTNET_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS` | Testnet Quick Rounds for Ethereum (`0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c`), Gold (`0x7d786a9E308012DfFA8500086f8F070170D18B2E`), Solana (`0x3CdDDDeDddAEBd8099838D7335daE66005A7129A`) and BNB (`0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f`). Each set adds that asset to the Quick Rounds picker. |
 | `VITE_TESTNET_QUICK_ROUNDS_ETH_START_BLOCK`, `_GOLD_START_BLOCK`, `_SOL_START_BLOCK`, `_BNB_START_BLOCK` | Optional deploy blocks; the live contracts' blocks are built in. |
-| `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. |
-| `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets, once deployed. Mainnet has no built-in addresses: an asset without one does not show. |
+| `VITE_TESTNET_QUICK_ROUNDS_ZEC_ADDRESS`, `_HYPE_ADDRESS`, `_XRP_ADDRESS`, `_PI_ADDRESS` (+ `_START_BLOCK`) | Testnet Quick Rounds for Zcash, HYPE, XRP and Pi Network. |
+| `VITE_MARKET_MANAGER_ADDRESS`, `VITE_QUICK_ROUNDS_ADDRESS` | Mainnet contracts. The market contract is **required** on mainnet. The other mainnet contracts on each chain (Verify, Position Exchange, Parlay, Results, USDT) are in `src/config/productionChainRegistry.ts`, and the Agent Allowance in `src/config/agentAllowance.ts`. |
+| `VITE_QUICK_ROUNDS_ETH_ADDRESS`, `_GOLD_ADDRESS`, `_SOL_ADDRESS`, `_BNB_ADDRESS`, `_ZEC_ADDRESS`, `_HYPE_ADDRESS`, `_XRP_ADDRESS`, `_PI_ADDRESS` (+ `_START_BLOCK`) | Mainnet Quick Rounds for the other assets. Mainnet has no built-in addresses: an asset without one does not show. The live addresses are listed in [docs/verified-contracts.md](docs/verified-contracts.md). |
 
 All network values live in `src/config/network.ts`.
 
@@ -124,7 +130,7 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, private keys or recov
 - **RWA**: always written "RWA", never "Real World Assets".
 - **Theme** (Settings → Theme: Light, Dark, Same as my device; **Light is the default** since 6 Dec 2026). The Light theme is generated
   from the stylesheets: after changing any CSS run `npm run theme:light` (a test fails when `src/theme-light.css` is stale).
-- **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL / BNB picker, each asset
+- **Quick Rounds** (`QuickRoundsPanel.tsx`, `config/quickRoundsAssets.ts`): BTC / ETH / Gold / SOL / BNB / Zcash / HYPE / XRP / Pi picker (RWA shows as Soon), each asset
   in its own colour (Bitcoin orange, Ethereum blue, gold, Solana purple-to-green, BNB yellow). The Live tab opens with the
   picked coin's own live price chart (`QuickRoundsChart.tsx`, TradingView Lightweight Charts, loaded only on Quick Rounds),
   fed by `hooks/usePriceFeed.ts` straight from Coinbase (Binance if Coinbase can't be reached). Stake cards show the start,

@@ -16,7 +16,7 @@ Asset Oracle's testnet contracts run on the Enugu Testnet. Test assets have no r
 - **Asset Oracle Verify:** `0xF5a8498Ff636b01AFff8285777BfFE400fFa3321`
 - **Quick Rounds:** Bitcoin `0x5e54d2A7954f6C9bcA4cF6a22aEAb765A75b25Ef`, Ethereum `0x3c69A78e214A06c17a7ef8c29edeF07b711C9b8c`,
   Gold `0x7d786a9E308012DfFA8500086f8F070170D18B2E`, Solana `0x3CdDDDeDddAEBd8099838D7335daE66005A7129A`,
-  BNB `0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f` (see [Quick Rounds](quick-rounds.md))
+  BNB `0x8E5D1C8b89f1e9f5eD61c788F1Dce2D4903b4b6f`, plus Zcash, HYPE, XRP and Pi Network (see [Quick Rounds](quick-rounds.md))
 - **Asset Oracle Test USDC (tUSDC):** `0x5f7277C83fDbB55D04aa86cef530fF606D8E5dEF` (6 decimals)
 
 Full list: [Verified Contracts](verified-contracts.md).
