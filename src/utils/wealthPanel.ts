@@ -1,9 +1,14 @@
 import type { DataPanelModel } from "../components/MarketDataPanel";
 import { formatNumber } from "./intlCache";
 
-/** A person's net worth in billions of US dollars, like "$28.6 billion". */
+/** A person's net worth in billions of US dollars, like "$28.6 billion" (the market's question uses this). */
 export function billionsText(value: number): string {
   return `$${formatNumber(value, "en-US", { maximumFractionDigits: 2 })} billion`;
+}
+
+/** The same figure short enough for the card's big number, like "$28.6B". */
+export function billionsShort(value: number): string {
+  return `$${formatNumber(value, "en-US", { maximumFractionDigits: 2 })}B`;
 }
 
 /** "abdul-samad-rabiu" becomes "Abdul Samad Rabiu". */
@@ -12,25 +17,44 @@ function nameFromKey(key: string): string {
 }
 
 /**
+ * Wealth people with a photo in public/people/<key>.webp (256×256, cut to a circle, like public/logos). Each one must
+ * be a photo Asset Oracle may use, with its credit in public/people/CREDITS.md. Anyone not listed shows initials.
+ */
+export const WEALTH_PHOTOS: ReadonlySet<string> = new Set<string>([]);
+
+function wealthPerson(query: Record<string, unknown>): string | null {
+  const person = typeof query.person === "string" ? query.person.trim() : "";
+  return /^[a-z][a-z-]{1,40}$/.test(person) ? person : null;
+}
+
+/** The person's photo for a Wealth market, or null when there is none yet. */
+export function wealthPhotoOf(source: string, query: Record<string, unknown>): { url: string; alt: string } | null {
+  const person = wealthPerson(query);
+  if (source !== "official-release" || !person || !WEALTH_PHOTOS.has(person)) return null;
+  return { url: `/people/${person}.webp`, alt: nameFromKey(person) };
+}
+
+/**
  * RWA > Wealth markets ("Will X be worth more than $N billion on Forbes?", owner 26 Dec 2026): validator-decided
- * (official-release) with the person and the week's line saved in the market's query. The card shows the person's
- * name, their initials and the line; the market's own target (1) is only its YES/NO outcome and is never shown, and
- * there is no chart (no free net-worth feed). Null for every other market.
+ * (official-release) with the person and the week's line saved in the market's query. The card shows one short tag,
+ * the person's photo (initials until there is one) and name on one line, and the line as its big number. The
+ * market's own target (1) is only its YES/NO outcome and is never shown, and there is no chart (no free net-worth
+ * feed). Null for every other market.
  */
 export function wealthPanelOf(source: string, query: Record<string, unknown>): Omit<DataPanelModel, "accent"> | null {
-  const person = typeof query.person === "string" ? query.person.trim() : "";
+  const person = wealthPerson(query);
   const line = query.lineBillions;
-  if (source !== "official-release" || !/^[a-z][a-z-]{1,40}$/.test(person) || typeof line !== "number" || !Number.isFinite(line) || line <= 0) {
+  if (source !== "official-release" || !person || typeof line !== "number" || !Number.isFinite(line) || line <= 0) {
     return null;
   }
-  const text = billionsText(line);
   return {
-    tag: "NET WORTH",
-    source: "FORBES",
+    tag: "Net worth · Forbes",
+    source: "",
     title: nameFromKey(person),
-    subtitle: "Forbes real-time net worth",
-    headline: { label: "Line · above", value: text },
-    targetText: text,
-    formatValue: billionsText,
+    subtitle: "",
+    headline: { label: "Line", value: billionsShort(line) },
+    targetText: billionsText(line),
+    formatValue: billionsShort,
+    variant: "wealth",
   };
 }

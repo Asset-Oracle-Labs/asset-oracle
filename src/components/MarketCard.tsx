@@ -17,6 +17,7 @@ import { assetChainCardModel } from "../utils/assetChainCard";
 import { regionalSceneOf } from "../utils/regionalScene";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
+import { wealthPhotoOf } from "../utils/wealthPanel";
 import { cardLookOf, categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
 import "../marketCardLooks.css";
 import { sportOf } from "../utils/marketGroups";
@@ -82,6 +83,9 @@ export function getMarketIdentityVisual(market: DisplayMarket): MarketIdentityVi
   if (isUploadedImage(uploadedImage)) {
     return { imageUrl: uploadedImage, alt: "Market image", kind: "asset" };
   }
+  // RWA > Wealth (26 Dec 2026): the person's own photo, when there is one; otherwise the panel shows their initials.
+  const wealthPhoto = wealthPhotoOf(String(rule?.sourceId ?? "").trim().toLowerCase(), (query ?? {}) as Record<string, unknown>);
+  if (wealthPhoto) return { imageUrl: wealthPhoto.url, alt: wealthPhoto.alt, kind: "badge" };
   // Our own circular logos fill the whole disc and win over provider logos.
   const ownLogo = brandLogoFor(market.resolutionRule as Parameters<typeof brandLogoFor>[0]);
   if (ownLogo) return { imageUrl: ownLogo.url, alt: ownLogo.alt, kind: "badge" };

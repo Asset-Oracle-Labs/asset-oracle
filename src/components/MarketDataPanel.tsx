@@ -50,6 +50,8 @@ export type DataPanelModel = {
    * exchanges, the same feed as Quick Rounds, refreshed every minute. The server's chart is used only if both fail.
    */
   exchange?: ExchangeMarket;
+  /** A layout of its own: "wealth" keeps the person's name on one line beside their photo (26 Dec 2026). */
+  variant?: "wealth";
   /** Formats a live value (the price now) the same way as the rest of the card. */
   formatValue: (value: number) => string;
   /** The value at listing, when known: the card then shows the price now as its big number. */
@@ -520,7 +522,7 @@ export default function MarketDataPanel({ model, imageUrl, imageAlt, imageKind =
   const targetLine = showNow && !chart && !model.listingHeadline ? model.headline : null;
   const headline = showNow ? { label: model.nowLabel ?? "Now", value: model.formatValue(now) } : model.headline;
   return (
-    <div className="data-panel" style={{ ["--panel-accent" as string]: model.accent }}>
+    <div className={`data-panel${model.variant ? ` is-${model.variant}` : ""}`} style={{ ["--panel-accent" as string]: model.accent }}>
       <div className="data-panel-head">
         <span className="data-panel-tag">{model.tag}</span>
         <span className="data-panel-source">{fetchedTrend?.window === "1h" ? `LIVE · ${fetchedTrend.from.toUpperCase()}` : model.source}</span>
