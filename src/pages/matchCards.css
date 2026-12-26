@@ -33,3 +33,7 @@
 .mc-my-slips { margin-top: 20px; }
 .mc-my-slips ul { list-style: none; padding: 0; display: grid; gap: 6px; }
 .mc-my-slips li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.9rem; }
+.mc-setup { display: grid; gap: 8px; }
+.mc-setup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mc-setup-row code { word-break: break-all; font-size: 0.8rem; }
+.mc-setup-input { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text); }
