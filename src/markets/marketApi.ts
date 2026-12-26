@@ -673,6 +673,8 @@ export async function decideManualMarketProposal(
     requiresEscrow: boolean;
     escrowAddress?: string;
     proposalIdHash?: string;
+    /** The key the decision takes: the proposal ID's hash on the live escrow, paymentKey(payer, id) on escrow V2. */
+    paymentKey?: string;
   }>(`/api/markets/admin/proposals/${encodeURIComponent(id)}/escrow-context/session`, {
     method: "POST",
     body: JSON.stringify({ address }),
@@ -697,7 +699,7 @@ export async function decideManualMarketProposal(
     const data = encodeFunctionData({
       abi: proposalEscrowAbi,
       functionName: status === "APPROVED" ? "approveAndRelease" : "rejectAndRefund",
-      args: [context.proposalIdHash as `0x${string}`],
+      args: [(context.paymentKey ?? context.proposalIdHash) as `0x${string}`],
     });
     const hash = await provider.request({
       method: "eth_sendTransaction",

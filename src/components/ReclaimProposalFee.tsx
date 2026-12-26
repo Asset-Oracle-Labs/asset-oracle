@@ -1,4 +1,5 @@
-import { keccak256, stringToHex } from "viem";
+import { keccak256, stringToHex, zeroAddress } from "viem";
+import { proposalPaymentKeys } from "../config/proposalEscrow";
 import { useAccount, useChainId, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { CONFIGURED_CHAIN_ID, FEE_TOKEN_SYMBOL } from "../contracts/assetOracle";
 import { NETWORK } from "../config/network";
@@ -24,8 +25,14 @@ export default function ReclaimProposalFee({ proposalId }: { proposalId: string 
   const id = keccak256(stringToHex(proposalId));
   const enabled = Boolean(escrow && address) && chainId === CONFIGURED_CHAIN_ID;
   const query = { enabled, retry: false, staleTime: 60_000 } as const;
-  const payment = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "proposalPayments", args: [id], query });
-  const paidAt = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "paidAt", args: [id], query });
+  // Read both keys: whichever holds this wallet's payment is the one to use (live escrow or escrow V2).
+  const [v1Key, v2Key] = proposalPaymentKeys(address ?? zeroAddress, proposalId);
+  const paymentV1 = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "proposalPayments", args: [v1Key], query });
+  const paymentV2 = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "proposalPayments", args: [v2Key], query });
+  const own = (data: typeof paymentV1.data) => Boolean(data && address && data[0].toLowerCase() === address.toLowerCase());
+  const key = own(paymentV2.data) ? v2Key : v1Key;
+  const payment = own(paymentV2.data) ? paymentV2 : paymentV1;
+  const paidAt = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "paidAt", args: [key], query });
   const timeout = useReadContract({ address: escrow ?? undefined, abi: escrowAbi, functionName: "REVIEW_TIMEOUT", query });
   const { writeContract, data: txHash, isPending, error } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: Boolean(txHash) } });
