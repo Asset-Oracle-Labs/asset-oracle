@@ -45,3 +45,31 @@ test("a first staker's live payout grows when others take the other side and shr
   // Someone else stakes $8 on YES: $2 + 90% x 20% x $10 = $3.80.
   assert.equal(winnerPayout(usd(2), usd(10), usd(20), 1_000n), usd(3.8));
 });
+
+test("Markets V7's 2% trading fee: the approval covers stake plus 2%, rounded up", async () => {
+  const { MAINNET_TRADING_FEE_BPS } = await import("../src/utils/stakeFee.ts");
+  // 2 USDT (18 decimals): 2% is 0.04 USDT.
+  assert.equal(getStakeTotalWithFee(2n * 10n ** 18n, MAINNET_TRADING_FEE_BPS), 2_040_000_000_000_000_000n);
+  // Rounds up like the contract: 1 unit at 2% is charged as 1.
+  assert.equal(getStakeTotalWithFee(1n, 200n), 2n);
+  assert.equal(getStakeTotalWithFee(2_123_457n, 200n), 2_123_457n + 42_470n);
+});
+
+test("Max leaves room for a 2% fee too", () => {
+  assert.equal(maxStakeForBalance(10_200_000n, 200n), 10_000_000n);
+  assert.ok(getStakeTotalWithFee(maxStakeForBalance(7_777_777n, 200n), 200n) <= 7_777_777n);
+});
+
+test("the trading fee comes from the contract, with the network's highest fee as the fallback", async () => {
+  const { tradingFeeBpsOrFallback, tradingFeeLabel } = await import("../src/utils/stakeFee.ts");
+  assert.equal(tradingFeeBpsOrFallback(200n, false), 200n);
+  assert.equal(tradingFeeBpsOrFallback(100n, false), 100n);
+  assert.equal(tradingFeeBpsOrFallback(undefined, false), 200n);
+  assert.equal(tradingFeeBpsOrFallback(undefined, true), 100n);
+  assert.equal(tradingFeeBpsOrFallback(0n, false), 200n);
+  assert.equal(tradingFeeBpsOrFallback(50_000n, true), 100n);
+  assert.equal(tradingFeeLabel(100n), "1%");
+  assert.equal(tradingFeeLabel(200n), "2%");
+  assert.equal(tradingFeeLabel(150n), "1.5%");
+  assert.equal(tradingFeeLabel(125n), "1.25%");
+});

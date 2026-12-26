@@ -183,7 +183,7 @@ function OwnerGuide() {
         />
         <p>{NETWORK.isTestnet
           ? "Fees: 1% added to each stake, and 10% of the winners' profit at settlement. The bot sends credited fees to the treasury, the validator pool and the validators."
-          : "Fees: 1% added to each stake (20% of it to the market's fee creator), 10% of the winners' profit at settlement, and 1% of a sale on the Position Exchange. The bot sends credited fees to the treasury, the validator pool and the validators. These are the Asset Chain addresses; BNB Smart Chain and Base have their own (Admin → EVM chains)."}</p>
+          : "Fees on Asset Chain (Markets V7): 2% added to each stake (20% of it to the market's fee creator and 40% to the rewards pot), 5% of the winners' profit at settlement, and 1% of a sale on the Position Exchange. The bot sends credited fees to the treasury, the validator pool and the validators. These are the Asset Chain addresses; BNB Smart Chain and Base (Markets V6, 1% and 10%, not open yet) have their own (Admin → EVM chains)."}</p>
       </Section>
       <Section title="Switches (Render → Environment)">
         <Table

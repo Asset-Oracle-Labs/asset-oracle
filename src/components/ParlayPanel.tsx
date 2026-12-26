@@ -8,7 +8,8 @@ import { FEE_TOKEN_SYMBOL, feeTokenAbi } from "../contracts/assetOracle";
 import { parlayAbi } from "../contracts/mainnetExtras";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { NETWORK } from "../config/network";
-import { getStakeTotalWithFee } from "../utils/stakeFee";
+import { getStakeTotalWithFee, tradingFeeLabel } from "../utils/stakeFee";
+import { useTradingFeeBps } from "../hooks/useTradingFeeBps";
 import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
@@ -127,7 +128,10 @@ function ParlaySlipSheet({ legs, setLegs, onClose, agentStake = null, agentNote 
   const ordered = orderedLegs(legs);
   let stake = 0n;
   try { stake = stakeText.trim() ? parseUnits(stakeText.trim(), decimals) : 0n; } catch { stake = 0n; }
-  const due = stake > 0n ? getStakeTotalWithFee(stake) : 0n;
+  // Each pick pays its market's trading fee (2% on Markets V7, 1% on V6), read from the market contract.
+  const tradingFeeBps = useTradingFeeBps(transaction.managerAddress, transaction.chainId, transaction.isReady && chainId === transaction.chainId);
+  const feeLabel = tradingFeeLabel(tradingFeeBps);
+  const due = stake > 0n ? getStakeTotalWithFee(stake, tradingFeeBps) : 0n;
   const allowance = useReadContract({
     address: feeTokenAddress!, abi: feeTokenAbi, functionName: "allowance", args: [address!, parlay!],
     query: { enabled: Boolean(address && parlay && feeTokenAddress) && transaction.isReady && chainId === transaction.chainId, refetchInterval: 10_000 },
@@ -181,7 +185,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose, agentStake = null, agentNote 
         <button type="button" className="match-picks-close" onClick={onClose} aria-label="Close"><X size={18} /></button>
         <span className="eyebrow">ROLLING PARLAY</span>
         <h3>Your parlay</h3>
-        <p className="trade-note">Picks run in the order their markets close. Each win rolls the whole payout into the next pick (each stake pays the usual 1% trading fee). If a later market has already closed when a pick settles, the parlay ends and pays what it has.</p>
+        <p className="trade-note">Picks run in the order their markets close. Each win rolls the whole payout into the next pick (each stake pays the market's {feeLabel} trading fee). If a later market has already closed when a pick settles, the parlay ends and pays what it has.</p>
         {agentStake !== null && <p className="stake-disabled-note" role="note">{AGENT_PREFILL_NOTE}</p>}
         {linkAmountWarning(agentStake, stakeText) && <p className="stake-disabled-note" role="alert">{linkAmountWarning(agentStake, stakeText)}</p>}
         <ul>
@@ -195,7 +199,7 @@ function ParlaySlipSheet({ legs, setLegs, onClose, agentStake = null, agentNote 
         <label style={{ marginTop: 12 }}>Stake ({FEE_TOKEN_SYMBOL})
           <input inputMode="decimal" value={stakeText} onChange={(event) => setStakeText(event.target.value)} placeholder="10" />
         </label>
-        {due > 0n && <p className="trade-note">You pay {formatPrice(due, decimals)} {FEE_TOKEN_SYMBOL} (stake plus the first pick's 1% fee).</p>}
+        {due > 0n && <p className="trade-note">You pay {formatPrice(due, decimals)} {FEE_TOKEN_SYMBOL} (stake plus the first pick's {feeLabel} fee).</p>}
         <button type="button" disabled={busy || ordered.length < 2} onClick={() => void place()} style={{ width: "100%", marginTop: 8 }}>Place parlay</button>
         {busy && <p className="trade-note" role="status">Waiting for confirmation…</p>}
         {message && <p className="trade-message" role="status">{message}</p>}

@@ -37,7 +37,8 @@ import { influenceRoom, type MarketInfluence } from "../utils/marketInfluence";
 import { bridgedUsdtNote, chainCapMessage, chainStakeCaps, isBridgedUsdtChain } from "../utils/bridgedStablecoin";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePublicWalletRole } from "../data/queries";
-import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, winnerPayout } from "../utils/stakeFee";
+import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, tradingFeeLabel, winnerPayout } from "../utils/stakeFee";
+import { useTradingFeeBps } from "../hooks/useTradingFeeBps";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import LocalAmount from "./LocalAmount";
 import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
@@ -259,7 +260,10 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       return parseUnits(amount.trim(), decimals);
     } catch { return 0n; }
   })();
-  const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount) : 0n;
+  // Markets V7 (Asset Chain mainnet) charges 2%, V5 and V6 1%: read from the market's own contract.
+  const tradingFeeBps = useTradingFeeBps(manager, transaction.chainId, chainId === transaction.chainId && transaction.isReady);
+  const feeLabel = tradingFeeLabel(tradingFeeBps);
+  const totalRequired = parsedAmount > 0n ? getStakeTotalWithFee(parsedAmount, tradingFeeBps) : 0n;
   const poolYes = market.data?.totalYes ?? 0n;
   const poolNo = market.data?.totalNo ?? 0n;
   const { settings: viewSettings } = useSettings();
@@ -442,7 +446,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
                             : overChainCap
                             ? chainCapMessage(chainRoomLeft ?? 0, FEE_TOKEN_SYMBOL)
                             : balance.data !== undefined && totalRequired > balance.data
-                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the 1% trading fee.)`
+                            ? `${insufficientFundsMessage({ need: formatUnits(totalRequired, decimals), have: formatUnits(balance.data, decimals) })} (The amount includes the ${feeLabel} trading fee.)`
                             : gasBalance.data !== undefined && gasBalance.data.value < MIN_GAS_WEI
                             ? insufficientGasMessage()
                             : "Staking is temporarily unavailable. Check your wallet and market status.";
@@ -723,8 +727,8 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               {viewSettings.quickStakes.map(String).map((value) => (
                 <button key={value} type="button" className={amount === value ? "stake-quick-amount is-active" : "stake-quick-amount"} onClick={() => setAmount(value)} disabled={isWalletPending || receipt.isLoading}>{value}</button>
               ))}
-              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data) < minimumStake(decimals)}
-                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data), decimals))}>{t("stake.max")}</button>
+              <button type="button" className="stake-quick-amount" disabled={isWalletPending || receipt.isLoading || !balance.data || maxStakeForBalance(balance.data, tradingFeeBps) < minimumStake(decimals)}
+                onClick={() => balance.data && setAmount(formatUnits(maxStakeForBalance(balance.data, tradingFeeBps), decimals))}>{t("stake.max")}</button>
             </div>
             <div className="outcome-preview">
               <button className="outcome-choice-yes" type="button" aria-pressed={yesSide} onClick={() => setYesSide(true)}>YES{oddsYes !== null ? ` · ${oddsLabel(oddsYes, viewSettings.oddsFormat)}` : ""}</button>
@@ -734,7 +738,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
               <div className="stake-payout-preview" role="status">
                 <span>{t("stake.ifWins", { side: yesSide ? "YES" : "NO" })}</span>
                 <strong>{Number(formatUnits(payoutIfRight, decimals)).toLocaleString(undefined, { maximumFractionDigits: 2 })} {FEE_TOKEN_SYMBOL}<LocalAmount usdt={Number(formatUnits(payoutIfRight, decimals))} /></strong>
-                <small>You pay {formatUnits(totalRequired, decimals)} {FEE_TOKEN_SYMBOL} (stake + 1% fee). The estimate changes as others stake; winners get their stake back plus their share of the other side,
+                <small>You pay {formatUnits(totalRequired, decimals)} {FEE_TOKEN_SYMBOL} (stake + {feeLabel} fee). The estimate changes as others stake; winners get their stake back plus their share of the other side,
                   after a {Number(settlementFeeBps.data ?? 1_000n) / 100}% fee on that profit.</small>
               </div>
             )}
@@ -803,7 +807,7 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
       {txHash && <p>Transaction: <a href={`${explorerUrl}/tx/${txHash}`} target="_blank" rel="noreferrer">{txHash.slice(0, 12)}…</a></p>}
       {message && <p role="status">{message}</p>}
       {writeError && <p role="alert">Wallet transaction failed or was rejected.</p>}
-      <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}Approval covers the stake plus the 1% trading fee. Review the transaction in your wallet before confirming.</p>
+      <p className="disabled-note">{NETWORK.isTestnet ? "Testnet only. " : ""}Approval covers the stake plus the {feeLabel} trading fee. Review the transaction in your wallet before confirming.</p>
     </section>
   );
 }
