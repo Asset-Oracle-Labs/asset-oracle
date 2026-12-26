@@ -7,6 +7,7 @@ import {
   type SupportAccess, type SupportWealthWeek, type SupportCase, type SupportFlagReason, type SupportMarketFlag,
   type SupportMarketLookup, type SupportPointsLookup, type SupportProposal, type SupportQuickLookup, type SupportVerdict, type SupportWalletLookup,
 } from "../../markets/marketApi";
+import { filledCount, wealthGroups } from "./wealthGroups";
 import { serverMessageOrFriendly as friendlyError } from "../../utils/friendlyError";
 import { useWalletSigner } from "../engagement/useWallet";
 import "./support.css";
@@ -401,17 +402,26 @@ export function WealthLines({ address, signMessage }: ToolProps) {
   }
   const data = week.result;
   return (
-    <Panel title="Wealth lines" note="Each week, set every person's line in billions of US dollars, read from Forbes Real-Time Billionaires. The markets ask whether each person will be worth more than the line on Friday night, after the US market closes. A person left blank gets no market that week.">
+    <Panel title="Wealth lines" note="Each week, set every person's line in billions of US dollars, read from each person's Forbes profile (the Forbes link by their name). The markets ask whether each person will be worth more than the line on Friday night, after the US market closes. A person left blank gets no market that week.">
       <ErrorLine text={week.error} />
       {notice && <p role="status">{notice}</p>}
       {data && <form className="support-form" onSubmit={(event) => void save(event)}>
         <p className="m4-note support-wide">For the week starting Monday {data.week}. <a href={data.forbesUrl} target="_blank" rel="noopener noreferrer">Open Forbes Real-Time Billionaires</a></p>
-        {data.lines.map((line) => (
-          <label key={line.personKey} className="support-field">
-            <span>{line.name} ($ billion)</span>
-            <input value={drafts[line.personKey] ?? ""} onChange={(e) => setDrafts({ ...drafts, [line.personKey]: e.target.value })} inputMode="decimal" placeholder="No market" />
-          </label>
+        {wealthGroups(data.lines).map(({ group, lines }) => (
+          <fieldset key={group} className="support-wealth-group">
+            <legend>{group} <span className="support-wealth-count">{filledCount(lines, drafts)} of {lines.length} set</span></legend>
+            {lines.map((line) => (
+              <label key={line.personKey} className="support-field">
+                <span>
+                  {line.name} ($ billion)
+                  {line.forbesUrl && <> · <a href={line.forbesUrl} target="_blank" rel="noopener noreferrer" aria-label={`${line.name} on Forbes`}>Forbes</a></>}
+                </span>
+                <input value={drafts[line.personKey] ?? ""} onChange={(e) => setDrafts({ ...drafts, [line.personKey]: e.target.value })} inputMode="decimal" placeholder="No market" />
+              </label>
+            ))}
+          </fieldset>
         ))}
+        <p className="m4-note support-wide">{filledCount(data.lines, drafts)} of {data.lines.length} people have a line. The rest get no market this week.</p>
         <button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save lines"}</button>
       </form>}
       {week.busy && !data && <p className="m4-note">Loading…</p>}

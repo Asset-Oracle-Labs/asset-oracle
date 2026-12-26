@@ -5,6 +5,10 @@
 .support-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .support-field { display: grid; gap: 4px; min-width: 180px; flex: 1 1 200px; font-size: .85rem; color: var(--ao-muted, #8DA9B3); }
 .support-field.support-wide { flex-basis: 100%; }
+/* Wealth lines: one box per person, grouped International, Africa, Crypto (26 Dec 2026). */
+.support-wealth-group { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 0; padding: 10px 14px 14px; border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); border-radius: 12px; min-width: 0; }
+.support-wealth-group legend { padding: 0 6px; font-weight: 600; color: var(--ao-text, #E6F3F5); }
+.support-wealth-count { font-weight: 400; font-size: .8rem; color: var(--ao-muted, #8DA9B3); margin-left: 6px; }
 .support-field input, .support-field select, .support-field textarea, .support-items textarea {
   font: inherit; color: inherit; background: transparent; padding: 8px 10px; border-radius: 10px;
   border: 1px solid var(--ao-border, rgba(29, 102, 117, .7)); width: 100%; box-sizing: border-box;

@@ -1442,6 +1442,15 @@
 :root[data-theme="light"] .support-field {
     color: var(--ao-muted, #5B6B73)
 }
+:root[data-theme="light"] .support-wealth-group {
+    border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7))
+}
+:root[data-theme="light"] .support-wealth-group legend {
+    color: var(--ao-text, #0B1F2A)
+}
+:root[data-theme="light"] .support-wealth-count {
+    color: var(--ao-muted, #5B6B73)
+}
 :root[data-theme="light"] .support-field input,
 :root[data-theme="light"] .support-field select,
 :root[data-theme="light"] .support-field textarea,
