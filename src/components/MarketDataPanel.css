@@ -265,3 +265,8 @@
     font-size: 17px;
   }
 }
+
+/* RWA > Wealth (26 Dec 2026): the person's photo and name side by side on one line, the line as the big number. */
+.data-panel.is-wealth .data-panel-names strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.data-panel.is-wealth .data-panel-names { min-width: 0; }
+.data-panel.is-wealth .data-panel-value { flex: none; }
