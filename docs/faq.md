@@ -2,7 +2,7 @@
 
 ## Is Asset Oracle currently on testnet or mainnet?
 
-Both. Mainnet runs at [assetoracleapp.xyz](https://assetoracleapp.xyz) on Asset Chain, BNB Smart Chain and Base, with real USDT. The testnet runs at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz) on the Asset Chain Enugu testnet, with free test tokens. Confirm the network label in the app before interacting.
+Both. Mainnet runs at [assetoracleapp.xyz](https://assetoracleapp.xyz) on Asset Chain, with real USDT; BNB Smart Chain and Base are coming soon. The testnet runs at [testnet.assetoracleapp.xyz](https://testnet.assetoracleapp.xyz) on the Asset Chain Enugu testnet, with free test tokens. Confirm the network label in the app before interacting.
 
 ## Are testnet tokens real money?
 

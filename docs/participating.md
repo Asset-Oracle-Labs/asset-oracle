@@ -18,22 +18,22 @@
 6. Confirm the transaction in your wallet.
 7. Verify the transaction and position after it confirms.
 
-On Markets V5 (testnet) and V6 (mainnet), the 1% trading fee is charged **in addition to** the stake and rounded up, so the approval and stake
-transaction must cover the stake plus fee. The fee is held while the market is open; if the market closes without
+The trading fee is charged **in addition to** the stake and rounded up: 2% on Asset Chain mainnet (Markets V7) and
+1% on testnet (Markets V5). The approval and stake transaction must cover the stake plus fee. The fee is held while the market is open; if the market closes without
 enough stakes on both sides, or is cancelled while open, the stake and the trading fee are refunded. See
 [Fees](fees.md) for other cases.
 
-For 5-minute rounds on Bitcoin, Ethereum, Gold, Solana and BNB, see [Quick Rounds](quick-rounds.md).
+For 5-minute rounds on Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP and Pi Network, see [Quick Rounds](quick-rounds.md).
 
 The minimum stake (testnet: 2 USDC; mainnet: 2 USDT), the minimum on each side (testnet: 5 USDC; mainnet: 5 USDT) and other settings are fixed per market. Validator wallets cannot stake on any market.
 
 Some markets carry stake caps: markets labelled **Can be influenced** (usually 25 a wallet and 250 for the whole
-market) and, on mainnet, every market on Base (50 USDT a wallet, 500 USDT a market). The market page shows the limit. This site
+market). Once Base opens, every market there will be capped too (50 USDT a wallet, 500 USDT a market). The market page shows the limit. This site
 and the AI connector apply these caps; the contract does not enforce them yet.
 
 ## Mainnet: cash out, trading and parlays
 
-These run on mainnet (Markets V6) on Asset Chain, BNB Smart Chain and Base. They are not on testnet.
+These run on mainnet, on Asset Chain (Markets V7). They are not on testnet.
 
 - **Cash out early:** on a market page, **Cash out now** sells your position to another player before the result.
   The seller pays a 1% fee from what they receive; buyers pay none.
@@ -45,6 +45,14 @@ These run on mainnet (Markets V6) on Asset Chain, BNB Smart Chain and Base. They
   parlay. A refunded pick rolls its refund on. If the next market has already closed when a pick settles, the parlay
   ends and its value is paid out. Follow them in **Portfolio → My parlays** and tap **Withdraw** once a parlay is done.
   There is no house side: every payout comes from the markets themselves.
+
+## Let your AI act within limits (mainnet)
+
+On Asset Chain mainnet you can give your own AI agent an allowance: a daily budget, a cap per action and per market,
+the actions it may take (such as staking or Quick Rounds bets) and how many days it lasts. You confirm it once in your
+wallet and can cancel it any time; your money stays in your wallet until the agent acts, and what it buys is yours.
+Set it up under **Agents → Set up or manage an allowance**. Contract: Agent Allowance in
+[Verified Contracts](verified-contracts.md).
 
 ## Telegram alerts (mainnet)
 

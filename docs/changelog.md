@@ -2,6 +2,20 @@
 
 This page tracks significant changes to the documentation and published guides.
 
+## December 26, 2026 (mainnet on the new contract set)
+- Verified Contracts and Mainnet Setup: Asset Chain mainnet now runs the contract set deployed on 26 December 2026
+  (Verify V2, Markets V7, Position Exchange V2, Parlay V2, Results, proposal fee escrow V2, rewards pot, Agent
+  Allowance and ten Quick Rounds contracts), all owned by a 48-hour owner timelock. The first Asset Chain set and its
+  Quick Rounds contracts are listed as retired. BNB Smart Chain and Base are marked coming soon.
+- Fees: Asset Chain mainnet charges the Markets V7 fees: 2% trading fee (20% to the fee creator, 40% to the rewards
+  pot), 5% settlement fee. Testnet is unchanged. Disputes: on V7 the deposit is 5 USDT or 1% of the pool, a disputant
+  needs a stake of their own, and a dispute that times out keeps the proposed result.
+- Quick Rounds: nine assets (Bitcoin, Ethereum, Gold, Solana, BNB, Zcash, HYPE, XRP, Pi Network), RWA shown as Soon.
+  Mainnet Quick Rounds are paused for now. Pi's price source is listed.
+- Market Categories: weekly Wealth markets on 17 people (Forbes real-time net worth), and the daily fire markets are
+  back under Weather → Fire.
+- Participating: AI allowances on mainnet. Ambassadors: real USDT shares come from Markets V7 on Asset Chain.
+
 ## December 21, 2026 (ambassadors, affiliates and the next mainnet fees)
 - New page: [Ambassadors and affiliates](ambassadors.md). Apply on the site, 30-day trial, monthly levels (Bronze 20%,
   Silver 30%, Gold 40% of referrals' trading fee), weekly claims from the rewards pot on mainnet.
