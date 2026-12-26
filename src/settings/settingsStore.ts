@@ -12,11 +12,15 @@ export type Settings = {
   quickStakes: number[];
   dataSaver: boolean;
   hideBalances: boolean;
-  /** Dark (the default again from 11 Dec 2026, owner's choice), Light (off-white), or follow the phone or computer. */
+  /**
+   * Dark, Light (off-white), or follow the phone or computer ("system"). Since 26 Dec 2026 (owner's choice) "system" is
+   * the default, and a device that states no preference gets Light.
+   */
   theme: "dark" | "light" | "system";
   /**
-   * True once the visitor picked a theme on the Settings page. Light was the default from 6 to 11 Dec 2026 and every
-   * saved setting carried it, so a saved "light" without this mark was never a choice and now reads as Dark.
+   * True once the visitor picked a theme on the Settings page. Every saved setting carries the default of its day (Light
+   * 6 to 11 Dec, Dark 11 to 26 Dec 2026), so a saved "light" or "dark" without this mark was never a choice and now
+   * follows the device.
    */
   themePicked: boolean;
 };
@@ -38,7 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickStakes: [2, 5, 10],
   dataSaver: false,
   hideBalances: false,
-  theme: "dark",
+  theme: "system",
   themePicked: false,
 };
 
@@ -67,13 +71,14 @@ export function parseSettings(raw: string | null): Settings {
 }
 
 /**
- * Pure: the saved theme. Dark unless the visitor picked Light or "Same as my device"; a "light" saved before
- * 11 Dec 2026 without the picked mark was the old default, so it becomes Dark. public/splash.js keeps the same rule.
+ * Pure: the saved theme. The device's own ("system") unless the visitor picked Light or Dark on the Settings page; a
+ * "light" or "dark" saved without the picked mark was only the default of its day, so it follows the device too.
+ * public/splash.js keeps the same rule.
  */
 export function parseTheme(value: Record<string, unknown>): Pick<Settings, "theme" | "themePicked"> {
   const themePicked = value.themePicked === true;
-  if (value.theme === "system" || (value.theme === "light" && themePicked)) return { theme: value.theme, themePicked };
-  return { theme: "dark", themePicked: themePicked && value.theme === "dark" };
+  if (themePicked && (value.theme === "light" || value.theme === "dark")) return { theme: value.theme, themePicked };
+  return { theme: "system", themePicked: themePicked && value.theme === "system" };
 }
 
 /** Pure: "62% YES" or "pays ≈ 1.6×". The multiplier ignores fees and changes until the market closes. */
@@ -93,15 +98,18 @@ export function displayTimeZone(settings: Settings): string | undefined {
   return settings.timeDisplay === "lagos" ? "Africa/Lagos" : undefined;
 }
 
-/** Pure: the theme to show: the saved choice, or the device's own when the choice is "system". */
-export function resolveTheme(choice: Settings["theme"], deviceLight: boolean): "dark" | "light" {
-  return choice === "system" ? (deviceLight ? "light" : "dark") : choice;
+/**
+ * Pure: the theme to show: the saved choice, or the device's own when the choice is "system". Only a device set to dark
+ * gets Dark; one set to light, or with no setting, gets Light (owner, 26 Dec 2026).
+ */
+export function resolveTheme(choice: Settings["theme"], deviceDark: boolean): "dark" | "light" {
+  return choice === "system" ? (deviceDark ? "dark" : "light") : choice;
 }
 
 /** Puts the theme on the page (also before React starts, so the page never flashes the other theme). */
 export function applyTheme(choice: Settings["theme"], doc: Document = document): void {
-  const deviceLight = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-color-scheme: light)").matches);
-  const theme = resolveTheme(choice, deviceLight);
+  const deviceDark = typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-color-scheme: dark)").matches);
+  const theme = resolveTheme(choice, deviceDark);
   doc.documentElement.dataset.theme = theme;
   doc.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#F7F5F0" : "#071A24");
 }

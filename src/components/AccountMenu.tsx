@@ -4,6 +4,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useDisconnect } from "wagmi";
 import { Check, ChevronDown, Copy } from "lucide-react";
 import { MULTI_CHAIN } from "../config/switchableChains";
+import { ASSET_CHAIN_BADGE, ASSET_CHAIN_ID } from "../config/chains";
 import { SITE } from "../config/site";
 import { useWalletProfile } from "../data/queries";
 import { isNavActive, type NavItem, type Page } from "./Nav";
@@ -32,7 +33,9 @@ export default function AccountMenu({ items, page, onNavigate }: MenuProps) {
           <div className="account-menu">
             {MULTI_CHAIN && chain && (
               <button type="button" className="account-chain" onClick={openChainModal} aria-label={`Network: ${chain.name ?? "unknown"}. Change network`}>
-                {chain.hasIcon && chain.iconUrl ? <img src={chain.iconUrl} alt="" width={20} height={20} /> : (chain.name ?? "?").charAt(0)}
+                {chain.id === ASSET_CHAIN_ID
+                  ? <img className="is-home" src={ASSET_CHAIN_BADGE} alt="" width={28} height={28} />
+                  : chain.hasIcon && chain.iconUrl ? <img src={chain.iconUrl} alt="" width={20} height={20} /> : (chain.name ?? "?").charAt(0)}
               </button>
             )}
             <MenuBox items={items} page={page} onNavigate={onNavigate} wallet={{ address: account.address, displayName: account.displayName }} />
