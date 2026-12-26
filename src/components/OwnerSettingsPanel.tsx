@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
+import MatchCardsSetupPanel from "./MatchCardsSetupPanel";
 import OwnerWalletChangePanel from "./OwnerWalletChangePanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
 import { NETWORK } from "../config/network";
@@ -38,6 +39,7 @@ export default function OwnerSettingsPanel({ group, address, isOwner, authentica
         <p className="site-note">Transfer of ownership: contracts handed to this wallet, and moving ownership to a new wallet. A contract waiting for you shows here with an Accept button.</p>
         <OwnershipHandoverPanel />
         <ContractOwnerPanel parts={["ownership"]} />
+        {isOwner && <MatchCardsSetupPanel />}
         {ownerWalletChange
           ? <OwnerWalletChangePanel part="ownership" />
           : <p className="site-note">Changing the owner wallet is done on the mainnet site.</p>}

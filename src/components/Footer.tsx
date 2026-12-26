@@ -166,6 +166,7 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
                 ))}
                 {/* Milestone 4: the public track record. The footer is the only place that links it (owner, 22 Dec 2026). */}
                 <li><a href={pathFor("Track Record")} onClick={(event) => go(event, "Track Record")}>Track record</a></li>
+                <li><a href={pathFor("Match Cards")} onClick={(event) => go(event, "Match Cards")}>Match cards</a></li>
                 <li><a href={pathFor("Treasury")} onClick={(event) => go(event, "Treasury")}>How fees work</a></li>
                 <li><a href={pathFor("Status")} onClick={(event) => go(event, "Status")}>Status</a></li>
               </ul>

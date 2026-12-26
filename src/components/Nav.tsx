@@ -31,6 +31,8 @@ export type Page =
   /** The public track record (owner, 22 Dec 2026: linked only from the footer). */
   | "Track Record"
   | "Stats"
+  /** Match cards (owner, 26 Dec 2026): one stake across every market of one game. */
+  | "Match Cards"
   | "Not Found";
 
 export type NavItem = {

@@ -10170,3 +10170,7 @@ html:has(body [aria-modal="true"]), body:has([aria-modal="true"]) { overflow: hi
 .ambassadors-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .ambassadors-table { min-width: 860px; }
 .ambassadors-referred { margin-top: 16px; }
+
+/* Home Sports: the link to match cards (testnet, owner 26 Dec 2026). */
+.mc-home-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 0.9rem; }
+.mc-home-link:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
