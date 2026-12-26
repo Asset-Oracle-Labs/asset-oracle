@@ -114,6 +114,7 @@
 
 .site-footer-bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -246,24 +247,32 @@
 .site-footer-partner:focus-visible img { filter: none; opacity: 1; }
 
 /*
- * Chains (mainnet only): one slim bar beside the copyright line. Asset Chain comes first as the home network, with
- * clear space between its label and its name; each other chain is one cell after it, so a new chain adds a cell.
+ * Chains (mainnet only): Asset Chain comes first as the home network, with clear space between its label and its
+ * name; each other chain is one cell after it. The bar runs the footer's full width, edge to edge with the divider above it, on its own line above the
+ * copyright and the social links. Every chain gets an equal cell with its name centred, so adding a chain adds one
+ * more equal cell. Where three cells side by side would squeeze the names (narrow phones), Asset Chain takes the
+ * whole first row and the other chains share the second row equally.
  */
 .site-footer-chains {
-  display: inline-flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  margin: 0 0 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  flex: none;
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 .site-footer-chain {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
+  min-width: 0;
   min-height: 46px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-right: 1px solid rgba(29, 102, 117, 0.6);
   color: #C6D8DE;
   font-size: 12px;
@@ -271,13 +280,14 @@
   text-decoration: none;
   transition: color 0.2s, background 0.2s;
 }
-.site-footer-chain:last-child { border-right: 0; }
+/* Written so the light theme's divider rule (theme-light.css) can't put a line back after the last cell. */
+.site-footer .site-footer-chains .site-footer-chain:last-child { border-right: 0; }
 .site-footer-chain img { width: 16px; height: 16px; object-fit: contain; }
 .site-footer-chain:hover,
 .site-footer-chain:focus-visible { color: var(--highlight); }
 .site-footer-chain-home {
   gap: 8px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   background: #0E1F3D;
   border-right-color: #2B5BFF;
   color: var(--text);
@@ -288,6 +298,10 @@
 .site-footer-chain-home strong { font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; }
 .site-footer-chain:focus-visible,
 .site-footer-partner:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 600px) {
+  .site-footer-chains { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer .site-footer-chains .site-footer-chain.site-footer-chain-home { grid-column: 1 / -1; border-right: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .site-footer-partners-window { -webkit-mask-image: none; mask-image: none; }

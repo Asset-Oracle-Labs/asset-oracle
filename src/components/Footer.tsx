@@ -43,9 +43,10 @@ const partners = [
 
 /**
  * Chains and partners are shown on mainnet only (owner, 21 Dec 2026); the testnet footer shows neither.
- * Chains: one slim bar beside the copyright line, Asset Chain first as the home network, then each other chain
+ * Chains: one slim bar above the copyright line, Asset Chain first as the home network, then each other chain
  * this site runs on, each linking to its explorer. Adding a chain adds one cell to the bar.
  * Kept at its original size (owner, 22 Dec 2026: the 20% larger version was too big).
+ * Spans the footer's full width under the divider, in equal cells (owner, 26 Dec 2026: align it properly on the page).
  */
 type Chain = { name: string; href: string; title: string; logo: string };
 const homeChain: Chain = { name: "Asset Chain", href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp" };
@@ -205,8 +206,8 @@ export default function Footer({ pathFor, onNavigate, onOpenHelp }: FooterProps)
       </div>
 
       <div className="site-footer-bottom">
+        {!NETWORK.isTestnet && <ChainBar />}
         <div className="site-footer-bottom-text">
-          {!NETWORK.isTestnet && <ChainBar />}
           <p>© {new Date().getFullYear()} {SITE.legalName}. {NETWORK.isTestnet
             ? "Testnet: test tokens only, with no real value. Nothing here is financial advice."
             : "Prediction markets carry risk. Nothing here is financial advice."}</p>
