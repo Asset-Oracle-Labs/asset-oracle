@@ -134,7 +134,7 @@ export function ChainPicker({ onSwitch }: { onSwitch: (chainId?: number) => Prom
           >
             {switching
               ? <Loader2 className="network-pill-spinner" size={14} aria-hidden="true" />
-              : <img src={chain.logo} alt="" width="20" height="20" />}
+              : <img src={chain.logo} alt="" width="18" height="18" />}
             <span>{shortChainName(chain.chainId)}</span>
           </button>
         );
@@ -154,7 +154,7 @@ export function CurrentChainLabel() {
   return (
     <span className="chain-picker" role="status" aria-label={`Connected to ${chain.name}`}>
       <span className="chain-picker-option is-active" title={chain.name}>
-        <img src={chain.logo} alt="" width="20" height="20" />
+        <img src={chain.logo} alt="" width="18" height="18" />
         <span>{shortChainName(chain.chainId)}</span>
       </span>
     </span>

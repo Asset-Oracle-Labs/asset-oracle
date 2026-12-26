@@ -46,8 +46,7 @@ const partners = [
  * Chains: one slim bar above the copyright line, Asset Chain first as the home network, then each other chain
  * this site runs on, each linking to its explorer. Adding a chain adds one cell to the bar.
  * Kept at its original size (owner, 22 Dec 2026: the 20% larger version was too big).
- * Spans the footer's full width under the divider, in equal cells, and edge to edge on phones; the Asset Chain logo is
- * larger than the others so the home network stands out (owner, 26 Dec 2026).
+ * Spans the footer's full width under the divider, in equal cells (owner, 26 Dec 2026: align it properly on the page).
  */
 type Chain = { name: string; href: string; title: string; logo: string };
 const homeChain: Chain = { name: "Asset Chain", href: NETWORK.explorerUrl, title: "Asset Chain explorer", logo: "/partners/assetchain-mark.webp" };
@@ -60,7 +59,7 @@ function ChainBar() {
   return (
     <div className="site-footer-chains" aria-label="Networks Asset Oracle runs on">
       <a className="site-footer-chain site-footer-chain-home" href={homeChain.href} target="_blank" rel="noopener noreferrer" title={homeChain.title}>
-        <img src={homeChain.logo} alt="" width={34} height={34} loading="lazy" decoding="async" />
+        <img src={homeChain.logo} alt="" width={30} height={30} loading="lazy" decoding="async" />
         <span className="site-footer-chain-home-text">
           <span className="site-footer-chain-label">Home network</span>
           <strong>{homeChain.name}</strong>
