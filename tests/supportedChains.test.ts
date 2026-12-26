@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { supportedChainsFor } from "../src/config/chains.ts";
 
-const assetChain = { name: "Asset Chain", logo: "/logos/assetchain-large-mark.webp", mark: "/partners/assetchain-mark.webp", chainId: 42420, explorerUrl: "https://scan.assetchain.org" };
+const assetChain = { name: "Asset Chain", logo: "/logos/assetchain.webp", mark: "/partners/assetchain-mark.webp", chainId: 42420, explorerUrl: "https://scan.assetchain.org" };
 
 test("the footer lists every registered production chain on mainnet, and only the primary chain on testnet", () => {
   const mainnet = supportedChainsFor(assetChain, false);

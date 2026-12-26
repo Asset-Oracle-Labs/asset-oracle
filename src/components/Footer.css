@@ -250,7 +250,8 @@
  * Chains (mainnet only): Asset Chain comes first as the home network, with clear space between its label and its
  * name; each other chain is one cell after it. The bar runs the footer's full width, edge to edge with the divider above it, on its own line above the
  * copyright and the social links. Every chain gets an equal cell with its name centred, so adding a chain adds one
- * more equal cell.
+ * more equal cell. Where three cells side by side would squeeze the names (narrow phones), Asset Chain takes the
+ * whole first row and the other chains share the second row equally.
  */
 .site-footer-chains {
   display: grid;
@@ -291,40 +292,15 @@
   border-right-color: #2B5BFF;
   color: var(--text);
 }
-.site-footer-chain-home img { width: 34px; height: 34px; object-fit: contain; }
+.site-footer-chain-home img { width: 30px; height: 30px; object-fit: contain; }
 .site-footer-chain-home-text { display: flex; flex-direction: column; gap: 6px; line-height: 1.1; }
 .site-footer-chain-label { color: #9DB4FF; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
 .site-footer-chain-home strong { font-family: 'Bricolage Grotesque', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; }
 .site-footer-chain:focus-visible,
 .site-footer-partner:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-/*
- * Phones and small tablets (owner, 26 Dec 2026): the same single row as on desktop, running edge to edge across the
- * footer (past its side padding, like the stats bar above it), and a little bigger. On phones each cell stacks its logo
- * over its name so all three fit side by side.
- */
-@media (max-width: 760px) {
-  .site-footer-chains {
-    width: auto;
-    margin-inline: calc(-1 * clamp(16px, 5vw, 56px));
-  }
-}
 @media (max-width: 600px) {
-  .site-footer-chain {
-    flex-direction: column;
-    gap: 6px;
-    min-height: 78px;
-    padding: 10px 6px;
-    font-size: 12.5px;
-    line-height: 1.2;
-    text-align: center;
-    white-space: normal;
-  }
-  .site-footer-chain img { width: 24px; height: 24px; }
-  .site-footer-chain-home { gap: 6px; padding: 10px 6px; }
-  .site-footer-chain-home img { width: 38px; height: 38px; }
-  .site-footer-chain-home-text { align-items: center; gap: 4px; }
-  .site-footer-chain-label { font-size: 8.5px; letter-spacing: 0.1em; }
-  .site-footer-chain-home strong { font-size: 13.5px; }
+  .site-footer-chains { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .site-footer .site-footer-chains .site-footer-chain.site-footer-chain-home { grid-column: 1 / -1; border-right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

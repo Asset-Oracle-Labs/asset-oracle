@@ -13,7 +13,7 @@ export type SupportedChain = {
 
 const ASSET_CHAIN: SupportedChain = {
   name: "Asset Chain",
-  logo: "/logos/assetchain-large-mark.webp",
+  logo: "/logos/assetchain.webp",
   mark: "/partners/assetchain-mark.webp",
   chainId: 42420,
   explorerUrl: "https://scan.assetchain.org",
