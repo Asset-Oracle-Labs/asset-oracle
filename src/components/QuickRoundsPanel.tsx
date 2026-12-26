@@ -234,7 +234,7 @@ export default function QuickRoundsPanel() {
   const [picked, setPicked] = useState<string>(() => {
     try { return new URLSearchParams(window.location.search).get("asset") ?? window.localStorage.getItem(PICKED_KEY) ?? "btc"; } catch { return "btc"; }
   });
-  const comingSoon = NETWORK.isTestnet ? COMING_SOON : [];
+  const comingSoon = NETWORK.customChain ? [] : COMING_SOON;
   const soonPicked = comingSoon.find((item) => item.key === picked) ?? null;
   const asset = assets.find((item) => item.key === picked) ?? assets[0];
   if (!asset) return null;
@@ -267,8 +267,8 @@ export default function QuickRoundsPanel() {
 
 /**
  * Owner, 25 Dec 2026: Asset Chain's own RWA token is the tenth Quick Rounds coin. It isn't live yet (Zenith Finance's
- * RWA is a different token), so testnet shows its place as "Coming soon"; rounds open on testnet and mainnet once the
- * token trades. Mainnet shows nothing until then.
+ * RWA is a different token), so its place shows as "Coming soon" on testnet and, since the 26 Dec 2026 mainnet set
+ * (its contract is deployed there but paused), on mainnet too. Rounds open once the token trades.
  */
 const COMING_SOON: Array<{ key: string; label: string; name: string; logo: string }> = [
   { key: "rwa", label: "RWA", name: "Asset Chain RWA", logo: "/rwa-logo.png" },

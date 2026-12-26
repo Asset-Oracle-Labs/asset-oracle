@@ -1,11 +1,14 @@
 import { recoverMessageAddress, type Address, type Hex } from "viem";
 
 /**
- * Agent allowances (next contract version, not deployed). A person lets their own AI agent's key act for them on
- * Asset Oracle inside limits they choose, signed once in their own wallet and cancellable any time. The contract
- * address per chain is filled in at deployment; until then the allowance page says it isn't open yet.
+ * Agent allowances. A person lets their own AI agent's key act for them on Asset Oracle inside limits they choose,
+ * signed once in their own wallet and cancellable any time. One contract per chain; a chain without one shows that
+ * allowances aren't open there yet. Asset Chain mainnet: deployed 26 Dec 2026 with the next contract set, owned by
+ * the owner timelock.
  */
-export const AGENT_ALLOWANCE_CONTRACTS: Readonly<Partial<Record<number, Address>>> = {};
+export const AGENT_ALLOWANCE_CONTRACTS: Readonly<Partial<Record<number, Address>>> = {
+  42420: "0x7b9e7089110204F74Fe97e9202CDE12Aa0334b3B",
+};
 
 /** The owner's launch ceiling (decided 20 December 2026): the most an allowance may spend in a day, per chain. */
 export const LAUNCH_DAILY_CEILING_USDT = 10_000;

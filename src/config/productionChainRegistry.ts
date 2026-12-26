@@ -34,12 +34,14 @@ export const PRODUCTION_CHAIN_REGISTRY: Readonly<Record<ProductionChainKey, Prod
     explorerUrl: "https://scan.assetchain.org",
     explorerName: "Asset Chain Explorer",
     nativeCurrency: { name: "RWA", symbol: "RWA", decimals: 18 },
+    // The next contract set (Verify V2, Markets V7, Exchange V2, Parlay V2), deployed 26 Dec 2026 and owned by the
+    // owner timelock. The earlier set (Markets V6 0xeEAd…4c37) is retired on Asset Chain.
     contracts: {
-      verify: "0x44ffDbf5AC02D7Fe7BcEa91C8Cef3e212203962D",
-      marketManager: "0xeEAdC533d97cC4A04c94863cad52b2b098D74c37",
-      positionExchange: "0xC02A2621Dae6E6599d69b0773f21890c828f8F37",
-      parlay: "0x0286192214244B667Fcd20D98766F9df16e2110b",
-      results: "0xA356e98F1fbCad37Cd02889a4107cD8657036D0F",
+      verify: "0xf0DB0862885b34D392fAE9230c2DaCdCE31629D8",
+      marketManager: "0x2a6f4131c498A9ab0d87f282cAD0d09Ac155D8Be",
+      positionExchange: "0xd12D6D523a17CD4DFE6B3f19a22Bc0c8D92A5B5B",
+      parlay: "0xa95fDd36a5eE22F95c73015E367382aa988fc1eC",
+      results: "0x7c7f382843C37978065c97a0822b40144014d560",
     },
     feeToken: { symbol: "USDT", address: "0x26E490d30e73c36800788DC6d6315946C4BbEa24", decimals: 18 },
   },
