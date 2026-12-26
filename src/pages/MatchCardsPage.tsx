@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import MatchBanner from "../components/MatchBanner";
+import ResponsiveSectionTabs from "../components/ResponsiveSectionTabs";
+import MarketComments from "../components/engagement/MarketComments";
 import PoolMatchCard, { cardIdentity } from "../components/PoolMatchCard";
 import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useQuery } from "@tanstack/react-query";
@@ -93,7 +95,15 @@ export function MatchCardSheet({ card, onClose }: { card: MatchCardSummary; onCl
   );
 }
 
+/**
+ * The same sections as a market's page (owner, 26 Dec 2026): the card's markets, then my slips, holders, activity,
+ * rules and comments. The order book, chart and trading are left out: a card's slips can't be traded.
+ */
+const CARD_SECTIONS = [["markets", "Markets"], ["mine", "My slips"], ["holders", "Holders"], ["activity", "Activity"], ["rules", "Rules"], ["comments", "Comments"]] as const;
+type CardSection = typeof CARD_SECTIONS[number][0];
+
 function MatchCardView({ card }: { card: MatchCardSummary }) {
+  const [section, setSection] = useState<CardSection>("markets");
   const [tab, setTab] = useState(card.tabs[0] ?? "");
   const [picks, setPicks] = useState<CardPick[]>([]);
   const [note, setNote] = useState("");
@@ -108,8 +118,20 @@ function MatchCardView({ card }: { card: MatchCardSummary }) {
     if (!result.error) setPicks(result.picks);
   }
 
+  const slips = useCardSlips(card, section !== "markets" && section !== "rules" && section !== "comments");
   return (
     <div className="match-cards">
+      <ResponsiveSectionTabs as="nav" className="page-section-tabs mc-sections" ariaLabel="Match card sections">
+        {CARD_SECTIONS.map(([key, label]) => (
+          <button key={key} type="button" className={section === key ? "active" : ""} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>
+        ))}
+      </ResponsiveSectionTabs>
+      {section === "mine" && <MySlips slips={slips} />}
+      {section === "holders" && <CardHolders card={card} slips={slips} />}
+      {section === "activity" && <CardActivity slips={slips} />}
+      {section === "rules" && <CardRules card={card} questions={detail.data?.questions ?? null} />}
+      {section === "comments" && (card.cardId ? <MarketComments cardId={card.cardId} /> : <p className="mc-empty">Comments open once the card is on chain.</p>)}
+      {section === "markets" && <>
       <div className="mc-tabs" role="tablist" aria-label="Market groups">
         {card.tabs.map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? "mc-tab active" : "mc-tab"} onClick={() => setTab(name)}>{name}</button>
@@ -134,7 +156,7 @@ function MatchCardView({ card }: { card: MatchCardSummary }) {
       </div>
       {note && <p className="trade-message" role="status">{note}</p>}
       <MatchCardSlip card={card} picks={picks} onRemove={(index) => setPicks(picks.filter((_, i) => i !== index))} onPlaced={() => setPicks([])} />
-      <MySlips card={card} />
+      </>}
     </div>
   );
 }
@@ -226,33 +248,143 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
 /** A slip's state on the contract. Before the result it is in and counted, so it says "Placed", not "Waiting". */
 const SLIP_RESULT = ["Placed", "Won", "Lost", "Refunded"];
 
-function MySlips({ card }: { card: MatchCardSummary }) {
+type CardSlip = { id: bigint; owner: string; picks: number; stake: bigint; result: string };
+type CardSlips = { status: "loading" | "ready" | "error" | "none"; slips: CardSlip[]; mine: CardSlip[]; address?: string; decimals: number };
+
+/** Every slip on the card, newest first (the last 200), read from the contract. Holders, Activity and My slips use it. */
+function useCardSlips(card: MatchCardSummary, enabled: boolean): CardSlips {
   const { address } = useAccount();
   const contract = card.contract as Address;
   const transaction = useSelectedTransactionContext();
-  const ids = useReadContract({ address: contract, abi: matchCardsAbi, functionName: "slipsOf", args: [BigInt(card.cardId ?? "0")], query: { enabled: Boolean(card.cardId && address), refetchInterval: 30_000 } });
-  const list = (ids.data ?? []) as readonly bigint[];
-  const slips = useReadContracts({ contracts: list.slice(-200).map((id) => ({ address: contract, abi: matchCardsAbi, functionName: "slips", args: [id] })), query: { enabled: list.length > 0 } });
-  const mine = (slips.data ?? []).map((entry, i) => ({ id: list.slice(-200)[i]!, value: entry.result as readonly unknown[] | undefined }))
-    .filter((entry) => entry.value && String(entry.value[0]).toLowerCase() === address?.toLowerCase());
-  if (!address || mine.length === 0) return null;
+  const on = enabled && Boolean(card.cardId);
+  const ids = useReadContract({ address: contract, abi: matchCardsAbi, functionName: "slipsOf", args: [BigInt(card.cardId ?? "0")], query: { enabled: on, refetchInterval: 30_000 } });
+  const list = ((ids.data ?? []) as readonly bigint[]).slice(-200);
+  const reads = useReadContracts({ contracts: list.map((id) => ({ address: contract, abi: matchCardsAbi, functionName: "slips", args: [id] })), query: { enabled: on && list.length > 0, refetchInterval: 30_000 } });
+  const slips: CardSlip[] = [];
+  (reads.data ?? []).forEach((entry, i) => {
+    const value = entry.result as readonly unknown[] | undefined;
+    if (!value) return;
+    let picks = 0;
+    for (let m = BigInt(value[1] as bigint); m > 0n; m &= m - 1n) picks++;
+    slips.push({ id: list[i]!, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : SLIP_RESULT[Number(value[3])] ?? "Placed" });
+  });
+  slips.reverse();
+  const status = !card.cardId ? "none" : ids.isError || reads.isError ? "error" : ids.isLoading || (list.length > 0 && reads.isLoading) ? "loading" : "ready";
+  const mine = address ? slips.filter((slip) => slip.owner.toLowerCase() === address.toLowerCase()) : [];
+  return { status, slips, mine, address, decimals: transaction.feeTokenDecimals };
+}
+
+const shortWallet = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
+const explorer = () => NETWORK.explorerUrl.replace(/\/$/, "");
+
+function slipsNote(slips: CardSlips): string | null {
+  if (slips.status === "none") return "This card is still opening.";
+  if (slips.status === "loading") return "Reading the card's slips…";
+  if (slips.status === "error") return "Slips can't load right now.";
+  return null;
+}
+
+function MySlips({ slips }: { slips: CardSlips }) {
+  const note = slipsNote(slips);
   return (
-    <section className="mc-my-slips">
+    <section className="mc-my-slips market-tab-panel" aria-label="My slips">
       <h2>My slips</h2>
+      {!slips.address ? <p className="market-tab-empty">Connect your wallet to see your slips.</p>
+        : note ? <p className="market-tab-empty">{note}</p>
+        : slips.mine.length === 0 ? <p className="market-tab-empty">You have no slips on this card yet.</p>
+        : (
+          <ul>
+            {slips.mine.map((slip) => (
+              <li key={slip.id.toString()}>
+                <span>Slip #{slip.id.toString()} · {slip.picks} pick{slip.picks === 1 ? "" : "s"} · {formatPrice(slip.stake, slips.decimals)} {FEE_TOKEN_SYMBOL}</span>
+                <strong>{slip.result}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
       <p className="mc-slip-rules">A placed slip is in the pot. It shows Won, Lost or Refunded once the match ends and the results are final, and winnings are sent to your wallet.</p>
-      <ul>
-        {mine.map(({ id, value }) => {
-          const picked = BigInt(value![1] as bigint);
-          let count = 0;
-          for (let m = picked; m > 0n; m &= m - 1n) count++;
-          return (
-            <li key={id.toString()}>
-              <span>Slip #{id.toString()} · {count} pick{count === 1 ? "" : "s"} · {formatPrice(BigInt(value![6] as bigint), transaction.feeTokenDecimals)} {FEE_TOKEN_SYMBOL}</span>
-              <strong>{value![4] ? "Paid" : SLIP_RESULT[Number(value![3])] ?? "Waiting"}</strong>
+    </section>
+  );
+}
+
+function CardHolders({ card, slips }: { card: MatchCardSummary; slips: CardSlips }) {
+  const totals = useReadContract({ address: card.contract as Address, abi: matchCardsAbi, functionName: "getCard", args: [BigInt(card.cardId ?? "0")], query: { enabled: Boolean(card.cardId), refetchInterval: 30_000 } });
+  const byWallet = new Map<string, { stake: bigint; count: number }>();
+  for (const slip of slips.slips) {
+    const key = slip.owner.toLowerCase();
+    const current = byWallet.get(key) ?? { stake: 0n, count: 0 };
+    byWallet.set(key, { stake: current.stake + slip.stake, count: current.count + 1 });
+  }
+  const holders = [...byWallet.entries()].sort((a, b) => (b[1].stake > a[1].stake ? 1 : b[1].stake < a[1].stake ? -1 : 0)).slice(0, 25);
+  const note = slipsNote(slips);
+  return (
+    <section className="market-tab-panel" aria-label="Holders">
+      <h2>Holders</h2>
+      {totals.data && (
+        <p className="mc-holders-totals">
+          Pot <strong>{formatPrice(totals.data.totalStaked, slips.decimals)} {FEE_TOKEN_SYMBOL}</strong> · <strong>{totals.data.wallets.toString()}</strong> wallet{totals.data.wallets === 1n ? "" : "s"}
+        </p>
+      )}
+      {note ? <p className="market-tab-empty">{note}</p> : holders.length === 0 ? <p className="market-tab-empty">No slips yet.</p> : (
+        <ol className="mc-holders">
+          {holders.map(([wallet, total]) => (
+            <li key={wallet}>
+              <a href={`${explorer()}/address/${wallet}`} target="_blank" rel="noreferrer">{shortWallet(wallet)}</a>
+              <span>{total.count} slip{total.count === 1 ? "" : "s"} · {formatPrice(total.stake, slips.decimals)} {FEE_TOKEN_SYMBOL}</span>
             </li>
-          );
-        })}
+          ))}
+        </ol>
+      )}
+      <p className="market-tab-note">{FEE_TOKEN_SYMBOL} staked on this card, read from the match cards contract. Picks stay hidden until the card closes.</p>
+    </section>
+  );
+}
+
+function CardActivity({ slips }: { slips: CardSlips }) {
+  const note = slipsNote(slips);
+  return (
+    <section className="market-tab-panel" aria-label="Activity">
+      <h2>Activity</h2>
+      {note ? <p className="market-tab-empty">{note}</p> : slips.slips.length === 0 ? <p className="market-tab-empty">No slips yet.</p> : (
+        <ul className="activity-list">
+          {slips.slips.slice(0, 50).map((slip) => (
+            <li key={slip.id.toString()}>
+              <span><a href={`${explorer()}/address/${slip.owner}`} target="_blank" rel="noreferrer">{shortWallet(slip.owner)}</a> placed a {slip.picks}-pick slip</span>
+              <span>{formatPrice(slip.stake, slips.decimals)} {FEE_TOKEN_SYMBOL} · {slip.result}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CardRules({ card, questions }: { card: MatchCardSummary; questions: CardDetail["questions"] | null }) {
+  const lock = new Date(card.lockTime);
+  return (
+    <section className="resolution-preview market-tab-panel" aria-label="Rules">
+      <div className="market-detail-section-heading">
+        <span className="eyebrow">HOW THIS CARD WORKS</span>
+        <h2>One stake, every pick must win</h2>
+      </div>
+      <ul className="mc-rules">
+        <li>Pick up to 10 markets on this card and place one stake on them all.</li>
+        <li>Every pick must win. If one loses, the whole slip loses. A market that ends void is dropped from your slip.</li>
+        <li>Winners share the losing stakes, less a 10% fee. Each share grows with your stake and doubles with every extra pick: ×1, ×2, ×4 up to ×64.</li>
+        <li>If nobody wins, every stake comes back. If fewer than two wallets play, the card is refunded.</li>
+        <li>A 1% fee is added when you place a slip, and given back if the card is refunded.</li>
       </ul>
+      <dl className="resolution-rule-facts">
+        <div><dt>Closes</dt><dd>{Number.isNaN(lock.getTime()) ? "—" : lock.toLocaleString()}</dd></div>
+        <div><dt>Markets</dt><dd>{card.questionCount}</dd></div>
+        <div><dt>Results</dt><dd>From the match's official result, confirmed by validators</dd></div>
+      </dl>
+      {questions && questions.length > 0 && (
+        <details className="mc-question-list">
+          <summary>Every market on this card ({questions.length})</summary>
+          <ol>{questions.map((question) => <li key={question.index}>{question.text}</li>)}</ol>
+        </details>
+      )}
     </section>
   );
 }

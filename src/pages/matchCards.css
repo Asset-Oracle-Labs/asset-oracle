@@ -40,3 +40,12 @@
 .mc-sheet .mc-slip { bottom: 0; margin-top: 12px; }
 .mc-sheet .match-cards { padding-bottom: 0; max-width: none; }
 .mc-sheet .mc-tabs { position: sticky; top: 0; z-index: 2; background: var(--background, #071A24); margin-top: 12px; }
+
+/* Card sections (owner, 26 Dec 2026): the same sections a market's page has. */
+.mc-sheet .mc-sections { margin-top: 12px; }
+.mc-holders-totals { margin: 0 0 10px; font-size: 0.92rem; }
+.mc-holders { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.mc-holders li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.9rem; }
+.mc-rules { padding-left: 18px; display: grid; gap: 6px; font-size: 0.92rem; }
+.mc-question-list { margin-top: 14px; font-size: 0.88rem; }
+.mc-question-list ol { padding-left: 20px; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; }
