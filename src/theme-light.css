@@ -1950,6 +1950,9 @@
 :root[data-theme="light"] .mc-slip {
     box-shadow: 0 -6px 24px rgba(11, 31, 42, 0.055)
 }
+:root[data-theme="light"] .mc-sheet .mc-tabs {
+    background: var(--background, #F7F5F0)
+}
 :root[data-theme="light"] .m4-card {
     border: 1px solid var(--ao-border, rgba(212, 220, 221, 0.7));
     background: var(--ao-surface-2, rgba(11, 31, 42, 0.048))

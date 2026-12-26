@@ -37,3 +37,6 @@
 .mc-setup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mc-setup-row code { word-break: break-all; font-size: 0.8rem; }
 .mc-setup-input { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text); }
+.mc-sheet .mc-slip { bottom: 0; margin-top: 12px; }
+.mc-sheet .match-cards { padding-bottom: 0; max-width: none; }
+.mc-sheet .mc-tabs { position: sticky; top: 0; z-index: 2; background: var(--background, #071A24); margin-top: 12px; }

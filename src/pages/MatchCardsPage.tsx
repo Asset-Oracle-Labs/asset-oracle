@@ -1,5 +1,10 @@
 import "./matchCards.css";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import MatchBanner from "../components/MatchBanner";
+import PoolMatchCard, { cardIdentity } from "../components/PoolMatchCard";
+import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { useQuery } from "@tanstack/react-query";
 import { parseUnits, type Address } from "viem";
 import { useAccount, useChainId, useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
@@ -24,14 +29,22 @@ export type CardRow = { key: string; tab: string; title: string; line: number | 
 export type MatchCardSummary = {
   id: string; cardId: string | null; contract: string; chainId: number; sport: string; title: string; lockTime: string; status: string;
   questionCount: number; tabs: string[]; rows: CardRow[];
+  home?: string | null; away?: string | null; homeCrest?: string | null; awayCrest?: string | null; competition?: string | null;
 };
 type CardList = { enabled: boolean; contract?: string; chainId?: number; cards: MatchCardSummary[] };
 type CardDetail = MatchCardSummary & { questions: Array<{ index: number; text: string; group: number; suggested: string | null; verifyQuestionId: string | null }> };
 
-const SPORT_NAMES: Record<string, string> = {
-  football: "Football", "highlightly-soccer": "Football", nba: "NBA", ncaab: "College hoops", nfl: "NFL", nhl: "NHL",
-  tennis: "Tennis", rugby: "Rugby", cricket: "Cricket", ufc: "UFC", f1: "Formula 1",
-};
+
+/** Open match cards from the backend (testnet only for now). Empty when match cards are off. */
+export function useOpenMatchCards(enabled = true) {
+  return useQuery({
+    queryKey: ["match-cards", "open"],
+    queryFn: () => getJson<CardList>("/api/match-cards?status=open"),
+    enabled: enabled && NETWORK.isTestnet,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+}
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, { headers: { accept: "application/json" } });
@@ -39,58 +52,48 @@ async function getJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function lockText(iso: string): string {
-  const date = new Date(iso);
-  return date.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-}
 
 export default function MatchCardsPage() {
-  const list = useQuery({ queryKey: ["match-cards", "open"], queryFn: () => getJson<CardList>("/api/match-cards?status=open"), refetchInterval: 60_000 });
-  const [sport, setSport] = useState<string>("all");
+  const list = useOpenMatchCards();
   const [openId, setOpenId] = useState<string | null>(null);
   const cards = list.data?.cards ?? [];
-  const sports = useMemo(() => [...new Set(cards.map((card) => SPORT_NAMES[card.sport] ?? card.sport))], [cards]);
-  const shown = cards.filter((card) => sport === "all" || (SPORT_NAMES[card.sport] ?? card.sport) === sport);
   const open = cards.find((card) => card.id === openId) ?? null;
-
   if (list.isLoading) return <section className="match-cards page-section"><h1>Match cards</h1><p role="status">Loading cards…</p></section>;
   if (list.isError) return <section className="match-cards page-section"><h1>Match cards</h1><p>Cards could not be loaded. <button className="secondary-button" type="button" onClick={() => void list.refetch()}>Retry</button></p></section>;
   if (!list.data?.enabled) return <section className="match-cards page-section"><h1>Match cards</h1><p>Match cards are coming soon on {NETWORK.label}.</p></section>;
-  if (open) return <MatchCardView card={open} onBack={() => setOpenId(null)} />;
-
   return (
-    <section className="match-cards page-section">
-      <header className="section-heading">
-        <div>
-          <span className="eyebrow">ONE STAKE · EVERY MARKET</span>
-          <h1>Match cards</h1>
-          <p>Pick as many markets as you like on one game, up to 10, with one stake. Every pick must win. Winners share the pot, and each extra pick doubles your share.</p>
-        </div>
-      </header>
-      <div className="mc-chips" role="tablist" aria-label="Sports">
-        {["all", ...sports].map((name) => (
-          <button key={name} type="button" role="tab" aria-selected={sport === name} className={sport === name ? "mc-chip active" : "mc-chip"} onClick={() => setSport(name)}>
-            {name === "all" ? "All" : name}
-          </button>
-        ))}
+    <section className="markets-section page-section">
+      <h1>Match cards</h1>
+      {cards.length === 0 && <p className="mc-empty">No cards are open right now. New ones open a few hours before kickoff.</p>}
+      <div className="market-grid">
+        {cards.map((card) => <PoolMatchCard key={card.id} card={card} onOpen={() => setOpenId(card.id)} />)}
       </div>
-      {shown.length === 0 && <p className="mc-empty">No cards are open right now. New ones open a few hours before kickoff.</p>}
-      <ul className="mc-list">
-        {shown.map((card) => (
-          <li key={card.id}>
-            <button type="button" className="mc-list-item" onClick={() => setOpenId(card.id)}>
-              <span className="mc-sport">{SPORT_NAMES[card.sport] ?? card.sport}</span>
-              <strong>{card.title}</strong>
-              <span className="mc-meta">{card.questionCount} markets · closes {lockText(card.lockTime)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {open && <MatchCardSheet card={open} onClose={() => setOpenId(null)} />}
     </section>
   );
 }
 
-function MatchCardView({ card, onBack }: { card: MatchCardSummary; onBack: () => void }) {
+/** Option 1 (owner, 26 Dec 2026): a match card opens over the page, like match picks: tabs, markets, slip. */
+export function MatchCardSheet({ card, onClose }: { card: MatchCardSummary; onClose: () => void }) {
+  useBodyScrollLock(true);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="match-picks-backdrop" role="dialog" aria-modal="true" aria-label={`${card.title}: all markets`} onClick={onClose}>
+      <div className="match-picks mc-sheet" onClick={(event) => event.stopPropagation()}>
+        <button className="match-picks-close" type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        <MatchBanner identity={cardIdentity(card)} />
+        <MatchCardView card={card} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function MatchCardView({ card }: { card: MatchCardSummary }) {
   const [tab, setTab] = useState(card.tabs[0] ?? "");
   const [picks, setPicks] = useState<CardPick[]>([]);
   const [note, setNote] = useState("");
@@ -106,13 +109,7 @@ function MatchCardView({ card, onBack }: { card: MatchCardSummary; onBack: () =>
   }
 
   return (
-    <section className="match-cards page-section">
-      <button type="button" className="secondary-button mc-back" onClick={onBack}>← All cards</button>
-      <header className="mc-card-head">
-        <span className="mc-sport">{SPORT_NAMES[card.sport] ?? card.sport}</span>
-        <h1>{card.title}</h1>
-        <p className="mc-meta">{card.questionCount} markets · closes {lockText(card.lockTime)}</p>
-      </header>
+    <div className="match-cards">
       <div className="mc-tabs" role="tablist" aria-label="Market groups">
         {card.tabs.map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? "mc-tab active" : "mc-tab"} onClick={() => setTab(name)}>{name}</button>
@@ -138,7 +135,7 @@ function MatchCardView({ card, onBack }: { card: MatchCardSummary; onBack: () =>
       {note && <p className="trade-message" role="status">{note}</p>}
       <MatchCardSlip card={card} picks={picks} onRemove={(index) => setPicks(picks.filter((_, i) => i !== index))} onPlaced={() => setPicks([])} />
       <MySlips card={card} />
-    </section>
+    </div>
   );
 }
 

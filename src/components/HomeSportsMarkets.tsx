@@ -1,4 +1,5 @@
-import { NETWORK } from "../config/network";
+import PoolMatchCard from "./PoolMatchCard";
+import { MatchCardSheet, useOpenMatchCards } from "../pages/MatchCardsPage";
 import { cloneElement, useRef } from "react";
 import { useHomeViewState } from "../ui/homeView";
 import { useDriftRow } from "../hooks/useDriftRow";
@@ -18,10 +19,19 @@ import { sportOf } from "../utils/marketGroups";
 export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { markets: DisplayMarket[]; onOpenMarket: (market: DisplayMarket) => void; drift?: "left" | "right" }) {
   const [openMatchKey, setOpenMatchKey] = useHomeViewState<string | null>("match", null);
   const row = useRef<HTMLDivElement>(null);
-  const ordered = [...markets].sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
+  // Match cards (owner, 26 Dec 2026, Option 1): each game with a card shows once, as its card; the game's old single
+  // markets are left out here so they don't show beside it (no new ones are made, and open ones close on their own).
+  const poolCards = useOpenMatchCards().data?.cards ?? [];
+  const [openPoolId, setOpenPoolId] = useHomeViewState<string | null>("match-card", null);
+  const openPool = openPoolId ? poolCards.find((card) => card.id === openPoolId) ?? null : null;
+  const covered = new Set(poolCards.map((card) => gameKey(card.home ?? "", card.away ?? "")));
+  const ordered = [...markets].filter((market) => !covered.has(marketGameKey(market))).sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);
   const openMatch = openMatchKey ? groups.find((group) => group.key === openMatchKey) ?? null : null;
   const cards = [
+    ...poolCards.map((card) => ({ at: Date.parse(card.lockTime), node: (
+      <PoolMatchCard key={`card-${card.id}`} card={card} onOpen={() => setOpenPoolId(card.id)} />
+    ) })),
     ...groups.map((group) => ({ at: Date.parse(group.closesAt), node: (
       <MatchCard key={`match-${group.key}`} group={group} kicker={categoryLine("Sports", sportOf(group.markets[0]!))} onOpen={() => setOpenMatchKey(group.key)} />
     ) })),
@@ -38,20 +48,28 @@ export default function HomeSportsMarkets({ markets, onOpenMarket, drift }: { ma
   // again after the last so it loops without a gap.
   const cloneCount = useDriftRow(row, { direction: drift ?? "left", enabled: Boolean(drift), itemCount: cards.length, complete: true });
 
+  if (cards.length === 0) return <div className="featured-market-placeholder" role="status"><strong>No live sports markets right now.</strong></div>;
   return (
     <div className="markets-section home-sports-markets">
-      {NETWORK.name === "testnet" && (
-        <a className="mc-home-link" href="/match-cards" onClick={(event) => {
-          event.preventDefault();
-          window.history.pushState({}, "", "/match-cards");
-          window.dispatchEvent(new PopStateEvent("popstate"));
-        }}>Match cards: one stake across every market of a game <ArrowUpRight size={15} aria-hidden="true" /></a>
-      )}
       <div className="market-grid" ref={row}>
         {cards.map((card) => card.node)}
         {cards.slice(0, cloneCount).map((card) => cloneElement(card.node, { key: `loop-${String(card.node.key)}` }))}
       </div>
       {openMatch && <MatchPicks group={openMatch} onClose={() => setOpenMatchKey(null)} />}
+      {openPool && <MatchCardSheet card={openPool} onClose={() => setOpenPoolId(null)} />}
     </div>
   );
+}
+
+/** A game's teams in one comparable form ("Brighton Hove" and "brighton  hove" match). */
+function gameKey(home: string, away: string): string {
+  const clean = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return `${clean(home)}|${clean(away)}`;
+}
+
+function marketGameKey(market: DisplayMarket): string {
+  const query = (market as { resolutionRule?: { query?: Record<string, unknown> } }).resolutionRule?.query;
+  const home = typeof query?.homeTeam === "string" ? query.homeTeam : "";
+  const away = typeof query?.awayTeam === "string" ? query.awayTeam : "";
+  return home && away ? gameKey(home, away) : "";
 }

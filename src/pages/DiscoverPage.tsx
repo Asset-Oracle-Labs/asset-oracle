@@ -1,6 +1,7 @@
 import type { DisplayMarket } from "./HomePage";
 import MarketCardRow from "../components/MarketCardRow";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
+import { useOpenMatchCards } from "./MatchCardsPage";
 import DiscoverOddsStrip from "../components/DiscoverOddsStrip";
 import DiscoverSpotlight from "../components/DiscoverSpotlight";
 import { MarketGridSkeleton } from "../components/Skeletons";
@@ -38,7 +39,12 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
   useFitCards();
   const motd = useMarketOfTheDay().data ?? null;
   const categorySections = discoverSections(markets);
+  // Match cards (testnet): Sports stays listed while cards are open, even once its single markets have closed.
+  const openCards = useOpenMatchCards().data?.cards.length ?? 0;
+  const sportsCardsOnly = openCards > 0 && !categorySections.some((section) => section.key === "sports")
+    ? [{ key: "sports", label: "Sports", markets: [] as DisplayMarket[] }] : [];
   const sections = [
+    ...sportsCardsOnly,
     ...categorySections,
     ...discoverOtherSections(otherMarkets, liveMarketIds, settledMarketIds, motd?.id ?? null),
   ];
@@ -63,7 +69,7 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
           <DiscoverSpotlight slides={discoverSpotlight(categorySections)} onOpenMarket={onOpenMarket} />
           {sections.map((section, index) => (
             <section key={section.key} className="bar-section" aria-labelledby={`discover-${section.key}`}>
-              <h2 id={`discover-${section.key}`} className="bar-section-title">{section.label} <span>{section.markets.length}</span></h2>
+              <h2 id={`discover-${section.key}`} className="bar-section-title">{section.label} <span>{section.markets.length + (section.key === "sports" ? openCards : 0)}</span></h2>
               {section.key === "sports"
                 ? <HomeSportsMarkets markets={section.markets} onOpenMarket={onOpenMarket} drift={driftDirection(index)} />
                 : <MarketCardRow markets={section.markets} listKey={`discover:${section.key}`} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}

@@ -283,7 +283,7 @@ export default function HomePage({
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : inCategory.length === 0 && !showFxRange ? (
+        ) : inCategory.length === 0 && !showFxRange && category.key !== "sports" ? (
           <div className="featured-market-placeholder" role="status"><strong>{`No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
           // Sports markets live here (owner, 22 Dec 2026): each match as one card.
