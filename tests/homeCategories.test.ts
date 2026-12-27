@@ -250,9 +250,9 @@ const RWA_MARKETS = [
   rule("Will Obiex take in more than $3,290,000 in stablecoins on Mon 28 Dec?", "Regional", "afriflux", { venue: "Obiex" }),
 ];
 
-test("RWA tabs: Stock, Nigerian stocks, Commodities, Fintech, Yield, Wealth; fuel sits under Commodities (owner, 27 Dec 2026)", () => {
+test("RWA tabs: Stock, African stocks, Commodities, Fintech, Yield, Wealth; fuel sits under Commodities (owner, 27 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "African stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
   // The Fuel tab is gone (owner, 27 Dec 2026): US petrol, and African pump prices later, show under Commodities.
@@ -348,15 +348,21 @@ test("the daily VIX markets sit under RWA > Stock beside the S&P 500 and Nasdaq,
   assert.deepEqual(discoverSections([vix, treasury]).map((row) => [row.key, row.markets.length]), [["rwa", 1], ["economics", 1]]);
 });
 
-test("RWA: Nigerian stocks comes right after Stock and holds NGX markets (owner, 22 Dec 2026)", async () => {
+test("RWA: African stocks comes right after Stock and holds NGX and other African markets (owner, 27 Dec 2026)", async () => {
   const { isNigerianStockMarket } = await import("../src/content/homeCategories.ts");
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs.slice(0, 2), ["Stock", "Nigerian stocks"]);
+  assert.deepEqual(tabs.slice(0, 2), ["Stock", "African stocks"]);
   const ngx = { question: "Will the NGX All-Share Index close the week above 105,000?", category: "Regional", resolutionRule: { sourceId: "official-release", query: { host: "ngxgroup.com" } } };
   const dangote = { question: "Will Dangote Cement close above N480 on Friday?", category: "Economics", resolutionRule: { sourceId: "official-release", query: {} } };
   const nvidia = { question: "Will tokenized Nvidia (NVDAX) trade below 131 USD?", category: "RWA", resolutionRule: { sourceId: "coingecko", query: { coinId: "nvidia-xstock" } } };
   assert.equal(isNigerianStockMarket(ngx), true);
-  assert.deepEqual(marketsInHomeCategory([ngx, dangote, nvidia], "rwa", "nigerian-stocks"), [ngx, dangote]);
+  assert.deepEqual(marketsInHomeCategory([ngx, dangote, nvidia], "rwa", "african-stocks"), [ngx, dangote]);
+  // The bot's own markets: NGX indices (NGN Market) and other exchanges (Mansa). "Oil & Gas" stays out of Commodities.
+  const oilGas = { question: "Will the NGX Oil & Gas Index be above 5,757.65 at 4 Jan, 06:00 UTC?", category: "RWA", resolutionRule: { sourceId: "ngnmarket", metric: "close", query: { stockIndex: "NGXOILGAS" } } };
+  const jse = { question: "Will the FTSE/JSE Top 40 Index (South Africa) be above 82,500 at 4 Jan, 06:00 UTC?", category: "RWA", resolutionRule: { sourceId: "mansa", metric: "value", query: { exchangeCode: "JSE", indexName: "Top 40" } } };
+  assert.deepEqual(marketsInHomeCategory([oilGas, jse, nvidia], "rwa", "african-stocks"), [oilGas, jse]);
+  assert.deepEqual(marketsInHomeCategory([oilGas, jse], "rwa", "commodities"), []);
+  assert.deepEqual(marketsInHomeCategory([oilGas, jse], "rwa", "stock"), []);
   assert.deepEqual(marketsInHomeCategory([ngx, dangote, nvidia], "rwa", "stock"), [nvidia]);
   assert.deepEqual(marketsInHomeCategory([ngx, dangote], "economics"), []);
   assert.equal(isNigerianStockMarket({ question: "Will Cuba's inflation rise?", category: "Economics", resolutionRule: { sourceId: "imf", query: {} } }), false);

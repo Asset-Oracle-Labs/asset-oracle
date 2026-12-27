@@ -5,7 +5,7 @@
  * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
- * RWA (owner, 22 Dec 2026): Stock, Nigerian stocks, Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
+ * RWA (owner, 22 Dec 2026): Stock, African stocks (Nigerian stocks until 27 Dec 2026), Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
  * Treasury and Unemployment.
  * No "All" tab (owner, 22 Dec 2026): people pick a subcategory directly, and a category opens on its first tab.
  */
@@ -120,6 +120,16 @@ export function isNigerianStockMarket(market: HomeCategoryMarket): boolean {
   const host = [query.host, query.sourceUrl, query.url].map((value) => String(value ?? "").toLowerCase()).join(" ");
   if (host.includes("ngxgroup.com")) return true;
   return NGX_WORDS.test(wordingOf(market));
+}
+
+/**
+ * African stocks (owner, 27 Dec 2026; the tab was "Nigerian stocks"): the NGX markets above, the NGX index markets the
+ * bot reads from NGN Market, and other African exchanges' indices and shares read from Mansa Markets (Johannesburg,
+ * Nairobi, Ghana, Egypt, the BRVM).
+ */
+export function isAfricanStockMarket(market: HomeCategoryMarket): boolean {
+  const source = sourceOf(market);
+  return source === "ngnmarket" || source === "mansa" || isNigerianStockMarket(market);
 }
 
 /**
@@ -313,12 +323,13 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
   // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market) || isNigerianStockMarket(market), subcategories: [
-    { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isNigerianStockMarket(market)) || isVixMarket(market) },
-    // Nigerian stocks (owner, 22 Dec 2026), right after Stock: the NGX All-Share Index and shares listed on the NGX.
-    { key: "nigerian-stocks", label: "Nigerian stocks", matches: isNigerianStockMarket },
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market) || isAfricanStockMarket(market), subcategories: [
+    { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isAfricanStockMarket(market)) || isVixMarket(market) },
+    // African stocks (owner, 27 Dec 2026; "Nigerian stocks" from 22 Dec), right after Stock: NGX indices and shares,
+    // and the other African exchanges.
+    { key: "african-stocks", label: "African stocks", matches: isAfricanStockMarket },
     // Commodities also holds the fuel markets (owner, 27 Dec 2026: the Fuel tab is gone).
-    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && (isCommodityMarket(market) || isFuelMarket(market)) && !isWealthMarket(market) },
+    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && (isCommodityMarket(market) || isFuelMarket(market)) && !isWealthMarket(market) && !isAfricanStockMarket(market) },
     { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
     { key: "wealth", label: "Wealth", matches: (market) => market.category === "RWA" && isWealthMarket(market) },

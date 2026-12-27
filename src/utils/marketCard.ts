@@ -41,7 +41,7 @@ export function categoryLine(label: string, sport: string | null): string {
 const DECIDED_BY_NAMES: Record<string, string> = {
   coingecko: "CoinGecko", exchangerate: "ExchangeRate-API", fred: "FRED", bls: "US Bureau of Labor Statistics",
   assetclaw: "AssetClaw", assetchain: "Asset Chain (on-chain)", "open-meteo": "Open-Meteo", defillama: "DeFiLlama",
-  "coinmarketcap-rwa": "CoinMarketCap", rwapipe: "RWA Pipe", "football-data": "football-data.org", "api-nba": "API-Sports",
+  "coinmarketcap-rwa": "CoinMarketCap", rwapipe: "RWA Pipe", ngnmarket: "NGN Market", mansa: "Mansa Markets", "football-data": "football-data.org", "api-nba": "API-Sports",
   "api-american-football": "API-Sports", livetennisapi: "Live Tennis API", "world-bank": "World Bank", dexscreener: "DEX Screener",
   cricketdata: "CricketData.org", "api-mma": "API-Sports", "api-rugby": "API-Sports", "jolpica-f1": "Jolpica F1",
 };

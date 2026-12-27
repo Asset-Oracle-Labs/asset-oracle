@@ -6,6 +6,9 @@ const PROVIDER_NAMES: Record<string, string> = {
   "defillama": "DeFiLlama",
   "dexscreener": "DexScreener",
   "rwapipe": "RWA Pipe",
+  // African stocks (27 Dec 2026): NGX indices, and other African exchanges.
+  "ngnmarket": "NGN Market",
+  "mansa": "Mansa Markets",
   "assetclaw": "AssetClaw Markets",
   "bls": "US Bureau of Labor Statistics",
   "exchangerate": "ExchangeRate-API",

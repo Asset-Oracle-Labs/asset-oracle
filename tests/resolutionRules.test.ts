@@ -12,6 +12,8 @@ test("tie rule follows the comparison", () => {
 test("missing-reading rule depends on the source", () => {
   assert.match(missingReadingText("rwapipe"), /stored readings/);
   assert.match(missingReadingText("coinmarketcap-rwa"), /no history/);
+  assert.match(missingReadingText("mansa"), /within 50 minutes/);
+  assert.match(missingReadingText("ngnmarket"), /before the next trading session/);
   assert.doesNotMatch(missingReadingText("coinmarketcap-rwa"), /stored readings/);
   assert.match(missingReadingText("coingecko"), /source's own records/);
 });
