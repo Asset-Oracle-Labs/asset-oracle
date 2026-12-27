@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { cardAsMarket, sameGame, sameTeam, sportTabOfCard } from "../src/utils/matchCardSport.ts";
+import { cardAsMarket, replacedByCards, sameGame, sameTeam, sportTabOfCard } from "../src/utils/matchCardSport.ts";
 import { soccerCompetitionOf } from "../src/content/homeCategories.ts";
 
 test("each match card sits under its own sport tab", () => {
@@ -25,4 +25,12 @@ test("a single market's game matches its card even when the team names differ in
   assert.equal(sameGame("Thunder", "Rockets", "Houston Rockets", "Oklahoma City Thunder"), false, "home and away must line up");
   assert.equal(sameTeam("City", "Manchester City"), true);
   assert.equal(sameTeam("", "Arsenal"), false);
+});
+
+test("the old single game markets that match cards replaced are recognised by their provider", () => {
+  assert.equal(replacedByCards({ resolutionRule: { sourceId: "football-data" } }), true);
+  assert.equal(replacedByCards({ resolutionRule: { sourceId: "api-nba" } }), true);
+  assert.equal(replacedByCards({ resolutionRule: { sourceId: "coingecko" } }), false);
+  assert.equal(replacedByCards({ resolutionRule: null }), false);
+  assert.equal(replacedByCards({}), false);
 });
