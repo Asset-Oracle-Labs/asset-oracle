@@ -28,6 +28,11 @@ const ASSET_CHAIN: SupportedChain = {
   explorerUrl: "https://scan.assetchain.org",
 };
 
+/** True for Asset Chain, mainnet or testnet (both use its logo). */
+export function isAssetChain(chain: SupportedChain): boolean {
+  return chain.logo === ASSET_CHAIN.logo;
+}
+
 export const MAINNET_CHAIN_PRESENTATION: Readonly<Record<number, SupportedChain>> = {
   42420: ASSET_CHAIN,
   56: {
