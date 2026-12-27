@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useAccount } from "wagmi";
 import { Check, Copy, QrCode, Wallet, X } from "lucide-react";
 import { NETWORK } from "../config/network";
-import { RELEASED_CHAINS } from "../config/chains";
+import { ASSET_CHAIN_BADGE, isAssetChain, RELEASED_CHAINS } from "../config/chains";
 import { OwlletPayCard } from "./OwlletPay";
 import { TestUsdcClaim, testUsdcClaimable } from "./TestUsdcClaim";
 import "./FundSheet.css";
@@ -84,7 +84,11 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
                     <span>Send USDT to it on {chainList}.</span>
                   </div>
                   <span className="fund-chains" aria-hidden="true">
-                    {RELEASED_CHAINS.map((chain) => <img key={chain.chainId} src={chain.logo} alt="" width={22} height={22} />)}
+                    {/* Each released chain's logo; Asset Chain, the home network, bigger with its mark filling the circle
+                        (owner, 27 Dec 2026). BNB and Base join here on their own once they are released. */}
+                    {RELEASED_CHAINS.map((chain) => isAssetChain(chain)
+                      ? <img key={chain.chainId} className="is-home" src={ASSET_CHAIN_BADGE} alt="" width={30} height={30} />
+                      : <img key={chain.chainId} src={chain.logo} alt="" width={22} height={22} />)}
                   </span>
                 </div>
                 <div className="fund-address">
