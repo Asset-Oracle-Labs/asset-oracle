@@ -51,3 +51,19 @@ export function replacedByCards(market: { resolutionRule?: unknown }): boolean {
   const source = (market.resolutionRule as { sourceId?: unknown } | null | undefined)?.sourceId;
   return typeof source === "string" && REPLACED_SOURCES.has(source);
 }
+
+/**
+ * Pure: the live markets to show outside Sports (Home's Trending and Live, Discover's rows, strip and spotlight). While
+ * match cards are on, the old single game markets are left out there too, so a game only ever opens as its card
+ * (owner, 27 Dec 2026). Markets waiting for a result, disputed, refunded or settled are not passed here and still show.
+ */
+export function withoutReplaced<T extends { resolutionRule?: unknown }>(markets: readonly T[], cardsOn: boolean): T[] {
+  return cardsOn ? markets.filter((market) => !replacedByCards(market)) : [...markets];
+}
+
+/** Pure: the match cards a Home rail tab shows: every open card under Live, the ones with a stake under Trending. */
+export function railCards<T extends { id: string }>(tab: string, cards: readonly T[], staked: (card: T) => boolean): T[] {
+  if (tab === "live") return [...cards];
+  if (tab === "trending") return cards.filter(staked);
+  return [];
+}

@@ -2,6 +2,7 @@ import type { DisplayMarket } from "./HomePage";
 import MarketCardRow from "../components/MarketCardRow";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
+import { withoutReplaced } from "../utils/matchCardSport";
 import DiscoverOddsStrip from "../components/DiscoverOddsStrip";
 import DiscoverSpotlight from "../components/DiscoverSpotlight";
 import { MarketGridSkeleton } from "../components/Skeletons";
@@ -38,9 +39,13 @@ type DiscoverPageProps = {
 export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify }: DiscoverPageProps) {
   useFitCards();
   const motd = useMarketOfTheDay().data ?? null;
-  const categorySections = discoverSections(markets);
-  // Match cards (testnet): Sports stays listed while cards are open, even once its single markets have closed.
-  const openCards = useOpenMatchCards().data?.cards.length ?? 0;
+  // Match cards (owner, 27 Dec 2026): while they are on, the old single game markets leave Discover's live rows, odds
+  // strip and spotlight, so a game only shows, and opens, as its card in the Sports row, as on Home.
+  const cardList = useOpenMatchCards().data;
+  const liveMarkets = withoutReplaced(markets, cardList?.enabled === true);
+  const categorySections = discoverSections(liveMarkets);
+  // Sports stays listed while cards are open, even once its single markets have closed.
+  const openCards = cardList?.cards.length ?? 0;
   const sportsCardsOnly = openCards > 0 && !categorySections.some((section) => section.key === "sports")
     ? [{ key: "sports", label: "Sports", markets: [] as DisplayMarket[] }] : [];
   const sections = [
@@ -49,13 +54,13 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
     ...discoverOtherSections(otherMarkets, liveMarketIds, settledMarketIds, motd?.id ?? null),
   ];
   const accentOf = new Map(categorySections.flatMap((section) => section.markets.map((market) => [market.id, DISCOVER_ACCENTS[section.key] ?? DISCOVER_ACCENTS.more!] as const)));
-  const stripItems = markets.filter((market) => accentOf.has(market.id)).map((market) => ({ market, accent: accentOf.get(market.id)! }));
+  const stripItems = liveMarkets.filter((market) => accentOf.has(market.id)).map((market) => ({ market, accent: accentOf.get(market.id)! }));
   const ready = !marketsLoading && !marketsError;
   return (
     <section className="page-section bar-page" aria-labelledby="discover-title">
       {ready && <DiscoverOddsStrip items={stripItems} onOpenMarket={onOpenMarket} />}
       <h1 id="discover-title" className="bar-page-title">Discover</h1>
-      <p className="bar-page-lede">{marketsLoading ? "Every live market, by category." : `${markets.length} live ${markets.length === 1 ? "market" : "markets"}, by category.`}</p>
+      <p className="bar-page-lede">{marketsLoading ? "Every live market, by category." : `${liveMarkets.length + openCards} live ${liveMarkets.length + openCards === 1 ? "market" : "markets"}, by category.`}</p>
       {marketsLoading ? (
         <MarketGridSkeleton count={2} />
       ) : marketsError ? (
