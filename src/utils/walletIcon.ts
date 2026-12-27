@@ -26,11 +26,17 @@ export function walletIconLook(wallet: string): WalletIconLook {
   const colours = WALLET_ICON_COLOURS;
   const first = b[0] % colours.length;
   const offsets = [1 + (b[1] % 9), 3 + (b[2] % 7), 6 + (b[3] % 3)];
-  const shapes = offsets.map((offset, i) => ({
-    colour: colours[(first + offset) % colours.length],
-    x: Math.round(((b[4 + i] / 255) * 2 - 1) * 26 * 10) / 10,
-    y: Math.round(((b[7 + i] / 255) * 2 - 1) * 26 * 10) / 10,
-    turn: Math.round((b[10 + i] / 255) * 360),
-  }));
+  // Each shape is pushed out further than the one before it (by a third of the picture's width, plus some), so later
+  // shapes show as bands across the earlier ones instead of covering them, as in the usual wallet picture.
+  const shapes = offsets.map((offset, i) => {
+    const angle = (b[4 + i] / 255) * 2 * Math.PI;
+    const reach = (64 / 3) * (b[7 + i] / 255) + (i * 64) / 3;
+    return {
+      colour: colours[(first + offset) % colours.length],
+      x: Math.round(Math.cos(angle) * reach * 10) / 10,
+      y: Math.round(Math.sin(angle) * reach * 10) / 10,
+      turn: Math.round((b[10 + i] / 255) * 360),
+    };
+  });
   return { background: colours[first], shapes };
 }
