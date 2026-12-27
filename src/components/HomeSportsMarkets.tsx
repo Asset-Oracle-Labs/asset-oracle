@@ -1,5 +1,5 @@
 import PoolMatchCard from "./PoolMatchCard";
-import { sameGame } from "../utils/matchCardSport";
+import { replacedByCards, sameGame } from "../utils/matchCardSport";
 import { MatchCardSheet, useOpenMatchCards, type MatchCardSummary } from "../pages/MatchCardsPage";
 import { cloneElement, useRef } from "react";
 import { useHomeViewState } from "../ui/homeView";
@@ -28,12 +28,15 @@ export default function HomeSportsMarkets({ markets, cards: tabCards, onOpenMark
   const row = useRef<HTMLDivElement>(null);
   // Match cards (owner, 26 Dec 2026, Option 1): each game with a card shows once, as its card; the game's old single
   // markets are left out here so they don't show beside it (no new ones are made, and open ones close on their own).
-  const allCards = useOpenMatchCards(!tabCards).data?.cards ?? [];
+  const cardList = useOpenMatchCards().data;
+  const allCards = cardList?.cards ?? [];
   const poolCards = tabCards ?? allCards;
+  // Owner, 27 Dec 2026: while match cards are on, the old single game markets never show in Sports, card or no card.
+  const cardsOn = cardList?.enabled === true;
   const [openPoolId, setOpenPoolId] = useHomeViewState<string | null>("match-card", null);
   const openPool = openPoolId ? poolCards.find((card) => card.id === openPoolId) ?? null : null;
   const covered = poolCards.map((card) => ({ home: card.home ?? "", away: card.away ?? "", at: Date.parse(card.lockTime) }));
-  const ordered = [...markets].filter((market) => !coveredByCard(market, covered)).sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
+  const ordered = [...markets].filter((market) => !(cardsOn && replacedByCards(market)) && !coveredByCard(market, covered)).sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);
   const openMatch = openMatchKey ? groups.find((group) => group.key === openMatchKey) ?? null : null;
   const cards = [

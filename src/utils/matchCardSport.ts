@@ -39,3 +39,15 @@ export function sameTeam(a: string, b: string): boolean {
 export function sameGame(home: string, away: string, cardHome: string, cardAway: string): boolean {
   return sameTeam(home, cardHome) && sameTeam(away, cardAway);
 }
+
+/** The providers whose single game markets match cards replaced (the backend's REPLACED_SINGLE_SOURCES). */
+const REPLACED_SOURCES = new Set(["football-data", "highlightly-soccer", "api-nba", "api-american-football", "highlightly-nhl", "highlightly-ncaab", "api-rugby", "highlightly-nba"]);
+
+/**
+ * Pure: whether a market is one of the old single game markets that match cards replaced. While match cards are on,
+ * these never show in Sports, card or no card (owner, 27 Dec 2026). They still close and pay out as usual.
+ */
+export function replacedByCards(market: { resolutionRule?: unknown }): boolean {
+  const source = (market.resolutionRule as { sourceId?: unknown } | null | undefined)?.sourceId;
+  return typeof source === "string" && REPLACED_SOURCES.has(source);
+}

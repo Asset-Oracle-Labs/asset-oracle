@@ -7,7 +7,7 @@ import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defa
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
-import { cardAsMarket, sportTabOfCard } from "../utils/matchCardSport";
+import { cardAsMarket, replacedByCards, sportTabOfCard } from "../utils/matchCardSport";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
 import { useFitCards } from "../hooks/useFitCards";
@@ -240,9 +240,13 @@ export default function HomePage({
     ? railMarkets.filter((market) => isStablecoinAppMarket(market) && !liveMarketIds.has(market.id) && !settledMarketIds.has(market.id)
       && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
     : [];
-  const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))];
   // Match cards (owner, 26 Dec 2026): each card sits under its own sport tab, and a soccer card under its competition.
-  const openCards = useOpenMatchCards(category.key === "sports").data?.cards ?? [];
+  const cardList = useOpenMatchCards(category.key === "sports").data;
+  const openCards = cardList?.cards ?? [];
+  // While match cards are on, the old single game markets don't show in Sports at all (owner, 27 Dec 2026).
+  const hideReplaced = category.key === "sports" && cardList?.enabled === true;
+  const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))]
+    .filter((market) => !(hideReplaced && replacedByCards(market)));
   const tabCards = category.key === "sports" ? openCards.filter((card) => sportTabOfCard(card) === sub?.key) : [];
   // Sports > Soccer: a tab for each competition with live markets or cards; the first is shown until another is picked.
   const competitionTabs = category.key === "sports" && sub?.key === "soccer" ? soccerCompetitionTabs([...categoryMarkets, ...tabCards.map(cardAsMarket)]) : [];
