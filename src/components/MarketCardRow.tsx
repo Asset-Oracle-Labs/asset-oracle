@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { DisplayMarket } from "../pages/HomePage";
 import MarketCard from "./MarketCard";
 import { useProgressiveCount } from "../hooks/useProgressiveCount";
@@ -25,13 +25,15 @@ type MarketCardRowProps = {
   /** Discover (owner, 23 Dec 2026): the row drifts on its own, smoothly and without end, in this direction (see useDriftRow). */
   drift?: "left" | "right";
   ariaLabel: string;
+  /** Cards drawn before the markets, such as match cards in Trending and Live (owner, 27 Dec 2026). Not for drifting rows. */
+  leading?: ReactNode[];
 };
 
 /**
  * One sideways row of normal market cards (the Markets page's card), as on the Markets page: swipe left and right,
  * cards drawn a few at a time. Home uses it for Trending, Live, Disputed, Refunded and Settled, and for each category.
  */
-export default function MarketCardRow({ markets, listKey, liveMarketIds, settledMarketIds, onOpenMarket, onVerify, autoScroll = false, drift, ariaLabel }: MarketCardRowProps) {
+export default function MarketCardRow({ markets, listKey, liveMarketIds, settledMarketIds, onOpenMarket, onVerify, autoScroll = false, drift, ariaLabel, leading = [] }: MarketCardRowProps) {
   const row = useRef<HTMLDivElement>(null);
   const progressive = useProgressiveCount(markets.length, listKey, { row });
   const shown = markets.slice(0, progressive.count);
@@ -44,7 +46,7 @@ export default function MarketCardRow({ markets, listKey, liveMarketIds, settled
 
   useEffect(() => {
     const element = row.current;
-    if (!autoScroll || !element || markets.length < 2) return;
+    if (!autoScroll || !element || markets.length + leading.length < 2) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     let pausedUntil = 0;
     let hovering = false;
@@ -74,11 +76,12 @@ export default function MarketCardRow({ markets, listKey, liveMarketIds, settled
       element.removeEventListener("mouseenter", enter);
       element.removeEventListener("mouseleave", leave);
     };
-  }, [autoScroll, markets.length, listKey]);
+  }, [autoScroll, markets.length, leading.length, listKey]);
 
   return (
     <div className="markets-section home-card-row" role="region" aria-label={ariaLabel}>
       <div className="market-grid" ref={row}>
+        {leading}
         {shown.map((market, index) => (
           <MarketCard key={market.id} market={market} index={index} liveMarketIds={liveMarketIds} settledMarketIds={settledMarketIds}
             regionalReading={regionalReadings[market.id]} onOpenMarket={onOpenMarket} onVerify={onVerify} />
