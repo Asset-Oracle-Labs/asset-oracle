@@ -3,7 +3,7 @@ import type { WalletStats } from "../markets/marketApi";
 
 /**
  * My stats by the site's Home categories (owner, 22 Dec 2026): Crypto, Sports, RWA, Economics, Culture, Weather and
- * Community, each with its subcategories (RWA: Commodities, Fuel, Yield, Wealth…; Economics: FX rate, Treasury,
+ * Community, each with its subcategories (RWA: Commodities, Yield, Wealth…; Economics: FX rate, Treasury,
  * Inflation, Interest rate, Unemployment, Growth). A market people proposed counts under Community, since Community
  * takes markets from every category; any other market counts under the first category that takes it. Pure.
  */

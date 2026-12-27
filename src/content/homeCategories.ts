@@ -123,8 +123,8 @@ export function isNigerianStockMarket(market: HomeCategoryMarket): boolean {
 }
 
 /**
- * Fuel (owner, 22 Dec 2026): pump prices. US petrol (FRED's GASREGW) for now; Lagos, Nairobi and other African fuel
- * prices join once their paid data is in.
+ * Fuel: pump prices. US petrol (FRED's GASREGW) for now; Lagos, Nairobi and other African fuel prices join once their
+ * paid data is in. No tab of its own since 27 Dec 2026 (owner): these markets show under RWA > Commodities.
  */
 const FUEL_SERIES = new Set(["gasregw", "dgasusgulf", "gasdesw"]);
 export function isFuelMarket(market: HomeCategoryMarket): boolean {
@@ -134,7 +134,7 @@ export function isFuelMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Commodities (owner, 22 Dec 2026): gold (PAXG, Tether Gold), silver (Kinesis KAG) and crude oil (WTI and Brent on
- * FRED). DeFiLlama's total RWA value and Ondo moved to Yield.
+ * FRED), and since 27 Dec 2026 the fuel (pump price) markets too. DeFiLlama's total RWA value and Ondo moved to Yield.
  */
 const OIL_SERIES = new Set(["dcoilwtico", "dcoilbrenteu"]);
 function isCommodityMarket(market: HomeCategoryMarket): boolean {
@@ -317,9 +317,8 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isNigerianStockMarket(market)) || isVixMarket(market) },
     // Nigerian stocks (owner, 22 Dec 2026), right after Stock: the NGX All-Share Index and shares listed on the NGX.
     { key: "nigerian-stocks", label: "Nigerian stocks", matches: isNigerianStockMarket },
-    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && isCommodityMarket(market) && !isWealthMarket(market) },
-    // Fuel (owner, 22 Dec 2026): its own tab, next to Commodities.
-    { key: "fuel", label: "Fuel", matches: (market) => market.category === "RWA" && isFuelMarket(market) },
+    // Commodities also holds the fuel markets (owner, 27 Dec 2026: the Fuel tab is gone).
+    { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && (isCommodityMarket(market) || isFuelMarket(market)) && !isWealthMarket(market) },
     { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
     { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
     { key: "wealth", label: "Wealth", matches: (market) => market.category === "RWA" && isWealthMarket(market) },
