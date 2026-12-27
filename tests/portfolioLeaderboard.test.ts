@@ -108,20 +108,25 @@ test("leaderboard shows you once: in place when listed, pinned only when outside
   assert.deepEqual(boardRowsWithYou(rows, null), { pinned: null, inList: false });
 });
 
-test("every showcase badge has Shields artwork", () => {
+test("every showcase badge has Real metal pin artwork", () => {
   const art = read("src/components/art/BadgeArt.tsx");
   for (const id of ["early-tester", "ambassador", "tier-bronze", "tier-silver", "tier-gold", "tier-diamond", "first", "regular", "veteran", "hot", "underdog", "sharp", "ace", "graduate"]) {
-    assert.match(art, new RegExp(`"?${id}"?: \\{ icon:`));
+    assert.match(art, new RegExp(`"?${id}"?: \\{ icon: \\w+, colours: \\[[^\\]]+\\], rim: "(brass|bronze|silver|gold)" \\}`));
   }
   assert.match(read("src/components/Portfolio.tsx"), /<BadgeArt id=\{badge\.id\} earned=\{badge\.earned\} \/>/);
 });
 
-test("Odds eye avatars come from the wallet address and never change", async () => {
-  const { oddsEyeLook } = await import("../src/utils/oddsEyeAvatar.ts");
-  const look = oddsEyeLook("0x6649bA44fA9C");
-  assert.deepEqual(oddsEyeLook("0x6649ba44fa9c"), look);
-  assert.ok(look.yes >= 0.3 && look.yes <= 0.7);
-  const looks = new Set(["0x1", "0x2", "0x3", "0x4", "0x5", "0x6", "0x7", "0x8"].map((w) => JSON.stringify(oddsEyeLook(w))));
-  assert.ok(looks.size >= 6, "different wallets get different eyes");
-  assert.match(read("src/components/WalletAvatar.tsx"), /oddsEyeLook\(wallet\)/);
+test("Real metal wallet pictures come from the wallet address and never change", async () => {
+  const { walletIconLook, WALLET_ICON_COLOURS } = await import("../src/utils/walletIcon.ts");
+  const look = walletIconLook("0x6649bA44fA9C");
+  assert.deepEqual(walletIconLook("0x6649ba44fa9c"), look);
+  assert.equal(look.shapes.length, 3);
+  for (const shape of look.shapes) {
+    assert.ok((WALLET_ICON_COLOURS as readonly string[]).includes(shape.colour));
+    assert.notEqual(shape.colour, look.background);
+    assert.ok(Math.abs(shape.x) <= 26 && Math.abs(shape.y) <= 26 && shape.turn >= 0 && shape.turn <= 360);
+  }
+  const looks = new Set(["0x1", "0x2", "0x3", "0x4", "0x5", "0x6", "0x7", "0x8"].map((w) => JSON.stringify(walletIconLook(w))));
+  assert.ok(looks.size >= 6, "different wallets get different pictures");
+  assert.match(read("src/components/WalletAvatar.tsx"), /walletIconLook\(wallet\)/);
 });
