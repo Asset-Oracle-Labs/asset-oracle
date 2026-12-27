@@ -247,16 +247,17 @@ const RWA_MARKETS = [
   rule("Will Ondo USDY's yield be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "USDY" }),
   rule("Will Circle USYC's market cap rise?", "RWA", "coinmarketcap-rwa", { cmcSlug: "hashnote-usyc" }),
   rule("Will Spenda take in more than $2,910,000 in stablecoins this week?", "Regional", "afriflux", { venue: "Spenda" }),
+  rule("Will Obiex take in more than $3,290,000 in stablecoins on Mon 28 Dec?", "Regional", "afriflux", { venue: "Obiex" }),
 ];
 
-test("RWA tabs: Stock, Commodities, Fuel, Fintech, Yield, Wealth, each with its own markets (owner, 22 Dec 2026)", () => {
+test("RWA tabs: Stock, Nigerian stocks, Commodities, Fintech, Yield, Wealth; fuel sits under Commodities (owner, 27 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fuel", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "Nigerian stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
-  assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "Tether Gold (XAUT)", "silver (Kinesis KAG)", "WTI crude oil"]);
-  assert.deepEqual(under("fuel"), ["the US petrol"]);
-  assert.deepEqual(under("fintech"), ["Spenda take in"]);
+  // The Fuel tab is gone (owner, 27 Dec 2026): US petrol, and African pump prices later, show under Commodities.
+  assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "Tether Gold (XAUT)", "silver (Kinesis KAG)", "WTI crude oil", "the US petrol"]);
+  assert.deepEqual(under("fintech"), ["Spenda take in", "Obiex take in"]);
   // DeFiLlama's total RWA value and Ondo moved here from Commodities, with the savings rates.
   assert.deepEqual(under("yield"), ["total value locked", "Ondo's tokenized treasuries", "Aave's USDC savings", "BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market"]);
   assert.deepEqual(under("wealth"), ["Elon Musk be"]);
