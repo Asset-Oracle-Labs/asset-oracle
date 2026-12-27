@@ -34,3 +34,6 @@
 .owner-settings > .site-note { margin: 0; }
 .support-pager { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .support-pager span { color: var(--ao-muted, #8DA9B3); font-size: .9rem; }
+/* Wealth lines: Save turns grey and can't be pressed once the week's lines are saved (owner, 27 Dec 2026). */
+.support-form .primary-button:disabled { background: #6b7a80; color: #e3e8ea; border-color: transparent; box-shadow: none; cursor: not-allowed; opacity: 1; filter: none; }
+.support-wealth-saved { flex-basis: 100%; margin: 0; font-weight: 600; color: var(--ao-text, #E6F3F5); }

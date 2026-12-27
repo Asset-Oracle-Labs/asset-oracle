@@ -404,6 +404,14 @@ test("Support admin page: the Wealth lines tool sets next week's lines (owner, 2
   assert.match(readFileSync("src/markets/marketApi.ts", "utf8"), /"\/wealth-lines\/session"/);
 });
 
+test("Support admin page: Save locks after one press until the week's markets are made (owner, 27 Dec 2026)", () => {
+  const desk = readFileSync("src/components/support/SupportDesk.tsx", "utf8");
+  assert.match(desk, /disabled=\{saving \|\| locked\}/);
+  assert.match(desk, /if \(!week\.result \|\| week\.result\.locked \|\| saving\) return;/);
+  assert.match(desk, /Lines saved for the week starting Monday \{data\.week\}\. Save opens again once that week's markets are made on Monday\./);
+  assert.match(readFileSync("src/components/support/support.css", "utf8"), /\.support-form \.primary-button:disabled \{[^}]*cursor: not-allowed/);
+});
+
 test("soccer markets get a tab for each competition, in the owner's order, and fires get their own Weather tab", async () => {
   const { soccerCompetitionOf, soccerCompetitionTabs, HOME_CATEGORIES } = await import("../src/content/homeCategories.ts");
   const match = (competition: string | undefined, competitionKey?: string) => ({

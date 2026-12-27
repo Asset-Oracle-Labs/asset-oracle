@@ -1678,7 +1678,8 @@ export const supportListCases = (address: string, signMessage: Signer) => suppor
 /** RWA > Wealth (owner, 22 Dec 2026): each person's net-worth line, in billions of US dollars, for the coming week. */
 // group (International, Africa, Crypto) and forbesUrl (the person's Forbes profile) came with the 25-person list (26 Dec 2026).
 export type SupportWealthLine = { personKey: string; name: string; group?: string; forbesUrl?: string; lineBillions: number | null; setBy: string | null; setAt: string | null };
-export type SupportWealthWeek = { week: string; forbesUrl: string; lines: SupportWealthLine[] };
+/** locked: the week's lines are saved, so Save stays off until that week's markets are made on Monday. */
+export type SupportWealthWeek = { week: string; forbesUrl: string; lines: SupportWealthLine[]; locked?: boolean; savedAt?: string | null };
 export const supportListWealthLines = (address: string, signMessage: Signer) => supportCall<SupportWealthWeek>("/wealth-lines/list/session", address, signMessage);
 export const supportSaveWealthLines = (address: string, signMessage: Signer, week: string, lines: Array<{ personKey: string; lineBillions: string | null }>) =>
   supportCall<SupportWealthWeek & { message: string }>("/wealth-lines/session", address, signMessage, { week, lines });
