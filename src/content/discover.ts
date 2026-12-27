@@ -1,11 +1,17 @@
 import { HOME_CATEGORIES, isOlderMarket, marketsInHomeCategory, type HomeCategoryMarket } from "./homeCategories";
 
+/** One level of a range set: its groupKey starts with "range:". */
+export const isRangeLevel = (market: HomeCategoryMarket) =>
+  String(market.resolutionRule?.query?.groupKey ?? "").trim().toLowerCase().startsWith("range:");
+
 /**
  * Discover's rows: live markets by Home's categories, then a last row for any live market none of them covers.
  * Older markets (no Home tab carries them) are left out here and shown on the other side instead (owner, 22 Dec 2026).
  */
 export function discoverSections<T extends Parameters<typeof marketsInHomeCategory>[0][number]>(allMarkets: readonly T[]) {
-  const markets = allMarkets.filter((market) => !isOlderMarket(market));
+  // Range levels (owner, 27 Dec 2026) show as their set, in Discover's Range row, as on Home's Range and FX rate tabs:
+  // never one level on its own in a category row, the odds strip or the spotlight.
+  const markets = allMarkets.filter((market) => !isOlderMarket(market) && !isRangeLevel(market));
   const placed = new Set<T>();
   const sections = HOME_CATEGORIES.map((category) => {
     const list = marketsInHomeCategory(markets, category.key).filter((market) => !placed.has(market));
