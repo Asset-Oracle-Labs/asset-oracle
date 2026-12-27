@@ -124,7 +124,10 @@ test("Real metal wallet pictures come from the wallet address and never change",
   for (const shape of look.shapes) {
     assert.ok((WALLET_ICON_COLOURS as readonly string[]).includes(shape.colour));
     assert.notEqual(shape.colour, look.background);
-    assert.ok(Math.abs(shape.x) <= 26 && Math.abs(shape.y) <= 26 && shape.turn >= 0 && shape.turn <= 360);
+    assert.ok(Math.hypot(shape.x, shape.y) <= 64.1 && shape.turn >= 0 && shape.turn <= 360);
+  }
+  for (let i = 1; i < 3; i++) {
+    assert.ok(Math.hypot(look.shapes[i].x, look.shapes[i].y) >= (i * 64) / 3 - 0.1, "later shapes sit further out");
   }
   const looks = new Set(["0x1", "0x2", "0x3", "0x4", "0x5", "0x6", "0x7", "0x8"].map((w) => JSON.stringify(walletIconLook(w))));
   assert.ok(looks.size >= 6, "different wallets get different pictures");
