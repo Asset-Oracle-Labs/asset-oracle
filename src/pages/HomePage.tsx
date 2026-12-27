@@ -8,6 +8,7 @@ import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
 import { cardAsMarket, replacedByCards, sportTabOfCard } from "../utils/matchCardSport";
+import { isRangeLevel } from "../content/discover";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
 import { useFitCards } from "../hooks/useFitCards";
@@ -245,8 +246,9 @@ export default function HomePage({
   const openCards = cardList?.cards ?? [];
   // While match cards are on, the old single game markets don't show in Sports at all (owner, 27 Dec 2026).
   const hideReplaced = category.key === "sports" && cardList?.enabled === true;
+  // Range levels show only as their set, under Range and FX rate (owner's rule, 11 Dec 2026), never one by one here.
   const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))]
-    .filter((market) => !(hideReplaced && replacedByCards(market)));
+    .filter((market) => !(hideReplaced && replacedByCards(market)) && !isRangeLevel(market));
   const tabCards = category.key === "sports" ? openCards.filter((card) => sportTabOfCard(card) === sub?.key) : [];
   // Sports > Soccer: a tab for each competition with live markets or cards; the first is shown until another is picked.
   const competitionTabs = category.key === "sports" && sub?.key === "soccer" ? soccerCompetitionTabs([...categoryMarkets, ...tabCards.map(cardAsMarket)]) : [];

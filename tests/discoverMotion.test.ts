@@ -44,3 +44,11 @@ test("every Discover effect stops under reduce motion", () => {
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(read("src/hooks/useDriftRow.ts"), /prefersReducedMotion\(\)/);
 });
+
+test("Discover's category rows leave out single range levels; they show as their set in the Range row (owner, 27 Dec 2026)", async () => {
+  const { discoverSections } = await import("../src/content/discover.ts");
+  const level = { id: "r1", category: "Digital Assets", question: "Will BTC be above $108,000?", resolutionRule: { sourceId: "coingecko", query: { groupKey: "range:BTC:2026-12-28", coinId: "bitcoin" } } };
+  const fx = { id: "r2", category: "Economics", question: "Will one US dollar buy more than 1,520 NGN?", resolutionRule: { sourceId: "exchangerate", query: { groupKey: "range:USD-NGN:2026-12-28" } } };
+  const ids = discoverSections([level, fx] as never[]).flatMap((section) => section.markets.map((market: { id: string }) => market.id));
+  assert.deepEqual(ids, []);
+});
