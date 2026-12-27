@@ -1,4 +1,5 @@
 import PoolMatchCard from "./PoolMatchCard";
+import { sameGame } from "../utils/matchCardSport";
 import { MatchCardSheet, useOpenMatchCards, type MatchCardSummary } from "../pages/MatchCardsPage";
 import { cloneElement, useRef } from "react";
 import { useHomeViewState } from "../ui/homeView";
@@ -31,8 +32,8 @@ export default function HomeSportsMarkets({ markets, cards: tabCards, onOpenMark
   const poolCards = tabCards ?? allCards;
   const [openPoolId, setOpenPoolId] = useHomeViewState<string | null>("match-card", null);
   const openPool = openPoolId ? poolCards.find((card) => card.id === openPoolId) ?? null : null;
-  const covered = new Set(poolCards.map((card) => gameKey(card.home ?? "", card.away ?? "")));
-  const ordered = [...markets].filter((market) => !covered.has(marketGameKey(market))).sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
+  const covered = poolCards.map((card) => ({ home: card.home ?? "", away: card.away ?? "", at: Date.parse(card.lockTime) }));
+  const ordered = [...markets].filter((market) => !coveredByCard(market, covered)).sort((a, b) => Date.parse(a.closesAt) - Date.parse(b.closesAt));
   const { groups, singles } = groupByMatch(ordered);
   const openMatch = openMatchKey ? groups.find((group) => group.key === openMatchKey) ?? null : null;
   const cards = [
@@ -68,15 +69,12 @@ export default function HomeSportsMarkets({ markets, cards: tabCards, onOpenMark
   );
 }
 
-/** A game's teams in one comparable form ("Brighton Hove" and "brighton  hove" match). */
-function gameKey(home: string, away: string): string {
-  const clean = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  return `${clean(home)}|${clean(away)}`;
-}
-
-function marketGameKey(market: DisplayMarket): string {
+/** A single market is left out when a card covers its game: the same teams, kicking off within a few hours. */
+function coveredByCard(market: DisplayMarket, cards: ReadonlyArray<{ home: string; away: string; at: number }>): boolean {
   const query = (market as { resolutionRule?: { query?: Record<string, unknown> } }).resolutionRule?.query;
   const home = typeof query?.homeTeam === "string" ? query.homeTeam : "";
   const away = typeof query?.awayTeam === "string" ? query.awayTeam : "";
-  return home && away ? gameKey(home, away) : "";
+  const closes = Date.parse(market.closesAt);
+  return Boolean(home && away) && cards.some((card) => sameGame(home, away, card.home, card.away)
+    && (Number.isNaN(closes) || Number.isNaN(card.at) || Math.abs(closes - card.at) < 6 * 3_600_000));
 }

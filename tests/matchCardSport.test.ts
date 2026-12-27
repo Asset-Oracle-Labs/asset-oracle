@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { cardAsMarket, sportTabOfCard } from "../src/utils/matchCardSport.ts";
+import { cardAsMarket, sameGame, sameTeam, sportTabOfCard } from "../src/utils/matchCardSport.ts";
 import { soccerCompetitionOf } from "../src/content/homeCategories.ts";
 
 test("each match card sits under its own sport tab", () => {
@@ -16,4 +16,13 @@ test("a soccer card lands under its competition tab", () => {
   const pl = soccerCompetitionOf(cardAsMarket(card));
   assert.notEqual(pl, "other");
   assert.equal(soccerCompetitionOf(cardAsMarket({ ...card, competition: null })), "other");
+});
+
+test("a single market's game matches its card even when the team names differ in length", () => {
+  assert.equal(sameGame("Rockets", "Thunder", "Houston Rockets", "Oklahoma City Thunder"), true);
+  assert.equal(sameGame("Brighton Hove", "Fulham", "brighton  hove", "Fulham"), true);
+  assert.equal(sameGame("Crystal Palace", "Arsenal", "Coventry City", "Chelsea"), false);
+  assert.equal(sameGame("Thunder", "Rockets", "Houston Rockets", "Oklahoma City Thunder"), false, "home and away must line up");
+  assert.equal(sameTeam("City", "Manchester City"), true);
+  assert.equal(sameTeam("", "Arsenal"), false);
 });

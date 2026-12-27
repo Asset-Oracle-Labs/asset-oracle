@@ -21,3 +21,21 @@ export function cardAsMarket(card: CardForTab): HomeCategoryMarket {
     resolutionRule: { query: { competition: card.competition ?? "", homeTeam: card.home ?? "", awayTeam: card.away ?? "" } },
   };
 }
+
+/** A team name in one comparable form ("Brighton Hove" and "brighton  hove" match). */
+const cleanTeam = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Pure: whether two team names are the same team. Providers name teams differently: the NBA single markets say
+ * "Rockets" where the card says "Houston Rockets" (27 Dec 2026), so a name that ends with the other's whole words counts.
+ */
+export function sameTeam(a: string, b: string): boolean {
+  const x = cleanTeam(a), y = cleanTeam(b);
+  if (!x || !y) return false;
+  return x === y || x.endsWith(` ${y}`) || y.endsWith(` ${x}`);
+}
+
+/** Pure: whether a single market's game (home, away) is the game on a card. */
+export function sameGame(home: string, away: string, cardHome: string, cardAway: string): boolean {
+  return sameTeam(home, cardHome) && sameTeam(away, cardAway);
+}
