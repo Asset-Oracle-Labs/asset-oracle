@@ -387,7 +387,7 @@ export function WealthLines({ address, signMessage }: ToolProps) {
   useEffect(() => { void load(); }, [load]);
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!week.result) return;
+    if (!week.result || week.result.locked || saving) return;
     setNotice(""); week.setError("");
     const bad = week.result.lines.find((line) => (drafts[line.personKey] ?? "").trim() !== "" && !/^\d{1,4}(\.\d{1,2})?$/.test((drafts[line.personKey] ?? "").trim()));
     if (bad) { week.setError(`${bad.name}'s line should be a number of billions, such as 28.6.`); return; }
@@ -401,6 +401,7 @@ export function WealthLines({ address, signMessage }: ToolProps) {
     finally { setSaving(false); }
   }
   const data = week.result;
+  const locked = Boolean(data?.locked);
   return (
     <Panel title="Wealth lines" note="Each week, set every person's line in billions of US dollars, read from each person's Forbes profile (the Forbes link by their name). The markets ask whether each person will be worth more than the line on Friday night, after the US market closes. A person left blank gets no market that week.">
       <ErrorLine text={week.error} />
@@ -416,13 +417,14 @@ export function WealthLines({ address, signMessage }: ToolProps) {
                   {line.name} ($ billion)
                   {line.forbesUrl && <> · <a href={line.forbesUrl} target="_blank" rel="noopener noreferrer" aria-label={`${line.name} on Forbes`}>Forbes</a></>}
                 </span>
-                <input value={drafts[line.personKey] ?? ""} onChange={(e) => setDrafts({ ...drafts, [line.personKey]: e.target.value })} inputMode="decimal" placeholder="No market" />
+                <input value={drafts[line.personKey] ?? ""} onChange={(e) => setDrafts({ ...drafts, [line.personKey]: e.target.value })} inputMode="decimal" placeholder="No market" readOnly={locked} aria-readonly={locked} />
               </label>
             ))}
           </fieldset>
         ))}
         <p className="m4-note support-wide">{filledCount(data.lines, drafts)} of {data.lines.length} people have a line. The rest get no market this week.</p>
-        <button className="primary-button" type="submit" disabled={saving}>{saving ? "Saving…" : "Save lines"}</button>
+        {locked && <p className="support-wealth-saved" role="status">Lines saved for the week starting Monday {data.week}. Save opens again once that week's markets are made on Monday.</p>}
+        <button className="primary-button" type="submit" disabled={saving || locked}>{saving ? "Saving…" : locked ? "Saved" : "Save lines"}</button>
       </form>}
       {week.busy && !data && <p className="m4-note">Loading…</p>}
     </Panel>
