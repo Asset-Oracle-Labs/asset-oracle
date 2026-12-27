@@ -8,9 +8,10 @@ const deployer = "0x4D9E31B1a14e8F847Cc9FaA786A0f9fccE5bc934";
 const tl = handover.timelock;
 const waitingAll = handover.contracts.map(() => ({ pendingOwner: tl.toLowerCase(), owner: deployer }));
 
-test("mainnet lists the 16 contracts from the 26 Dec deploy, each once", () => {
-  assert.equal(handover.contracts.length, 16);
-  assert.equal(new Set(handover.contracts.map((c) => c.address.toLowerCase())).size, 16);
+test("mainnet lists the 16 contracts from the 26 Dec deploy and Match Cards from 27 Dec, each once", () => {
+  assert.equal(handover.contracts.length, 17);
+  assert.equal(new Set(handover.contracts.map((c) => c.address.toLowerCase())).size, 17);
+  assert.equal(handover.contracts.at(-1)?.address, "0x54803aA3becB20c677FB20188eB9292032D3e914");
 });
 
 test("only the timelock's admin sees the button, and it accepts every waiting contract in order", () => {
@@ -24,7 +25,7 @@ test("only the timelock's admin sees the button, and it accepts every waiting co
 test("skips contracts already accepted, and reports done when all are", () => {
   const some = waitingAll.map((r, i) => (i < 5 ? { pendingOwner: "0x0000000000000000000000000000000000000000", owner: tl } : r));
   const state = timelockHandoverState(handover, owner, owner, some);
-  assert.equal(state.kind === "ready" && state.waiting.length, 11);
+  assert.equal(state.kind === "ready" && state.waiting.length, 12);
   assert.deepEqual(timelockHandoverState(handover, owner, owner, handover.contracts.map(() => ({ pendingOwner: null, owner: tl }))), { kind: "done" });
 });
 

@@ -3,7 +3,8 @@ import type { Address } from "viem";
 /**
  * The next contract set on Asset Chain mainnet (deployed 26 Dec 2026, run 51991089321). Every contract below offered its
  * ownership to the owner timelock; the owner wallet (the timelock's admin) accepts them all in one call,
- * `acceptOwnerships(targets)`. Remove the list once the hand-over is done.
+ * `acceptOwnerships(targets)`. Match Cards (27 Dec 2026, run 52101264344) joined the list later. Remove the list once
+ * the hand-over is done.
  */
 export type TimelockHandover = { timelock: Address; contracts: ReadonlyArray<{ label: string; address: Address }> };
 
@@ -27,6 +28,8 @@ export const TIMELOCK_HANDOVERS: Record<string, TimelockHandover | undefined> = 
       { label: "Quick Rounds Pi", address: "0x447cC4554CD0E77D475817731a68a32570CC4337" },
       { label: "Quick Rounds RWA (paused, Soon)", address: "0x5a81a2cFD59Bd6322e0628cF4550bB208E0f3e34" },
       { label: "Agent Allowance", address: "0x7b9e7089110204F74Fe97e9202CDE12Aa0334b3B" },
+      // Added 27 Dec 2026, run 52101264344.
+      { label: "Match Cards", address: "0x54803aA3becB20c677FB20188eB9292032D3e914" },
     ],
   },
 };

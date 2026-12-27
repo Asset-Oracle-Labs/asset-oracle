@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import ContractOwnerPanel from "./ContractOwnerPanel";
 import OwnershipHandoverPanel from "./OwnershipHandoverPanel";
 import TimelockHandoverPanel from "./TimelockHandoverPanel";
+import TimelockCallsPanel from "./TimelockCallsPanel";
 import MatchCardsSetupPanel from "./MatchCardsSetupPanel";
 import OwnerWalletChangePanel from "./OwnerWalletChangePanel";
 import OwnerFeesPanel from "./OwnerFeesPanel";
@@ -40,6 +41,7 @@ export default function OwnerSettingsPanel({ group, address, isOwner, authentica
         <p className="site-note">Transfer of ownership: contracts handed to this wallet, and moving ownership to a new wallet. A contract waiting for you shows here with an Accept button.</p>
         <OwnershipHandoverPanel />
         <TimelockHandoverPanel />
+        <TimelockCallsPanel />
         <ContractOwnerPanel parts={["ownership"]} />
         {isOwner && <MatchCardsSetupPanel />}
         {ownerWalletChange
