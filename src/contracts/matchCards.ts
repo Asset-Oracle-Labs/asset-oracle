@@ -12,5 +12,7 @@ export const matchCardsAbi = [
     { name: "finalCount", type: "uint8" }, { name: "noWinners", type: "bool" }, { name: "pickedMask", type: "uint128" }, { name: "yesMask", type: "uint128" },
     { name: "invalidMask", type: "uint128" }, { name: "minStake", type: "uint256" }, { name: "disputeBond", type: "uint256" }, { name: "totalStaked", type: "uint256" },
     { name: "heldTradingFee", type: "uint256" }, { name: "wallets", type: "uint256" }] }] },
+  { type: "function", name: "TRADING_FEE_BPS", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "SETTLEMENT_FEE_BPS", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "payoutOf", stateMutability: "view", inputs: [{ name: "slipId", type: "uint256" }], outputs: [{ type: "uint256" }] },
 ] as const;

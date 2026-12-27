@@ -24,7 +24,7 @@ import { canvasToPng, drawSlipStory, loadCrest } from "../utils/slipStory";
 
 /**
  * Match cards (owner, 26 Dec 2026): one card per game with every market in tabs. Picks on one card share one stake.
- * If any pick loses, the slip loses. Winners share the losing stakes (less 10%), each in proportion to stake times
+ * If any pick loses, the slip loses. Winners share the losing stakes (less the settlement fee), each in proportion to stake times
  * a weight that doubles with every extra pick (1, 2, 4 … 64). If nobody wins, every stake comes back.
  */
 export type CardAnswer = { label: string; questionIndex: number; yes: boolean };
@@ -162,6 +162,25 @@ function MatchCardView({ card }: { card: MatchCardSummary }) {
   );
 }
 
+/**
+ * A card contract's two fees in basis points, read from the contract (owner, 27 Dec 2026: testnet 1% and 10%,
+ * mainnet 2% and 5%). Until the read answers, testnet's values are assumed.
+ */
+function useCardFees(contract: string): { trading: bigint; settlement: bigint } {
+  const reads = useReadContracts({
+    contracts: [
+      { address: contract as Address, abi: matchCardsAbi, functionName: "TRADING_FEE_BPS" },
+      { address: contract as Address, abi: matchCardsAbi, functionName: "SETTLEMENT_FEE_BPS" },
+    ],
+    query: { staleTime: Infinity },
+  });
+  const trading = reads.data?.[0]?.result;
+  const settlement = reads.data?.[1]?.result;
+  return { trading: typeof trading === "bigint" ? trading : 100n, settlement: typeof settlement === "bigint" ? settlement : 1_000n };
+}
+
+const percentText = (bps: bigint) => `${Number(bps) / 100}%`;
+
 function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSummary; picks: CardPick[]; onRemove: (index: number) => void; onPlaced: () => void }) {
   const transaction = useSelectedTransactionContext();
   const { address, isConnected } = useAccount();
@@ -175,7 +194,8 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
   const [lastAction, setLastAction] = useState<"approve" | "place" | null>(null);
   let stake = 0n;
   try { stake = stakeText.trim() ? parseUnits(stakeText.trim(), decimals) : 0n; } catch { stake = 0n; }
-  const fee = stake > 0n ? (stake * 100n + 9_999n) / 10_000n : 0n;
+  const fees = useCardFees(card.contract);
+  const fee = stake > 0n ? (stake * fees.trading + 9_999n) / 10_000n : 0n;
   const due = stake + fee;
   const sameChain = transaction.isReady && chainId === card.chainId;
   const allowance = useReadContract({ address: token!, abi: feeTokenAbi, functionName: "allowance", args: [address!, contract], query: { enabled: Boolean(address && token) && sameChain, refetchInterval: 10_000 } });
@@ -236,7 +256,7 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
       </label>
       {stake > 0n && (
         <p className="mc-slip-note">
-          You pay {formatPrice(due, decimals)} {FEE_TOKEN_SYMBOL} (1% fee included, given back if the card is refunded). {sampleShare(picks.length)}
+          You pay {formatPrice(due, decimals)} {FEE_TOKEN_SYMBOL} ({percentText(fees.trading)} fee included, given back if the card is refunded). {sampleShare(picks.length)}
         </p>
       )}
       <button type="button" className="primary-button" onClick={place} disabled={busy || picks.length === 0}>{busy ? "Confirm in your wallet…" : "Place slip"}</button>
@@ -369,6 +389,7 @@ function CardActivity({ slips }: { slips: CardSlips }) {
 
 function CardRules({ card, questions }: { card: MatchCardSummary; questions: CardDetail["questions"] | null }) {
   const lock = new Date(card.lockTime);
+  const fees = useCardFees(card.contract);
   return (
     <section className="resolution-preview market-tab-panel" aria-label="Rules">
       <div className="market-detail-section-heading">
@@ -378,9 +399,9 @@ function CardRules({ card, questions }: { card: MatchCardSummary; questions: Car
       <ul className="mc-rules">
         <li>Pick up to 10 markets on this card and place one stake on them all.</li>
         <li>Every pick must win. If one loses, the whole slip loses. A market that ends void is dropped from your slip.</li>
-        <li>Winners share the losing stakes, less a 10% fee. Each share grows with your stake and doubles with every extra pick: ×1, ×2, ×4 up to ×64.</li>
+        <li>Winners share the losing stakes, less a {percentText(fees.settlement)} fee. Each share grows with your stake and doubles with every extra pick: ×1, ×2, ×4 up to ×64.</li>
         <li>If nobody wins, every stake comes back. If fewer than two wallets play, the card is refunded.</li>
-        <li>A 1% fee is added when you place a slip, and given back if the card is refunded.</li>
+        <li>A {percentText(fees.trading)} fee is added when you place a slip, and given back if the card is refunded.</li>
       </ul>
       <dl className="resolution-rule-facts">
         <div><dt>Closes</dt><dd>{Number.isNaN(lock.getTime()) ? "—" : lock.toLocaleString()}</dd></div>
