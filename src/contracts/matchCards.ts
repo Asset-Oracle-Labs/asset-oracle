@@ -1,3 +1,17 @@
+/**
+ * Match Cards on Asset Chain mainnet (27 Dec 2026, run 52101264344, fees 2% / 5%). On mainnet the site only shows and
+ * stakes on cards from this contract, whatever the server's list says.
+ */
+export const MAINNET_MATCH_CARDS = "0x54803aA3becB20c677FB20188eB9292032D3e914";
+
+/** Pure: whether a card from the server's list may be shown and staked on, on this network. */
+export function cardContractAllowed(network: { name: string; chainId: number }, card: { contract: string; chainId: number }): boolean {
+  if (card.chainId !== network.chainId) return false;
+  if (network.name === "testnet") return /^0x[0-9a-fA-F]{40}$/.test(card.contract);
+  if (network.name === "mainnet") return card.contract.toLowerCase() === MAINNET_MATCH_CARDS.toLowerCase();
+  return false;
+}
+
 /** AssetOracleMatchCards (owner, 26 Dec 2026): what the site calls. The address comes from the backend's card list. */
 export const matchCardsAbi = [
   { type: "function", name: "placeSlip", stateMutability: "nonpayable", inputs: [

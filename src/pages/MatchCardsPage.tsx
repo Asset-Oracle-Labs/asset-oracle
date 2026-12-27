@@ -14,7 +14,7 @@ import { API_BASE_URL } from "../config/env";
 import { NETWORK } from "../config/network";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { FEE_TOKEN_SYMBOL, feeTokenAbi } from "../contracts/assetOracle";
-import { matchCardsAbi } from "../contracts/matchCards";
+import { cardContractAllowed, matchCardsAbi } from "../contracts/matchCards";
 import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
@@ -38,12 +38,18 @@ type CardList = { enabled: boolean; contract?: string; chainId?: number; cards: 
 type CardDetail = MatchCardSummary & { questions: Array<{ index: number; text: string; group: number; suggested: string | null; verifyQuestionId: string | null }> };
 
 
-/** Open match cards from the backend (testnet only for now). Empty when match cards are off. */
+/**
+ * Open match cards from the backend. Empty when match cards are off. Testnet and, since 27 Dec 2026, mainnet; on
+ * mainnet only cards from the pinned contract are kept.
+ */
 export function useOpenMatchCards(enabled = true) {
   return useQuery({
     queryKey: ["match-cards", "open"],
-    queryFn: () => getJson<CardList>("/api/match-cards?status=open"),
-    enabled: enabled && NETWORK.isTestnet,
+    queryFn: async () => {
+      const list = await getJson<CardList>("/api/match-cards?status=open");
+      return { ...list, cards: (list.cards ?? []).filter((card) => cardContractAllowed(NETWORK, card)) };
+    },
+    enabled: enabled && (NETWORK.name === "testnet" || NETWORK.name === "mainnet"),
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
