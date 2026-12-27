@@ -8,7 +8,7 @@ import { useReadContracts } from "wagmi";
 import PoolMatchCard from "./PoolMatchCard";
 import { MatchCardSheet, useOpenMatchCards } from "../pages/MatchCardsPage";
 import { matchCardsAbi } from "../contracts/matchCards";
-import { railCards, withoutReplaced } from "../utils/matchCardSport";
+import { cardsSwitchedOn, railCards, withoutReplaced } from "../utils/matchCardSport";
 
 const EMPTY: Record<HomeRailTab, string> = {
   trending: "No market has a stake yet. The first prediction puts it here.",
@@ -39,8 +39,9 @@ export default function HomeMarketRail({ markets, liveMarketIds, settledMarketId
   const [tab, setTab] = useHomeViewState<HomeRailTab>("rail", "trending");
   // Match cards (owner, 27 Dec 2026): a game shows and opens the same way here as in Sports. While cards are on, its old
   // single markets leave Trending and Live, and the cards take their place (Trending: cards with a stake).
-  const cardList = useOpenMatchCards().data;
-  const cardsOn = cardList?.enabled === true;
+  const cardQuery = useOpenMatchCards();
+  const cardList = cardQuery.data;
+  const cardsOn = cardsSwitchedOn(cardQuery);
   const openCards = cardList?.cards ?? [];
   const pots = useReadContracts({
     contracts: openCards.map((card) => ({

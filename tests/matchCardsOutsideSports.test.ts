@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { railCards, withoutReplaced } from "../src/utils/matchCardSport.ts";
+import { cardsSwitchedOn, railCards, withoutReplaced } from "../src/utils/matchCardSport.ts";
 
 const oldGame = { id: "1", resolutionRule: { sourceId: "football-data" } };
 const nba = { id: "2", resolutionRule: { sourceId: "api-nba" } };
@@ -17,4 +17,11 @@ test("match cards go in Live, and in Trending once staked; never in the closed-m
   assert.deepEqual(railCards("live", cards, staked).map((c) => c.id), ["a", "b"]);
   assert.deepEqual(railCards("trending", cards, staked).map((c) => c.id), ["b"]);
   for (const tab of ["disputed", "refunded", "settled"]) assert.deepEqual(railCards(tab, cards, staked), []);
+});
+
+test("while the card list loads, cards count as on, so old game markets don't flash up", () => {
+  assert.equal(cardsSwitchedOn({ isPending: true, fetchStatus: "fetching" }), true);
+  assert.equal(cardsSwitchedOn({ isPending: true, fetchStatus: "idle" }), false, "a network with cards off never fetches");
+  assert.equal(cardsSwitchedOn({ data: { enabled: false }, isPending: false, fetchStatus: "idle" }), false);
+  assert.equal(cardsSwitchedOn({ data: { enabled: true }, isPending: false, fetchStatus: "idle" }), true);
 });
