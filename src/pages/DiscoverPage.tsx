@@ -3,7 +3,7 @@ import MarketCardRow from "../components/MarketCardRow";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import RangeMarketsSection from "../components/RangeMarketsSection";
 import { useOpenMatchCards } from "./MatchCardsPage";
-import { withoutReplaced } from "../utils/matchCardSport";
+import { cardsSwitchedOn, withoutReplaced } from "../utils/matchCardSport";
 import DiscoverOddsStrip from "../components/DiscoverOddsStrip";
 import DiscoverSpotlight from "../components/DiscoverSpotlight";
 import { MarketGridSkeleton } from "../components/Skeletons";
@@ -42,8 +42,9 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
   const motd = useMarketOfTheDay().data ?? null;
   // Match cards (owner, 27 Dec 2026): while they are on, the old single game markets leave Discover's live rows, odds
   // strip and spotlight, so a game only shows, and opens, as its card in the Sports row, as on Home.
-  const cardList = useOpenMatchCards().data;
-  const liveMarkets = withoutReplaced(markets, cardList?.enabled === true);
+  const cardQuery = useOpenMatchCards();
+  const cardList = cardQuery.data;
+  const liveMarkets = withoutReplaced(markets, cardsSwitchedOn(cardQuery));
   const categorySections = discoverSections(liveMarkets);
   // Sports stays listed while cards are open, even once its single markets have closed.
   const openCards = cardList?.cards.length ?? 0;

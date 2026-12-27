@@ -7,7 +7,7 @@ import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defa
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
-import { cardAsMarket, replacedByCards, sportTabOfCard } from "../utils/matchCardSport";
+import { cardsSwitchedOn, cardAsMarket, replacedByCards, sportTabOfCard } from "../utils/matchCardSport";
 import { isRangeLevel } from "../content/discover";
 import HomeMarketRail from "../components/HomeMarketRail";
 import MarketCardRow from "../components/MarketCardRow";
@@ -242,10 +242,11 @@ export default function HomePage({
       && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
     : [];
   // Match cards (owner, 26 Dec 2026): each card sits under its own sport tab, and a soccer card under its competition.
-  const cardList = useOpenMatchCards(category.key === "sports").data;
+  const cardQuery = useOpenMatchCards(category.key === "sports");
+  const cardList = cardQuery.data;
   const openCards = cardList?.cards ?? [];
   // While match cards are on, the old single game markets don't show in Sports at all (owner, 27 Dec 2026).
-  const hideReplaced = category.key === "sports" && cardList?.enabled === true;
+  const hideReplaced = category.key === "sports" && cardsSwitchedOn(cardQuery);
   // Range levels show only as their set, under Range and FX rate (owner's rule, 11 Dec 2026), never one by one here.
   const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))]
     .filter((market) => !(hideReplaced && replacedByCards(market)) && !isRangeLevel(market));

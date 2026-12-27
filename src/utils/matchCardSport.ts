@@ -67,3 +67,12 @@ export function railCards<T extends { id: string }>(tab: string, cards: readonly
   if (tab === "trending") return cards.filter(staked);
   return [];
 }
+
+/**
+ * Whether match cards are on (owner, 27 Dec 2026). While the card list is still loading it counts as on, so the old
+ * single game markets don't flash up in Trending, Live, Discover or Sports for a moment and then disappear.
+ */
+export function cardsSwitchedOn(query: { data?: { enabled: boolean }; isPending: boolean; fetchStatus: string }): boolean {
+  if (query.data) return query.data.enabled === true;
+  return query.isPending && query.fetchStatus === "fetching";
+}
