@@ -24,6 +24,13 @@ export function missingReadingText(sourceId: string): string {
   if (source === "rwapipe") {
     return "This source keeps no history, so the bot reads it live, within 45 minutes of the time. If it misses that, it uses its own stored readings from before and after the time (up to 12 hours away) when both show the same value. If they differ, the validators check the source by hand.";
   }
+  // African stocks (27 Dec 2026): the NGX All-Share keeps dated closes; other indices are read before the next session.
+  if (source === "ngnmarket") {
+    return "The bot reads the close this market is about from NGN Market. All-Share closes are dated, so they can be read late. Other NGX indices show only their latest value, so the bot reads them before the next trading session opens. If it misses that, the validators check the source by hand.";
+  }
+  if (source === "mansa") {
+    return "This source keeps no history, so the bot reads it live, within 50 minutes of the time, before the exchange opens. If it misses that, the validators check the source by hand.";
+  }
   if (LIVE_ONLY_SOURCES.has(source)) {
     return "This source keeps no history, so the bot reads it live, within 45 minutes of the time. If it misses that, the validators check the source by hand.";
   }
