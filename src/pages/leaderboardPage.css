@@ -17,13 +17,13 @@
 .board-columns span:not(:first-child) { text-align: right; }
 
 .board-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.board-row { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) 66px 84px; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #0b2a35; border: 1px solid #16485a; }
+.board-row { display: grid; grid-template-columns: 30px 32px minmax(0, 1fr) 66px 84px; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #0b2a35; border: 1px solid #16485a; }
 .board-row.is-you { background: #0f3a47; border: 1.5px solid #12d9f5; }
 .board-rank { text-align: center; font-weight: 700; color: #8da9b3; }
 .board-row.is-you .board-rank { color: #12d9f5; }
 .board-medal { width: 30px; display: inline-flex; align-items: center; justify-content: center; }
 .board-medal .medal-icon { display: block; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
-.board-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: inline-flex; }
+.board-avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: inline-flex; }
 .board-row.is-you .board-avatar { box-shadow: 0 0 0 2px var(--board-you-halo, #12d9f5); }
 .board-who { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .board-who strong { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -41,6 +41,6 @@
 
 @media (max-width: 420px) {
   .board-columns { grid-template-columns: minmax(0, 1fr) 62px 70px; }
-  .board-row { grid-template-columns: 26px 36px minmax(0, 1fr) 52px 70px; gap: 8px; padding: 11px 12px; }
-  .board-avatar { width: 36px; height: 36px; }
+  .board-row { grid-template-columns: 26px 32px minmax(0, 1fr) 52px 70px; gap: 8px; padding: 11px 12px; }
+  .board-avatar { width: 32px; height: 32px; }
 }
