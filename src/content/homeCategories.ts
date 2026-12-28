@@ -10,7 +10,7 @@
  * No "All" tab (owner, 22 Dec 2026): people pick a subcategory directly, and a category opens on its first tab.
  */
 import { isCommunityMarket } from "../utils/communityMarket";
-import { digitalAssetGroupOf, regionalGroupOf, sportOf, type SportKey } from "../utils/marketGroups";
+import { cultureTabOf, digitalAssetGroupOf, regionalGroupOf, sportOf, type CultureTab, type SportKey } from "../utils/marketGroups";
 
 export type HomeCategoryMarket = {
   question: string;
@@ -26,8 +26,9 @@ export type HomeCategoryMarket = {
  * page (`view`: Quick Rounds or the range markets).
  */
 export type HomeSubcategory =
-  | { key: string; label: string; icon?: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
-  | { key: string; label: string; icon?: string; view: "quick-rounds" | "range"; matches?: undefined };
+  // `soon`: a tab whose markets are not open yet shows a Soon badge and this line in place of "No live ... markets".
+  | { key: string; label: string; icon?: string; soon?: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
+  | { key: string; label: string; icon?: string; soon?: undefined; view: "quick-rounds" | "range"; matches?: undefined };
 
 /** Economics > FX rate: its markets, then the FX range sets (Home shows those below the cards). */
 export const FX_RATE_SUBCATEGORY_KEY = "fx-rate";
@@ -310,6 +311,11 @@ export function soccerCompetitionTabs(markets: readonly HomeCategoryMarket[]): H
     .map((item) => ({ key: item.key, label: item.label, matches: (market: HomeCategoryMarket) => soccerCompetitionOf(market) === item.key }));
 }
 
+/** A Culture tab (owner, 28 Dec 2026). */
+function cultureTab(key: CultureTab, label: string, soon?: string): HomeSubcategory {
+  return { key, label, ...(soon ? { soon } : {}), matches: (market) => cultureTabOf(market as Parameters<typeof cultureTabOf>[0]) === key };
+}
+
 /** A Sports tab: one game, with its picture in public/sports (Microsoft Fluent Emoji, MIT). */
 function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory {
   return { key, label, icon: `/sports/${key}.webp`, matches: (market) => sportOf(market as Parameters<typeof sportOf>[0]) === sport };
@@ -362,8 +368,15 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // Growth (owner, 22 Dec 2026): US GDP and the IMF growth outlooks, so no Economics market shows only under All.
     { key: "growth", label: "Growth", matches: isGrowthMarket },
   ] },
-  // Culture: Wikipedia page-view markets.
-  { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
+  // Culture is African culture (owner, 28 Dec 2026): Music, Awards, Nollywood & TV, Reality TV (Soon until BBNaija's
+  // next season) and Football stars. Daily Wikipedia head-to-heads, and validator-decided award winners.
+  { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [
+    cultureTab("music", "Music"),
+    cultureTab("awards", "Awards"),
+    cultureTab("screen", "Nollywood & TV"),
+    cultureTab("reality", "Reality TV", "BBNaija and Big Brother Mzansi markets open when their next seasons start."),
+    cultureTab("football", "Football stars"),
+  ] },
   // Weather (owner, 22 Dec 2026; Rain, Air and River replace Climate, 28 Dec 2026). Weather now also holds the
   // air, sea, river, wildfire and earthquake markets, which had no Home category before.
   { key: "weather", label: "Weather", matches: isWeatherMarket, subcategories: [
@@ -404,7 +417,7 @@ export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: rea
  * Older markets (owner, 22 Dec 2026): live markets of a kind Home's tabs no longer carry, such as the earlier Bitcoin,
  * Ethereum, Solana and gold price markets. No new ones of these are made; until they settle they show only on
  * Discover's other side. Pure: true when the market's categories all have tabs and none of those tabs covers it.
- * Range sets have their own Range and FX rate places, and a category without tabs (Culture, Community) shows
+ * Range sets have their own Range and FX rate places, and a category without tabs (Community) shows
  * everything it matches.
  */
 export function isOlderMarket(market: HomeCategoryMarket): boolean {

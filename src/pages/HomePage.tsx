@@ -115,6 +115,7 @@ function HomeSubcategoryStrip({ category, tabs, active, onSelect }: { category: 
         >
           {sub.icon && <img className="home-subcategory-icon" src={sub.icon} alt="" width="22" height="22" />}
           {sub.label}
+          {sub.soon && <span className="home-subcategory-soon">Soon</span>}
         </button>
       ))}
     </nav>
@@ -297,7 +298,7 @@ export default function HomePage({
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
         ) : inCategory.length === 0 && !showFxRange && cardsHere.length === 0 ? (
-          <div className="featured-market-placeholder" role="status"><strong>{`No live ${placeLabel} markets right now.`}</strong></div>
+          <div className="featured-market-placeholder" role="status"><strong>{sub?.soon ?? `No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
           // Sports markets live here (owner, 22 Dec 2026): each match as one card.
           <HomeSportsMarkets markets={inCategory} cards={cardsHere} onOpenMarket={onOpenMarket} />
