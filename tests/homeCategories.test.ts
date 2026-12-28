@@ -463,3 +463,19 @@ test("Economics: the fuller free set lands in its tabs (owner, 28 Dec 2026)", ()
   assert.deepEqual(under("unemployment"), set.slice(9, 12));
   assert.deepEqual(under("growth"), set.slice(12, 15));
 });
+
+test("Economics: the free extras land in their tabs (owner, 28 Dec 2026)", () => {
+  const set = [
+    rule("Will euro area inflation for March 2027 be higher than the month before? (Eurostat flash)", "Economics", "official-release"),
+    rule("Will UK inflation for December 2026 be higher than the month before? (ONS)", "Economics", "official-release"),
+    rule("Will the US 15-year mortgage rate for the week of 7 January 2027 be higher than 5.42%?", "Economics", "fred", { seriesId: "MORTGAGE15US" }),
+    rule("Will the UK unemployment rate for September to November 2026 be higher than the period before? (ONS)", "Economics", "official-release"),
+    rule("Will the UK economy grow in Q4 2026? (ONS first estimate)", "Economics", "official-release"),
+    rule("Will the US financial stress index for the week ending 1 January 2027 be higher than -0.24?", "Economics", "fred", { seriesId: "STLFSI4" }),
+  ];
+  const under = (sub: string) => marketsInHomeCategory(set, "economics", sub);
+  assert.deepEqual(under("inflation"), set.slice(0, 2));
+  assert.deepEqual(under("interest-rate"), [set[2]]);
+  assert.deepEqual(under("unemployment"), [set[3]]);
+  assert.deepEqual(under("growth"), set.slice(4, 6));
+});
