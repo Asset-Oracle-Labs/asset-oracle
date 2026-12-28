@@ -126,7 +126,7 @@ test("no category has an All tab; each opens on its first tab, and one without t
   assert.equal(defaultSubcategoryKey("rwa"), "stock");
   assert.equal(defaultSubcategoryKey("economics"), "inflation");
   assert.equal(defaultSubcategoryKey("weather"), "temperature");
-  assert.equal(defaultSubcategoryKey("culture"), null);
+  assert.equal(defaultSubcategoryKey("culture"), "music");
   // With the live markets: the first tab that has any, so an empty Inflation doesn't open Economics.
   const fx = { question: "Will 1 USD buy more than 1,384.26 NGN at the end of the year?", category: "Economics", resolutionRule: { sourceId: "exchangerate", query: {} } };
   assert.equal(defaultSubcategoryKey("economics", [fx]), "fx-rate");
@@ -478,6 +478,41 @@ test("Economics: the free extras land in their tabs (owner, 28 Dec 2026)", () =>
   assert.deepEqual(under("interest-rate"), [set[2]]);
   assert.deepEqual(under("unemployment"), [set[3]]);
   assert.deepEqual(under("growth"), set.slice(4, 6));
+});
+
+test("Culture is African culture in five tabs, Reality TV marked Soon (owner, 28 Dec 2026)", () => {
+  const culture = HOME_CATEGORIES.find((category) => category.key === "culture")!;
+  assert.deepEqual(culture.subcategories.map((sub) => sub.label), ["Music", "Awards", "Nollywood & TV", "Reality TV", "Football stars"]);
+  assert.ok(culture.subcategories.find((sub) => sub.key === "reality")?.soon);
+  const wiki = (article: string, versusArticle: string, cultureTab?: string) =>
+    ({ question: `${article} v ${versusArticle}`, category: "Regional", resolutionRule: { sourceId: "wikipedia", query: { article, versusArticle, ...(cultureTab ? { cultureTab } : {}) } } });
+  const grammy = { question: "Will Tems's “Big Daddy” win Best African Music Performance at the 2027 Grammys?", category: "Regional",
+    resolutionRule: { sourceId: "official-release", query: { cultureTab: "awards", officialUrl: "https://www.grammy.com/" } } };
+  const markets = [
+    wiki("Tems", "Ayra_Starr", "music"), wiki("Burna_Boy", "Davido"), wiki("Funke_Akindele", "Toyin_Abraham", "screen"),
+    wiki("Victor_Osimhen", "Mohamed_Salah"), wiki("Achraf_Hakimi", "Sadio_Mané", "football"), grammy,
+    wiki("Real_Madrid_CF", "FC_Barcelona"), { ...wiki("Bitcoin", ""), resolutionRule: { sourceId: "wikipedia", query: { article: "Bitcoin" } } },
+  ];
+  const tab = (key: string) => marketsInHomeCategory(markets, "culture", key).map((item) => item.question);
+  assert.deepEqual(tab("music"), ["Tems v Ayra_Starr", "Burna_Boy v Davido"]);
+  assert.deepEqual(tab("awards"), [grammy.question]);
+  assert.deepEqual(tab("screen"), ["Funke_Akindele v Toyin_Abraham"]);
+  assert.deepEqual(tab("reality"), []);
+  assert.deepEqual(tab("football"), ["Victor_Osimhen v Mohamed_Salah", "Achraf_Hakimi v Sadio_Mané"]);
+  // The Grammys markets are validator-decided but made by the platform, so they are not Community markets.
+  assert.equal(isCommunityMarket({ ...grammy, origin: "AUTOMATED" }), false);
+  // The old non-African page markets fit no tab: they wait on Discover's Older markets until they settle.
+  assert.equal(isOlderMarket(markets[6]), true);
+  assert.equal(isOlderMarket(markets[7]), true);
+  assert.equal(isOlderMarket(markets[0]), false);
+  // With no award market live, Culture still opens on the first tab that has one.
+  assert.equal(defaultSubcategoryKey("culture", [markets[2]]), "screen");
+});
+
+test("Reality TV shows its own line while it has no markets", () => {
+  const page = readFileSync("src/pages/HomePage.tsx", "utf8");
+  assert.match(page, /sub\?\.soon \?\? `No live \$\{placeLabel\} markets right now\.`/);
+  assert.match(page, /home-subcategory-soon/);
 });
 
 test("CoinMarketCap markets each show in one tab (owner, 28 Dec 2026)", () => {

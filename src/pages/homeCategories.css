@@ -97,6 +97,18 @@
 }
 
 /* Sports tabs carry a picture before the name (owner, 22 Dec 2026), on rounder chips like the reference. */
+/* Culture > Reality TV (owner, 28 Dec 2026): a tab whose markets open later. */
+.home-subcategory-soon {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #31B8FF;
+  color: #04101E;
+  font: 700 9px Inter, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .home-subcategory.has-icon {
   gap: 8px;
   min-height: 40px;

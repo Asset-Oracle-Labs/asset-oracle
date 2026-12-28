@@ -61,10 +61,31 @@ export function regionalGroupOf(market: Groupable): "weather" | "environment" | 
   const kind = String((market.resolutionRule?.query as { kind?: unknown } | null | undefined)?.kind ?? "");
   if (source === "open-meteo") return ["pm2_5", "wave_height", "river_discharge"].includes(kind) ? "environment" : "weather";
   if (source === "usgs" || source === "nasa-firms") return "earth";
-  if (source === "wikipedia") return "culture";
+  if (source === "wikipedia" || cultureTabOf(market) !== null) return "culture";
   if (source === "afriflux") return "apps";
   if (/\b(petrol|diesel|fuel|kerosene)\b/.test(text(market))) return "fuel";
   return "community";
+}
+
+/**
+ * Culture is African culture (owner, 28 Dec 2026), in five tabs: Music, Awards, Nollywood & TV, Reality TV and
+ * Football stars. A market names its tab in query.cultureTab; Wikipedia markets made before that field existed fall
+ * back on their page. The Bitcoin and Real Madrid v Barcelona page markets belong to no tab, so they wait on Discover's
+ * Older markets until they settle.
+ */
+export const CULTURE_TABS = ["music", "awards", "screen", "reality", "football"] as const;
+export type CultureTab = typeof CULTURE_TABS[number];
+const OLD_FOOTBALL_PAGES = new Set(["Victor_Osimhen", "Mohamed_Salah", "Africa_Cup_of_Nations"]);
+const OLD_NOT_AFRICAN_PAGES = new Set(["Bitcoin", "Real_Madrid_CF", "FC_Barcelona"]);
+
+export function cultureTabOf(market: Groupable): CultureTab | null {
+  const query = (market.resolutionRule?.query ?? {}) as { cultureTab?: unknown; article?: unknown; versusArticle?: unknown };
+  const tab = String(query.cultureTab ?? "");
+  if ((CULTURE_TABS as readonly string[]).includes(tab)) return tab as CultureTab;
+  if ((market.resolutionRule?.sourceId ?? "").trim().toLowerCase() !== "wikipedia") return null;
+  const pages = [query.article, query.versusArticle].map((page) => String(page ?? "")).filter(Boolean);
+  if (pages.some((page) => OLD_NOT_AFRICAN_PAGES.has(page))) return null;
+  return pages.some((page) => OLD_FOOTBALL_PAGES.has(page)) ? "football" : "music";
 }
 
 /** An Economics market's group: African exchange rates, other exchange rates, or US and global data. */
