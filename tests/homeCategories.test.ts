@@ -479,3 +479,29 @@ test("Economics: the free extras land in their tabs (owner, 28 Dec 2026)", () =>
   assert.deepEqual(under("unemployment"), [set[3]]);
   assert.deepEqual(under("growth"), set.slice(4, 6));
 });
+
+test("CoinMarketCap markets each show in one tab (owner, 28 Dec 2026)", () => {
+  const cmc = (category: string, sourceId: string, query: Record<string, unknown>, question: string) =>
+    ({ question, category, resolutionRule: { sourceId, query } });
+  const markets = [
+    cmc("RWA", "coinmarketcap-rwa", { rwaSlug: "tesla" }, "Will tokenised Tesla's total market value be above $1?"),
+    cmc("RWA", "coinmarketcap-rwa", { rwaSlug: "nvidia", versusRwaSlug: "apple" }, "Will tokenised Nvidia be worth more than tokenised Apple?"),
+    cmc("RWA", "coinmarketcap-rwa", { rwaSlug: "gold" }, "Will tokenised gold's total market value end the month above $1?"),
+    cmc("RWA", "coinmarketcap-rwa", { cmcCategory: "Tokenized Treasury Bonds (T-Bonds)" }, "Will tokenised Treasury bonds' total market value end the month above $1?"),
+    cmc("Digital Assets", "coinmarketcap", { span: "day" }, "Will the Crypto Fear and Greed Index be above 47?"),
+    cmc("Digital Assets", "coinmarketcap", { span: "week" }, "Will stablecoins' total market value be above $1?"),
+    cmc("Digital Assets", "coinmarketcap", { span: "week", cmcSlug: "bnb" }, "Will BNB be in the top 3 coins by market value?"),
+  ];
+  const placed = new Map<string, string[]>();
+  for (const category of HOME_CATEGORIES) {
+    // Quick Rounds and Range are views of their own, not lists of markets.
+    for (const sub of category.subcategories.filter((item) => "matches" in item && item.matches)) {
+      for (const item of marketsInHomeCategory(markets, category.key, sub.key)) {
+        placed.set(item.question, [...(placed.get(item.question) ?? []), `${category.key}/${sub.key}`]);
+      }
+    }
+  }
+  assert.deepEqual(markets.map((item) => placed.get(item.question)), [
+    ["rwa/stock"], ["rwa/stock"], ["rwa/commodities"], ["rwa/yield"], ["crypto/24h"], ["crypto/7d"], ["crypto/7d"],
+  ]);
+});
