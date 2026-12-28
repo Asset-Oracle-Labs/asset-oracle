@@ -34,6 +34,21 @@ const cases: Array<[Parameters<typeof brandLogoFor>[0], string]> = [
   [{ query: { cmcSlug: "ondo-short-term-us-government-bond-fund" } }, "ondo"],
   [{ query: { protocol: "ondo-finance" } }, "ondo"],
   [{ metric: "rwa_total_tvl", query: {} }, "defillama"],
+  [{ sourceId: "defillama", metric: "pool_apy", query: { poolId: "aa70268e-4b52-42bf-a116-608b370f9501" } }, "aave"],
+  [{ sourceId: "defillama", metric: "pool_apy", query: { poolId: "d8c4eff5-c8a9-46fc-a888-057c4c668e72" } }, "sky"],
+  [{ sourceId: "defillama", metric: "pool_apy", query: { poolId: "66985a81-9c51-46ca-9977-42b4fe7bc6df" } }, "ethena"],
+  [{ sourceId: "defillama", metric: "pool_apy", query: { poolId: "747c1d2a-c668-4682-b9f9-296708a3dd90" } }, "lido"],
+  [{ sourceId: "fred", query: { seriesId: "GASREGW" } }, "us-petrol"],
+  [{ sourceId: "ngnmarket", metric: "close", query: { stockIndex: "ASI" } }, "ngx"],
+  [{ sourceId: "ngnmarket", metric: "close", query: { stockIndex: "NGXPENSION" } }, "ngx"],
+  [{ sourceId: "ngnmarket", metric: "week_abs_change_pct", query: { stockIndex: "ASI" } }, "ngx"],
+  [{ sourceId: "mansa", query: { exchangeCode: "JSE", indexName: "All Share" } }, "jse"],
+  [{ sourceId: "mansa", query: { exchangeCode: "NSE", indexName: "All Share" } }, "nse-kenya"],
+  [{ sourceId: "mansa", query: { exchangeCode: "GSE", indexName: "GSE Composite" } }, "gse"],
+  [{ sourceId: "mansa", query: { exchangeCode: "EGX", indexName: "EGX 30" } }, "egx"],
+  [{ sourceId: "mansa", query: { exchangeCode: "BRVM", indexName: "BRVM Composite" } }, "brvm"],
+  [{ sourceId: "mansa", query: { exchangeCode: "JSE", ticker: "MTN" } }, "mtn"],
+  [{ sourceId: "mansa", query: { exchangeCode: "JSE", ticker: "NPN" } }, "jse"],
 ];
 
 test("each RWA asset and regional token gets its own logo", () => {
@@ -55,3 +70,4 @@ test("AssetClaw markets use the AssetClaw logo", () => {
   const rule = { sourceId: "assetclaw", metric: "nft_sales_7d", query: { chain: "assetchain", tokenSymbol: "CLAW", tokenAddress: "0x518673e084a25c0d2a186794f4da0f87543ac0e2" } };
   assert.equal(brandLogoFor(rule)?.url, "/logos/assetclaw.webp");
 });
+

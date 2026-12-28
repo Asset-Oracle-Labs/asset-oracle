@@ -95,6 +95,41 @@ const BY_PROTOCOL: Record<string, BrandLogo> = {
   "ondo-finance": logo("ondo", "Ondo Finance"),
 };
 
+/**
+ * RWA > Yield savings and staking rates read from DeFiLlama's yield pools (owner, 28 Dec 2026): each protocol's own
+ * mark as DeFiLlama shows it, matched by the pool the market reads.
+ */
+const BY_DEFILLAMA_POOL: Record<string, BrandLogo> = {
+  "aa70268e-4b52-42bf-a116-608b370f9501": logo("aave", "Aave"),
+  "d8c4eff5-c8a9-46fc-a888-057c4c668e72": logo("sky", "Sky"),
+  "66985a81-9c51-46ca-9977-42b4fe7bc6df": logo("ethena", "Ethena"),
+  "747c1d2a-c668-4682-b9f9-296708a3dd90": logo("lido", "Lido"),
+};
+
+/** RWA > Commodities fuel markets (owner, 28 Dec 2026): FRED's weekly US pump price series get a fuel-nozzle photo. */
+const BY_FRED_SERIES: Record<string, BrandLogo> = {
+  GASREGW: logo("us-petrol", "US petrol price"),
+  DGASUSGULF: logo("us-petrol", "US petrol price"),
+  GASDESW: logo("us-petrol", "US diesel price"),
+};
+
+/**
+ * RWA > African stocks (owner, 28 Dec 2026): each exchange's own logo. NGX indices read from NGN Market all show the
+ * Nigerian Exchange's mark; Mansa Markets indices show their exchange's logo, and a share shows its company's logo.
+ */
+const NGX_LOGO = logo("ngx", "Nigerian Exchange");
+const BY_MANSA_EXCHANGE: Record<string, BrandLogo> = {
+  JSE: logo("jse", "Johannesburg Stock Exchange"),
+  NSE: logo("nse-kenya", "Nairobi Securities Exchange"),
+  GSE: logo("gse", "Ghana Stock Exchange"),
+  EGX: logo("egx", "The Egyptian Exchange"),
+  BRVM: logo("brvm", "BRVM"),
+  NGX: NGX_LOGO,
+};
+const BY_MANSA_TICKER: Record<string, BrandLogo> = {
+  "JSE:MTN": logo("mtn", "MTN Group"),
+};
+
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** Asset Chain network markets: activity of tokens on the chain itself (transfers, supply), shown with Asset Chain's logo. */
@@ -109,9 +144,21 @@ export function brandLogoFor(rule: LogoRule): BrandLogo | null {
   if (text(rule?.sourceId).toLowerCase() === "assetchain" && ASSET_CHAIN_NETWORK_TOKENS.has(text(query.tokenAddress).toLowerCase())) {
     return logo("assetchain", "Asset Chain");
   }
-  if (text(rule?.sourceId).toLowerCase() === "afriflux") {
+  const source = text(rule?.sourceId).toLowerCase();
+  if (source === "afriflux") {
     return BY_AFRIFLUX_VENUE[text(query.venue).toLowerCase().replace(/[^a-z0-9]/g, "")] ?? null;
   }
+  if (source === "ngnmarket") return NGX_LOGO;
+  if (source === "mansa") {
+    const exchange = text(query.exchangeCode).toUpperCase();
+    const ticker = text(query.ticker).toUpperCase();
+    // A share without its own logo yet shows its exchange's.
+    return (ticker ? BY_MANSA_TICKER[`${exchange}:${ticker}`] : undefined) ?? BY_MANSA_EXCHANGE[exchange] ?? null;
+  }
+  const pool = BY_DEFILLAMA_POOL[text(query.poolId).toLowerCase()];
+  if (pool) return pool;
+  const series = BY_FRED_SERIES[text(query.seriesId).toUpperCase()];
+  if (series) return series;
   return (
     BY_FUND_SYMBOL[text(query.fundSymbol).toUpperCase()] ??
     BY_CMC_SLUG[text(query.cmcSlug).toLowerCase()] ??
