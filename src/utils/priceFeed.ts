@@ -9,8 +9,11 @@ import type { QuickAssetKey } from "../config/quickRoundsAssets";
 
 /** One minute of prices. `time` is the minute's start in Unix seconds. */
 export type Candle = { time: number; open: number; high: number; low: number; close: number };
-/** OKX: Pi Network's prices, which the browser reads through Asset Oracle's server (OKX, then Bitget or Kraken). */
-export type FeedSource = "Coinbase" | "Binance" | "OKX";
+/**
+ * OKX: Pi Network's prices, which the browser reads through Asset Oracle's server (OKX, then Bitget or Kraken).
+ * Result price: the price that settles the rounds, from Asset Oracle's server (see settleCandlesUrl).
+ */
+export type FeedSource = "Coinbase" | "Binance" | "OKX" | "Result price";
 
 /** Each coin's market on each exchange. Gold is PAX Gold (one token = one troy ounce), as in the rounds. */
 export const FEED_MARKETS: Record<QuickAssetKey, { coinbase: string; binance: string }> = {
@@ -54,6 +57,35 @@ export function chartSourcesFor(asset: QuickAssetKey): FeedSource[] {
 export function quickCandlesUrl(apiBase: string, asset: QuickAssetKey, step: number = 60, at?: number): string {
   const query = at === undefined ? `step=${step === 300 ? 300 : 60}` : `at=${Math.floor(at / 60) * 60}`;
   return `${apiBase.replace(/\/+$/, "")}/api/quick-rounds/candles?asset=${asset.toUpperCase()}&${query}`;
+}
+
+/**
+ * The chart's candles in the price that settles the rounds (owner's report, 28 Dec 2026: "some of the charts are not
+ * correct and don't tally with the result"). The chart used to draw one exchange, while mainnet settles on the middle of
+ * Coinbase, Binance and Kraken. Asset Oracle's server works out each minute by the bot's own rule for this network
+ * (mainnet: the middle of the three; testnet: Coinbase, Binance for a minute Coinbase has no candle; Pi: the middle of
+ * Kraken, OKX and Bitget), so the candle that ends when a round ends closes on that round's result price.
+ * Same shape as Binance's klines.
+ */
+export function settleCandlesUrl(apiBase: string, asset: QuickAssetKey, step: number = 60): string {
+  return `${apiBase.replace(/\/+$/, "")}/api/quick-rounds/candles/settle?asset=${asset.toUpperCase()}&step=${step === 300 ? 300 : 60}`;
+}
+
+/**
+ * Pure: the candles with each round's recorded price put in as the close of the candle that ends when that price was
+ * taken (`recorded`: Unix time of a 5-minute boundary → the price the contract recorded for it). Once a round is
+ * settled, the chart then shows exactly the price that decided it, whatever an exchange showed for that minute.
+ */
+export function withRecordedCloses(candles: Candle[], step: number, recorded: ReadonlyMap<number, number>): Candle[] {
+  if (recorded.size === 0) return candles;
+  let changed = false;
+  const out = candles.map((candle) => {
+    const price = recorded.get(candle.time + step);
+    if (!(price !== undefined && price > 0) || price === candle.close) return candle;
+    changed = true;
+    return { ...candle, close: price, high: Math.max(candle.high, price), low: Math.min(candle.low, price) };
+  });
+  return changed ? out : candles;
 }
 
 /** How many candles the chart shows: the last hour of 1-minute candles, or the last 5 hours of 5-minute ones. */

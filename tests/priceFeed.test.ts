@@ -119,3 +119,28 @@ test("each round's entry price comes from its recorded start price, with its pre
   assert.equal(entryLabel(entries[1]!, "04:05"), "Entry 04:05 · 1 UP · 1 DOWN · you");
   assert.equal(entryLabel(entries[0]!, "04:00"), "Entry 04:00 · 1 UP");
 });
+
+test("the chart reads the result price from Asset Oracle's server for every coin", async () => {
+  const { settleCandlesUrl } = await import("../src/utils/priceFeed.ts");
+  assert.equal(settleCandlesUrl("https://api.example.org/", "btc"), "https://api.example.org/api/quick-rounds/candles/settle?asset=BTC&step=60");
+  assert.equal(settleCandlesUrl("https://api.example.org", "gold", 300), "https://api.example.org/api/quick-rounds/candles/settle?asset=GOLD&step=300");
+});
+
+test("a settled round's candle closes on the price the contract recorded", async () => {
+  const { withRecordedCloses } = await import("../src/utils/priceFeed.ts");
+  const B = 1_800_000_000; // a 5-minute boundary
+  const candles = [
+    { time: B - 120, open: 100, high: 101, low: 99, close: 100.5 },
+    { time: B - 60, open: 100.5, high: 101, low: 100, close: 100.6 }, // ends at the boundary
+    { time: B, open: 100.6, high: 100.8, low: 100.4, close: 100.7 },
+  ];
+  const out = withRecordedCloses(candles, 60, new Map([[B, 101.4]]));
+  assert.deepEqual(out[1], { time: B - 60, open: 100.5, high: 101.4, low: 100, close: 101.4 });
+  assert.equal(out[0], candles[0]);
+  assert.equal(out[2], candles[2]);
+  // Nothing recorded, or the same price: the same list back.
+  assert.equal(withRecordedCloses(candles, 60, new Map()), candles);
+  assert.equal(withRecordedCloses(candles, 60, new Map([[B, 100.6]])), candles);
+  // Five-minute candles: the candle that opens at the round's start closes at its end.
+  assert.equal(withRecordedCloses([{ time: B - 300, open: 1, high: 2, low: 1, close: 1.5 }], 300, new Map([[B, 1.7]]))[0]!.close, 1.7);
+});
