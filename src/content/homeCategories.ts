@@ -192,9 +192,10 @@ export function isFxRateMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Economics tabs (owner, 22 Dec 2026). Exchange-rate markets are under FX rate.
- * Inflation: US CPI and producer prices (BLS), and Nigeria, Ghana, Kenya and South Africa (IMF, World Bank).
+ * Inflation: US CPI and producer prices (BLS, and from 28 Dec 2026 FRED), US inflation expectations (FRED), and
+ * Nigeria, Ghana, Kenya and South Africa (statistics offices, IMF, World Bank).
  */
-const INFLATION_SERIES = new Set(["cuur0000sa0", "cuur0000sa0l1e", "wpsfd4"]);
+const INFLATION_SERIES = new Set(["cuur0000sa0", "cuur0000sa0l1e", "wpsfd4", "cpiaucns", "cpilfens", "cpiaucsl", "cpilfesl", "ppifis", "t10yie", "t5yie"]);
 const INFLATION_INDICATORS = new Set(["pcpipch", "fp.cpi.totl.zg"]);
 function isInflationMarket(market: HomeCategoryMarket): boolean {
   if (INFLATION_SERIES.has(queryText(market, "seriesId")) || INFLATION_INDICATORS.has(queryText(market, "indicator"))) return true;
@@ -203,33 +204,44 @@ function isInflationMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Growth (owner, 22 Dec 2026): US GDP (FRED, advance estimate) and the IMF's growth outlooks for Nigeria, Ghana, Kenya
- * and South Africa.
+ * and South Africa. From 28 Dec 2026 also the Weekly Economic Index, US retail sales and factory output (FRED), and
+ * Nigeria and South Africa GDP (validators).
  */
-const GROWTH_SERIES = new Set(["a191rl1q225sbea"]);
+const GROWTH_SERIES = new Set(["a191rl1q225sbea", "wei", "rsafs", "indpro", "gdpnow"]);
 function isGrowthMarket(market: HomeCategoryMarket): boolean {
   if (GROWTH_SERIES.has(queryText(market, "seriesId")) || queryText(market, "indicator") === "ngdp_rpch") return true;
-  return /\b(gdp|economic growth|growth outlook)\b/.test(wordingOf(market));
+  return /\b(gdp|economic growth|growth outlook|economy grow|weekly economic index|retail sales|industrial (production|output)|factory output)\b/.test(wordingOf(market));
 }
 
-/** Interest rate: the Fed's rate (international) and central bank policy rates such as the CBN's (local). */
-const RATE_SERIES = new Set(["dfedtaru", "dfedtarl", "dff"]);
+/**
+ * Interest rate: the Fed's rate (international) and central bank policy rates such as the CBN's (local). From
+ * 28 Dec 2026 also the ECB, the Bank of England, Kenya and Ghana (validators), SOFR and the US 30-year mortgage rate.
+ */
+const RATE_SERIES = new Set(["dfedtaru", "dfedtarl", "dff", "sofr", "mortgage30us", "ecbdfr"]);
 function isInterestRateMarket(market: HomeCategoryMarket): boolean {
   if (RATE_SERIES.has(queryText(market, "seriesId"))) return true;
   if (isTreasuryMarket(market) || sourceOf(market) === "exchangerate") return false;
-  return /\b(interest rates?|policy rate|monetary policy|fed funds|federal funds|mpc|mpr|rate (cut|hike))\b/.test(wordingOf(market));
+  return /\b(interest rates?|policy rate|monetary policy|fed funds|federal funds|mpc|mpr|rate (cut|hike)|deposit facility rate|bank rate|central bank rate|mortgage rate|sofr|overnight lending rate)\b/.test(wordingOf(market));
 }
 
-/** Treasury: US Treasury yields (2-year and 10-year, FRED). */
-const TREASURY_SERIES = new Set(["dgs1mo", "dgs3mo", "dgs6mo", "dgs1", "dgs2", "dgs5", "dgs10", "dgs30"]);
+/**
+ * Treasury: US Treasury yields (3-month, 2-, 5-, 10- and 30-year, and the 10-year minus 2-year gap, FRED), and Kenya's
+ * and Nigeria's Treasury bill auctions (validators, 28 Dec 2026).
+ */
+const TREASURY_SERIES = new Set(["dgs1mo", "dgs3mo", "dgs6mo", "dgs1", "dgs2", "dgs5", "dgs10", "dgs30", "t10y2y"]);
 function isTreasuryMarket(market: HomeCategoryMarket): boolean {
   if (TREASURY_SERIES.has(queryText(market, "seriesId"))) return true;
-  return /\b(treasury yield|treasury bill|t-bill|bond yield)/.test(wordingOf(market));
+  return /\b(treasury yield|treasury bill|t-bill|bond yield|yield gap)/.test(wordingOf(market));
 }
 
-/** Unemployment: the US unemployment rate and payrolls (BLS), and any other unemployment or jobs market. */
+/**
+ * Unemployment: the US unemployment rate and payrolls (BLS, and from 28 Dec 2026 FRED), weekly jobless claims and job
+ * openings (FRED), South Africa's labour force survey (validators), and any other unemployment or jobs market.
+ */
+const UNEMPLOYMENT_SERIES = new Set(["lns14000000", "ces0000000001", "unrate", "payems", "icsa", "ccsa", "jtsjol"]);
 function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
-  if (["lns14000000", "ces0000000001"].includes(queryText(market, "seriesId"))) return true;
-  return /\b(unemployment|payrolls)\b/.test(wordingOf(market));
+  if (UNEMPLOYMENT_SERIES.has(queryText(market, "seriesId"))) return true;
+  return /\b(unemployment|payrolls|jobless claims|job openings|add more than [\d,.]+ thousand jobs)\b/.test(wordingOf(market));
 }
 
 /**

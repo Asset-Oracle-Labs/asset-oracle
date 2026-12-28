@@ -433,3 +433,29 @@ test("soccer markets get a tab for each competition, in the owner's order, and f
   assert.equal(weather.subcategories.find((tab) => tab.key === "fire")!.matches!(fire), true);
   assert.equal(weather.subcategories.find((tab) => tab.key === "climate")!.matches!(fire), false);
 });
+
+test("Economics: the fuller free set lands in its tabs (owner, 28 Dec 2026)", () => {
+  const set = [
+    rule("Will US inflation for December 2026 be above 2.75%?", "Economics", "fred", { seriesId: "CPIAUCNS", units: "pc1" }),
+    rule("Will US 10-year inflation expectations for Tue 5 Jan be higher than 2.31%?", "Economics", "fred", { seriesId: "T10YIE" }),
+    rule("Will Ghana's inflation for December 2026 be higher than the month before? (GSS)", "Economics", "official-release"),
+    rule("Will the ECB hold its deposit facility rate at its February 2027 meeting?", "Economics", "official-release"),
+    rule("Will the Bank of England hold Bank Rate at its February 2027 meeting?", "Economics", "official-release"),
+    rule("Will the US overnight lending rate (SOFR) for Tue 5 Jan be higher than 3.62%?", "Economics", "fred", { seriesId: "SOFR" }),
+    rule("Will the US 30-year mortgage rate for the week of 7 January 2027 be higher than 6.18%?", "Economics", "fred", { seriesId: "MORTGAGE30US" }),
+    rule("Will the US 10-year minus 2-year yield gap for Tue 5 Jan be above 0.62 points?", "Economics", "fred", { seriesId: "T10Y2Y" }),
+    rule("Will Kenya's 91-day Treasury bill rate rise at the 7 January 2027 auction?", "Economics", "official-release"),
+    rule("Will US first-time jobless claims for the week ending 2 January 2027 be higher than 214000?", "Economics", "fred", { seriesId: "ICSA" }),
+    rule("Will US employers add more than 64 thousand jobs in December 2026?", "Economics", "fred", { seriesId: "PAYEMS", units: "chg" }),
+    rule("Will US job openings for November 2026 be higher than 7146 thousand?", "Economics", "fred", { seriesId: "JTSJOL" }),
+    rule("Will the US Weekly Economic Index for the week ending 2 January 2027 be higher than 2.1?", "Economics", "fred", { seriesId: "WEI" }),
+    rule("Will US retail sales for December 2026 grow by more than 0.35% on the month?", "Economics", "fred", { seriesId: "RSAFS", units: "pch" }),
+    rule("Will South Africa's economy grow in Q4 2026? (Stats SA)", "Economics", "official-release"),
+  ];
+  const under = (sub: string) => marketsInHomeCategory(set, "economics", sub);
+  assert.deepEqual(under("inflation"), set.slice(0, 3));
+  assert.deepEqual(under("interest-rate"), set.slice(3, 7));
+  assert.deepEqual(under("treasury"), set.slice(7, 9));
+  assert.deepEqual(under("unemployment"), set.slice(9, 12));
+  assert.deepEqual(under("growth"), set.slice(12, 15));
+});
