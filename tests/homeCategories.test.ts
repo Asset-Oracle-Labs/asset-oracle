@@ -443,7 +443,7 @@ test("Economics: the fuller free set lands in its tabs (owner, 28 Dec 2026)", ()
     rule("Will the Bank of England hold Bank Rate at its February 2027 meeting?", "Economics", "official-release"),
     rule("Will the US overnight lending rate (SOFR) for Tue 5 Jan be higher than 3.62%?", "Economics", "fred", { seriesId: "SOFR" }),
     rule("Will the US 30-year mortgage rate for the week of 7 January 2027 be higher than 6.18%?", "Economics", "fred", { seriesId: "MORTGAGE30US" }),
-    rule("Will the gap between the US 10-year and 2-year Treasury yields for Tue 5 Jan be wider than 0.62 points?", "Economics", "fred", { seriesId: "T10Y2Y" }),
+    rule("Will the US 10-year minus 2-year yield gap for Tue 5 Jan be above 0.62 points?", "Economics", "fred", { seriesId: "T10Y2Y" }),
     rule("Will Kenya's 91-day Treasury bill rate rise at the 7 January 2027 auction?", "Economics", "official-release"),
     rule("Will US first-time jobless claims for the week ending 2 January 2027 be higher than 214000?", "Economics", "fred", { seriesId: "ICSA" }),
     rule("Will US employers add more than 64 thousand jobs in December 2026?", "Economics", "fred", { seriesId: "PAYEMS", units: "chg" }),

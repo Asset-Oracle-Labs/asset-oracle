@@ -210,7 +210,7 @@ function isInflationMarket(market: HomeCategoryMarket): boolean {
 const GROWTH_SERIES = new Set(["a191rl1q225sbea", "wei", "rsafs", "indpro", "gdpnow"]);
 function isGrowthMarket(market: HomeCategoryMarket): boolean {
   if (GROWTH_SERIES.has(queryText(market, "seriesId")) || queryText(market, "indicator") === "ngdp_rpch") return true;
-  return /\b(gdp|economic growth|growth outlook|economy grow|weekly economic index|retail sales|industrial production|factory output)\b/.test(wordingOf(market));
+  return /\b(gdp|economic growth|growth outlook|economy grow|weekly economic index|retail sales|industrial (production|output)|factory output)\b/.test(wordingOf(market));
 }
 
 /**
@@ -231,7 +231,7 @@ function isInterestRateMarket(market: HomeCategoryMarket): boolean {
 const TREASURY_SERIES = new Set(["dgs1mo", "dgs3mo", "dgs6mo", "dgs1", "dgs2", "dgs5", "dgs10", "dgs30", "t10y2y"]);
 function isTreasuryMarket(market: HomeCategoryMarket): boolean {
   if (TREASURY_SERIES.has(queryText(market, "seriesId"))) return true;
-  return /\b(treasury yield|treasury bill|t-bill|bond yield)/.test(wordingOf(market));
+  return /\b(treasury yield|treasury bill|t-bill|bond yield|yield gap)/.test(wordingOf(market));
 }
 
 /**
