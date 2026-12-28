@@ -3,7 +3,7 @@
 import type { Rule } from "./marketInsights";
 
 /** Sources with no history or timestamps: the bot must read them live, close to the observation time. */
-const LIVE_ONLY_SOURCES = new Set(["rwapipe", "coinmarketcap-rwa"]);
+const LIVE_ONLY_SOURCES = new Set(["rwapipe", "coinmarketcap-rwa", "coinmarketcap"]);
 
 /** Pure: what happens when the reading lands exactly on the market's line, or null for a yes/no source. */
 export function tieRuleText(rule: Pick<Rule, "comparison" | "targetValue" | "currency">): string | null {
