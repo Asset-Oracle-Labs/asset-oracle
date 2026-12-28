@@ -246,21 +246,26 @@ function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Weather tabs (owner, 22 Dec 2026). Open-Meteo temperature markets are Temperature and its sea-wave markets
- * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); rain, air quality and rivers are Climate; USGS
- * earthquakes are Earthquake; wildfires (NASA FIRMS) are Fire (owner, 24 Dec 2026).
+ * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); USGS earthquakes are Earthquake; wildfires (NASA FIRMS)
+ * are Fire (owner, 24 Dec 2026). Climate gave way to Rain, Air and River (owner, 28 Dec 2026): rain (precipitation),
+ * air quality (PM2.5) and river flow (river_discharge) each have their own tab.
  */
-type WeatherKind = "temperature" | "climate" | "earthquake" | "wave" | "fire";
+type WeatherKind = "temperature" | "rain" | "air" | "river" | "earthquake" | "wave" | "fire";
 function weatherKindOf(market: HomeCategoryMarket): WeatherKind | null {
   if (market.category !== "Regional") return null;
   const source = sourceOf(market);
   const kind = queryText(market, "kind");
   if (source === "usgs") return "earthquake";
-  // Fire (owner, 24 Dec 2026): wildfire markets (NASA FIRMS) have their own tab, out of Climate.
+  // Fire (owner, 24 Dec 2026): wildfire markets (NASA FIRMS) have their own tab.
   if (source === "nasa-firms") return "fire";
   if (source !== "open-meteo") return null;
-  if (kind.startsWith("temperature") || /\b(temperature|hotter|colder|heat)\b/.test(wordingOf(market)) && !kind) return "temperature";
-  if (kind.startsWith("wave") || /\bwaves?\b/.test(wordingOf(market)) && !kind) return "wave";
-  return "climate";
+  const wording = wordingOf(market);
+  if (kind.startsWith("temperature") || /\b(temperature|hotter|colder|heat)\b/.test(wording) && !kind) return "temperature";
+  if (kind.startsWith("wave") || /\bwaves?\b/.test(wording) && !kind) return "wave";
+  if (kind.startsWith("river") || /\b(river|discharge)\b/.test(wording) && !kind) return "river";
+  if (kind.startsWith("pm") || kind.includes("air") || /\b(pm2\.5|pm10|air quality)\b/.test(wording) && !kind) return "air";
+  // Rain (precipitation) and any other Open-Meteo market without a tab of its own.
+  return "rain";
 }
 const isWeatherMarket = (market: HomeCategoryMarket) => weatherKindOf(market) !== null;
 
@@ -359,11 +364,13 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
   ] },
   // Culture: Wikipedia page-view markets.
   { key: "culture", label: "Culture", matches: (market) => isRegionalGroup(market, "culture"), subcategories: [] },
-  // Weather (owner, 22 Dec 2026): Temperature, Climate, Earthquake and Wave. Weather now also holds the
+  // Weather (owner, 22 Dec 2026; Rain, Air and River replace Climate, 28 Dec 2026). Weather now also holds the
   // air, sea, river, wildfire and earthquake markets, which had no Home category before.
   { key: "weather", label: "Weather", matches: isWeatherMarket, subcategories: [
     { key: "temperature", label: "Temperature", matches: (market) => weatherKindOf(market) === "temperature" },
-    { key: "climate", label: "Climate", matches: (market) => weatherKindOf(market) === "climate" },
+    { key: "rain", label: "Rain", matches: (market) => weatherKindOf(market) === "rain" },
+    { key: "air", label: "Air", matches: (market) => weatherKindOf(market) === "air" },
+    { key: "river", label: "River", matches: (market) => weatherKindOf(market) === "river" },
     { key: "earthquake", label: "Earthquake", matches: (market) => weatherKindOf(market) === "earthquake" },
     { key: "wave", label: "Wave", matches: (market) => weatherKindOf(market) === "wave" },
     { key: "fire", label: "Fire", matches: (market) => weatherKindOf(market) === "fire" },

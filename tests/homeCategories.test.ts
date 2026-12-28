@@ -29,7 +29,7 @@ test("each Home category shows its own markets", () => {
   assert.deepEqual(labels("rwa"), ["RWA rwa-pipe"]);
   assert.deepEqual(labels("economics"), ["Economics fred"]);
   assert.deepEqual(labels("culture"), ["Regional wikipedia"]);
-  // Weather holds air quality too since 22 Dec 2026 (Climate tab).
+  // Weather holds air quality too since 22 Dec 2026 (its own Air tab since 28 Dec 2026).
   assert.deepEqual(labels("weather"), ["Regional open-meteo", "Regional open-meteo"]);
   assert.deepEqual(labels("community"), ["Regional human-validation"]);
 });
@@ -202,13 +202,14 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("Weather tabs: Temperature, Climate, Earthquake, Wave and Fire, with every wave market under Wave (owner, 22 and 24 Dec 2026)", () => {
+test("Weather tabs: Temperature, Rain, Air, River, Earthquake, Wave and Fire, with every wave market under Wave (owner, 22, 24 and 28 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Temperature", "Climate", "Earthquake", "Wave", "Fire"]);
+  assert.deepEqual(tabs, ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave", "Fire"]);
   const markets = [
     market("Regional", "open-meteo", { kind: "temperature_max" }),
     market("Regional", "open-meteo", { kind: "precipitation" }),
     market("Regional", "open-meteo", { kind: "pm2_5" }),
+    market("Regional", "open-meteo", { kind: "river_discharge" }),
     market("Regional", "open-meteo", { kind: "wave_height" }),
     market("Regional", "nasa-firms", { metric: "count" }),
     market("Regional", "usgs", { metric: "count" }),
@@ -217,8 +218,11 @@ test("Weather tabs: Temperature, Climate, Earthquake, Wave and Fire, with every 
   ];
   const under = (sub: string) => marketsInHomeCategory(markets, "weather", sub).map((item) => `${item.resolutionRule.sourceId}:${String(item.resolutionRule.query.kind ?? "")}`);
   assert.deepEqual(under("temperature"), ["open-meteo:temperature_max"]);
-  // The tab was Wind: no wind markets exist, so any that come later sit under Climate.
-  assert.deepEqual(under("climate"), ["open-meteo:precipitation", "open-meteo:pm2_5", "open-meteo:wind_speed_max"]);
+  // Climate gave way to Rain, Air and River (owner, 28 Dec 2026). No wind markets exist, so any that come later sit
+  // under Rain, with any other Open-Meteo market that has no tab of its own.
+  assert.deepEqual(under("rain"), ["open-meteo:precipitation", "open-meteo:wind_speed_max"]);
+  assert.deepEqual(under("air"), ["open-meteo:pm2_5"]);
+  assert.deepEqual(under("river"), ["open-meteo:river_discharge"]);
   assert.deepEqual(under("fire"), ["nasa-firms:"]);
   assert.deepEqual(under("earthquake"), ["usgs:"]);
   assert.deepEqual(under("wave"), ["open-meteo:wave_height"]);
@@ -428,10 +432,10 @@ test("soccer markets get a tab for each competition, in the owner's order, and f
   const tabs = soccerCompetitionTabs([match(undefined), match("Serie A"), match("Premier League"), match("Premier League")]);
   assert.deepEqual(tabs.map((tab) => tab.label), ["Premier League", "Serie A", "Other"]);
   const weather = HOME_CATEGORIES.find((item) => item.key === "weather")!;
-  assert.deepEqual(weather.subcategories.map((tab) => tab.label), ["Temperature", "Climate", "Earthquake", "Wave", "Fire"]);
+  assert.deepEqual(weather.subcategories.map((tab) => tab.label), ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave", "Fire"]);
   const fire = { id: "f", question: "Will Nigeria have more than 120 fires?", category: "Regional", resolutionRule: { sourceId: "nasa-firms", query: { country: "NGA" } } } as never;
   assert.equal(weather.subcategories.find((tab) => tab.key === "fire")!.matches!(fire), true);
-  assert.equal(weather.subcategories.find((tab) => tab.key === "climate")!.matches!(fire), false);
+  assert.equal(weather.subcategories.find((tab) => tab.key === "rain")!.matches!(fire), false);
 });
 
 test("Economics: the fuller free set lands in its tabs (owner, 28 Dec 2026)", () => {
