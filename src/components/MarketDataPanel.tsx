@@ -9,6 +9,7 @@ import {
 import { formatTiny } from "../utils/tinyNumber";
 import { nameInitials } from "../utils/initials";
 import { formatNumber } from "../utils/intlCache";
+import { rwaPanelLabels } from "../utils/rwaPanelLabels";
 import { wealthPanelOf } from "../utils/wealthPanel";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
@@ -178,7 +179,14 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   let subtitle = "";
   let format: (value: number) => string = plainNumber;
 
-  if (source === "coingecko") {
+  const rwaLabels = rwaPanelLabels(source, metric, query);
+  if (rwaLabels) {
+    // Yield rates, fuel prices and African stocks (owner, 28 Dec 2026): names and units in src/utils/rwaPanelLabels.ts.
+    tag = rwaLabels.tag;
+    title = rwaLabels.title;
+    subtitle = rwaLabels.subtitle;
+    if (rwaLabels.format) format = rwaLabels.format;
+  } else if (source === "coingecko") {
     const coinId = typeof query.coinId === "string" ? query.coinId : "";
     title ||= titleFromSlug(coinId) || "Digital asset";
     if (/market_cap/.test(metric)) {
