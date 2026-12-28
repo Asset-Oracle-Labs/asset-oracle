@@ -93,10 +93,14 @@ const wordingOf = (market: HomeCategoryMarket) => `${market.question} ${market.d
  * Stock: tokenised shares (xStocks on CoinGecko, CoinMarketCap's tokenized stocks): Nvidia, S&P 500, SpaceX, Nasdaq,
  * Apple, Tesla and Anthropic once there is one.
  */
+/** CoinMarketCap RWA slugs that are commodities (owner, 28 Dec 2026: tokenised gold under Commodities). */
+const CMC_COMMODITY_SLUGS = new Set(["gold", "silver"]);
 const STOCK_WORDS = /\b(nvidia|nvda|apple|aapl|tesla|tsla|spacex|spcx|s&p 500|spy|nasdaq|qqq|anthropic)/;
 function isStockMarket(market: HomeCategoryMarket): boolean {
   if (sourceOf(market) === "coingecko" && queryText(market, "coinId").includes("xstock")) return true;
-  if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "rwaSlug")) return true;
+  // CoinMarketCap's tokenised value of a stock across issuers, or one stock against another (owner, 28 Dec 2026).
+  // Gold and silver are commodities, not stocks.
+  if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "rwaSlug")) return !CMC_COMMODITY_SLUGS.has(queryText(market, "rwaSlug"));
   return !isYieldMarket(market) && STOCK_WORDS.test(wordingOf(market));
 }
 
@@ -151,6 +155,7 @@ function isCommodityMarket(market: HomeCategoryMarket): boolean {
   if (OIL_SERIES.has(queryText(market, "seriesId"))) return true;
   if (sourceOf(market) === "defillama" && metricOf(market) === "price") return true;
   if (sourceOf(market) === "coingecko" && ["pax-gold", "tether-gold", "kinesis-silver"].includes(queryText(market, "coinId"))) return true;
+  if (sourceOf(market) === "coinmarketcap-rwa") return CMC_COMMODITY_SLUGS.has(queryText(market, "rwaSlug"));
   return !isFuelMarket(market) && !isYieldMarket(market) && /\b(gold|paxg|xaut|silver|kag|crude|oil|wti|brent)\b/.test(wordingOf(market));
 }
 
@@ -162,7 +167,7 @@ function isCommodityMarket(market: HomeCategoryMarket): boolean {
 const YIELD_WORDS = /\b(buidl|benji|usdy|usyc|ousg|ondo|savings rate|staking rate|susde|susds)\b/;
 function isYieldMarket(market: HomeCategoryMarket): boolean {
   if (sourceOf(market) === "rwapipe") return true;
-  if (sourceOf(market) === "coinmarketcap-rwa" && queryText(market, "cmcSlug")) return true;
+  if (sourceOf(market) === "coinmarketcap-rwa" && (queryText(market, "cmcSlug") || queryText(market, "cmcCategory"))) return true;
   if (sourceOf(market) === "defillama" && metricOf(market) !== "price") return true;
   return YIELD_WORDS.test(wordingOf(market));
 }
@@ -177,6 +182,9 @@ export function isWealthMarket(market: HomeCategoryMarket): boolean {
 }
 
 /** Fintech: the stablecoin app markets (AfriFlux: money flowing into apps such as Spenda and Grey). */
+/** CoinMarketCap's crypto market figures (Fear and Greed, Altcoin Season, Bitcoin's share and the rest). */
+export const isCmcCryptoMarket = (market: HomeCategoryMarket) => market.category === "Digital Assets" && sourceOf(market) === "coinmarketcap";
+
 export const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
 /** RWA > Fintech: Home also shows its AfriFlux markets while they wait for a result. */
 export const FINTECH_SUBCATEGORY_KEY = "fintech";
@@ -321,14 +329,16 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     // "Range Markets" became "Range" (owner, 22 Dec 2026). FX range sets show under Economics > FX rate instead.
     { key: "range", label: "Range", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
-    { key: "24h", label: "24 hours", matches: (market) => !isRange(market) && !isNftMarket(market) && !isAssetChainTabMarket(market) && isCurrentTokenMarket(market)
+    // CoinMarketCap market figures (owner, 28 Dec 2026): daily ones here, weekly ones under 7 days.
+    { key: "24h", label: "24 hours", matches: (market) => isCmcCryptoMarket(market) ? queryText(market, "span") === "day"
+      : !isRange(market) && !isNftMarket(market) && !isAssetChainTabMarket(market) && isCurrentTokenMarket(market)
       && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "regional" },
     // Stablecoins: 7-day markets (owner, 22 Dec 2026).
-    { key: "7d", label: "7 days", matches: (market) => !isRange(market)
-      && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
+    { key: "7d", label: "7 days", matches: (market) => isCmcCryptoMarket(market) ? queryText(market, "span") === "week"
+      : !isRange(market) && digitalAssetGroupOf(market as Parameters<typeof digitalAssetGroupOf>[0]) === "stablecoin" },
     // AssetClaw's Genesis NFT sales. SHALOM and WNT are under 24 hours; the Pulse and whale trades under Asset Chain.
-    { key: "nft", label: "NFT", matches: isNftTabMarket },
-    { key: "asset-chain", label: "Asset Chain", matches: isAssetChainTabMarket },
+    { key: "nft", label: "NFT", matches: (market) => !isCmcCryptoMarket(market) && isNftTabMarket(market) },
+    { key: "asset-chain", label: "Asset Chain", matches: (market) => !isCmcCryptoMarket(market) && isAssetChainTabMarket(market) },
   ] },
   { key: "sports", label: "Sports", matches: (market) => market.category === "Sports", subcategories: [
     sportTab("soccer", "Soccer", "football"),
