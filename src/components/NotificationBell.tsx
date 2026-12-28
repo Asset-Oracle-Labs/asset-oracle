@@ -7,6 +7,7 @@ import { getAnnouncements, getWalletNotifications, getWalletSession, getWatchlis
 import { usePublicWalletRole } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
 import { feedItem, type BellItem as Item } from "../utils/bellItems";
+import { markSeen, parseSeen, unseenCount, type SeenState } from "../utils/bellSeen";
 import { MARKET_STATUS } from "../contracts/assetOracle";
 import type { Page } from "./Nav";
 
@@ -17,18 +18,21 @@ import type { Page } from "./Nav";
  * A refund says why under it (21 Dec 2026). Tapping an item tied to a market opens that market.
  * Two tabs (22 Dec 2026): Trades, which is everything above, and Announcements, which the owner posts from here.
  * Announcements show to everyone, with or without a wallet.
+ * Opening the bell clears its number (28 Dec 2026): everything in it then, and anything that comes in while it is open,
+ * counts as seen, and stays seen after a reload and in other tabs on this device (see utils/bellSeen.ts).
  */
 
 const SEEN_KEY = "asset-oracle:notifications-seen";
+const SEEN_AT_KEY = "asset-oracle:notifications-seen-at";
 
-function readSeen(): Set<string> {
-  try { return new Set(JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "[]") as string[]); } catch { return new Set(); }
+function readSeen(): SeenState {
+  try { return parseSeen(window.localStorage.getItem(SEEN_KEY), window.localStorage.getItem(SEEN_AT_KEY)); } catch { return parseSeen(null, null); }
 }
 
 export default function NotificationBell({ address, onNavigate, onOpenMarket }: { address?: string; onNavigate: (page: Page) => void; onOpenMarket: (marketId: number) => void }) {
   const account = useWalletAccount(address, Boolean(address));
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState<Set<string>>(readSeen);
+  const [seen, setSeen] = useState<SeenState>(readSeen);
   const wrapper = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"trades" | "announcements">("trades");
   const announcements = useQuery({ queryKey: ["announcements"], queryFn: getAnnouncements, refetchInterval: 300_000, retry: false });
@@ -62,7 +66,8 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
       } else if (closesIn > 0 && closesIn <= 3_600_000) {
         list.push({ key: `watch-closing:${item.marketId}`, title: "Followed market closes within the hour", detail: `${item.question} · crowd ${Math.round(item.yesPercent)}% YES`, page: "Markets", marketId: id });
       } else if (item.followedAtYesPercent !== null && Math.abs(item.yesPercent - item.followedAtYesPercent) >= 10) {
-        list.push({ key: `watch-odds:${item.marketId}:${Math.round(item.yesPercent)}`, title: `The crowd moved: ${Math.round(item.followedAtYesPercent)}% → ${Math.round(item.yesPercent)}% YES`, detail: item.question, page: "Markets", marketId: id });
+        // Keyed by 10-point step, so a market drifting a point or two doesn't come back as new each refresh.
+        list.push({ key: `watch-odds:${item.marketId}:${Math.round(item.yesPercent / 10) * 10}`, title: `The crowd moved: ${Math.round(item.followedAtYesPercent)}% → ${Math.round(item.yesPercent)}% YES`, detail: item.question, page: "Markets", marketId: id });
       }
     }
     if (!data) return list;
@@ -76,9 +81,33 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
     return list;
   }, [account.data, watch.data, feed.data]);
 
-  const tradeUnseen = items.filter((item) => !seen.has(item.key)).length;
-  const announcementUnseen = announcementItems.filter((item) => !seen.has(`announcement:${item.id}`)).length;
+  const announcementSeeables = useMemo(() => announcementItems.map((item) => ({ key: `announcement:${item.id}`, at: item.createdAt })), [announcementItems]);
+  const tradeUnseen = unseenCount(items, seen);
+  const announcementUnseen = unseenCount(announcementSeeables, seen);
   const unseen = tradeUnseen + announcementUnseen;
+
+  function markAllSeen() {
+    setSeen((current) => {
+      const next = markSeen(current, [...items, ...announcementSeeables], Date.now());
+      try {
+        window.localStorage.setItem(SEEN_KEY, JSON.stringify([...next.keys]));
+        window.localStorage.setItem(SEEN_AT_KEY, String(next.at));
+      } catch { /* ignore */ }
+      return next;
+    });
+  }
+
+  // While the bell is open, whatever arrives counts as seen too, so the number doesn't come back on close.
+  useEffect(() => {
+    if (open && unseen > 0) markAllSeen();
+  }, [open, unseen]);
+
+  // Opening the bell in another tab clears it here too.
+  useEffect(() => {
+    const sync = (event: StorageEvent) => { if (event.key === SEEN_KEY || event.key === SEEN_AT_KEY) setSeen(readSeen()); };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -90,12 +119,6 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
   }, [open]);
 
   if (!address && announcementItems.length === 0) return null;
-
-  function markAllSeen() {
-    const next = new Set([...seen, ...items.map((item) => item.key), ...announcementItems.map((item) => `announcement:${item.id}`)]);
-    setSeen(next);
-    try { window.localStorage.setItem(SEEN_KEY, JSON.stringify([...next].slice(-300))); } catch { /* ignore */ }
-  }
 
   return (
     <div className="notification-bell" ref={wrapper}>
