@@ -210,7 +210,7 @@ function isInflationMarket(market: HomeCategoryMarket): boolean {
 const GROWTH_SERIES = new Set(["a191rl1q225sbea", "wei", "rsafs", "indpro", "gdpnow"]);
 function isGrowthMarket(market: HomeCategoryMarket): boolean {
   if (GROWTH_SERIES.has(queryText(market, "seriesId")) || queryText(market, "indicator") === "ngdp_rpch") return true;
-  return /\b(gdp|economic growth|growth outlook|economy grow|weekly economic index|retail sales|industrial (production|output)|factory output)\b/.test(wordingOf(market));
+  return /\b(gdp|economic growth|growth outlook|economy grow|weekly economic index|retail sales|industrial (production|output)|factory output|financial stress)\b/.test(wordingOf(market));
 }
 
 /**
