@@ -11,7 +11,7 @@ import { API_BASE_URL } from "../config/env";
 import { friendlyError } from "../utils/friendlyError";
 import { quickRoundsAssets, type QuickAsset } from "../config/quickRoundsAssets";
 import { usePriceFeed } from "../hooks/usePriceFeed";
-import { CHART_MINUTES, chartSourcesFor, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries, TIMEFRAMES, type Timeframe } from "../utils/priceFeed";
+import { CHART_MINUTES, chartSourcesFor, contractPrice, dollars, entryLabel, parseBinanceCandles, parseCoinbaseCandles, priceMove, roundEntries, TIMEFRAMES, withRecordedCloses, type Timeframe } from "../utils/priceFeed";
 import "./QuickRoundsPanel.css";
 import { TestUsdcClaim } from "./TestUsdcClaim";
 import type { ChartBet, ChartEntry } from "./QuickRoundsChart";
@@ -377,13 +377,17 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   // ------------------------------------------------------------ on-chain reads
   // The round taking bets, the last 30 minutes of rounds (so running bets show even if the event lookup fails) and
   // every round in the wallet's history.
+  // Owner, 28 Dec 2026: results are recorded a few seconds after a round ends, so for the first 30 seconds after each
+  // round's end the rounds are read every 2 seconds and the result shows at once; otherwise at the usual pace.
+  const sinceRoundEnd = now - (betting - ROUND);
+  const resultWatch = (usual: number) => (sinceRoundEnd < 30 ? 2_000 : usual);
   const watched = useMemo(() => {
     const recent = Array.from({ length: 7 }, (_, i) => betting - ROUND * i);
     return [...new Set([...recent, ...myRounds])];
   }, [betting, myRounds]);
   const roundReads = useReadContracts({
     contracts: watched.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
-    query: { refetchInterval: 10_000 },
+    query: { refetchInterval: resultWatch(10_000) },
   });
   // The owner wallet runs the contract, so it does not bet.
   const ownerRead = useReadContracts({
@@ -399,7 +403,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       { address: contract, abi: quickAbi, functionName: "positionOf" as const, args: [BigInt(round), address], chainId: CONFIGURED_CHAIN_ID },
       { address: contract, abi: quickAbi, functionName: "claimableOf" as const, args: [BigInt(round), address], chainId: CONFIGURED_CHAIN_ID },
     ]) : [],
-    query: { enabled: Boolean(address), refetchInterval: 10_000 },
+    query: { enabled: Boolean(address), refetchInterval: resultWatch(10_000) },
   });
   const viewAt = (index: number): RoundView | null => {
     const r = roundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
@@ -483,7 +487,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   }, [betting]);
   const chartRoundReads = useReadContracts({
     contracts: chartRounds.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
-    query: { refetchInterval: 15_000 },
+    query: { refetchInterval: resultWatch(15_000) },
   });
   // Bet events are read for the chart's rounds, the round taking bets (wallets per side) and the last 16 finished rounds.
   const logRounds = useMemo(() => [...new Set([betting, ...chartRounds, ...pastRounds(betting, ROUND, RESULTS_SHOWN)])], [betting, chartRounds]);
@@ -509,16 +513,23 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     const prices = new Map<number, number>();
     const states = new Map<number, number>();
     const outcomes = new Map<number, RoundOutcome>();
+    // Every price the contract recorded, by the 5-minute boundary it was taken at (a round's start and its close).
+    const recorded = new Map<number, number>();
     chartRounds.forEach((round, index) => {
       const r = chartRoundReads.data?.[index]?.result as readonly [bigint, bigint, bigint, bigint, number, bigint, number, number] | undefined;
       if (!r) return;
       prices.set(round, contractPrice(r[3]));
+      if (r[3] > 0n) recorded.set(round, contractPrice(r[3]));
+      if (r[5] > 0n) recorded.set(round + ROUND, contractPrice(r[5]));
       states.set(round, r[7]);
       const outcome = roundOutcome(r[3], r[4], r[5], r[6]);
       if (outcome) outcomes.set(round, outcome);
     });
-    return { prices, states, outcomes };
+    return { prices, states, outcomes, recorded };
   }, [chartRounds, chartRoundReads.data]);
+  // The chart's candles, with each round's recorded price as the close of the candle that ends when it was taken, so a
+  // settled round's close on the chart is exactly the price that decided it.
+  const chartCandles = useMemo(() => withRecordedCloses(feed.candles, step, chartStates.recorded), [feed.candles, step, chartStates.recorded]);
   const entries = useMemo(() => roundEntries(roundBets, chartStates.prices, address), [roundBets, chartStates, address]);
   const chartEntries = useMemo<ChartEntry[]>(() => entries.map((entry) => {
     const state = chartStates.states.get(entry.round);
@@ -533,14 +544,14 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   const resultRounds = useMemo(() => pastRounds(betting, ROUND, RESULTS_SHOWN), [betting]);
   const resultReads = useReadContracts({
     contracts: resultRounds.map((round) => ({ address: contract, abi: quickAbi, functionName: "getRound" as const, args: [BigInt(round)], chainId: CONFIGURED_CHAIN_ID })),
-    query: { refetchInterval: 30_000 },
+    query: { refetchInterval: resultWatch(30_000) },
   });
   const resultViews = useMemo(() => new Map(resultRounds.map((round, index) => [round, readView(resultReads.data?.[index]?.result)] as const)), [resultRounds, resultReads.data]);
   const recentResults = resultRounds.flatMap((round) => {
     const view = resultViews.get(round);
     const recorded = view ? roundOutcome(view.startPrice, view.startSource, view.endPrice, view.endSource) : null;
     if (recorded) return [{ round, outcome: recorded, fromChart: false }];
-    const moved = exchangeOutcome(feed.candles, step, round);
+    const moved = exchangeOutcome(chartCandles, step, round);
     return moved ? [{ round, outcome: moved, fromChart: true }] : [];
   }).reverse();
   const tally = resultTally(recentResults.map(({ outcome }) => outcome));
@@ -849,13 +860,13 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
     const badge = state === S.BETTING ? { text: "Taking bets", cls: "is-betting" } : state === S.LIVE ? { text: "LIVE", cls: "is-live" } : { text: "Waiting for price", cls: "is-waiting" };
     const detail = state === S.BETTING ? `Betting closes in ${countdown(stake.round - now)}`
       : state === S.LIVE ? `Result in ${countdown(stake.round + ROUND - now)}`
-      : "Live time is over · the end price comes in about a minute";
+      : "Live time is over · the end price comes in a few seconds";
     // The player's own start price, the price now (moving), and the round's price that decides the result.
     const yours = yourStartPrice(startPrices, stake.round, myBets[String(stake.round)])?.price ?? null;
     const judged = contractPrice(stake.view?.startPrice ?? 0n);
     const sourceTitle = stake.view?.startSource ? `From ${sourceName(stake.view.startSource, asset.key)}` : undefined;
     const rows: [string, ReactNode][] = [["Your start price", yours !== null ? dollars(yours) : <span className="qr-muted">{feed.status === "error" ? "Not available" : "Finding it…"}</span>]];
-    if (state === S.AWAITING) rows.push(["Close price", <span className="qr-muted">Coming in about a minute</span>]);
+    if (state === S.AWAITING) rows.push(["Close price", <span className="qr-muted">Coming in a few seconds</span>]);
     else if (priceNow !== null) rows.push(["Price now", <>{dollars(priceNow)}{yours !== null ? <span className="qr-card-move">{moveText(yours, priceNow)}</span> : null}</>]);
     rows.push(["Judged from", state === S.BETTING || judged === 0
       ? <span className="qr-muted">Set at {clock(stake.round)}</span>
@@ -952,7 +963,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
         {roundPick === "live" && (
           <section className="qr-details qr-beat" aria-label={`Round ${clock(betting - ROUND)}, running now`}>
             <dl className="qr-beat-grid">
-              <div><dt>Price to beat</dt><dd>{liveStart > 0 ? dollars(liveStart) : <span className="qr-muted">Coming in about a minute</span>}</dd></div>
+              <div><dt>Price to beat</dt><dd>{liveStart > 0 ? dollars(liveStart) : <span className="qr-muted">Coming in a few seconds</span>}</dd></div>
               <div><dt>Price now</dt><dd className={winning?.side === "up" ? "qr-green" : winning?.side === "down" ? "qr-red" : ""}>{priceNow !== null ? dollars(priceNow) : "—"}</dd></div>
               <div><dt>Ends in</dt><dd>{countdown(betting - now)}</dd></div>
             </dl>
@@ -1061,7 +1072,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
           {feed.status === "error" && feed.candles.length === 0
             ? <p className="quick-round-note" role="status">The live price can't load right now. Betting still works.</p>
             : <Suspense fallback={<div className="qr-chart-canvas" />}>
-                <QuickRoundsChart candles={feed.candles} startPrice={liveStart > 0 && !liveEntry ? liveStart : null} entries={chartEntries}
+                <QuickRoundsChart candles={chartCandles} startPrice={liveStart > 0 && !liveEntry ? liveStart : null} entries={chartEntries}
                   label={`${asset.name} price, ${step === 300 ? "last 5 hours, 5-minute" : "last hour, 1-minute"} candles`}
                   step={step} bets={chartBets} closesIn={countdown(betting - now)} />
               </Suspense>}
@@ -1085,8 +1096,12 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             );
           })()}
           <p className="quick-round-note">
-            {step === 300 ? "5-minute" : "1-minute"} candles{feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
-            {asset.key === "pi"
+            {step === 300 ? "5-minute" : "1-minute"} candles{feed.source === "Result price" ? " of the price that settles the rounds" : feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
+            {feed.source === "Result price"
+              ? (asset.key === "pi" || !NETWORK.isTestnet
+                ? ` That is the middle price of ${asset.key === "pi" ? "Kraken, OKX and Bitget" : "Coinbase, Binance and Kraken"}, worked out the same way as each round's result, and a finished round's candle closes on its recorded price.`
+                : " That is Coinbase's price (Binance's for a minute Coinbase has none), the same as each round's result, and a finished round's candle closes on its recorded price.")
+              : asset.key === "pi"
               ? " Results use the middle price of Kraken, OKX and Bitget, so this chart can differ from it slightly."
               : !NETWORK.isTestnet
               ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
