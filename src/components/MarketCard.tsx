@@ -342,7 +342,7 @@ export default function MarketCard({ market, index: categoryIndex, mini = false,
       )}
       <h3>{market.question}</h3>
       {!mini && <p className="market-card-decided">{decidedByLine(market.resolutionRule?.sourceId)}</p>}
-      {!mini && removalLine(market.decidedAt) && <p className="market-card-decided market-card-removal">{removalLine(market.decidedAt)}</p>}
+      {!mini && removalLine(market.decidedAt, market.closesAt) && <p className="market-card-decided market-card-removal">{removalLine(market.decidedAt, market.closesAt)}</p>}
       {market.oddsYes !== null && market.oddsYes !== undefined && !settledMarketIds.has(market.id) && (
         <div className="market-card-odds" aria-label={`${market.oddsYes}% of the pool on YES, ${100 - market.oddsYes}% on NO`}>
           <div className="market-card-odds-labels">

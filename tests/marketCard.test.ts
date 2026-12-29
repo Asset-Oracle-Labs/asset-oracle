@@ -44,12 +44,15 @@ test("categoryLine adds the sport for sports markets", () => {
   assert.equal(categoryLine("RWA", null), "RWA");
 });
 
-test("removalLine counts down 30 days from the decision and is empty for running markets", () => {
+test("removalLine counts down 7 days from the close of a finished market and is empty for running markets", () => {
   const DAY = 86_400_000;
-  assert.equal(removalLine(null, NOW), null);
-  assert.equal(removalLine(NOW - 7 * DAY, NOW), "Leaves the site in 23 days (9 Dec)");
-  assert.equal(removalLine(NOW - 29 * DAY, NOW), "Leaves the site tomorrow (17 Nov)");
-  assert.equal(removalLine(NOW - 31 * DAY, NOW), "Leaving the site today");
+  const closed = (days: number) => new Date(NOW - days * DAY).toISOString();
+  assert.equal(removalLine(null, closed(2), NOW), null);
+  assert.equal(removalLine(NOW - DAY, closed(2), NOW), "Leaves the lists in 5 days (21 Nov)");
+  assert.equal(removalLine(NOW, closed(6), NOW), "Leaves the lists tomorrow (17 Nov)");
+  assert.equal(removalLine(NOW, closed(8), NOW), "Leaving the lists today");
+  // With no readable close time, it counts from the decision.
+  assert.equal(removalLine(NOW - 2 * DAY, null, NOW), "Leaves the lists in 5 days (21 Nov)");
 });
 
 test("card looks: Prism for picture banners, Teal-to-amber for Economics, Vault for RWA (owner, 22 Dec 2026)", async () => {

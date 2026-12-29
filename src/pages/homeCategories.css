@@ -162,6 +162,14 @@
   display: none;
 }
 
+/* The short note under the Settled and Refunded tabs (owner, 29 Dec 2026). */
+.home-rail-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
 .home-rail-tab {
   display: inline-flex;
   flex: none;

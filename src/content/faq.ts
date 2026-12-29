@@ -56,7 +56,7 @@ export function faqItems(network: { isTestnet: boolean; feeTokenSymbol: string }
     {
       question: "How long do settled markets stay on the site?",
       section: "Markets and predicting",
-      answer: "30 days after a market is decided, it leaves the site's market lists; each settled card shows the date. Winnings and refunds are normally sent automatically (you can also claim them yourself), and your positions stay in your Portfolio, read from the chain. The on-chain record stays on the blockchain for good.",
+      answer: "A settled or refunded market leaves the market lists 7 days after it closes; each card shows the date. Its own page and validator proof stay open for 30 days after it is decided, then it leaves the site. Winnings and refunds are normally sent automatically (you can also claim them yourself), and your positions stay in your Portfolio, read from the chain. The on-chain record stays on the blockchain for good.",
     },
     {
       question: "What is Asset Chain?",
