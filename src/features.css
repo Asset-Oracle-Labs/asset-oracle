@@ -215,3 +215,29 @@
 .notification-announcement-form { display: grid; gap: 8px; margin-top: 10px; }
 .notification-announcement-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .notification-announcement-form input, .notification-announcement-form textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font: inherit; }
+
+/* Market page: the market ID, creation transaction and contract status in one fold at the bottom (tester feedback,
+   29 Dec 2026). Colours come from the page. */
+.market-onchain-details {
+  margin: 18px 0 8px;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 14px;
+  padding: 0 16px;
+}
+
+.market-onchain-details > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.market-onchain-details[open] {
+  padding-bottom: 16px;
+}
+
+.market-onchain-details[open] > summary {
+  margin-bottom: 8px;
+}
