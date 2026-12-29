@@ -28,5 +28,6 @@ export const matchCardsAbi = [
     { name: "heldTradingFee", type: "uint256" }, { name: "wallets", type: "uint256" }] }] },
   { type: "function", name: "TRADING_FEE_BPS", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "SETTLEMENT_FEE_BPS", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "verify", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
   { type: "function", name: "payoutOf", stateMutability: "view", inputs: [{ name: "slipId", type: "uint256" }], outputs: [{ type: "uint256" }] },
 ] as const;

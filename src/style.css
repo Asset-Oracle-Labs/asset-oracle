@@ -10095,6 +10095,16 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .validator-vote-all-list label { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
 .validator-vote-all-list input { margin-top: 3px; }
 .validator-vote-all-list a { white-space: nowrap; }
+/* Match cards on Verify (owner, 29 Dec 2026): one card per match; its options scroll inside the card when the list is long. */
+.match-card-vote-options { display: grid; gap: 6px; margin: 12px 0 14px; padding: 0 4px 0 0; list-style: none; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
+.match-card-vote-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.match-card-vote-option { min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
+.match-card-vote-result { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.match-card-vote-result strong { color: var(--highlight); }
+.match-card-vote-result em { color: var(--muted); font-style: normal; }
+.match-card-vote-result select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+.match-card-vote-options li > .disabled-note { grid-column: 1 / -1; font-size: 12px; }
+@media (max-width: 480px) { .match-card-vote-options li { grid-template-columns: minmax(0, 1fr); } }
 
 /* Any open dialog or opened card (aria-modal): the page behind it doesn't scroll, and scrolling inside the dialog
    never carries on into the page. MatchPicks also locks the page from script for older browsers. */

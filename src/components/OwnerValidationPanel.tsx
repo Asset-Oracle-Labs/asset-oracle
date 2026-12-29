@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useReadContract, useReadContracts } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
 import type { Address } from "viem";
 import { RefreshCw, ShieldCheck } from "lucide-react";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
@@ -12,6 +13,8 @@ import { VERIFY_DISPUTE_TIMEOUT_SECONDS, VERIFY_VOTING_PERIOD_SECONDS, assetOrac
 import { shortAddress } from "../utils/ownerHandover";
 import { LATE_STAGE_LABEL, lateFor, lateMarkets, splitValidationRows, validationStage, type LateRow, type ValidationMarket, type ValidationQuestion, type ValidationRow } from "../utils/ownerValidation";
 import { shortTinyInText } from "../utils/tinyNumber";
+import { getMarketResolutionVerification } from "../markets/marketApi";
+import { votingReadiness, type VotingReadiness } from "../utils/votingReadiness";
 
 /**
  * Admin › Validation (owner only, read only): what the Verify validators are working on, without any vote buttons.
@@ -122,6 +125,39 @@ export default function OwnerValidationPanel({ address, authenticate }: {
 
   const shownRows = page === "disputes" ? disputes : page === "late" ? late.flatMap((item) => (item.row ? [item.row] : [])) : votes;
 
+  // Owner, 29 Dec 2026: whether validators can vote on each market yet, worked out exactly as their own page does, so a
+  // market that shows here as waiting for votes but is not open to them says so, with when it opens.
+  const votingRows = votes.filter((row) => row.stage === "voting");
+  const evidence = useQuery({
+    queryKey: ["owner-validation-readiness", chain.chainId, votingRows.map((row) => row.market.id.toString()).join(",")],
+    queryFn: async () => {
+      const found: Record<string, { hasEvidence: boolean; dueMs: number | null }> = {};
+      await Promise.all(votingRows.map(async (row) => {
+        const id = row.market.id.toString();
+        try {
+          const result = await getMarketResolutionVerification(id, chain.manager, chain.chainId);
+          const due = result.expectedResultBy ? Date.parse(result.expectedResultBy) : NaN;
+          found[id] = { hasEvidence: Boolean(result.verification), dueMs: Number.isFinite(due) ? due : null };
+        } catch { /* unknown: shown without a readiness line */ }
+      }));
+      return found;
+    },
+    enabled: page === "votes" && votingRows.length > 0,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+  const readinessOf = (row: ValidationRow): VotingReadiness | null => {
+    if (row.stage !== "voting") return null;
+    const found = evidence.data?.[row.market.id.toString()];
+    return found ? votingReadiness({ closeTimeMs: Number(row.market.closeTime) * 1000, hasEvidence: found.hasEvidence, resultDueMs: found.dueMs }) : null;
+  };
+  const readinessCounts = votingRows.reduce((counts, row) => {
+    const ready = readinessOf(row);
+    if (ready?.state === "open") counts.open++;
+    else if (ready) counts.notYet++;
+    return counts;
+  }, { open: 0, notYet: 0 });
+
   // Which seats have voted in the round now running (the dispute round for a disputed market).
   const asked = shownRows.filter((row) => row.question && (row.stage === "voting" || row.stage === "disputed"));
   const votedReads = useReadContracts({
@@ -174,7 +210,12 @@ export default function OwnerValidationPanel({ address, authenticate }: {
     const count = voters ? `${voters.length} of ${SEATS} voted` : "Counting votes…";
     if (row.stage === "not-asked") return "Not sent to Verify yet: the bot sends it after close.";
     if (!q) return count;
-    if (row.stage === "voting") return `${count} · ${VOTES_TO_DECIDE} matching votes decide · voting ends ${when((Number(q.askedAt) + VERIFY_VOTING_PERIOD_SECONDS) * 1000)}`;
+    if (row.stage === "voting") {
+      const ready = readinessOf(row);
+      if (ready?.state === "result-not-out") return `Not open for voting yet · the result is due ${when(ready.opensAt)}, and validators can vote from then`;
+      if (ready?.state === "awaiting-evidence") return `Not open for voting yet · waiting for the bot's evidence; validators check it by hand from ${when(ready.byHandFrom)} if none arrives`;
+      return `${ready ? "Open for voting · " : ""}${count} · ${VOTES_TO_DECIDE} matching votes decide · voting ends ${when((Number(q.askedAt) + VERIFY_VOTING_PERIOD_SECONDS) * 1000)}`;
+    }
     if (row.stage === "proposed") return `${VOTES_TO_DECIDE} of ${SEATS} agreed on ${OUTCOME[q.outcome] ?? "?"} · challenge window ends ${when(Number(q.proposedAt + q.challengePeriod) * 1000)}`;
     if (row.stage === "decided") return `Decided ${OUTCOME[q.outcome] ?? "?"} · waiting to be settled`;
     if (q.status === 4) return `Dispute decided ${OUTCOME[q.outcome] ?? "?"} · waiting to be settled`;
@@ -214,10 +255,15 @@ export default function OwnerValidationPanel({ address, authenticate }: {
           <p>{page === "disputes" ? `No market on ${chain.name} is waiting for a dispute to be decided.` : `No market on ${chain.name} that closed in the last 7 days is waiting for its result.`}</p>
         </div>
         : <div className="validator-market-list">
+          {page === "votes" && votingRows.length > 0 && evidence.data && <p className="validator-vote-count" role="status">
+            {readinessCounts.open} open for voting now · {readinessCounts.notYet} not open for voting yet
+          </p>}
           {shownRows.map((row) => {
             const voters = votersOf(row);
+            const ready = readinessOf(row);
             return <article key={row.market.id.toString()} className="validator-market-card">
-              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{row.market.id.toString()}</strong></div>
+              <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{row.market.id.toString()}</strong>
+                {ready && <span className="validator-status-pill">{ready.state === "open" ? "Open for voting" : "Not open for voting yet"}</span>}</div>
               <h3>{shortTinyInText(row.market.question)}</h3>
               <p className="market-description">Closed {when(Number(row.market.closeTime) * 1000)}</p>
               <p className="validator-vote-count">{statusLine(row)}</p>
