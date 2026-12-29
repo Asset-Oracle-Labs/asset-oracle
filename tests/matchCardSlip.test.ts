@@ -47,3 +47,13 @@ test("a placed slip's picks are read back from its masks", () => {
     { market: "Market 10", pick: "Yes" },
   ]);
 });
+
+test("a slip's own page address carries only the card and slip numbers, and reads back", async () => {
+  const { parseSlipLink, slipLinkPath } = await import("../src/utils/matchCardSlip.ts");
+  assert.equal(slipLinkPath("42", 7n), "/match-cards/slip/42/7");
+  assert.deepEqual(parseSlipLink("/match-cards/slip/42/7"), { cardKey: "42", slipId: 7n });
+  assert.deepEqual(parseSlipLink("/match-cards/slip/42/7/"), { cardKey: "42", slipId: 7n });
+  for (const other of ["/match-cards", "/match-cards/slip/42", "/match-cards/slip/abc/7", "/match-cards/slip/42/7/x", "/match-cards/slip/42/0x7", "/markets/42"]) {
+    assert.equal(parseSlipLink(other), null, other);
+  }
+});
