@@ -40,6 +40,15 @@ test("RWA Pipe funds and official releases name the fund and say what makes YES"
   const official = sourcePanelLabels("official-release", "market-outcome", { officialUrl: "https://www.knbs.or.ke/release-calendar/" });
   assert.equal(official?.subtitle, "knbs.or.ke");
   assert.deepEqual(official?.headline, { label: "Answer", value: "Yes or no" });
+  assert.equal(official?.tag, "RELEASE");
+});
+
+test("the PAX Gold price card names the token, not 'RWA'", () => {
+  const paxg = sourcePanelLabels("defillama", "price", { chain: "ethereum", tokenAddress: "0x45804880De22913dAFE09f4980848ECE6EcbAf78" });
+  assert.equal(paxg?.title, "PAX Gold");
+  assert.equal(paxg?.format?.(3587.2), "$3,587");
+  assert.equal(sourcePanelLabels("defillama", "price", { tokenAddress: "0xabc" }), null);
+  assert.equal(sourcePanelLabels("defillama", "pool_apy", {}), null);
 });
 
 test("other sources are left to their own labels", () => {

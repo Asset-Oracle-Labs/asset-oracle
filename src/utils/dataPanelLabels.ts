@@ -75,6 +75,12 @@ const FUNDS: Record<string, string> = {
   BUIDL: "BlackRock BUIDL", BENJI: "Franklin BENJI", USYC: "Circle USYC", USDY: "Ondo USDY", OUSG: "Ondo OUSG",
 };
 
+/** DeFiLlama token prices, by lower-case contract address: the token's name in place of a bare "RWA". */
+const DEFILLAMA_TOKENS: Record<string, string> = {
+  "0x45804880de22913dafe09f4980848ece6ecbaf78": "PAX Gold",
+};
+const price = (value: number) => `$${formatNumber(value, "en-US", { maximumFractionDigits: value >= 1000 ? 0 : 2 })}`;
+
 export function sourcePanelLabels(source: string, metric: string, query: Record<string, unknown>): SourcePanelLabels | null {
   if (source === "coinmarketcap") {
     const coin = name(COINS, text(query.cmcSlug));
@@ -114,10 +120,14 @@ export function sourcePanelLabels(source: string, metric: string, query: Record<
     if (metric === "apy") return { tag: "YIELD", title: fund, subtitle: "Fund yield · yearly", format: percent(2) };
     return { tag: "FUND VALUE", title: fund, subtitle: "Total value · all chains", format: bigUsd };
   }
+  if (source === "defillama" && metric === "price") {
+    const token = DEFILLAMA_TOKENS[text(query.tokenAddress).toLowerCase()];
+    return token ? { tag: "PRICE", title: token, subtitle: "Token price in US dollars", format: price } : null;
+  }
   if (source === "official-release") {
     let host = "";
     try { host = new URL(text(query.officialUrl)).hostname.replace(/^www\./, ""); } catch { /* no address */ }
-    return { tag: "OFFICIAL", title: "Official release", subtitle: host || "Published figure", headline: { label: "Answer", value: "Yes or no" } };
+    return { tag: "RELEASE", title: "Official release", subtitle: host || "Published figure", headline: { label: "Answer", value: "Yes or no" } };
   }
   return null;
 }
