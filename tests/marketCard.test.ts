@@ -51,6 +51,9 @@ test("removalLine counts down 7 days from the close of a finished market and is 
   assert.equal(removalLine(NOW - DAY, closed(2), NOW), "Leaves the lists in 5 days (21 Nov)");
   assert.equal(removalLine(NOW, closed(6), NOW), "Leaves the lists tomorrow (17 Nov)");
   assert.equal(removalLine(NOW, closed(8), NOW), "Leaving the lists today");
+  // Calendar days: leaving later today says today, leaving early tomorrow says tomorrow.
+  assert.equal(removalLine(NOW, new Date(NOW - 7 * DAY + 6 * 3_600_000).toISOString(), NOW), "Leaving the lists today");
+  assert.equal(removalLine(NOW, new Date(NOW - 6 * DAY - 6 * 3_600_000).toISOString(), NOW), "Leaves the lists tomorrow (17 Nov)");
   // With no readable close time, it counts from the decision.
   assert.equal(removalLine(NOW - 2 * DAY, null, NOW), "Leaves the lists in 5 days (21 Nov)");
 });
