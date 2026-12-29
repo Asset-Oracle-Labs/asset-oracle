@@ -17,6 +17,8 @@ const isRange = (market: HomeCategoryMarket) => String(market.resolutionRule?.qu
 export function statsCategoryOf(market: (HomeCategoryMarket & { community?: boolean }) | null): { key: StatsCategory["key"]; sub: string | null } {
   if (!market) return { key: "other", sub: null };
   if (market.community) return { key: "community", sub: null };
+  // Past AfriFlux results still count under RWA, though its Fintech tab left Home on 29 Dec 2026.
+  if (String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase() === "afriflux") return { key: "rwa", sub: null };
   const category = HOME_CATEGORIES.find((item) => item.key !== "community" && item.matches(market));
   if (!category) return { key: "other", sub: null };
   const sub = category.subcategories.find((item) => (item.view === "range" ? isRange(market) : item.matches ? item.matches(market) : false));

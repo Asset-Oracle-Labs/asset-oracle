@@ -71,11 +71,16 @@ const FRED: Record<string, { title: string; tag: string; subtitle: string; forma
   VIXCLS: { title: "VIX Volatility Index", tag: "VOLATILITY", subtitle: "Daily close", format: plain(2) },
   DCOILWTICO: { title: "WTI Crude Oil", tag: "OIL PRICE", subtitle: "Per barrel · daily", format: (value) => `$${value.toFixed(2)}` },
   DCOILBRENTEU: { title: "Brent Crude Oil", tag: "OIL PRICE", subtitle: "Per barrel · daily", format: (value) => `$${value.toFixed(2)}` },
+  // RWA > Real estate (owner, 29 Dec 2026).
+  CSUSHPINSA: { title: "US Home Prices", tag: "HOME PRICES", subtitle: "Case-Shiller · change from a year earlier · monthly", format: percent(1) },
+  HOUST: { title: "US Housing Starts", tag: "HOUSING", subtitle: "New homes begun, thousands a year · monthly", format: thousands },
+  HSN1F: { title: "US New Home Sales", tag: "HOUSING", subtitle: "New homes sold, thousands a year · monthly", format: thousands },
 };
 
 /** RWA Pipe funds. */
 const FUNDS: Record<string, string> = {
   BUIDL: "BlackRock BUIDL", BENJI: "Franklin BENJI", USYC: "Circle USYC", USDY: "Ondo USDY", OUSG: "Ondo OUSG",
+  WTGXX: "WisdomTree WTGXX", USTB: "Superstate USTB",
 };
 
 /** DeFiLlama token prices, by lower-case contract address: the token's name in place of a bare "RWA". */

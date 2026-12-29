@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { FINTECH_SUBCATEGORY_KEY, FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, isStablecoinAppMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
+import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
@@ -236,12 +236,6 @@ export default function HomePage({
   const tabs: HomeSubcategory[] = category.subcategories;
   const sub = (subKey ? tabs.find((item) => item.key === subKey) : undefined) ?? tabs[0] ?? null;
   const liveInCategory = marketsInHomeCategory(markets, categoryKey, sub?.key);
-  // RWA > Fintech (owner, 22 Dec 2026): the AfriFlux stablecoin app markets, also while they wait for a result, since
-  // they are weekly and spend days closed between rounds.
-  const waitingFintech = sub?.key === FINTECH_SUBCATEGORY_KEY
-    ? railMarkets.filter((market) => isStablecoinAppMarket(market) && !liveMarketIds.has(market.id) && !settledMarketIds.has(market.id)
-      && ["OPEN", "CLOSED"].includes((market.onchainLifecycleStatus ?? "").toUpperCase()))
-    : [];
   // Match cards (owner, 26 Dec 2026): each card sits under its own sport tab, and a soccer card under its competition.
   const cardQuery = useOpenMatchCards(category.key === "sports");
   const cardList = cardQuery.data;
@@ -249,7 +243,7 @@ export default function HomePage({
   // While match cards are on, the old single game markets don't show in Sports at all (owner, 27 Dec 2026).
   const hideReplaced = category.key === "sports" && cardsSwitchedOn(cardQuery);
   // Range levels show only as their set, under Range and FX rate (owner's rule, 11 Dec 2026), never one by one here.
-  const categoryMarkets = [...liveInCategory, ...waitingFintech.filter((market) => !liveInCategory.includes(market))]
+  const categoryMarkets = liveInCategory
     .filter((market) => !(hideReplaced && replacedByCards(market)) && !isRangeLevel(market));
   const tabCards = category.key === "sports" ? openCards.filter((card) => sportTabOfCard(card) === sub?.key) : [];
   // Sports > Soccer: a tab for each competition with live markets or cards; the first is shown until another is picked.

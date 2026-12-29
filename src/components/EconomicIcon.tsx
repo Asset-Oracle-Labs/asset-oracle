@@ -16,6 +16,8 @@ export type EconomicDataTopic =
   | "inflation-expectations-5y" | "inflation-expectations-10y" | "sofr" | "fed-rate" | "gdp" | "job-openings"
   | "retail-sales" | "industrial-output" | "jobless-claims" | "continuing-claims" | "weekly-index"
   | "mortgage-30y" | "mortgage-15y" | "financial-stress"
+  // RWA > Real estate (owner, 29 Dec 2026).
+  | "home-prices" | "housing-starts" | "new-home-sales"
   // Official releases (owner, 29 Dec 2026).
   | "kenya-inflation" | "nigeria-inflation" | "ghana-inflation" | "south-africa-inflation" | "official-release";
 
@@ -139,6 +141,7 @@ const DATA_LABELS: Record<EconomicDataTopic, string> = {
   "retail-sales": "Retail sales", "industrial-output": "Industrial output", "jobless-claims": "New jobless claims",
   "continuing-claims": "Continuing jobless claims", "weekly-index": "Weekly economic index",
   "mortgage-30y": "30-year mortgage rate", "mortgage-15y": "15-year mortgage rate", "financial-stress": "Financial stress",
+  "home-prices": "US home prices", "housing-starts": "US housing starts", "new-home-sales": "US new home sales",
   "kenya-inflation": "Kenya inflation", "nigeria-inflation": "Nigeria inflation", "ghana-inflation": "Ghana inflation",
   "south-africa-inflation": "South Africa inflation", "official-release": "Official release",
 };
