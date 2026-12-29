@@ -1,26 +1,34 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAccount } from "wagmi";
-import { Check, Copy, QrCode, Wallet, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Fuel, QrCode, Wallet, X } from "lucide-react";
 import { NETWORK } from "../config/network";
 import { ASSET_CHAIN_BADGE, isAssetChain, RELEASED_CHAINS } from "../config/chains";
 import { OwlletPayCard } from "./OwlletPay";
-import { TestUsdcClaim, testUsdcClaimable } from "./TestUsdcClaim";
+import { TEST_USDC_FAUCET_RWA, TestUsdcClaim, testUsdcClaimable } from "./TestUsdcClaim";
 import "./FundSheet.css";
 
 /** Owllet Pay's own logo, as on its card. */
 const OWLLET_PAY_LOGO = "/partners/owllet-pay.webp";
 
-type FundTab = "crypto" | "owllet";
+/** The faucet's address as people see it, without https://. */
+const FAUCET_LABEL = TEST_USDC_FAUCET_RWA.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+/** Least test RWA to wait for at the faucet: enough gas for many claims and stakes. */
+const MIN_TEST_RWA = "0.2";
+
+type FundTab = "crypto" | "owllet" | "gas" | "claim";
 
 /**
  * Fund your wallet (owner, 22 Dec 2026), opened from the bottom bar's Fund button. Mainnet: "Send USDT" (copy your
  * connected wallet's address and send USDT to it on the released chains: Asset Chain for now) beside "Owllet Pay" (the
- * Add money / Cash out card). Testnet has no real USDT, so it offers the free test USDC instead.
+ * Add money / Cash out card). Testnet has no real USDT, so it shows "Get gas" beside "Claim test USDC" the same way
+ * (owner, 29 Dec 2026): Get gas lists the steps to get free test RWA from the Asset Chain faucet, starting with the
+ * wallet's address to copy; Claim test USDC is the free 100 tUSDC claim.
  */
 export default function FundSheet({ onClose, onConnect }: { onClose: () => void; onConnect: () => void }) {
   const { address } = useAccount();
-  const [tab, setTab] = useState<FundTab>("crypto");
+  const [tab, setTab] = useState<FundTab>(NETWORK.isTestnet ? "gas" : "crypto");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -60,10 +68,72 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
             <button type="button" className="primary-button" onClick={() => { onClose(); onConnect(); }}>Connect wallet</button>
           </div>
         ) : NETWORK.isTestnet ? (
-          <div className="fund-body">
-            <p className="fund-note">Testnet uses free test tokens with no money value, so there is nothing to buy here.</p>
-            {testUsdcClaimable() ? <TestUsdcClaim /> : <p className="fund-note">Get test tokens from the Asset Chain faucet.</p>}
-          </div>
+          <>
+            <div className="fund-tabs" role="tablist" aria-label="Get test tokens">
+              <button type="button" role="tab" aria-selected={tab === "gas"} className={tab === "gas" ? "on" : ""} onClick={() => setTab("gas")}>
+                <Fuel size={18} aria-hidden="true" /> Get gas
+              </button>
+              <button type="button" role="tab" aria-selected={tab === "claim"} className={tab === "claim" ? "on" : ""} onClick={() => setTab("claim")}>
+                <img src="/tokens/tusdc.png" alt="" width={20} height={20} aria-hidden="true" /> Claim test USDC
+              </button>
+            </div>
+
+            {tab === "gas" ? (
+              <div className="fund-body">
+                <p className="fund-note">Every action on testnet needs a little test RWA for gas. It's free from the Asset Chain faucet.</p>
+                <ol className="fund-steps">
+                  <li className="fund-step">
+                    <span className="fund-step-num" aria-hidden="true">1</span>
+                    <div className="fund-row-copy">
+                      <strong>Copy your wallet address</strong>
+                      <div className="fund-address">
+                        <code>{address}</code>
+                        <button type="button" className="fund-copy" onClick={() => void copyAddress()}>
+                          {copied ? <><Check size={16} aria-hidden="true" /> Copied</> : <><Copy size={16} aria-hidden="true" /> Copy</>}
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                  <li className="fund-step">
+                    <span className="fund-step-num" aria-hidden="true">2</span>
+                    <div className="fund-row-copy">
+                      <strong>Open the faucet</strong>
+                      <a className="fund-copy fund-link" href={TEST_USDC_FAUCET_RWA} target="_blank" rel="noreferrer">
+                        {FAUCET_LABEL} <ExternalLink size={16} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </li>
+                  <li className="fund-step">
+                    <span className="fund-step-num" aria-hidden="true">3</span>
+                    <div className="fund-row-copy">
+                      <strong>Paste your address</strong>
+                      <span>Paste it in the wallet address box on the faucet, then tap Start Mining RWA.</span>
+                    </div>
+                  </li>
+                  <li className="fund-step">
+                    <span className="fund-step-num" aria-hidden="true">4</span>
+                    <div className="fund-row-copy">
+                      <strong>Wait for at least {MIN_TEST_RWA} RWA</strong>
+                      <span>Let it mine until it shows {MIN_TEST_RWA} RWA or more, then tap Claim on the faucet.</span>
+                    </div>
+                  </li>
+                  <li className="fund-step">
+                    <span className="fund-step-num" aria-hidden="true">5</span>
+                    <div className="fund-row-copy">
+                      <strong>Come back and claim your test USDC</strong>
+                      <span>With RWA in your wallet, you can claim 100 free test USDC here.</span>
+                      <button type="button" className="secondary-button fund-step-action" onClick={() => setTab("claim")}>Claim test USDC</button>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            ) : (
+              <div className="fund-body">
+                {testUsdcClaimable() ? <TestUsdcClaim /> : <p className="fund-note">Test USDC can't be claimed on this site right now.</p>}
+                <p className="fund-note">No RWA for gas yet? <button type="button" className="fund-text-link" onClick={() => setTab("gas")}>See how to get gas</button>.</p>
+              </div>
+            )}
+          </>
         ) : (
           <>
             <div className="fund-tabs" role="tablist" aria-label="How to fund">

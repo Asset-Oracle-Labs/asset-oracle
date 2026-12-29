@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAccount, useChainId, usePublicClient, useReadContract, useSwitchChain, useWriteContract } from "wagmi";
+import { useAccount, useChainId, usePublicClient, useReadContract, useSwitchChain, useWalletClient, useWriteContract } from "wagmi";
 import { NETWORK } from "../config/network";
 import { CONFIGURED_CHAIN_ID } from "../contracts/assetOracle";
 import { friendlyError } from "../utils/friendlyError";
@@ -25,14 +25,8 @@ function waitLabel(seconds: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-async function addToWallet(): Promise<void> {
-  const ethereum = (window as unknown as { ethereum?: { request: (args: unknown) => Promise<unknown> } }).ethereum;
-  if (!ethereum) throw new Error("Open this site in your wallet's browser to add tUSDC.");
-  await ethereum.request({
-    method: "wallet_watchAsset",
-    params: { type: "ERC20", options: { address: NETWORK.feeToken.address, symbol: "tUSDC", decimals: 6, image: `${window.location.origin}/tokens/tusdc.png` } },
-  });
-}
+/** The token details a wallet is asked to show (wallet_watchAsset). */
+export const TEST_USDC_WATCH = { symbol: "tUSDC", decimals: 6, image: "/tokens/tusdc.png" } as const;
 
 /**
  * "Get 100 test USDC" for testers. Shows nothing on mainnet or when the testnet still uses Asset Chain's USDC.
@@ -44,6 +38,7 @@ export function TestUsdcClaim({ compact = false }: { compact?: boolean }) {
   const { switchChain, isPending: switching } = useSwitchChain();
   const publicClient = usePublicClient({ chainId: CONFIGURED_CHAIN_ID });
   const { writeContractAsync } = useWriteContract();
+  const { data: walletClient } = useWalletClient({ chainId: CONFIGURED_CHAIN_ID });
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -63,6 +58,26 @@ export function TestUsdcClaim({ compact = false }: { compact?: boolean }) {
   const nextAt = next.data === undefined ? 0 : Number(next.data);
   const waiting = nextAt > now ? nextAt - now : 0;
   const wrongChain = isConnected && chainId !== CONFIGURED_CHAIN_ID;
+
+  // Asks the connected wallet itself (installed, in-app or linked by WalletConnect) to show tUSDC. Only offered on
+  // Asset Chain testnet: a wallet adds a token to the network it is on, so on another network it would land there.
+  const addToWallet = async () => {
+    setMessage("");
+    if (!walletClient) { setMessage("Connect your wallet to add tUSDC."); return; }
+    try {
+      const added = await walletClient.watchAsset({
+        type: "ERC20",
+        options: { address: NETWORK.feeToken.address, symbol: TEST_USDC_WATCH.symbol, decimals: TEST_USDC_WATCH.decimals, image: `${window.location.origin}${TEST_USDC_WATCH.image}` },
+      });
+      setMessage(added ? "tUSDC is now in your wallet's token list." : "Your wallet didn't add tUSDC.");
+    } catch (error) {
+      // Wallets that can't take this request say "method not found"; never show that raw text.
+      const text = error instanceof Error ? error.message : String(error);
+      setMessage(/user rejected|user denied|cancel/i.test(text)
+        ? "Request cancelled."
+        : `Your wallet can't add tokens from here. In your wallet app, add a custom token on Asset Chain testnet with the address ${NETWORK.feeToken.address}.`);
+    }
+  };
 
   const claim = async () => {
     if (!publicClient) return;
@@ -106,7 +121,7 @@ export function TestUsdcClaim({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="test-usdc-actions">
         {button}
-        <button type="button" className="secondary-button" onClick={() => addToWallet().catch((error) => setMessage(friendlyError(error, "Could not add tUSDC to your wallet.")))}>Add tUSDC to wallet</button>
+        {isConnected && !wrongChain && <button type="button" className="secondary-button" onClick={() => void addToWallet()}>Add tUSDC to wallet</button>}
       </div>
       <p className="test-usdc-hint">Each claim needs a little RWA for gas: get it free at <a href={TEST_USDC_FAUCET_RWA} target="_blank" rel="noreferrer">faucet.assetchain.org</a>.</p>
       {message && <p className="test-usdc-message" role="status">{message}</p>}
