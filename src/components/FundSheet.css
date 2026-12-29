@@ -240,8 +240,43 @@
   text-decoration: none;
 }
 
-.fund-step-action {
-  justify-self: start;
+/* Step 1's address box on one thin line: shortened address, smaller Copy. */
+.fund-address.is-inline {
+  padding: 6px 6px 6px 12px;
+}
+
+.fund-address.is-inline code {
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+
+.fund-address.is-inline .fund-copy {
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+/* Step 2: the faucet link on the same line as its words, to the right. */
+.fund-step-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fund-step-line strong {
+  min-width: 0;
+}
+
+.fund-step-line .fund-link {
+  flex: none;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .fund-text-link {

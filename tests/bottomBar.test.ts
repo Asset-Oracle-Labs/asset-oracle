@@ -68,9 +68,15 @@ test("Fund: mainnet copies the wallet address for USDT on the site's released ch
   assert.match(sheet, /useState<FundTab>\(NETWORK\.isTestnet \? "gas" : "crypto"\)/);
   const steps = testnet.match(/<span className="fund-step-num" aria-hidden="true">\d<\/span>\s*<div className="fund-row-copy">\s*<strong>[^<]*/g) ?? [];
   assert.deepEqual(steps.map((step) => step.replace(/[\s\S]*<strong>/, "")), [
-    "Copy your wallet address", "Open the faucet", "Paste your address", "Wait for at least {MIN_TEST_RWA} RWA", "Come back and claim your test USDC",
+    "Copy your wallet address", "Paste your address", "Wait for at least {MIN_TEST_RWA} RWA", "Click Claim test USDC",
   ]);
-  assert.match(testnet, /<code>\{address\}<\/code>/);
+  // Step 2 keeps the faucet link on the same line as its words (owner, 29 Dec 2026).
+  assert.match(testnet, /<div className="fund-step-line">\s*<strong>Open the faucet<\/strong>\s*<a className="fund-copy fund-link"/);
+  // Step 1: one thin line, the address shortened, Copy beside it; Copy still copies the whole address.
+  assert.match(testnet, /<div className="fund-address is-inline">\s*<code title=\{address\}>\{shortAddress\(address\)\}<\/code>/);
+  // Step 5 is the words alone.
+  assert.match(testnet, /<strong>Click Claim test USDC<\/strong>\s*<\/div>\s*<\/li>/);
+  assert.doesNotMatch(testnet, /fund-step-action/);
   assert.match(testnet, /href=\{TEST_USDC_FAUCET_RWA\}/);
   assert.match(sheet, /MIN_TEST_RWA = "0\.2"/);
   assert.match(testnet, /<TestUsdcClaim \/>/);
@@ -81,4 +87,15 @@ test("Add tUSDC to wallet asks the connected wallet, only on Asset Chain testnet
   assert.match(claim, /walletClient\.watchAsset\(/);
   assert.doesNotMatch(claim, /window as unknown as \{ ethereum/);
   assert.match(claim, /\{isConnected && !wrongChain && <button[^\n]*>Add tUSDC to wallet<\/button>\}/);
+  // Get 100 test USDC and Add tUSDC to wallet side by side, even on a phone.
+  assert.match(read("src/components/TestUsdcClaim.css"), /\.test-usdc-actions \{ display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;/);
+});
+
+test("the testnet tester guide is gone; Fund's Get gas and Claim test USDC tabs replace it", () => {
+  const guide = read("src/pages/RoleGuidePage.tsx");
+  assert.match(guide, /export type GuideKind = "owner" \| "validator";/);
+  assert.doesNotMatch(guide, /TesterGuide|TestUsdcClaim|Testnet guide/);
+  const app = read("src/App.tsx");
+  assert.doesNotMatch(app, /"tester"/);
+  assert.doesNotMatch(read("src/utils/funds.ts"), /testnet guide/);
 });
