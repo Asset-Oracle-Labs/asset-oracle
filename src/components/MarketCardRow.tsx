@@ -38,7 +38,7 @@ export default function MarketCardRow({ markets, listKey, liveMarketIds, settled
   const progressive = useProgressiveCount(markets.length, listKey, { row });
   const shown = markets.slice(0, progressive.count);
   const cloneCount = useDriftRow(row, { direction: drift ?? "left", enabled: Boolean(drift), itemCount: shown.length, complete: shown.length >= markets.length });
-  const regionalIds = shown.filter((market) => market.category === "Regional" && regionalSceneOf(market)).map((market) => market.id).slice(0, 40).sort().join(",");
+  const regionalIds = shown.filter((market) => market.category === "Regional" && regionalSceneOf(market) && regionalSceneOf(market) !== "award").map((market) => market.id).slice(0, 40).sort().join(",");
   const regionalReadings: Record<string, RegionalReading> = useRegionalReadings(regionalIds).data ?? {};
 
   // A new tab or category starts at the first card.
