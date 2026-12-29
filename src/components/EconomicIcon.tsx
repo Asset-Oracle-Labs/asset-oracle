@@ -15,7 +15,9 @@ export type EconomicDataTopic =
   | "treasury-3m" | "treasury-2y" | "treasury-5y" | "treasury-10y" | "treasury-30y" | "yield-gap"
   | "inflation-expectations-5y" | "inflation-expectations-10y" | "sofr" | "fed-rate" | "gdp" | "job-openings"
   | "retail-sales" | "industrial-output" | "jobless-claims" | "continuing-claims" | "weekly-index"
-  | "mortgage-30y" | "mortgage-15y" | "financial-stress";
+  | "mortgage-30y" | "mortgage-15y" | "financial-stress"
+  // Official releases (owner, 29 Dec 2026).
+  | "kenya-inflation" | "official-release";
 
 type CoinPalette = { symbol: string; light: string; mid: string; dark: string; ink: string; label: string };
 
@@ -137,6 +139,7 @@ const DATA_LABELS: Record<EconomicDataTopic, string> = {
   "retail-sales": "Retail sales", "industrial-output": "Industrial output", "jobless-claims": "New jobless claims",
   "continuing-claims": "Continuing jobless claims", "weekly-index": "Weekly economic index",
   "mortgage-30y": "30-year mortgage rate", "mortgage-15y": "15-year mortgage rate", "financial-stress": "Financial stress",
+  "kenya-inflation": "Kenya inflation", "official-release": "Official release",
 };
 
 /** Currencies with a designed 3D coin picture (public/currency/<code>.webp); others fall back to the drawn coin. */

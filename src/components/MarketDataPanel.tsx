@@ -16,6 +16,7 @@ import { wealthPanelOf } from "../utils/wealthPanel";
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
 export type PanelMarket = {
   label: string;
+  question?: string;
   resolutionRule?: {
     sourceId?: string;
     metric?: string;
@@ -183,7 +184,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
 
   // CoinMarketCap, FRED, RWA Pipe and official releases (owner, 29 Dec 2026): src/utils/dataPanelLabels.ts.
   const rwaLabels: (RwaPanelLabels & { headline?: SourcePanelLabels["headline"] }) | null =
-    rwaPanelLabels(source, metric, query) ?? sourcePanelLabels(source, metric, query);
+    rwaPanelLabels(source, metric, query) ?? sourcePanelLabels(source, metric, query, market.question ?? "");
   if (rwaLabels) {
     // Yield rates, fuel prices and African stocks (owner, 28 Dec 2026): names and units in src/utils/rwaPanelLabels.ts.
     tag = rwaLabels.tag;
@@ -305,7 +306,7 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       : format(target);
   const model: DataPanelModel = {
     tag,
-    source: SOURCE_LABELS[source] ?? source.toUpperCase(),
+    source: (rwaLabels as { source?: string } | null)?.source || (SOURCE_LABELS[source] ?? source.toUpperCase()),
     title,
     subtitle,
     accent: ACCENTS[kind],

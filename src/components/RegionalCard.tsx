@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
-import { Activity, CloudRain, Droplet, Globe, ThermometerSun, Waves, Wind } from "lucide-react";
+import { Activity, CloudRain, Droplet, Globe, ThermometerSun, Trophy, Waves, Wind } from "lucide-react";
 import { regionalSceneLabel, type RegionalScene } from "../utils/regionalScene";
+import { releaseHost } from "../utils/officialReleases";
 import type { RegionalReading } from "../markets/marketApi";
 import { formatNumber } from "../utils/intlCache";
 
@@ -12,7 +13,7 @@ type CardMarket = Parameters<typeof regionalSceneLabel>[0] & { question: string;
 
 const ICONS: Record<RegionalScene, ReactElement> = {
   rain: <CloudRain size={15} />, heat: <ThermometerSun size={15} />, air: <Wind size={15} />, waves: <Waves size={15} />,
-  river: <Droplet size={15} />, quake: <Activity size={15} />, wiki: <Globe size={15} />,
+  river: <Droplet size={15} />, quake: <Activity size={15} />, wiki: <Globe size={15} />, award: <Trophy size={15} />,
 };
 
 
@@ -25,6 +26,7 @@ const ART: Record<RegionalScene, ReactElement> = {
   river: <g><path d="M58 18c14 18 24 30 24 44a24 24 0 0 1-48 0c0-14 10-26 24-44z" /><path d="M6 92q18-10 36 0t36 0 36 0" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></g>,
   quake: <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 60h22l8-26 12 52 12-62 10 50 8-14h30" /></g>,
   wiki: <g fill="none" stroke="currentColor" strokeWidth="5"><circle cx="62" cy="54" r="36" /><ellipse cx="62" cy="54" rx="15" ry="36" /><path d="M26 54h72M32 36h60M32 72h60" /></g>,
+  award: <g><path d="M34 16h56v22a28 28 0 0 1-56 0z" /><g fill="none" stroke="currentColor" strokeWidth="5"><path d="M34 24H22a12 12 0 0 0 14 18M90 24h12a12 12 0 0 1-14 18" /></g><rect x="56" y="64" width="12" height="18" /><rect x="40" y="82" width="44" height="12" rx="3" /><path d="M96 50v28a8 8 0 1 1-5-7V52l14-4v6z" /></g>,
 };
 
 const pct = (value: number, max: number) => `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
@@ -45,7 +47,12 @@ function Track({ fill, max, line, color }: { fill: number | null; max: number; l
   );
 }
 
-function Visual({ scene, reading }: { scene: RegionalScene; reading?: RegionalReading }) {
+function Visual({ scene, reading, market }: { scene: RegionalScene; reading?: RegionalReading; market: CardMarket }) {
+  // Awards have no live reading: the card says which award it is and what YES means.
+  if (scene === "award") {
+    const host = releaseHost(market.resolutionRule?.query?.officialUrl);
+    return <div className="rc-sub">Yes if it wins{host ? ` · result on ${host}` : ""}</div>;
+  }
   // Until the first reading arrives there is no line to draw against: say so instead of showing zeros.
   if (!reading) return <div className="rc-sub rc-waiting">Live reading on its way…</div>;
   const line = reading?.line ?? 0;
@@ -136,7 +143,7 @@ export default function RegionalCard({ scene, market, reading, status, closes, o
     <svg className="rc-art" viewBox="0 0 124 110" aria-hidden="true" fill="currentColor">{ART[scene]}</svg>
     <div className="rc-type"><span className="rc-icon">{ICONS[scene]}</span><span className="rc-type-name">{regionalSceneLabel(market, scene)}</span>{status && <span className={`market-status market-status-${status.toLowerCase()}`}>{status}</span>}</div>
     <div className="rc-q">{market.question}</div>
-    <Visual scene={scene} reading={reading} />
+    <Visual scene={scene} reading={reading} market={market} />
     <div className="rc-yn">
       {(["yes", "no"] as const).map((side) => {
         const label = `${side === "yes" ? "Yes" : "No"}${yes != null ? ` ${side === "yes" ? yes : 100 - yes}%` : ""}`;

@@ -19,6 +19,7 @@ import { regionalSceneOf } from "../utils/regionalScene";
 import { isUploadedImage } from "../utils/proposalImage";
 import { brandLogoFor } from "../utils/brandLogos";
 import { wealthPhotoOf } from "../utils/wealthPanel";
+import { officialReleaseOf } from "../utils/officialReleases";
 import { cardLookOf, categoryLine, decidedByLine, removalLine } from "../utils/marketCard";
 import "../marketCardLooks.css";
 import { sportOf } from "../utils/marketGroups";
@@ -70,6 +71,11 @@ export function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | n
   const topic = economicDataTopicOf(series);
   if (topic) return { type: "data", topic };
   if (series === "DFF") return { type: "yield" };
+  // Official releases (owner, 29 Dec 2026): a drawn badge in place of the initials "OR".
+  if (String(market.resolutionRule?.sourceId ?? "").trim().toLowerCase() === "official-release") {
+    const release = officialReleaseOf(query, market.question ?? "");
+    if (release) return { type: "data", topic: release.topic };
+  }
   return null;
 }
 

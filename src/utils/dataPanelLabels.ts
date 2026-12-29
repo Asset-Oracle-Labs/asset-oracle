@@ -1,4 +1,5 @@
 import { formatNumber } from "./intlCache";
+import { officialReleaseOf } from "./officialReleases";
 
 /**
  * Card labels for CoinMarketCap, FRED, RWA Pipe and official-release markets (owner, 29 Dec 2026). These cards used
@@ -13,6 +14,8 @@ export type SourcePanelLabels = {
   format?: (value: number) => string;
   /** Replaces the big number on markets whose target is only a yes-or-no line (a race, a rank, an official answer). */
   headline?: { label: string; value: string };
+  /** Replaces the source name in the panel's corner, like KNBS for Kenya's statistics office. */
+  source?: string;
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -81,7 +84,7 @@ const DEFILLAMA_TOKENS: Record<string, string> = {
 };
 const price = (value: number) => `$${formatNumber(value, "en-US", { maximumFractionDigits: value >= 1000 ? 0 : 2 })}`;
 
-export function sourcePanelLabels(source: string, metric: string, query: Record<string, unknown>): SourcePanelLabels | null {
+export function sourcePanelLabels(source: string, metric: string, query: Record<string, unknown>, question = ""): SourcePanelLabels | null {
   if (source === "coinmarketcap") {
     const coin = name(COINS, text(query.cmcSlug));
     switch (metric) {
@@ -125,9 +128,8 @@ export function sourcePanelLabels(source: string, metric: string, query: Record<
     return token ? { tag: "PRICE", title: token, subtitle: "Token price in US dollars", format: price } : null;
   }
   if (source === "official-release") {
-    let host = "";
-    try { host = new URL(text(query.officialUrl)).hostname.replace(/^www\./, ""); } catch { /* no address */ }
-    return { tag: "RELEASE", title: "Official release", subtitle: host || "Published figure", headline: { label: "Answer", value: "Yes or no" } };
+    const release = officialReleaseOf(query, question);
+    return release ? { tag: release.tag, title: release.title, subtitle: release.subtitle, headline: release.headline, source: release.source } : null;
   }
   return null;
 }
