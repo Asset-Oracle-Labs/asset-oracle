@@ -4,6 +4,11 @@
 }
 
 @media (max-width: 900px) {
+  /* The header's page links (computers only) give way to this bar. */
+  .header-page-links {
+    display: none !important;
+  }
+
   .bottom-bar {
     position: fixed;
     right: 0;
