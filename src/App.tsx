@@ -93,6 +93,7 @@ import {
   usePublicWalletRole,
   useWalletProfile,
   useMarketActivity,
+  useAllPublishedMarkets,
   usePublishedMarkets,
   useWalletAccount,
 } from "./data/queries";
@@ -445,10 +446,22 @@ export default function App() {
   }, []);
   // Markets come from the shared cache: shown at once when known, refreshed quietly in the background.
   const marketsQuery = usePublishedMarkets();
-  const publishedMarkets = marketsQuery.data ?? EMPTY_MARKETS;
+  const recentMarkets = marketsQuery.data ?? EMPTY_MARKETS;
+  // The list leaves out finished markets a week after they close (owner, 29 Dec 2026). A link to one of those, its
+  // market page or its verification page, loads the whole list once and adds that market back.
+  const linkedRoute = parseRoutePath(window.location.pathname);
+  const linkedKey = linkedRoute.marketId ?? linkedRoute.verificationMarketId ?? null;
+  const linkedMissing = Boolean(linkedKey) && marketsQuery.data !== undefined && !findMarketByRouteKey(recentMarkets, linkedKey);
+  const allMarketsQuery = useAllPublishedMarkets(linkedMissing);
+  const olderLinkedMarket = linkedMissing && allMarketsQuery.data ? findMarketByRouteKey(allMarketsQuery.data, linkedKey) ?? null : null;
+  const publishedMarkets = useMemo(
+    () => (olderLinkedMarket ? [...recentMarkets, olderLinkedMarket] : recentMarkets),
+    [recentMarkets, olderLinkedMarket],
+  );
   const marketActivity = useMarketActivity();
   const feeDecimals = useActiveFeeDecimals();
-  const marketsLoading = marketsQuery.data === undefined && !marketsQuery.isError;
+  const marketsLoading = (marketsQuery.data === undefined && !marketsQuery.isError)
+    || (linkedMissing && allMarketsQuery.data === undefined && !allMarketsQuery.isError);
   const marketsError = marketsQuery.data === undefined && marketsQuery.isError
     ? friendlyError(marketsQuery.error, "Markets unavailable.")
     : "";
