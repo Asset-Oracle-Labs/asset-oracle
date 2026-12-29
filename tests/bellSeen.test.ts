@@ -43,3 +43,16 @@ test("stored marks read back, and bad ones count as nothing seen", () => {
   assert.equal(stored.at, opened);
   assert.deepEqual(parseSeen("not json", "nope"), { keys: new Set(), at: 0 });
 });
+
+test("the server's marks clear the bell on a device that kept none", async () => {
+  const { combineSeen, serverSeen } = await import("../src/utils/bellSeen.ts");
+  const server = serverSeen({ at: "2026-12-28T19:30:00Z", keys: ["watch-closing:42"] });
+  const bell = [{ key: "paid:1", at: "2026-12-28T19:01:28Z" }, { key: "watch-closing:42" }, { key: "points:2026-12-29:STREAK:5", at: "2026-12-29T08:00:00Z" }];
+  assert.equal(unseenCount(bell, nothing), 3);
+  assert.equal(unseenCount(bell, combineSeen(nothing, server)), 1);
+  // Older servers send no marks: the device's own still count.
+  const device = markSeen(nothing, bell, opened);
+  assert.equal(combineSeen(device, serverSeen(undefined)), device);
+  assert.equal(unseenCount(bell, combineSeen(device, serverSeen(null))), 0);
+  assert.deepEqual(serverSeen({ at: "nonsense", keys: [] }), { keys: new Set(), at: 0 });
+});
