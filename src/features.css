@@ -218,7 +218,8 @@
 
 /* Market page: the market ID, creation transaction and contract status in one fold at the bottom (tester feedback,
    29 Dec 2026). Colours come from the page. */
-.market-onchain-details {
+.market-onchain-details,
+.market-rule-details {
   margin: 18px 0 8px;
   border: 1px solid currentColor;
   border-color: color-mix(in srgb, currentColor 18%, transparent);
@@ -226,7 +227,8 @@
   padding: 0 16px;
 }
 
-.market-onchain-details > summary {
+.market-onchain-details > summary,
+.market-rule-details > summary {
   min-height: 48px;
   display: flex;
   align-items: center;
@@ -234,10 +236,12 @@
   cursor: pointer;
 }
 
-.market-onchain-details[open] {
+.market-onchain-details[open],
+.market-rule-details[open] {
   padding-bottom: 16px;
 }
 
-.market-onchain-details[open] > summary {
+.market-onchain-details[open] > summary,
+.market-rule-details[open] > summary {
   margin-bottom: 8px;
 }

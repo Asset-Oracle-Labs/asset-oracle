@@ -21,3 +21,10 @@ test("the header's page links give way to the bottom bar on phones", () => {
   const phone = css.slice(css.indexOf("@media (max-width: 900px)"));
   assert.match(phone, /\.header-page-links \{\n {4}display: none !important;/);
 });
+
+test("on wide screens the header's page links sit on the logo's row", () => {
+  const css = read("src/components/BottomBar.css");
+  const wide = css.slice(css.indexOf("@media (min-width: 1100px) {"));
+  assert.match(wide, /\.header > nav\.header-page-links \{\n {4}order: 2;/);
+  assert.match(wide, /\.header > \.header-actions \{\n {4}order: 3;/);
+});

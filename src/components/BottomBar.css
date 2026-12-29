@@ -3,6 +3,22 @@
   display: none;
 }
 
+/* Wide screens: the header's five page links sit between the logo and the wallet button, on one row, instead of
+   on a second row of their own (seen on testnet, 29 Dec 2026). */
+@media (min-width: 1100px) {
+  .header > nav.header-page-links {
+    order: 2;
+    flex: 1 1 auto;
+    width: auto;
+    padding: 0;
+  }
+
+  .header > .header-actions {
+    order: 3;
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 900px) {
   /* The header's page links (computers only) give way to this bar. */
   .header-page-links {
