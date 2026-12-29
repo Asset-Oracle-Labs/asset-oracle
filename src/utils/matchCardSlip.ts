@@ -89,3 +89,18 @@ export function parseSlipLink(pathname: string): { cardKey: string; slipId: bigi
   if (!match) return null;
   return { cardKey: match[1]!, slipId: BigInt(match[2]!) };
 }
+
+export type SlipOutcome = "Placed" | "Won" | "Lost" | "Refunded";
+
+/**
+ * Pure: what a slip came to (owner, 29 Dec 2026: show Won or Lost on ended cards, not Placed). The contract only
+ * marks Won, Lost or Refunded on a slip when the card is tallied. A card refunded at close (fewer than two wallets),
+ * after the 30-day timeout, or cancelled is never tallied, so its slips stay unmarked although every stake came
+ * back: those read Refunded. On a settled card with no winner every stake comes back too, so those read Refunded.
+ * cardStatus is the contract's Status (4 SETTLED, 5 REFUNDABLE, 6 CANCELLED); null while it is still loading.
+ */
+export function slipOutcome(slipResult: number, card: { status: number; noWinners: boolean } | null): SlipOutcome {
+  if (card && (card.status === 5 || card.status === 6)) return "Refunded";
+  if (card && card.status === 4 && card.noWinners) return "Refunded";
+  return (["Placed", "Won", "Lost", "Refunded"] as const)[slipResult] ?? "Placed";
+}
