@@ -106,11 +106,14 @@ const BY_DEFILLAMA_POOL: Record<string, BrandLogo> = {
   "747c1d2a-c668-4682-b9f9-296708a3dd90": logo("lido", "Lido"),
 };
 
-/** RWA > Commodities fuel markets (owner, 28 Dec 2026): FRED's weekly US pump price series get a fuel-nozzle photo. */
+/**
+ * RWA > Commodities fuel markets (owner, 28 Dec 2026): FRED's US pump price series. A drawn fuel-pump badge in the
+ * Economics gold-ring style replaced the nozzle photo, which was hard to make out at card size (owner, 29 Dec 2026).
+ */
 const BY_FRED_SERIES: Record<string, BrandLogo> = {
-  GASREGW: logo("us-petrol", "US petrol price"),
-  DGASUSGULF: logo("us-petrol", "US petrol price"),
-  GASDESW: logo("us-petrol", "US diesel price"),
+  GASREGW: logo("fuel-pump", "US petrol price"),
+  DGASUSGULF: logo("fuel-pump", "US petrol price"),
+  GASDESW: logo("fuel-pump", "US diesel price"),
 };
 
 /**
@@ -128,6 +131,27 @@ const BY_MANSA_EXCHANGE: Record<string, BrandLogo> = {
 };
 const BY_MANSA_TICKER: Record<string, BrandLogo> = {
   "JSE:MTN": logo("mtn", "MTN Group"),
+};
+
+/**
+ * CoinMarketCap market-wide crypto markets (owner, 29 Dec 2026): drawn badges in the Economics gold-ring style, matched by
+ * the metric the market reads. A market about one coin's rank shows that coin's own logo.
+ */
+const BY_CMC_METRIC: Record<string, BrandLogo> = {
+  fear_greed: logo("fear-greed", "Crypto Fear and Greed Index"),
+  btc_dominance: logo("btc-dominance", "Bitcoin's share of the crypto market"),
+  altcoin_season: logo("altcoin-season", "Altcoin Season Index"),
+  total_market_cap: logo("total-crypto", "Total crypto market value"),
+  stablecoin_market_cap: logo("stablecoins", "Stablecoins' total market value"),
+  percent_change_7d_lead: logo("sol-vs-eth", "Solana versus Ether"),
+};
+const BY_CMC_RANK_SLUG: Record<string, BrandLogo> = {
+  bnb: logo("bnbchain", "BNB"),
+};
+/** CoinMarketCap tokenised groups with no single company behind them. */
+const BY_CMC_RWA_GROUP: Record<string, BrandLogo> = {
+  gold: logo("tokenised-gold", "Tokenised gold"),
+  "tokenized treasury bonds (t-bonds)": logo("tokenised-treasuries", "Tokenised Treasury bonds"),
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
@@ -149,6 +173,16 @@ export function brandLogoFor(rule: LogoRule): BrandLogo | null {
     return BY_AFRIFLUX_VENUE[text(query.venue).toLowerCase().replace(/[^a-z0-9]/g, "")] ?? null;
   }
   if (source === "ngnmarket") return NGX_LOGO;
+  if (source === "coinmarketcap") {
+    const metric = text(rule?.metric).toLowerCase();
+    if (metric === "cmc_rank") return BY_CMC_RANK_SLUG[text(query.cmcSlug).toLowerCase()] ?? null;
+    if (metric === "percent_change_7d_lead" && !(text(query.cmcSlug).toLowerCase() === "solana" && text(query.versusCmcSlug).toLowerCase() === "ethereum")) return null;
+    return BY_CMC_METRIC[metric] ?? null;
+  }
+  if (source === "coinmarketcap-rwa") {
+    const group = BY_CMC_RWA_GROUP[text(query.cmcCategory).toLowerCase()] ?? BY_CMC_RWA_GROUP[text(query.rwaSlug).toLowerCase()];
+    if (group) return group;
+  }
   if (source === "mansa") {
     const exchange = text(query.exchangeCode).toUpperCase();
     const ticker = text(query.ticker).toUpperCase();
