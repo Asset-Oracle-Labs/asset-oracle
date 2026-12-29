@@ -72,7 +72,9 @@ export function removalLine(decidedAt: number | null | undefined, closesAt?: str
   if (!decidedAt || !Number.isFinite(decidedAt)) return null;
   const closed = closesAt ? Date.parse(closesAt) : Number.NaN;
   const leaveAt = (Number.isFinite(closed) ? closed : decidedAt) + FINISHED_LISTING_DAYS * 86_400_000;
-  const days = Math.ceil((leaveAt - now) / 86_400_000);
+  // Counted in calendar days, so a market leaving later today says today, not tomorrow.
+  const dayOf = (time: number) => { const day = new Date(time); return Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()); };
+  const days = Math.round((dayOf(leaveAt) - dayOf(now)) / 86_400_000);
   if (days <= 0) return "Leaving the lists today";
   const date = new Date(leaveAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return days === 1 ? `Leaves the lists tomorrow (${date})` : `Leaves the lists in ${days} days (${date})`;
