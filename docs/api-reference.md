@@ -107,7 +107,7 @@ history starts 7 days back (Starter: 90 days).
 
 Returns `{ "contract", "since", "count", "outcomes": [...] }`, newest first. Each outcome has `id`, `question`,
 `category`, `closedAt`, `settledAt`, `result`, `crowd` (the final pools) and `evidence` (provider, source URL,
-observed value, evidence hash) when recorded. Markets leave the website 30 days after they are decided, but their
+observed value, evidence hash) when recorded. Markets leave the website 7 days after they are decided, but their
 results stay available here.
 
 ### Release calendar

@@ -57,8 +57,9 @@ export function decidedByLine(sourceId: string | null | undefined): string {
   return name ? `Source: ${name} · confirmed by validators` : "Decided by validators";
 }
 
-/** Settled markets leave the site this many days after they are decided (matches the backend's default). */
-export const SETTLED_MARKET_REMOVAL_DAYS = 30;
+/** Settled markets leave the site this many days after they are decided (matches the backend's default; owner,
+ * 29 Dec 2026: was 30). */
+export const SETTLED_MARKET_REMOVAL_DAYS = 7;
 
 /**
  * The line under a final market: when it leaves the site. Null for markets still running.

@@ -175,8 +175,9 @@ function formatVolume(value: string | number | null | undefined): string {
 
 /**
  * Platform statistics as one slim strip under "Propose a market" (owner, 22 Dec 2026), in place of the five-card
- * section: five labelled figures side by side on phones and computers. A phone too narrow for all five swipes the
- * strip sideways; it never wraps. Hidden when the figures can't be loaded.
+ * section: labelled figures side by side on phones and computers. A phone too narrow for all of them swipes the
+ * strip sideways; it never wraps. Hidden when the figures can't be loaded. The total number of markets is left out
+ * (owner, 29 Dec 2026): finished markets leave the site after 7 days, and Settled already shows that markets settle.
  */
 function HomeStatsStrip() {
   // Cached and saved between visits: the numbers show at once and update quietly.
@@ -186,7 +187,6 @@ function HomeStatsStrip() {
   const items = [
     { label: "Total users", value: stats ? formatCount(stats.totalUsers) : "—" },
     { label: "24h volume", value: stats ? formatVolume(stats.tradingVolume24h) : "—" },
-    { label: "Markets", value: stats ? formatCount(stats.totalMarkets) : "—" },
     { label: "Settled", value: stats ? formatCount(stats.totalSettled) : "—" },
     { label: "Total volume", value: stats ? formatVolume(stats.totalTradingVolume) : "—" },
   ];

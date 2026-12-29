@@ -44,12 +44,12 @@ test("categoryLine adds the sport for sports markets", () => {
   assert.equal(categoryLine("RWA", null), "RWA");
 });
 
-test("removalLine counts down 30 days from the decision and is empty for running markets", () => {
+test("removalLine counts down 7 days from the decision and is empty for running markets", () => {
   const DAY = 86_400_000;
   assert.equal(removalLine(null, NOW), null);
-  assert.equal(removalLine(NOW - 7 * DAY, NOW), "Leaves the site in 23 days (9 Dec)");
-  assert.equal(removalLine(NOW - 29 * DAY, NOW), "Leaves the site tomorrow (17 Nov)");
-  assert.equal(removalLine(NOW - 31 * DAY, NOW), "Leaving the site today");
+  assert.equal(removalLine(NOW - 2 * DAY, NOW), "Leaves the site in 5 days (21 Nov)");
+  assert.equal(removalLine(NOW - 6 * DAY, NOW), "Leaves the site tomorrow (17 Nov)");
+  assert.equal(removalLine(NOW - 8 * DAY, NOW), "Leaving the site today");
 });
 
 test("card looks: Prism for picture banners, Teal-to-amber for Economics, Vault for RWA (owner, 22 Dec 2026)", async () => {

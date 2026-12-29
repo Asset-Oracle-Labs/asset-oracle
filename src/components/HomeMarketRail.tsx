@@ -18,6 +18,9 @@ const EMPTY: Record<HomeRailTab, string> = {
   settled: "No settled markets yet.",
 };
 
+/** Under Settled and Refunded (owner, 29 Dec 2026): finished markets don't stay on the site for long. */
+const FINISHED_NOTE = "Settled and refunded markets leave the site 7 days after they're decided. Winnings and refunds can still be claimed in Portfolio.";
+
 type HomeMarketRailProps = {
   markets: DisplayMarket[];
   liveMarketIds: Set<string>;
@@ -73,6 +76,7 @@ export default function HomeMarketRail({ markets, liveMarketIds, settledMarketId
           </button>
         ))}
       </div>
+      {(tab === "settled" || tab === "refunded") && <p className="home-rail-note">{FINISHED_NOTE}</p>}
       {marketsLoading ? (
         <MarketGridSkeleton count={1} />
       ) : marketsError ? (
