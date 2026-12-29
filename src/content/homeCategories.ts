@@ -31,7 +31,7 @@ export type HomeSubcategory =
   | { key: string; label: string; icon?: string; soon?: string; matches: (market: HomeCategoryMarket) => boolean; view?: undefined }
   | { key: string; label: string; icon?: string; soon?: undefined; view: "quick-rounds" | "range"; matches?: undefined };
 
-/** Economics > FX rate: its markets, then the FX range sets (Home shows those below the cards). */
+/** Economics > FX rate: exchange-rate markets that aren't range sets (those are under Crypto > Range). */
 export const FX_RATE_SUBCATEGORY_KEY = "fx-rate";
 
 export type HomeCategory = {
@@ -199,7 +199,7 @@ export function isRealEstateMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * FX rate (owner, 22 Dec 2026): exchange-rate markets, such as the dollar against the naira, cedi, shilling or rand
- * (ExchangeRate-API). Their range sets show under Economics > FX rate too, not under Crypto > Range.
+ * (ExchangeRate-API). Their range sets are under Crypto > Range with every other range set (owner, 29 Dec 2026).
  */
 export function isFxRateMarket(market: HomeCategoryMarket): boolean {
   if (sourceOf(market) === "exchangerate") return true;
@@ -337,7 +337,8 @@ function sportTab(key: string, label: string, sport: SportKey): HomeSubcategory 
 export const HOME_CATEGORIES: readonly HomeCategory[] = [
   { key: "crypto", label: "Crypto", matches: (market) => market.category === "Digital Assets", subcategories: [
     { key: "quick-rounds", label: "Quick Rounds", view: "quick-rounds" },
-    // "Range Markets" became "Range" (owner, 22 Dec 2026). FX range sets show under Economics > FX rate instead.
+    // "Range Markets" became "Range" (owner, 22 Dec 2026). Every range set is here, whatever its asset, exchange rates
+    // included (owner, 29 Dec 2026).
     { key: "range", label: "Range", view: "range" },
     // Regional tokens (WKC, GTAN, TAT, SHALOM, WNT and the rest): 24-hour markets (owner, 22 Dec 2026).
     // CoinMarketCap market figures (owner, 28 Dec 2026): daily ones here, weekly ones under 7 days.
@@ -431,7 +432,7 @@ export function marketsInHomeCategory<T extends HomeCategoryMarket>(markets: rea
  * Older markets (owner, 22 Dec 2026): live markets of a kind Home's tabs no longer carry, such as the earlier Bitcoin,
  * Ethereum, Solana and gold price markets. No new ones of these are made; until they settle they show only on
  * Discover's other side. Pure: true when the market's categories all have tabs and none of those tabs covers it.
- * Range sets have their own Range and FX rate places, and a category without tabs (Community) shows
+ * Range sets have their own Range place, and a category without tabs (Community) shows
  * everything it matches.
  */
 export function isOlderMarket(market: HomeCategoryMarket): boolean {

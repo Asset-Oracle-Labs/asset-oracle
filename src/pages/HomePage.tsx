@@ -3,7 +3,7 @@ import { useDashboardStats } from "../data/queries";
 import { MarketGridSkeleton } from "../components/Skeletons";
 import "./sitePages.css";
 import "./homeCategories.css";
-import { FX_RATE_SUBCATEGORY_KEY, HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isFxRateMarket, isOlderMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
+import { HOME_CATEGORIES, defaultSubcategoryKey, homeStartFromSearch, isOlderMarket, marketsInHomeCategory, soccerCompetitionTabs, type HomeCategory, type HomeSubcategory } from "../content/homeCategories";
 import { ConnectAiLine } from "../components/NetworkStatusLine";
 import HomeSportsMarkets from "../components/HomeSportsMarkets";
 import { useOpenMatchCards } from "./MatchCardsPage";
@@ -83,7 +83,7 @@ type HomePageProps = {
   onOpenMarket: (market: DisplayMarket, side?: "yes" | "no") => void;
   /** Mainnet: the "Connect your AI" row, at the top of Home. */
   onOpenAgents?: () => void;
-  /** For Crypto > Range (FX range sets go to Economics > FX rate). */
+  /** For Crypto > Range: every range set, whatever its asset, exchange rates included (owner, 29 Dec 2026). */
   rangeMarkets: DisplayMarket[];
   settledMarketIds: Set<string>;
   marketOutcomes: Map<string, number>;
@@ -242,7 +242,7 @@ export default function HomePage({
   const openCards = cardList?.cards ?? [];
   // While match cards are on, the old single game markets don't show in Sports at all (owner, 27 Dec 2026).
   const hideReplaced = category.key === "sports" && cardsSwitchedOn(cardQuery);
-  // Range levels show only as their set, under Range and FX rate (owner's rule, 11 Dec 2026), never one by one here.
+  // Range levels show only as their set, under Range (owner's rule, 11 Dec 2026), never one by one here.
   const categoryMarkets = liveInCategory
     .filter((market) => !(hideReplaced && replacedByCards(market)) && !isRangeLevel(market));
   const tabCards = category.key === "sports" ? openCards.filter((card) => sportTabOfCard(card) === sub?.key) : [];
@@ -255,9 +255,6 @@ export default function HomePage({
   // them out too, whatever their state (owner, 22 Dec 2026).
   const homeRailMarkets = railMarkets.filter((market) => !isOlderMarket(market));
   const placeLabel = sub ? `${category.label} ${sub.label}` : category.label;
-  // Exchange-rate range sets show under Economics > FX rate (owner, 22 Dec 2026), the rest under Crypto > Range.
-  const fxRangeMarkets = rangeMarkets.filter(isFxRateMarket);
-  const showFxRange = sub?.key === FX_RATE_SUBCATEGORY_KEY && fxRangeMarkets.length > 0;
   // Every card on Home is fitted to its size.
   useFitCards();
 
@@ -284,31 +281,22 @@ export default function HomePage({
           </section>
         ) : sub?.view === "range" ? (
           <section className="home-sub-view" aria-label="Range markets">
-            <RangeMarketsSection rangeMarkets={rangeMarkets.filter((market) => !isFxRateMarket(market))} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
+            {/* Every range set sits here, exchange rates included (owner, 29 Dec 2026: no range set under FX rate). */}
+            <RangeMarketsSection rangeMarkets={rangeMarkets} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
               marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onVerify={onVerify} onOpenMarket={onOpenMarket} />
           </section>
         ) : marketsLoading ? (
           <MarketGridSkeleton count={1} />
         ) : marketsError ? (
           <div className="featured-market-placeholder" role="status">Markets aren&apos;t available right now. Please check back in a moment.</div>
-        ) : inCategory.length === 0 && !showFxRange && cardsHere.length === 0 ? (
+        ) : inCategory.length === 0 && cardsHere.length === 0 ? (
           <div className="featured-market-placeholder" role="status"><strong>{sub?.soon ?? `No live ${placeLabel} markets right now.`}</strong></div>
         ) : category.key === "sports" ? (
           // Sports markets live here (owner, 22 Dec 2026): each match as one card.
           <HomeSportsMarkets markets={inCategory} cards={cardsHere} onOpenMarket={onOpenMarket} />
         ) : (
-          <>
-            {inCategory.length > 0 && (
-              <MarketCardRow markets={inCategory} listKey={`category:${categoryKey}:${sub?.key ?? ""}`} liveMarketIds={liveMarketIds}
-                settledMarketIds={settledMarketIds} onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${placeLabel} markets`} />
-            )}
-            {showFxRange && (
-              <section className="home-sub-view" aria-label="FX rate range markets">
-                <RangeMarketsSection rangeMarkets={fxRangeMarkets} settledMarketIds={settledMarketIds} marketOutcomes={marketOutcomes}
-                  marketsLoading={marketsLoading} marketsError={marketsError} onRetryMarkets={onRetryMarkets} onVerify={onVerify} onOpenMarket={onOpenMarket} />
-              </section>
-            )}
-          </>
+          <MarketCardRow markets={inCategory} listKey={`category:${categoryKey}:${sub?.key ?? ""}`} liveMarketIds={liveMarketIds}
+            settledMarketIds={settledMarketIds} onOpenMarket={onOpenMarket} onVerify={onVerify} ariaLabel={`${placeLabel} markets`} />
         )}
       </section>
 
