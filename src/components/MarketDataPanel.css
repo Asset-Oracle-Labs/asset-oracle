@@ -94,6 +94,20 @@
   box-shadow: 0 0 22px color-mix(in srgb, var(--panel-accent) 45%, transparent);
 }
 
+/* Designed badge pictures (inflation, Treasury yields, mortgage rates…) are already round with their own gold ring, so
+   they fill the whole disc like our logos, with no backing disc or border around them (owner, 29 Dec 2026). */
+.data-panel-disc.is-icon:has(> img),
+:root[data-theme] .data-panel-disc.is-icon:has(> img) {
+  background: transparent;
+  border: 0;
+}
+
+.data-panel-disc.is-icon > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .data-panel-disc.is-icon svg {
   width: 80%;
   height: 80%;

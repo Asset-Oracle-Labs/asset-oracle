@@ -103,7 +103,7 @@ const WORLD_BANK_INDICATORS: Record<string, { title: string; subtitle: string; k
 
 const SOURCE_LABELS: Record<string, string> = {
   coingecko: "COINGECKO", coinmarketcap: "COINMARKETCAP", "coinmarketcap-rwa": "COINMARKETCAP", rwapipe: "RWA PIPE",
-  mansa: "MANSA MARKETS", ngnmarket: "NGN MARKET", "official-release": "OFFICIAL", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+  mansa: "MANSA MARKETS", ngnmarket: "NGN MARKET", "official-release": "OFFICIAL SOURCE", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
 };
 
 /** Display names for Asset Chain tokens read from AssetClaw. */
@@ -197,6 +197,11 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
       tag = "MARKET CAP";
       subtitle = "Market capitalisation in US dollars";
       format = (value) => usd(value, true);
+    } else if (/circulating_supply/.test(metric)) {
+      // Stablecoin supply markets (owner, 29 Dec 2026): a count of tokens, not a price, so no dollar sign.
+      tag = "SUPPLY";
+      subtitle = "Tokens in circulation";
+      format = (value) => usd(value, true).replace("$", "");
     } else if (/total_volume/.test(metric)) {
       tag = "24H VOLUME";
       subtitle = "Trading volume over 24 hours, in US dollars";
