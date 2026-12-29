@@ -7,7 +7,7 @@ test("Owner Admin groups its sections in Market, Verify, Status, Approval and Se
   const admin = readFileSync("src/components/AdminDashboard.tsx", "utf8");
   const expected: [string, string[]][] = [
     ["Market", ["proposals", "automated", "candidates", "publication"]],
-    ["Verify", ["evidence", "validation"]],
+    ["Verify", ["evidence", "validation", "match-cards"]],
     ["Status", ["health", "chains", "database"]],
     ["Approval", ["referrals", "points", "competition", "ambassadors", "support", "comments"]],
     ["Settings", ["ownership", "fee-wallets", "fees", "pausing", "security"]],

@@ -22,6 +22,7 @@ import { useVerifyValidatorCheck } from "../hooks/useValidatorAccess";
 import { useSelectedTransactionContext } from "../config/useSelectedTransactionContext";
 import { formatFigure } from "../utils/formatFigure";
 import { shortTinyInText } from "../utils/tinyNumber";
+import { votingReadiness } from "../utils/votingReadiness";
 
 /**
  * Validator dashboard: results are decided on Asset Oracle Verify (5 validators, 3 matching votes), so votes go to
@@ -41,8 +42,6 @@ type Row = { market: ChainMarket; questionId: bigint; question: Question };
 
 const OUTCOME_LABEL = ["", "YES", "NO", "INVALID"];
 
-/** The bot has this long after close to collect evidence before validators check by hand. */
-const EVIDENCE_HANDOFF_MS = 6 * 3_600_000;
 
 function voteKey(outcome: number, evidenceHash: `0x${string}`) {
   return keccak256(encodeAbiParameters([{ type: "uint8" }, { type: "bytes32" }], [outcome, evidenceHash]));
@@ -140,10 +139,12 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
   // Some markets close before the period they measure (tomorrow's weather, air or app flows): the result exists only
   // after the market's result time. Until then validators see the market but cannot vote on it (owner, 13 Dec 2026).
   const resultDueFor = (row: Row) => recommendations.data?.due[row.market.id.toString()] ?? null;
-  const tooEarly = (row: Row, at = Date.now()) => {
-    const due = resultDueFor(row);
-    return row.question.status === VERIFY_QUESTION_STATUS.VOTING && !recommendationFor(row) && due !== null && at < due;
-  };
+  // The same check the owner's Admin › Validation page uses, so both say the same about when voting opens.
+  const readiness = (row: Row, at = Date.now()) => votingReadiness({
+    closeTimeMs: Number(row.market.closeTime) * 1000, hasEvidence: Boolean(recommendationFor(row)), resultDueMs: resultDueFor(row),
+    disputed: row.question.status === VERIFY_QUESTION_STATUS.DISPUTED,
+  }, at);
+  const tooEarly = (row: Row, at = Date.now()) => row.question.status === VERIFY_QUESTION_STATUS.VOTING && readiness(row, at).state === "result-not-out";
 
   const [outcomes, setOutcomes] = useState<Record<string, 1 | 2 | 3>>({});
   const [sources, setSources] = useState<Record<string, string>>({});
@@ -400,16 +401,15 @@ export default function VerifyValidatorDashboard({ routeDepth = 1, verifyAddress
                   <p>The period this market measures is not over, so there is nothing to vote on yet. Voting opens here at the result time, with the bot's evidence from {providerName(row.market.evidenceSource)}.</p>
                 </div>
               </article>;
-              const evidenceFrom = Math.max(Number(row.market.closeTime) * 1000, dueAt ?? 0);
-              const awaitingEvidence = !dispute && !rec && now < evidenceFrom + EVIDENCE_HANDOFF_MS;
-              if (awaitingEvidence) return <article className="validator-market-card" key={id}>
+              const ready = readiness(row, now);
+              if (ready.state === "awaiting-evidence") return <article className="validator-market-card" key={id}>
                 <div className="validator-market-card-header"><span className="eyebrow">MARKET ID</span><strong>#{id}</strong><span className="validator-status-pill">Awaiting evidence</span></div>
                 <h2>{shortTinyInText(row.market.question)}</h2>
                 <p>{rulesText(row.market.resolutionRules)}</p>
                 <div className="validator-evidence">
                   <span>Status</span>
                   <strong>Market awaiting evidence from {providerName(row.market.evidenceSource)}</strong>
-                  <p>If none arrives by {new Date(evidenceFrom + EVIDENCE_HANDOFF_MS).toLocaleString()}, validators check it by hand. Nothing to do yet.</p>
+                  <p>If none arrives by {new Date(ready.byHandFrom).toLocaleString()}, validators check it by hand. Nothing to do yet.</p>
                 </div>
               </article>;
               return <article className="validator-market-card" key={id}>

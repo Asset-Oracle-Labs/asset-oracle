@@ -13,6 +13,7 @@ import OwnerSettingsPanel, { type SettingsGroup } from "./OwnerSettingsPanel";
 import ResponsiveSectionTabs from "./ResponsiveSectionTabs";
 import OwnerDatabasePanel from "./OwnerDatabasePanel";
 import OwnerValidationPanel from "./OwnerValidationPanel";
+import OwnerMatchCardsPanel from "./OwnerMatchCardsPanel";
 import CompetitionAdmin from "./engagement/CompetitionAdmin";
 import SupportInboxPanel, { SupportInboxNotice } from "./support/SupportInboxPanel";
 import CommentModeration from "./engagement/CommentModeration";
@@ -29,7 +30,7 @@ import { API_BASE_URL } from "../config/env";
 // "settings" is only an old address (/admin/settings/fees): it opens the matching Settings section.
 const ADMIN_SECTIONS = [
   "proposals", "automated", "candidates", "publication",
-  "evidence", "validation",
+  "evidence", "validation", "match-cards",
   "health", "chains", "database",
   "referrals", "points", "competition", "ambassadors", "support", "comments",
   "ownership", "fee-wallets", "fees", "pausing", "security",
@@ -44,6 +45,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
   publication: "Awaiting publication",
   evidence: "Provider evidence",
   validation: "Validation",
+  "match-cards": "Match cards",
   health: "Health",
   chains: "EVM chains",
   database: "Database",
@@ -64,7 +66,7 @@ const SECTION_LABELS: Record<AdminSection, string> = {
 // Settings also holds Security (owner only): the audit findings and the on-chain controls on every chain.
 const ADMIN_CATEGORIES: { key: string; label: string; sections: AdminSection[] }[] = [
   { key: "market", label: "Market", sections: ["proposals", "automated", "candidates", "publication"] },
-  { key: "verify", label: "Verify", sections: ["evidence", "validation"] },
+  { key: "verify", label: "Verify", sections: ["evidence", "validation", "match-cards"] },
   { key: "status", label: "Status", sections: ["health", "chains", "database"] },
   { key: "approval", label: "Approval", sections: ["referrals", "points", "competition", "ambassadors", "support", "comments"] },
   { key: "settings", label: "Settings", sections: ["ownership", "fee-wallets", "fees", "pausing", "security"] },
@@ -794,6 +796,7 @@ export default function AdminDashboard({
       {role === "OWNER" && activeSection === "points" && address && <PointsAdjustPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "ambassadors" && address && <AmbassadorsPanel address={address} signMessage={signMessage} />}
       {role === "OWNER" && activeSection === "validation" && <OwnerValidationPanel address={address} authenticate={authenticate} />}
+      {role === "OWNER" && activeSection === "match-cards" && <OwnerMatchCardsPanel />}
       {role === "OWNER" && activeSection === "database" && <OwnerDatabasePanel address={address} authenticate={authenticate} />}
 
       {confirmation && createPortal((() => {
