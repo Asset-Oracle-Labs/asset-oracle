@@ -1681,6 +1681,9 @@ export default function App() {
         onOpenAccount={() => void handleOpenAccount()}
         onDisconnect={() => void handleDisconnectWallet()}
         onOpenMarketById={(marketId) => navigatePath(pathForPage("Markets", String(marketId)), { scrollTop: true })}
+        showPageLinks={!workspace}
+        fundOpen={fundOpen}
+        onFund={() => setFundOpen(true)}
       />
 
       {walletMessage && (
