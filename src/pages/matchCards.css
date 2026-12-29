@@ -58,8 +58,8 @@
 .mc-share-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .mc-share-buttons a { text-decoration: none; display: inline-grid; place-items: center; }
 .mc-share-link { display: grid; gap: 8px; justify-items: center; text-align: center; max-width: 320px; }
-.mc-share-link p { margin: 0; font-size: 0.82rem; color: var(--muted, #9aa4b2); }
-.mc-share-link label { display: grid; gap: 6px; width: 100%; font-size: 0.78rem; color: var(--muted, #9aa4b2); }
+.mc-share-link p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+.mc-share-link label { display: grid; gap: 6px; width: 100%; font-size: 0.78rem; color: var(--muted); }
 .mc-share-link input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: inherit; font-size: 0.8rem; }
 .mc-slip-page { display: grid; justify-items: center; text-align: center; }
-.mc-slip-page-title { margin: 0; color: var(--muted, #9aa4b2); }
+.mc-slip-page-title { margin: 0; color: var(--muted); }
