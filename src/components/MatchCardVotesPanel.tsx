@@ -11,6 +11,8 @@ import { cardReadiness, confirmationsNote, voteConfirmations, type MatchCardDeta
 /**
  * Validators' votes on match cards (owner, 29 Dec 2026): one card per match. The card lists every option a slip
  * picked with its verified result, and the validator votes once for the whole match, like the markets' "Vote on all".
+ * A verified result is set and can't be changed here (owner, 29 Dec 2026): validators only press Vote. They choose an
+ * answer only for an option the provider gave no result for.
  * Each option is still its own Verify question, so the vote is one wallet confirmation through voteMany (up to 25
  * options; a bigger match asks once per 25). Until the bot has read the game's result there is nothing to vote on, so
  * the card says when voting opens instead of showing a button. Every validator's evidence for the same answer is the
@@ -62,7 +64,6 @@ export default function MatchCardVotesPanel({ verifyAddress, validator }: { veri
   const batch = useReadContract({ address: verifyAddress, abi: assetOracleVerifyAbi, functionName: "MAX_BATCH_VOTES", query: { retry: false, staleTime: 300_000 } });
   const batchSize = batch.data ? Math.min(25, Number(batch.data)) : 0;
   const [choices, setChoices] = useState<Record<string, number>>({});
-  const [confirmChanged, setConfirmChanged] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ card: string; text: string } | null>(null);
   const [votingCard, setVotingCard] = useState<string | null>(null);
   const { writeContract, data: txHash, isPending, error, reset } = useWriteContract();
@@ -83,21 +84,15 @@ export default function MatchCardVotesPanel({ verifyAddress, validator }: { veri
   const busy = isPending || (Boolean(txHash) && receipt.isLoading);
 
   function voteCard(card: MatchCardDetail, items: Item[]) {
-    const answers = items.map((item) => ({ item, outcome: choices[`${card.id}-${item.q.index}`] ?? (item.q.suggested ? OUTCOME[item.q.suggested] : 0) }));
+    // The verified result is the answer whenever there is one; a choice only fills an option with none.
+    const answers = items.map((item) => ({ item, outcome: item.q.suggested ? OUTCOME[item.q.suggested] : choices[`${card.id}-${item.q.index}`] ?? 0 }));
     const missing = answers.filter(({ outcome }) => !outcome).length;
     if (missing > 0) {
       setNotice({ card: card.id, text: `Choose an answer for the ${missing} option${missing === 1 ? "" : "s"} with no verified result first.` });
       return;
     }
-    const changed = answers.filter(({ item, outcome }) => item.q.suggested && OUTCOME[item.q.suggested] !== outcome).length;
-    if (changed > 0 && confirmChanged !== card.id) {
-      setConfirmChanged(card.id);
-      setNotice({ card: card.id, text: `You changed ${changed} answer${changed === 1 ? "" : "s"} from the verified result. Press vote again only if you are sure.` });
-      return;
-    }
     const round = voteConfirmations(answers, batchSize)[0];
     if (!round?.length || !card.cardId) return;
-    setConfirmChanged(null);
     setNotice(null);
     setVotingCard(card.id);
     reset();
@@ -143,28 +138,26 @@ export default function MatchCardVotesPanel({ verifyAddress, validator }: { veri
               <strong>{ready.opensAt && ready.opensAt > now ? `Voting opens after ${when(ready.opensAt)}` : "Voting opens once the game's result is read"}</strong>
               <p>The game's result is not in yet, so there is nothing to vote on. The verified result for each option appears here once the bot reads it{ready.byHandFrom ? `; if the provider has none by ${when(ready.byHandFrom)}, you check the game yourself` : ""}.</p>
             </div> : <>
-              <p className={`validator-vote-count${now > deadline - 3_600_000 ? " time-slot-overdue" : ""}`}>Check the verified results, then vote once for the whole match. Vote before {when(deadline)}.</p>
+              <p className={`validator-vote-count${now > deadline - 3_600_000 ? " time-slot-overdue" : ""}`}>{items.some(({ q }) => !q.suggested) ? "Choose an answer for each option with no verified result, then vote once for the whole match." : "The verified results are set. Press Vote once for the whole match."} Vote before {when(deadline)}.</p>
               {ready.state === "by-hand" && <p className="disabled-note">The provider never showed this game's result. Check the game yourself and choose an answer for each option.</p>}
             </>}
             <ul className="match-card-vote-options" aria-label={`Options on ${card.title}`}>
               {items.map(({ q }) => {
                 const key = `${card.id}-${q.index}`;
-                const chosen = choices[key] ?? (q.suggested ? OUTCOME[q.suggested] : 0);
-                const changed = Boolean(q.suggested && chosen && OUTCOME[q.suggested] !== chosen);
+                const chosen = choices[key] ?? 0;
                 return (
                   <li key={key}>
                     <span className="match-card-vote-option">{q.text}</span>
                     <span className="match-card-vote-result">
                       {ready.state === "waiting" ? <em>Result pending</em> : q.suggested ? <strong>{q.suggested}</strong> : <em>No verified result</em>}
-                      {ready.state !== "waiting" && (
+                      {ready.state !== "waiting" && !q.suggested && (
                         <select aria-label={`Your answer: ${q.text}`} value={chosen || ""} disabled={thisBusy}
-                          onChange={(event) => { setConfirmChanged(null); setChoices({ ...choices, [key]: Number(event.target.value) }); }}>
+                          onChange={(event) => setChoices({ ...choices, [key]: Number(event.target.value) })}>
                           {!chosen && <option value="">Choose</option>}
                           {[1, 2, 3].map((outcome) => <option key={outcome} value={outcome}>{LABEL[outcome]}</option>)}
                         </select>
                       )}
                     </span>
-                    {changed && <span className="disabled-note">Differs from the verified result</span>}
                   </li>
                 );
               })}

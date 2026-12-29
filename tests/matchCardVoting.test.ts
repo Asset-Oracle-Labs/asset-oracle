@@ -34,6 +34,9 @@ test("the validators' page shows one card per match with its options scrolling i
   assert.doesNotMatch(panel, /functionName: "vote",/);
   assert.match(panel, /Vote on this match/);
   assert.match(panel, /className="match-card-vote-options"/);
+  // Owner, 29 Dec 2026: a verified result can't be changed; a choice appears only for an option with no result.
+  assert.match(panel, /outcome: item\.q\.suggested \? OUTCOME\[item\.q\.suggested\] :/);
+  assert.match(panel, /ready\.state !== "waiting" && !q\.suggested && \(/);
   const css = readFileSync("src/style.css", "utf8");
   assert.match(css, /\.match-card-vote-options \{[^}]*max-height: 360px; overflow-y: auto;/);
 });
