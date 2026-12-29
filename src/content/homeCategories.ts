@@ -255,18 +255,16 @@ function isUnemploymentMarket(market: HomeCategoryMarket): boolean {
 
 /**
  * Weather tabs (owner, 22 Dec 2026). Open-Meteo temperature markets are Temperature and its sea-wave markets
- * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); USGS earthquakes are Earthquake; wildfires (NASA FIRMS)
- * are Fire (owner, 24 Dec 2026). Climate gave way to Rain, Air and River (owner, 28 Dec 2026): rain (precipitation),
+ * (wave_height) are Wave (the tab was Wind; owner, 22 Dec 2026); USGS earthquakes are Earthquake (the Fire tab
+ * was removed with the fire markets, 29 Dec 2026). Climate gave way to Rain, Air and River (owner, 28 Dec 2026): rain (precipitation),
  * air quality (PM2.5) and river flow (river_discharge) each have their own tab.
  */
-type WeatherKind = "temperature" | "rain" | "air" | "river" | "earthquake" | "wave" | "fire";
+type WeatherKind = "temperature" | "rain" | "air" | "river" | "earthquake" | "wave";
 function weatherKindOf(market: HomeCategoryMarket): WeatherKind | null {
   if (market.category !== "Regional") return null;
   const source = sourceOf(market);
   const kind = queryText(market, "kind");
   if (source === "usgs") return "earthquake";
-  // Fire (owner, 24 Dec 2026): wildfire markets (NASA FIRMS) have their own tab.
-  if (source === "nasa-firms") return "fire";
   if (source !== "open-meteo") return null;
   const wording = wordingOf(market);
   if (kind.startsWith("temperature") || /\b(temperature|hotter|colder|heat)\b/.test(wording) && !kind) return "temperature";
@@ -388,7 +386,7 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     cultureTab("football", "Football stars"),
   ] },
   // Weather (owner, 22 Dec 2026; Rain, Air and River replace Climate, 28 Dec 2026). Weather now also holds the
-  // air, sea, river, wildfire and earthquake markets, which had no Home category before.
+  // air, sea, river and earthquake markets, which had no Home category before.
   { key: "weather", label: "Weather", matches: isWeatherMarket, subcategories: [
     { key: "temperature", label: "Temperature", matches: (market) => weatherKindOf(market) === "temperature" },
     { key: "rain", label: "Rain", matches: (market) => weatherKindOf(market) === "rain" },
@@ -396,7 +394,6 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     { key: "river", label: "River", matches: (market) => weatherKindOf(market) === "river" },
     { key: "earthquake", label: "Earthquake", matches: (market) => weatherKindOf(market) === "earthquake" },
     { key: "wave", label: "Wave", matches: (market) => weatherKindOf(market) === "wave" },
-    { key: "fire", label: "Fire", matches: (market) => weatherKindOf(market) === "fire" },
   ] },
   // Community: markets people proposed, decided by validators or carrying the proposer's picture, in any category.
   { key: "community", label: "Community", matches: (market) => isCommunityMarket(market as Parameters<typeof isCommunityMarket>[0]), subcategories: [] },

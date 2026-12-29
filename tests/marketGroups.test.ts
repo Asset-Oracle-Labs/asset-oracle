@@ -50,7 +50,6 @@ test("Regional and Economics markets fall into the right sub-tab", () => {
   assert.equal(subTabKeyOf("Regional", { question: "Will it rain in Lagos on Friday 4 December?", resolutionRule: { sourceId: "open-meteo" } }), "weather");
   assert.equal(subTabKeyOf("Regional", { question: "Will Lagos' air be dirtier than usual?", resolutionRule: { sourceId: "open-meteo", query: { kind: "pm2_5" } as never } }), "environment");
   assert.equal(subTabKeyOf("Regional", { question: "Will more than 3 earthquakes strike?", resolutionRule: { sourceId: "usgs" } }), "earth");
-  assert.equal(subTabKeyOf("Regional", { question: "Will NASA satellites detect more than 400 fires in Nigeria?", resolutionRule: { sourceId: "nasa-firms" } }), "earth");
   assert.equal(subTabKeyOf("Regional", { question: "Will Burna Boy's page get more views than Davido's?", resolutionRule: { sourceId: "wikipedia" } }), "culture");
   assert.equal(subTabKeyOf("Regional", { question: "Will Lagos open the new bridge by June?", resolutionRule: { sourceId: "human-validation" } }), "community");
   assert.equal(subTabKeyOf("Economics", { question: "Q?", resolutionRule: { sourceId: "exchangerate", query: { base: "USD", quote: "NGN" } } }), "african-fx");
