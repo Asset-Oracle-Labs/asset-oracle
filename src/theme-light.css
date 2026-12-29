@@ -162,13 +162,6 @@
 :root[data-theme="light"] .cw-trouble {
     color: #0A7F99
 }
-:root[data-theme="light"] .first-guide {
-    border: 1px solid var(--accent, #004AD6);
-    background: var(--surface, rgba(79, 140, 255, 0.09))
-}
-:root[data-theme="light"] .first-guide--done {
-    border-color: var(--success, #2CAA74)
-}
 :root[data-theme="light"] .app .site-footer {
     background: linear-gradient(180deg, transparent, rgba(11, 31, 42, 0.044))
 }
