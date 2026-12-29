@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { runWithTransition } from "./ui/transition";
+import { lifecycleStatusFromName, splitChainReads } from "./utils/lifecycleReads";
 import { forgetCard, pinRememberedCard, rememberCard, restoreRows, spotFor } from "./ui/returnToCard";
 import { isServerWaking } from "./markets/marketApi";
 import TelegramAlertsCard from "./components/TelegramAlertsCard";
@@ -461,29 +462,48 @@ export default function App() {
       market.onchainChainId === CONFIGURED_CHAIN_ID,
   );
   const [lifecycleSnapshot] = useState(readLifecycleSnapshot);
+  // The last confirmed chain status of each market: the saved one from an earlier visit, then each read of this visit.
+  const confirmedLifecycleRef = useRef<Record<string, MarketLifecycle>>(lifecycleSnapshot);
+  // Only markets that can still change are read first (and every 30 seconds); final markets this browser has never
+  // seen are read once, afterwards. Reading all of them first left phones on grey cards (29 Dec 2026).
+  const { changing: changingChainMarkets, finalUnread: finalChainMarkets } = splitChainReads(
+    onchainPublishedMarkets, (id) => confirmedLifecycleRef.current[id]?.status,
+  );
+  const statusCall = (market: DisplayMarket) => ({
+    address: market.onchainManagerAddress as `0x${string}`,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "getMarket" as const,
+    args: [BigInt(market.onchainMarketId!)] as const,
+  });
+  const participantCall = (market: DisplayMarket) => ({
+    address: market.onchainManagerAddress as `0x${string}`,
+    abi: assetOracleMarketManagerAbi,
+    functionName: "participantCountByMarket" as const,
+    args: [BigInt(market.onchainMarketId!)] as const,
+  });
   const marketStatusReads = useReadContracts({
-    contracts: onchainPublishedMarkets.map((market) => ({
-      address: market.onchainManagerAddress as `0x${string}`,
-      abi: assetOracleMarketManagerAbi,
-      functionName: "getMarket" as const,
-      args: [BigInt(market.onchainMarketId!)] as const,
-    })),
+    contracts: changingChainMarkets.map(statusCall),
     query: {
-      enabled: onchainPublishedMarkets.length > 0,
+      enabled: changingChainMarkets.length > 0,
       refetchInterval: 30_000,
     },
   });
   const marketParticipantReads = useReadContracts({
-    contracts: onchainPublishedMarkets.map((market) => ({
-      address: market.onchainManagerAddress as `0x${string}`,
-      abi: assetOracleMarketManagerAbi,
-      functionName: "participantCountByMarket" as const,
-      args: [BigInt(market.onchainMarketId!)] as const,
-    })),
+    contracts: changingChainMarkets.map(participantCall),
     query: {
-      enabled: onchainPublishedMarkets.length > 0,
+      enabled: changingChainMarkets.length > 0,
       refetchInterval: 30_000,
     },
+  });
+  const changingReadsDone = changingChainMarkets.length === 0 || marketStatusReads.isSuccess || marketStatusReads.isError;
+  const finalStatusReads = useReadContracts({
+    contracts: finalChainMarkets.map(statusCall),
+    query: { enabled: changingReadsDone && finalChainMarkets.length > 0, staleTime: Infinity },
+  });
+  const finalReadsDone = !changingReadsDone ? false : finalChainMarkets.length === 0 || finalStatusReads.isSuccess || finalStatusReads.isError;
+  const finalParticipantReads = useReadContracts({
+    contracts: finalChainMarkets.map(participantCall),
+    query: { enabled: changingReadsDone && finalChainMarkets.length > 0, staleTime: Infinity },
   });
   const [myProposalsSigning, setMyProposalsSigning] = useState(false);
   const [myProposalsSignError, setMyProposalsSignError] = useState("");
@@ -908,12 +928,31 @@ export default function App() {
   }
 
   const marketLifecycle = new Map<string, MarketLifecycle>();
-  onchainPublishedMarkets.forEach((market, index) => {
-    const read = marketStatusReads.data?.[index];
+  // Markets whose status so far comes only from the server's list (no chain read yet, nothing saved). They place the
+  // card in the right list at once, but have no pool numbers yet and are never saved for the next visit.
+  const serverOnlyLifecycle = new Set<string>();
+  const changingIndex = new Map(changingChainMarkets.map((market, index) => [market.id, index]));
+  const finalIndex = new Map(finalChainMarkets.map((market, index) => [market.id, index]));
+  onchainPublishedMarkets.forEach((market) => {
+    const changingAt = changingIndex.get(market.id);
+    const finalAt = finalIndex.get(market.id);
+    const read = changingAt !== undefined ? marketStatusReads.data?.[changingAt] : finalAt !== undefined ? finalStatusReads.data?.[finalAt] : undefined;
+    const participantRead = changingAt !== undefined ? marketParticipantReads.data?.[changingAt] : finalAt !== undefined ? finalParticipantReads.data?.[finalAt] : undefined;
     if (read?.status !== "success" || !read.result) {
-      // Until this market's chain read arrives, use its last confirmed status.
-      const saved = lifecycleSnapshot[market.id];
-      if (saved) marketLifecycle.set(market.id, saved);
+      // Until this market's chain read arrives, use its last confirmed status, or else the server's.
+      const saved = confirmedLifecycleRef.current[market.id];
+      if (saved) {
+        marketLifecycle.set(market.id, saved);
+        return;
+      }
+      const serverStatus = lifecycleStatusFromName(market.onchainLifecycleStatus);
+      if (serverStatus === null) return;
+      serverOnlyLifecycle.add(market.id);
+      marketLifecycle.set(market.id, {
+        status: serverStatus, closeTime: Math.floor(new Date(market.closesAt).getTime() / 1000) || 0, creator: "",
+        outcome: 0, resolvedAt: 0, evidenceHash: "", evidenceSource: "", totalYes: 0n, totalNo: 0n, totalStaked: 0n,
+        participantCount: null,
+      });
       return;
     }
     const onchainMarket = read.result as unknown as {
@@ -929,7 +968,6 @@ export default function App() {
     // totalNo, totalStaked, outcome, status, evidenceHash.
     const statusValue = onchainMarket.status ?? onchainMarket[14];
     const closeTimeValue = onchainMarket.closeTime ?? onchainMarket[7];
-    const participantRead = marketParticipantReads.data?.[index];
     if (statusValue === undefined) return;
     marketLifecycle.set(market.id, {
       status: Number(statusValue),
@@ -948,16 +986,22 @@ export default function App() {
     });
   });
 
-  // Save confirmed statuses for the next visit (only after a full, successful read).
-  const lifecycleUpdatedAt = marketStatusReads.dataUpdatedAt;
+  // Save confirmed statuses for the next visit (only after a full, successful read), never the server-only ones.
+  const lifecycleUpdatedAt = Math.max(marketStatusReads.dataUpdatedAt, finalStatusReads.dataUpdatedAt);
   useEffect(() => {
-    if (!marketStatusReads.isSuccess || marketLifecycle.size === 0) return;
-    writeLifecycleSnapshot(Object.fromEntries(marketLifecycle));
+    if (!marketStatusReads.isSuccess && !finalStatusReads.isSuccess) return;
+    const confirmed = [...marketLifecycle].filter(([id]) => !serverOnlyLifecycle.has(id));
+    if (confirmed.length === 0) return;
+    confirmedLifecycleRef.current = Object.fromEntries(confirmed);
+    writeLifecycleSnapshot(confirmedLifecycleRef.current);
     // marketLifecycle is rebuilt each render; the update time says when it really changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lifecycleUpdatedAt, marketStatusReads.isSuccess]);
-  // Live/settled lists need on-chain status; treat them as loading until any status is known.
-  const lifecycleKnown = marketLifecycle.size > 0 || onchainPublishedMarkets.length === 0 || marketStatusReads.isSuccess;
+  }, [lifecycleUpdatedAt, marketStatusReads.isSuccess, finalStatusReads.isSuccess]);
+  // Live lists need the pools of the markets that can still change, so they wait for those reads (a few hundred,
+  // not every market), unless statuses are already confirmed from an earlier read. If the reads fail, the server's
+  // statuses are shown rather than loading cards for ever.
+  const lifecycleKnown = onchainPublishedMarkets.length === 0 || changingReadsDone
+    || Object.keys(confirmedLifecycleRef.current).length > 0;
 
   const settledMarkets = publishedMarkets.filter(
     (market) => marketLifecycle.get(market.id)?.status === MARKET_STATUS.SETTLED,
@@ -1217,7 +1261,10 @@ export default function App() {
       const market = findMarketByRouteKey(publishedMarkets, verificationMarketId);
       if (!market) return <div className="empty-state"><h3>Verification record unavailable</h3><p>This market has not been found in the published market records.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back to settled markets</button></div>;
       const record = marketLifecycle.get(market.id);
-      if (!record || record.status !== MARKET_STATUS.SETTLED) return <div className="empty-state"><h3>Market not confirmed as settled</h3><p>Verification details are shown only after the on-chain market status confirms settlement.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back</button></div>;
+      if (record && serverOnlyLifecycle.has(market.id) && !finalReadsDone) {
+        return <div className="empty-state" role="status"><h3>Loading verification record</h3><p>Retrieving the market and its on-chain result.</p></div>;
+      }
+      if (!record || serverOnlyLifecycle.has(market.id) || record.status !== MARKET_STATUS.SETTLED) return <div className="empty-state"><h3>Market not confirmed as settled</h3><p>Verification details are shown only after the on-chain market status confirms settlement.</p><button className="primary-button" type="button" onClick={goBackToMarkets}>Back</button></div>;
       return <MarketVerificationPage market={market} outcome={record.outcome} resolvedAt={record.resolvedAt} evidenceHash={record.evidenceHash} evidenceSource={record.evidenceSource} managerAddress={market.onchainManagerAddress} onBack={goBackToMarkets} backLabel={returnHashRef.current === "/" ? "Back to home" : "Back"} />;
     }
 
