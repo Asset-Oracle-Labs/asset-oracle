@@ -237,6 +237,10 @@ function MarketDetailPage({
         onchainTxHash={onchainTxHash}
         explorerUrl={activeChain.explorerUrl}
       />
+      {/* The rule as the bot reads it (metric, condition, target, time), folded: the panel above says the same in
+          plain words (seen on testnet, 29 Dec 2026). */}
+      <details className="market-rule-details">
+      <summary>Exact rule</summary>
       <section className="resolution-preview">
         <div className="market-detail-section-heading">
           <span className="eyebrow">RESOLUTION CRITERIA</span>
@@ -264,6 +268,7 @@ function MarketDetailPage({
           </dl>
         )}
       </section>
+      </details>
       </>}
       {activeMarketDetailSection === "discussion" && validOnchainMarketId && <MarketComments marketId={validOnchainMarketId} />}
       {activeMarketDetailSection === "chart" && validOnchainMarketId && <OddsChartPanel marketId={validOnchainMarketId} />}
