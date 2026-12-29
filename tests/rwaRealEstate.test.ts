@@ -20,3 +20,9 @@ test("the RWA markets added on 29 Dec 2026 each have a picture, a name and a tag
     assert.equal(sourcePanelLabels("rwapipe", "total_tvl", { fundSymbol: symbol })?.title, title);
   }
 });
+
+test("a half-step line shows as written in the question (2.15%, not 2.2%)", () => {
+  for (const series of ["CSUSHPINSA", "CPIAUCNS", "CPILFENS", "PPIFIS", "RSAFS", "INDPRO"]) {
+    assert.equal(sourcePanelLabels("fred", "observations.0.value", { seriesId: series })?.format?.(2.15), "2.15%", series);
+  }
+});
