@@ -19,7 +19,7 @@ const EMPTY: Record<HomeRailTab, string> = {
 };
 
 /** Under Settled and Refunded (owner, 29 Dec 2026): finished markets don't stay on the site for long. */
-const FINISHED_NOTE = "Settled and refunded markets leave the site 7 days after they're decided. Winnings and refunds can still be claimed in Portfolio.";
+const FINISHED_NOTE = "Settled and refunded markets leave these lists 7 days after they close. Their own pages stay open for 30 days, and winnings and refunds can still be claimed in Portfolio.";
 
 type HomeMarketRailProps = {
   markets: DisplayMarket[];
