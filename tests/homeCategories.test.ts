@@ -202,16 +202,15 @@ test("Home: the top row opens on Trending and moves by itself; All markets repla
   assert.deepEqual([...order].sort((a, b) => a - b), order);
 });
 
-test("Weather tabs: Temperature, Rain, Air, River, Earthquake, Wave and Fire, with every wave market under Wave (owner, 22, 24 and 28 Dec 2026)", () => {
+test("Weather tabs: Temperature, Rain, Air, River, Earthquake and Wave (Fire removed 29 Dec 2026), with every wave market under Wave (owner, 22 and 28 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "weather")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave", "Fire"]);
+  assert.deepEqual(tabs, ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave"]);
   const markets = [
     market("Regional", "open-meteo", { kind: "temperature_max" }),
     market("Regional", "open-meteo", { kind: "precipitation" }),
     market("Regional", "open-meteo", { kind: "pm2_5" }),
     market("Regional", "open-meteo", { kind: "river_discharge" }),
     market("Regional", "open-meteo", { kind: "wave_height" }),
-    market("Regional", "nasa-firms", { metric: "count" }),
     market("Regional", "usgs", { metric: "count" }),
     market("Regional", "open-meteo", { kind: "wind_speed_max" }),
     market("Regional", "wikipedia"),
@@ -223,7 +222,6 @@ test("Weather tabs: Temperature, Rain, Air, River, Earthquake, Wave and Fire, wi
   assert.deepEqual(under("rain"), ["open-meteo:precipitation", "open-meteo:wind_speed_max"]);
   assert.deepEqual(under("air"), ["open-meteo:pm2_5"]);
   assert.deepEqual(under("river"), ["open-meteo:river_discharge"]);
-  assert.deepEqual(under("fire"), ["nasa-firms:"]);
   assert.deepEqual(under("earthquake"), ["usgs:"]);
   assert.deepEqual(under("wave"), ["open-meteo:wave_height"]);
 });
@@ -416,7 +414,7 @@ test("Support admin page: Save locks after one press until the week's markets ar
   assert.match(readFileSync("src/components/support/support.css", "utf8"), /\.support-form \.primary-button:disabled \{[^}]*cursor: not-allowed/);
 });
 
-test("soccer markets get a tab for each competition, in the owner's order, and fires get their own Weather tab", async () => {
+test("soccer markets get a tab for each competition, in the owner's order, and Weather has no Fire tab", async () => {
   const { soccerCompetitionOf, soccerCompetitionTabs, HOME_CATEGORIES } = await import("../src/content/homeCategories.ts");
   const match = (competition: string | undefined, competitionKey?: string) => ({
     id: `${competition ?? competitionKey}`, question: "Will Arsenal beat Chelsea?", category: "Sports",
@@ -432,10 +430,7 @@ test("soccer markets get a tab for each competition, in the owner's order, and f
   const tabs = soccerCompetitionTabs([match(undefined), match("Serie A"), match("Premier League"), match("Premier League")]);
   assert.deepEqual(tabs.map((tab) => tab.label), ["Premier League", "Serie A", "Other"]);
   const weather = HOME_CATEGORIES.find((item) => item.key === "weather")!;
-  assert.deepEqual(weather.subcategories.map((tab) => tab.label), ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave", "Fire"]);
-  const fire = { id: "f", question: "Will Nigeria have more than 120 fires?", category: "Regional", resolutionRule: { sourceId: "nasa-firms", query: { country: "NGA" } } } as never;
-  assert.equal(weather.subcategories.find((tab) => tab.key === "fire")!.matches!(fire), true);
-  assert.equal(weather.subcategories.find((tab) => tab.key === "rain")!.matches!(fire), false);
+  assert.deepEqual(weather.subcategories.map((tab) => tab.label), ["Temperature", "Rain", "Air", "River", "Earthquake", "Wave"]);
 });
 
 test("Economics: the fuller free set lands in its tabs (owner, 28 Dec 2026)", () => {

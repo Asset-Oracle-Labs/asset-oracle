@@ -278,7 +278,6 @@
 .regional-card[data-scene="waves"] { --rc: #22B8E6; --rc-soft: #7AD8F5; }
 .regional-card[data-scene="river"] { --rc: #1FC9A0; --rc-soft: #74E3C6; }
 .regional-card[data-scene="quake"] { --rc: #FF5C5C; --rc-soft: #FF9A9A; }
-.regional-card[data-scene="fire"] { --rc: #FF6A2B; --rc-soft: #FFA463; }
 .regional-card[data-scene="wiki"] { --rc: #8E7CFF; --rc-soft: #B9AEFF; }
 .regional-card > *:not(.rc-art) { position: relative; z-index: 1; }
 .rc-art { position: absolute; right: -16px; bottom: 58px; width: 120px; height: 106px; color: var(--rc-soft); opacity: 0.16; pointer-events: none; z-index: 0; }
