@@ -9,7 +9,8 @@ import {
 import { formatTiny } from "../utils/tinyNumber";
 import { nameInitials } from "../utils/initials";
 import { formatNumber } from "../utils/intlCache";
-import { rwaPanelLabels } from "../utils/rwaPanelLabels";
+import { rwaPanelLabels, type RwaPanelLabels } from "../utils/rwaPanelLabels";
+import { sourcePanelLabels, type SourcePanelLabels } from "../utils/dataPanelLabels";
 import { wealthPanelOf } from "../utils/wealthPanel";
 
 /** The parts of a market the panel reads. Kept structural so it works with the page's own market type. */
@@ -101,7 +102,8 @@ const WORLD_BANK_INDICATORS: Record<string, { title: string; subtitle: string; k
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  coingecko: "COINGECKO", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
+  coingecko: "COINGECKO", coinmarketcap: "COINMARKETCAP", "coinmarketcap-rwa": "COINMARKETCAP", rwapipe: "RWA PIPE",
+  mansa: "MANSA MARKETS", ngnmarket: "NGN MARKET", "official-release": "OFFICIAL", assetchain: "ASSET CHAIN", assetclaw: "ASSETCLAW", defillama: "DEFILLAMA", fred: "FRED", exchangerate: "EXCHANGERATE-API", "world-bank": "WORLD BANK",
 };
 
 /** Display names for Asset Chain tokens read from AssetClaw. */
@@ -179,7 +181,9 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   let subtitle = "";
   let format: (value: number) => string = plainNumber;
 
-  const rwaLabels = rwaPanelLabels(source, metric, query);
+  // CoinMarketCap, FRED, RWA Pipe and official releases (owner, 29 Dec 2026): src/utils/dataPanelLabels.ts.
+  const rwaLabels: (RwaPanelLabels & { headline?: SourcePanelLabels["headline"] }) | null =
+    rwaPanelLabels(source, metric, query) ?? sourcePanelLabels(source, metric, query);
   if (rwaLabels) {
     // Yield rates, fuel prices and African stocks (owner, 28 Dec 2026): names and units in src/utils/rwaPanelLabels.ts.
     tag = rwaLabels.tag;
@@ -322,6 +326,8 @@ export function getDataPanelModel(market: PanelMarket): DataPanelModel | null {
   };
 
   if (snapshot && !activityMove) model.listingHeadline = true;
+  // A race, a rank or an official yes-or-no answer has no figure to show: the card says what makes it YES.
+  if (rwaLabels?.headline && !snapshot) model.headline = rwaLabels.headline;
   // RWA and Economics charts (owner, 24 Dec 2026): the last week of the readings Asset Oracle Data keeps for the same
   // figure. The server matches the market's provider, figure and query to one of its feeds; with no match, no chart.
   if (!model.trendQuery && FEED_CHART_SOURCES.has(source) && rule.metric) {

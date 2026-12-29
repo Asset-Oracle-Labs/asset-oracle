@@ -5,8 +5,17 @@ export type EconomicIconKind =
   | { type: "yield" }
   | { type: "oil" }
   | { type: "volatility" }
-  // US official data (BLS releases), each with its own designed picture in public/economics.
-  | { type: "data"; topic: "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi" };
+  // US official data (BLS releases and FRED series), each with its own designed picture in public/economics.
+  | { type: "data"; topic: EconomicDataTopic };
+
+/** Designed badge pictures in public/economics/<topic>.webp. */
+export type EconomicDataTopic =
+  | "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi"
+  // FRED series (owner, 29 Dec 2026): drawn badges in the same gold-ring style.
+  | "treasury-3m" | "treasury-2y" | "treasury-5y" | "treasury-10y" | "treasury-30y" | "yield-gap"
+  | "inflation-expectations-5y" | "inflation-expectations-10y" | "sofr" | "fed-rate" | "gdp" | "job-openings"
+  | "retail-sales" | "industrial-output" | "jobless-claims" | "continuing-claims" | "weekly-index"
+  | "mortgage-30y" | "mortgage-15y" | "financial-stress";
 
 type CoinPalette = { symbol: string; light: string; mid: string; dark: string; ink: string; label: string };
 
@@ -119,8 +128,15 @@ export function economicIconLabel(kind: EconomicIconKind): string {
   }
 }
 
-const DATA_LABELS: Record<"inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi", string> = {
+const DATA_LABELS: Record<EconomicDataTopic, string> = {
   inflation: "Inflation", "core-inflation": "Core inflation", unemployment: "Unemployment", jobs: "Jobs", ppi: "Producer prices",
+  "treasury-3m": "3-month Treasury bill", "treasury-2y": "2-year Treasury", "treasury-5y": "5-year Treasury",
+  "treasury-10y": "10-year Treasury", "treasury-30y": "30-year Treasury", "yield-gap": "10-year minus 2-year gap",
+  "inflation-expectations-5y": "5-year inflation expectations", "inflation-expectations-10y": "10-year inflation expectations",
+  sofr: "Overnight lending rate", "fed-rate": "Fed interest rate", gdp: "GDP growth", "job-openings": "Job openings",
+  "retail-sales": "Retail sales", "industrial-output": "Industrial output", "jobless-claims": "New jobless claims",
+  "continuing-claims": "Continuing jobless claims", "weekly-index": "Weekly economic index",
+  "mortgage-30y": "30-year mortgage rate", "mortgage-15y": "15-year mortgage rate", "financial-stress": "Financial stress",
 };
 
 /** Currencies with a designed 3D coin picture (public/currency/<code>.webp); others fall back to the drawn coin. */

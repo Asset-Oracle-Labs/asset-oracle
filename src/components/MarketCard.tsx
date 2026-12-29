@@ -4,6 +4,7 @@ import { formatUnits } from "viem";
 import type { DisplayMarket } from "../pages/HomePage";
 import SportIcon, { type SportKind } from "./SportIcon";
 import EconomicIcon, { type EconomicIconKind } from "./EconomicIcon";
+import { economicDataTopicOf } from "../utils/economicTopics";
 import CommunityBanner, { isCommunityMarket } from "./CommunityBanner";
 import AppFlowBanner from "./AppFlowBanner";
 import MatchBanner, { getMatchIdentity } from "./MatchBanner";
@@ -63,14 +64,12 @@ export function getEconomicIconKind(market: DisplayMarket): EconomicIconKind | n
   // Show the currency the market is about: the non-dollar side (EUR/USD shows the euro, USD/NGN the naira).
   if (/^[A-Z]{3}$/.test(quote)) return { type: "currency", code: quote === "USD" && /^[A-Z]{3}$/.test(base) ? base : quote };
   const series = typeof query?.seriesId === "string" ? query.seriesId.trim().toUpperCase() : "";
-  if (series === "DGS10" || series === "DFF") return { type: "yield" };
   if (series === "DCOILWTICO" || series === "DCOILBRENTEU") return { type: "oil" };
   if (series === "VIXCLS") return { type: "volatility" };
-  // US official releases (BLS): inflation, core inflation, unemployment, jobs and producer prices.
-  const blsTopics: Record<string, "inflation" | "core-inflation" | "unemployment" | "jobs" | "ppi"> = {
-    CUUR0000SA0: "inflation", CUUR0000SA0L1E: "core-inflation", LNS14000000: "unemployment", CES0000000001: "jobs", WPSFD4: "ppi",
-  };
-  if (blsTopics[series]) return { type: "data", topic: blsTopics[series] };
+  // US official data with a designed badge: BLS release series, and FRED's series (owner, 29 Dec 2026).
+  const topic = economicDataTopicOf(series);
+  if (topic) return { type: "data", topic };
+  if (series === "DFF") return { type: "yield" };
   return null;
 }
 
