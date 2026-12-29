@@ -203,3 +203,53 @@
 .fund-owllet:has(.owl-card) .fund-owllet-fallback {
   display: none;
 }
+
+/* Testnet Get gas (owner, 29 Dec 2026): numbered steps to the Asset Chain faucet. Layout only, so the colours come
+   from the classes it reuses (fund-row-copy, fund-address, fund-copy) and the light theme needs nothing new. */
+.fund-steps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fund-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.fund-step .fund-row-copy {
+  gap: 8px;
+}
+
+.fund-step-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font: 800 14px Inter, sans-serif;
+}
+
+.fund-link {
+  justify-self: start;
+  text-decoration: none;
+}
+
+.fund-step-action {
+  justify-self: start;
+}
+
+.fund-text-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

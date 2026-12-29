@@ -52,7 +52,7 @@ test("Discover lists live markets by category, with a last row for any other liv
   assert.match(read("src/App.tsx"), /<DiscoverPage markets=\{homeMarkets\}/);
 });
 
-test("Fund: mainnet copies the wallet address for USDT on the site's released chains and shows Owllet Pay; testnet does neither", () => {
+test("Fund: mainnet copies the wallet address for USDT on the site's released chains and shows Owllet Pay; testnet shows Get gas beside Claim test USDC", () => {
   const sheet = read("src/components/FundSheet.tsx");
   assert.match(sheet, /Fund your wallet/);
   assert.match(sheet, /navigator\.clipboard\.writeText\(address\)/);
@@ -60,7 +60,25 @@ test("Fund: mainnet copies the wallet address for USDT on the site's released ch
   assert.match(sheet, /RELEASED_CHAINS\.map/);
   assert.doesNotMatch(sheet, /SUPPORTED_CHAINS/);
   assert.match(sheet, /<OwlletPayCard \/>/);
-  // Testnet branch comes before the mainnet tabs and holds no address to send real USDT to.
-  const testnet = sheet.slice(sheet.indexOf(") : NETWORK.isTestnet ? ("), sheet.indexOf('<div className="fund-tabs"'));
-  assert.doesNotMatch(testnet, /clipboard|OwlletPayCard/);
+  // Testnet branch comes before the mainnet tabs: no USDT and no Owllet Pay, but Get gas and Claim test USDC side by side
+  // (owner, 29 Dec 2026), Get gas first, with the five faucet steps.
+  const testnet = sheet.slice(sheet.indexOf(") : NETWORK.isTestnet ? ("), sheet.indexOf('aria-label="How to fund"'));
+  assert.doesNotMatch(testnet, /OwlletPayCard|Send USDT/);
+  assert.ok(testnet.indexOf("Get gas") < testnet.indexOf("Claim test USDC"));
+  assert.match(sheet, /useState<FundTab>\(NETWORK\.isTestnet \? "gas" : "crypto"\)/);
+  const steps = testnet.match(/<span className="fund-step-num" aria-hidden="true">\d<\/span>\s*<div className="fund-row-copy">\s*<strong>[^<]*/g) ?? [];
+  assert.deepEqual(steps.map((step) => step.replace(/[\s\S]*<strong>/, "")), [
+    "Copy your wallet address", "Open the faucet", "Paste your address", "Wait for at least {MIN_TEST_RWA} RWA", "Come back and claim your test USDC",
+  ]);
+  assert.match(testnet, /<code>\{address\}<\/code>/);
+  assert.match(testnet, /href=\{TEST_USDC_FAUCET_RWA\}/);
+  assert.match(sheet, /MIN_TEST_RWA = "0\.2"/);
+  assert.match(testnet, /<TestUsdcClaim \/>/);
+});
+
+test("Add tUSDC to wallet asks the connected wallet, only on Asset Chain testnet", () => {
+  const claim = read("src/components/TestUsdcClaim.tsx");
+  assert.match(claim, /walletClient\.watchAsset\(/);
+  assert.doesNotMatch(claim, /window as unknown as \{ ethereum/);
+  assert.match(claim, /\{isConnected && !wrongChain && <button[^\n]*>Add tUSDC to wallet<\/button>\}/);
 });
