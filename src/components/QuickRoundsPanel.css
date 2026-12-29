@@ -11,7 +11,19 @@
 @media (max-width: 899px) {
   .qr-main { display: contents; }
   .qr-live > .qr-side { order: 1; }
-  .qr-main > .qr-chart { order: 2; }
+  .qr-live > .qr-chart-toggle { order: 2; }
+  .qr-main > .qr-chart { order: 3; }
+  /* Owner, 29 Dec 2026 (as in the preview): the rounds row and the chart open from Show live chart. */
+  .qr-live:not(.is-chart-open) > .qr-main > .qr-rounds,
+  .qr-live:not(.is-chart-open) > .qr-main > .qr-chart { display: none; }
+  /* The first four coins and More, one row; More opens the rest in place. */
+  .qr-assets:not(.is-open) > .qr-asset-extra { display: none; }
+}
+.qr-chart-toggle { display: flex; justify-content: center; }
+.qr-chart-toggle .qr-more { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 600; }
+.qr-assets-more { font-weight: 600; }
+@media (min-width: 900px) {
+  .qr-chart-toggle, .qr-assets-more { display: none !important; }
 }
 /* The chart's explanation, folded under its own line. */
 .qr-chart-help > summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; }

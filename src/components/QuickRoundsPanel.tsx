@@ -228,6 +228,9 @@ function writeStored(key: string, value: string): void {
 /** Under the stake cards: how the player's own start price and the round's result price differ. */
 const START_PRICE_NOTE = "Your start price is the price when your bet went through. The result is judged from the round's own price when betting closes (\"Judged from\"), the same for every bet in the round, so it can be a little away from your start price.";
 
+/** How many coins a phone shows before More. */
+const PHONE_COINS = 4;
+
 /** The asset picker (when more than one asset is on) and the rounds for the picked asset. */
 export default function QuickRoundsPanel() {
   const assets = useMemo(() => quickRoundsAssets(import.meta.env as Record<string, unknown>, NETWORK.isTestnet, NETWORK.quickRoundsAddress), []);
@@ -237,28 +240,38 @@ export default function QuickRoundsPanel() {
   const comingSoon = NETWORK.customChain ? [] : COMING_SOON;
   const soonPicked = comingSoon.find((item) => item.key === picked) ?? null;
   const asset = assets.find((item) => item.key === picked) ?? assets[0];
+  const [moreCoins, setMoreCoins] = useState(false);
   if (!asset) return null;
   const pick = (key: string) => { setPicked(key); try { window.localStorage.setItem(PICKED_KEY, key); } catch { /* storage blocked */ } };
   const tiles = assets.length + comingSoon.length;
+  // Phones (owner, 29 Dec 2026, as in the preview): the first four coins and More, which opens the rest in place.
+  // The picked coin always shows. Computers keep the full grid.
+  const pickedIndex = soonPicked ? assets.length + comingSoon.indexOf(soonPicked) : assets.indexOf(asset);
+  const extra = (index: number) => tiles > PHONE_COINS + 1 && index >= PHONE_COINS - (pickedIndex >= PHONE_COINS ? 1 : 0) && index !== pickedIndex;
   return (<>
     {tiles > 1 && (
       // Owner's rule (25 Dec 2026): ten coins in a fixed grid, five a row, so the picker never swipes left and right
       // (replaces the 23 Dec swiping row).
-      <div className="qr-assets" role="tablist" aria-label="Choose an asset" style={{ "--qr-count": tiles } as CSSProperties}>
-        {assets.map((item) => {
+      <div className={`qr-assets${moreCoins ? " is-open" : ""}`} role="tablist" aria-label="Choose an asset" style={{ "--qr-count": tiles } as CSSProperties}>
+        {assets.map((item, index) => {
           const active = !soonPicked && item.key === asset.key;
           return (
-            <button key={item.key} type="button" role="tab" aria-selected={active} className={active ? "is-active" : ""} onClick={() => pick(item.key)}>
+            <button key={item.key} type="button" role="tab" aria-selected={active} className={`${active ? "is-active" : ""}${extra(index) ? " qr-asset-extra" : ""}`} onClick={() => pick(item.key)}>
               <Coin size={20} asset={item.key} /><span className="qr-asset-label">{item.label}</span>
             </button>
           );
         })}
-        {comingSoon.map((item) => (
-          <button key={item.key} type="button" role="tab" aria-selected={soonPicked?.key === item.key} className={`qr-asset-soon${soonPicked?.key === item.key ? " is-active" : ""}`} onClick={() => pick(item.key)}>
+        {comingSoon.map((item, index) => (
+          <button key={item.key} type="button" role="tab" aria-selected={soonPicked?.key === item.key} className={`qr-asset-soon${soonPicked?.key === item.key ? " is-active" : ""}${extra(assets.length + index) ? " qr-asset-extra" : ""}`} onClick={() => pick(item.key)}>
             <img src={item.logo} alt="" width={20} height={20} className="qr-asset-soon-logo" /><span className="qr-asset-label">{item.label}</span>
             <span className="qr-soon-badge">Soon</span>
           </button>
         ))}
+        {tiles > PHONE_COINS + 1 && (
+          <button type="button" className="qr-assets-more" aria-expanded={moreCoins} onClick={() => setMoreCoins(!moreCoins)}>
+            <span className="qr-asset-label">{moreCoins ? "Less" : "More"}</span>
+          </button>
+        )}
       </div>
     )}
     {soonPicked ? <QuickRoundsComingSoon item={soonPicked} /> : <QuickRoundsAssetPanel key={asset.key} asset={asset} />}
@@ -570,6 +583,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
   // The round strip (owner's request, 22 Dec 2026): the round running now, the one taking bets, the two after it, and
   // past rounds. The contract takes bets on one round at a time, so later rounds show when they open.
   const [roundPick, setRoundPick] = useState<"live" | "next" | "later1" | "later2" | "past">("live");
+  const [chartOpen, setChartOpen] = useState(false);
   const winning = whoIsWinning(liveStart, priceNow);
   const bettingWallets = walletsPerSide(roundBets, betting);
 
@@ -944,7 +958,7 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       </div>
       <div className="qr-dots" aria-hidden="true">{TABS.map((key) => <span key={key} className={tab === key ? "is-active" : ""} />)}</div>
 
-      {tab === "live" && <div className="qr-live">
+      {tab === "live" && <div className={`qr-live${chartOpen ? " is-chart-open" : ""}`}>
         {/* Computers: rounds and chart on the left, the ticket beside them (owner, 23 Dec 2026). Phones: one column, with
             the ticket's UP and DOWN right under the round's price and the chart after them (tester feedback, 29 Dec 2026). */}
         <div className="qr-main">
@@ -1113,6 +1127,13 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
             </p>
           </details>
         </section>
+        </div>
+        {/* Phones (owner, 29 Dec 2026, as in the preview): the rounds row and the chart wait behind one button, so the
+            price, the countdown and UP / DOWN are all a phone shows at first. Computers keep the chart beside the ticket. */}
+        <div className="qr-chart-toggle">
+          <button type="button" className="qr-more" aria-expanded={chartOpen} onClick={() => { if (chartOpen) setRoundPick("live"); setChartOpen(!chartOpen); }}>
+            {chartOpen ? "Hide live chart" : "Show live chart"}
+          </button>
         </div>
         <div className="qr-side">
         <article className="qr-ticket">
