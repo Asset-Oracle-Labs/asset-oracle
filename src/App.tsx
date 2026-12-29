@@ -574,12 +574,10 @@ export default function App() {
   }, [address, isAdmin, walletRole?.humanValidator, walletRole?.role, canAccessValidatorDashboard, showVerifyPage]);
   // The Support admin wallet looks at markets but can't stake, trade or bet anywhere on the site.
   const viewOnlyWallet = Boolean(address) && isViewOnlyWalletRole(walletRole?.role, isAdmin || walletRole?.isOwner === true);
-  // The guide for this wallet's role (owner or validator); other team wallets have none.
-  // Everyone else gets the test-token guide, on testnet only. Team wallets never see it.
+  // The guide for this wallet's role (owner or validator); other wallets have none. The testnet tester guide is gone
+  // (owner, 29 Dec 2026): Fund's Get gas and Claim test USDC tabs replace it.
   const guideKind: GuideKind | null = isAdmin ? "owner"
     : workspace?.kind === "validator" ? "validator"
-    : workspace ? null
-    : NETWORK.isTestnet ? "tester"
     : null;
 
   const verifyRosterStatus = validatorAccess.status === "allowed" ? true : validatorAccess.status === "denied" ? false : null;
@@ -628,7 +626,6 @@ export default function App() {
     if (showVerifyPage) {
       items.push({ label: "Verify", icon: ShieldCheck });
     }
-    if (guideKind === "tester") items.push({ label: "Guide", icon: BookOpen });
     if (settingsEnabled) items.push({ label: "Settings", icon: SettingsIcon });
 
     return items;
@@ -1246,11 +1243,7 @@ export default function App() {
     }
     if (page === "Guide") {
       return (
-        <RoleGuidePage
-          kind={guideKind}
-          onOpenMarkets={() => navigateTo("Discover")}
-          onOpenQuickRounds={NETWORK.quickRoundsAddress ? () => navigatePath("/?sub=quick-rounds") : undefined}
-        />
+        <RoleGuidePage kind={guideKind} />
       );
     }
     if (workspace && page !== workspace.page && !WORKSPACE_OPEN_PAGES.has(page) && !workspace.alsoOpens.includes(page)) {

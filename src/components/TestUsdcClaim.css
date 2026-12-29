@@ -11,7 +11,9 @@
 .test-usdc-head strong { font-size: 1.05rem; }
 .test-usdc-head span, .test-usdc-hint { color: var(--muted); font-size: 0.9rem; }
 .test-usdc-hint a { color: inherit; text-decoration: underline; }
-.test-usdc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Get 100 test USDC and Add tUSDC to wallet side by side, even on a phone (owner, 29 Dec 2026). */
+.test-usdc-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.test-usdc-actions button { min-width: 0; padding: 6px 10px; white-space: normal; line-height: 1.2; font-size: 0.9rem; }
 .test-usdc-message { margin: 0; font-size: 0.9rem; }
 .test-usdc-claim.compact {
   display: flex;

@@ -13,7 +13,7 @@ export function insufficientFundsMessage(input: { need: string; have: string; sy
   const symbol = input.symbol ?? (NETWORK.feeToken.claimable ? "tUSDC" : NETWORK.feeToken.symbol);
   const head = `Insufficient funds: you have ${trim(input.have)} ${symbol}, this needs ${trim(input.need)} ${symbol}.`;
   if (NETWORK.isTestnet && NETWORK.feeToken.claimable) return `${head} Tap “Get 100 test USDC” to claim free test USDC (once every 24 hours).`;
-  if (NETWORK.isTestnet) return `${head} Get test USDC from the testnet guide.`;
+  if (NETWORK.isTestnet) return `${head} Tap Fund to get test USDC.`;
   return `${head} Add ${symbol} to this wallet and try again.`;
 }
 

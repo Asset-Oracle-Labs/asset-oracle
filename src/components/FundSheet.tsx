@@ -19,6 +19,11 @@ const MIN_TEST_RWA = "0.2";
 
 type FundTab = "crypto" | "owllet" | "gas" | "claim";
 
+/** 0x1234ab…cdef5678: start and end of an address, so it fits on one line on a phone. */
+function shortAddress(address: string): string {
+  return address.length > 20 ? `${address.slice(0, 10)}…${address.slice(-8)}` : address;
+}
+
 /**
  * Fund your wallet (owner, 22 Dec 2026), opened from the bottom bar's Fund button. Mainnet: "Send USDT" (copy your
  * connected wallet's address and send USDT to it on the released chains: Asset Chain for now) beside "Owllet Pay" (the
@@ -86,8 +91,10 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
                     <span className="fund-step-num" aria-hidden="true">1</span>
                     <div className="fund-row-copy">
                       <strong>Copy your wallet address</strong>
-                      <div className="fund-address">
-                        <code>{address}</code>
+                      {/* One thin line (owner, 29 Dec 2026): the address shortened in the middle, Copy beside it.
+                          Copy still copies the whole address. */}
+                      <div className="fund-address is-inline">
+                        <code title={address}>{shortAddress(address)}</code>
                         <button type="button" className="fund-copy" onClick={() => void copyAddress()}>
                           {copied ? <><Check size={16} aria-hidden="true" /> Copied</> : <><Copy size={16} aria-hidden="true" /> Copy</>}
                         </button>
@@ -97,10 +104,12 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
                   <li className="fund-step">
                     <span className="fund-step-num" aria-hidden="true">2</span>
                     <div className="fund-row-copy">
-                      <strong>Open the faucet</strong>
-                      <a className="fund-copy fund-link" href={TEST_USDC_FAUCET_RWA} target="_blank" rel="noreferrer">
-                        {FAUCET_LABEL} <ExternalLink size={16} aria-hidden="true" />
-                      </a>
+                      <div className="fund-step-line">
+                        <strong>Open the faucet</strong>
+                        <a className="fund-copy fund-link" href={TEST_USDC_FAUCET_RWA} target="_blank" rel="noreferrer">
+                          {FAUCET_LABEL} <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </div>
                     </div>
                   </li>
                   <li className="fund-step">
@@ -120,9 +129,7 @@ export default function FundSheet({ onClose, onConnect }: { onClose: () => void;
                   <li className="fund-step">
                     <span className="fund-step-num" aria-hidden="true">5</span>
                     <div className="fund-row-copy">
-                      <strong>Come back and claim your test USDC</strong>
-                      <span>With RWA in your wallet, you can claim 100 free test USDC here.</span>
-                      <button type="button" className="secondary-button fund-step-action" onClick={() => setTab("claim")}>Claim test USDC</button>
+                      <strong>Click Claim test USDC</strong>
                     </div>
                   </li>
                 </ol>
