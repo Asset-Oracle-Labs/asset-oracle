@@ -5,6 +5,8 @@
  * was last opened. Anything with a time at or before `at` is seen, even if its key changed since (a day's points item
  * gets a new key each time more points come in) or fell out of the kept list of keys. Items with no time (markets you
  * follow, results under review) go by key alone.
+ * The server keeps the same two marks per wallet (29 Dec 2026), because some phone wallets' built-in browsers don't keep
+ * what the site saves on the device. The bell goes by both together (`combineSeen`).
  */
 
 export type SeenState = { keys: Set<string>; at: number };
@@ -34,6 +36,18 @@ export function markSeen(seen: SeenState, items: readonly Seeable[], now: number
   const kept = [...seen.keys].filter((key) => !current.has(key));
   const keys = [...kept, ...current].slice(-SEEN_KEYS_LIMIT);
   return { keys: new Set(keys), at: Math.max(seen.at, now) };
+}
+
+/** Pure: the server's marks for the wallet as the bell's own. Missing or unreadable marks count as nothing seen. */
+export function serverSeen(seen: { at: string | null; keys: readonly string[] } | null | undefined): SeenState {
+  const at = seen?.at ? Date.parse(seen.at) : 0;
+  return { keys: new Set(seen?.keys ?? []), at: Number.isFinite(at) ? at : 0 };
+}
+
+/** Pure: seen on this device or on the server. */
+export function combineSeen(device: SeenState, server: SeenState): SeenState {
+  if (server.at === 0 && server.keys.size === 0) return device;
+  return { keys: new Set([...device.keys, ...server.keys]), at: Math.max(device.at, server.at) };
 }
 
 /** Pure: the marks read back from storage. Anything unreadable counts as nothing seen. */

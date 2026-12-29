@@ -3,11 +3,11 @@ import { Bell } from "lucide-react";
 import { useWalletAccount } from "../data/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSignMessage } from "wagmi";
-import { getAnnouncements, getWalletNotifications, getWalletSession, getWatchlist, postAnnouncement, removeAnnouncement } from "../markets/marketApi";
+import { getAnnouncements, getWalletNotifications, getWalletSession, getWatchlist, markWalletNotificationsSeen, postAnnouncement, removeAnnouncement } from "../markets/marketApi";
 import { usePublicWalletRole } from "../data/queries";
 import { friendlyError } from "../utils/friendlyError";
 import { feedItem, type BellItem as Item } from "../utils/bellItems";
-import { markSeen, parseSeen, unseenCount, type SeenState } from "../utils/bellSeen";
+import { combineSeen, markSeen, parseSeen, serverSeen, unseenCount, type SeenState } from "../utils/bellSeen";
 import { MARKET_STATUS } from "../contracts/assetOracle";
 import type { Page } from "./Nav";
 
@@ -20,6 +20,8 @@ import type { Page } from "./Nav";
  * Announcements show to everyone, with or without a wallet.
  * Opening the bell clears its number (28 Dec 2026): everything in it then, and anything that comes in while it is open,
  * counts as seen, and stays seen after a reload and in other tabs on this device (see utils/bellSeen.ts).
+ * The server keeps what each wallet has seen too (29 Dec 2026), so it also stays cleared in phone wallets' built-in
+ * browsers that don't keep the site's saved data, and on the wallet's other devices.
  */
 
 const SEEN_KEY = "asset-oracle:notifications-seen";
@@ -32,7 +34,8 @@ function readSeen(): SeenState {
 export default function NotificationBell({ address, onNavigate, onOpenMarket }: { address?: string; onNavigate: (page: Page) => void; onOpenMarket: (marketId: number) => void }) {
   const account = useWalletAccount(address, Boolean(address));
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState<SeenState>(readSeen);
+  const [deviceSeen, setSeen] = useState<SeenState>(readSeen);
+  const queryClient = useQueryClient();
   const wrapper = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<"trades" | "announcements">("trades");
   const announcements = useQuery({ queryKey: ["announcements"], queryFn: getAnnouncements, refetchInterval: 300_000, retry: false });
@@ -81,20 +84,30 @@ export default function NotificationBell({ address, onNavigate, onOpenMarket }: 
     return list;
   }, [account.data, watch.data, feed.data]);
 
+  const seen = useMemo(() => combineSeen(deviceSeen, serverSeen(feed.data?.seen)), [deviceSeen, feed.data?.seen]);
   const announcementSeeables = useMemo(() => announcementItems.map((item) => ({ key: `announcement:${item.id}`, at: item.createdAt })), [announcementItems]);
   const tradeUnseen = unseenCount(items, seen);
   const announcementUnseen = unseenCount(announcementSeeables, seen);
   const unseen = tradeUnseen + announcementUnseen;
 
   function markAllSeen() {
+    const inBell = [...items, ...announcementSeeables];
+    const server = serverSeen(feed.data?.seen);
     setSeen((current) => {
-      const next = markSeen(current, [...items, ...announcementSeeables], Date.now());
+      const next = markSeen(combineSeen(current, server), inBell, Date.now());
       try {
         window.localStorage.setItem(SEEN_KEY, JSON.stringify([...next.keys]));
         window.localStorage.setItem(SEEN_AT_KEY, String(next.at));
       } catch { /* ignore */ }
       return next;
     });
+    if (address) {
+      const wallet = address.toLowerCase();
+      // Kept on the server too, for browsers that drop what the site saves on the device.
+      void markWalletNotificationsSeen(address, inBell.map((item) => item.key)).then(({ seen: saved }) => {
+        queryClient.setQueryData<Awaited<ReturnType<typeof getWalletNotifications>>>(["notifications", wallet], (data) => data ? { ...data, seen: saved } : data);
+      }).catch(() => { /* this device's marks still hold */ });
+    }
   }
 
   // While the bell is open, whatever arrives counts as seen too, so the number doesn't come back on close.

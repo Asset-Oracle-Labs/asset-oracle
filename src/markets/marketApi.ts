@@ -1563,8 +1563,14 @@ export async function removeAnnouncement(address: string, removeId: number, sign
   await ensureWalletSession(address, signMessage);
   return requestWithServerMessage<{ ok: true }>("/api/markets/admin/announcements/session", { method: "POST", body: JSON.stringify({ address, removeId }) });
 }
+/** What the wallet has already seen in the bell, kept by the server (29 Dec 2026; absent from older servers). */
+export type WalletNotificationReads = { at: string | null; keys: string[] };
 export async function getWalletNotifications(address: string) {
-  return request<{ items: WalletNotification[] }>(`/api/engagement/notifications/${address}`);
+  return request<{ items: WalletNotification[]; seen?: WalletNotificationReads | null }>(`/api/engagement/notifications/${address}`);
+}
+/** The bell was opened with these items in it. No sign-in, like reading the bell. */
+export async function markWalletNotificationsSeen(address: string, keys: string[]) {
+  return request<{ seen: WalletNotificationReads }>(`/api/engagement/notifications/${address}/seen`, { method: "POST", body: JSON.stringify({ keys: keys.slice(0, 100) }) });
 }
 export async function getWalletStats(address: string) {
   return request<WalletStats>(`/api/engagement/stats/${address}`);
