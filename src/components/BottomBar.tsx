@@ -13,7 +13,8 @@ export const BOTTOM_BAR_ITEMS: ReadonlyArray<{ key: BottomBarItem; icon: LucideI
 
 /**
  * The bottom bar on phones (owner, 22 Dec 2026): Home, Discover, Search, Fund and Portfolio, each with its icon.
- * The button you are on is a filled pill with its name; the others show only their icon.
+ * Every button shows its name under its icon (tester feedback, 29 Dec 2026: icons alone, such as Fund's wallet and
+ * Portfolio's person, were hard to tell apart); the button you are on is the filled one.
  */
 export default function BottomBar({ page, fundOpen, onNavigate, onFund }: { page: Page; fundOpen: boolean; onNavigate: (page: Page) => void; onFund: () => void }) {
   const active = activeBarItem(page, fundOpen);
@@ -32,7 +33,7 @@ export default function BottomBar({ page, fundOpen, onNavigate, onFund }: { page
             onClick={() => (key === "Fund" ? onFund() : onNavigate(key))}
           >
             <Icon size={22} strokeWidth={on ? 2.4 : 1.8} aria-hidden="true" />
-            {on && <span>{key}</span>}
+            <span>{key}</span>
           </button>
         );
       })}

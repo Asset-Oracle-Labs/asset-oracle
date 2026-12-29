@@ -16,6 +16,9 @@ test("the bottom bar has the owner's five buttons in order, each with an icon", 
   assert.equal(activeBarItem("History", false), "Portfolio");
   assert.equal(activeBarItem("Markets", true), "Fund");
   assert.equal(activeBarItem("Settings", false), null);
+  // Every button shows its name, not just the one you are on (tester feedback, 29 Dec 2026).
+  assert.match(bar, /\n {12}<span>\{key\}<\/span>\n/);
+  assert.doesNotMatch(bar, /\{on && <span>/);
   // Shown everywhere but a validator's or creator's workspace.
   assert.match(read("src/App.tsx"), /\{!workspace && <BottomBar page=\{page\}/);
 });

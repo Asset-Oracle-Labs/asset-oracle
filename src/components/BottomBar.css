@@ -14,32 +14,42 @@
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
     border-top: 1px solid rgba(18, 217, 245, 0.12);
     background: #0B0F14;
   }
 
+  /* Every button: its icon, with its name under it (tester feedback, 29 Dec 2026). */
   .bottom-bar-item {
     display: inline-flex;
-    flex: 0 1 auto;
+    flex: 1 1 0;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-width: 48px;
-    min-height: 48px;
-    padding: 0 12px;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 4px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 14px;
     background: transparent;
     color: #8DA9B3;
-    font: 700 15px Inter, sans-serif;
+    font: 600 11px Inter, sans-serif;
+    line-height: 1.1;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
+  .bottom-bar-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .bottom-bar-item.is-on {
-    padding: 0 20px;
+    font-weight: 700;
     background: #12D9F5;
     color: #04181D;
   }
