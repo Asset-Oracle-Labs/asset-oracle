@@ -19,7 +19,7 @@ import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
-import { cardWeight, parseSlipLink, pickProblem, picksFromMasks, slipLinkPath, togglePick, slipMasks, sampleShare, type CardPick } from "../utils/matchCardSlip";
+import { cardWeight, parseSlipLink, pickProblem, picksFromMasks, slipLinkPath, slipOutcome, togglePick, slipMasks, sampleShare, type CardPick, type SlipOutcome } from "../utils/matchCardSlip";
 import { canvasToPng, drawSlipStory, loadCrest } from "../utils/slipStory";
 
 /**
@@ -278,9 +278,8 @@ function MatchCardSlip({ card, picks, onRemove, onPlaced }: { card: MatchCardSum
 }
 
 /** A slip's state on the contract. Before the result it is in and counted, so it says "Placed", not "Waiting". */
-const SLIP_RESULT = ["Placed", "Won", "Lost", "Refunded"];
 
-type CardSlip = { id: bigint; owner: string; picks: number; stake: bigint; result: string; outcome: string; pickedMask: bigint; yesMask: bigint };
+type CardSlip = { id: bigint; owner: string; picks: number; stake: bigint; result: string; outcome: SlipOutcome; pickedMask: bigint; yesMask: bigint };
 type CardSlips = { status: "loading" | "ready" | "error" | "none"; slips: CardSlip[]; mine: CardSlip[]; address?: string; decimals: number };
 
 /** Every slip on the card, newest first (the last 200), read from the contract. Holders, Activity and My slips use it. */
@@ -292,23 +291,31 @@ function useCardSlips(card: MatchCardSummary, enabled: boolean): CardSlips {
   const ids = useReadContract({ address: contract, abi: matchCardsAbi, functionName: "slipsOf", args: [BigInt(card.cardId ?? "0")], query: { enabled: on, refetchInterval: 30_000 } });
   const list = ((ids.data ?? []) as readonly bigint[]).slice(-200);
   const reads = useReadContracts({ contracts: list.map((id) => ({ address: contract, abi: matchCardsAbi, functionName: "slips", args: [id] })), query: { enabled: on && list.length > 0, refetchInterval: 30_000 } });
+  const onChain = useCardState(card, on);
   const slips: CardSlip[] = [];
   (reads.data ?? []).forEach((entry, i) => {
     const value = entry.result as readonly unknown[] | undefined;
-    if (value) slips.push(slipFromRead(list[i]!, value));
+    if (value) slips.push(slipFromRead(list[i]!, value, onChain.state));
   });
   slips.reverse();
-  const status = !card.cardId ? "none" : ids.isError || reads.isError ? "error" : ids.isLoading || (list.length > 0 && reads.isLoading) ? "loading" : "ready";
+  // The card's state is waited for too, so a picture is never drawn from a slip read before it (see ShareSlip).
+  const status = !card.cardId ? "none" : ids.isError || reads.isError || onChain.isError ? "error" : ids.isLoading || (list.length > 0 && reads.isLoading) || !onChain.state ? "loading" : "ready";
   const mine = address ? slips.filter((slip) => slip.owner.toLowerCase() === address.toLowerCase()) : [];
   return { status, slips, mine, address, decimals: transaction.feeTokenDecimals };
 }
 
-/** One slip as the contract's slips(id) returns it. */
-function slipFromRead(id: bigint, value: readonly unknown[]): CardSlip {
+/** The card's on-chain status and whether nobody won, which decide what an ended card's slips came to. */
+function useCardState(card: MatchCardSummary, enabled: boolean): { state: { status: number; noWinners: boolean } | null; isError: boolean } {
+  const read = useReadContract({ address: card.contract as Address, abi: matchCardsAbi, functionName: "getCard", args: [BigInt(card.cardId ?? "0")], chainId: card.chainId, query: { enabled: enabled && Boolean(card.cardId), refetchInterval: 30_000 } });
+  return { state: read.data ? { status: Number(read.data.status), noWinners: Boolean(read.data.noWinners) } : null, isError: read.isError };
+}
+
+/** One slip as the contract's slips(id) returns it, with what it came to (see slipOutcome). */
+function slipFromRead(id: bigint, value: readonly unknown[], card: { status: number; noWinners: boolean } | null): CardSlip {
   let picks = 0;
   for (let m = BigInt(value[1] as bigint); m > 0n; m &= m - 1n) picks++;
-  const outcome = SLIP_RESULT[Number(value[3])] ?? "Placed";
-  return { id, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : outcome, outcome,
+  const outcome = slipOutcome(Number(value[3]), card);
+  return { id, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? `${outcome} · paid` : outcome, outcome,
     pickedMask: BigInt(value[1] as bigint), yesMask: BigInt(value[2] as bigint) };
 }
 
@@ -455,7 +462,7 @@ function ShareSlip({ card, slip, decimals, onClose }: { card: MatchCardSummary; 
       const canvas = drawSlipStory({
         home: home || card.title, away: away || "", competition: card.competition ?? null, kickoff: new Date(card.lockTime),
         homeCrest, awayCrest, picks, stake: formatPrice(slip.stake, decimals), weight: cardWeight(picks.length),
-        result: slip.outcome as "Placed" | "Won" | "Lost" | "Refunded", payout: won === null ? null : formatPrice(won, decimals),
+        result: slip.outcome, payout: won === null ? null : formatPrice(won, decimals),
         slipId: slip.id.toString(), token: FEE_TOKEN_SYMBOL,
       });
       const blob = await canvasToPng(canvas);
@@ -528,14 +535,18 @@ function CopySlipLink({ card, slip }: { card: MatchCardSummary; slip: CardSlip }
  * A slip's own page (owner, 29 Dec 2026), opened from a copied link in a normal browser. The card comes from our
  * server and the slip from the contract, so it works without a wallet. Only a slip on that card is drawn.
  */
+const EMPTY_CARD: MatchCardSummary = { id: "", cardId: null, contract: "0x0000000000000000000000000000000000000000", chainId: 0, sport: "", title: "", lockTime: "", status: "", questionCount: 0, tabs: [], rows: [] };
+
 function SlipLinkPage({ link }: { link: { cardKey: string; slipId: bigint } }) {
   const detail = useQuery({ queryKey: ["match-card", link.cardKey], queryFn: () => getJson<CardDetail>(`/api/match-cards/${link.cardKey}`), staleTime: 60_000, retry: 1 });
   const card = detail.data && detail.data.cardId && cardContractAllowed(NETWORK, detail.data) ? detail.data : null;
   const read = useReadContract({ address: card?.contract as Address, abi: matchCardsAbi, functionName: "slips", args: [link.slipId], chainId: card?.chainId, query: { enabled: Boolean(card) } });
+  const onChain = useCardState(detail.data ?? EMPTY_CARD, Boolean(card));
   const transaction = useSelectedTransactionContext();
   const value = read.data as readonly unknown[] | undefined;
-  const slip = card && value && BigInt(value[1] as bigint) !== 0n && BigInt(value[5] as bigint).toString() === card.cardId ? slipFromRead(link.slipId, value) : null;
-  const missing = detail.isError || (detail.data && !card) || read.isError || (read.data && !slip);
+  // Wait for the card's state too, so an ended card's slip is never drawn as Placed.
+  const slip = card && value && onChain.state && BigInt(value[1] as bigint) !== 0n && BigInt(value[5] as bigint).toString() === card.cardId ? slipFromRead(link.slipId, value, onChain.state) : null;
+  const missing = detail.isError || (detail.data && !card) || read.isError || onChain.isError || (read.data && onChain.state && !slip);
   return (
     <section className="match-cards page-section mc-slip-page">
       <h1>Slip #{link.slipId.toString()}</h1>

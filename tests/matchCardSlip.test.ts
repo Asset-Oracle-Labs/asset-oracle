@@ -57,3 +57,20 @@ test("a slip's own page address carries only the card and slip numbers, and read
     assert.equal(parseSlipLink(other), null, other);
   }
 });
+
+test("a slip shows what it came to once the card has ended", async () => {
+  const { slipOutcome } = await import("../src/utils/matchCardSlip.ts");
+  const card = (status: number, noWinners = false) => ({ status, noWinners });
+  // Still open or waiting for results
+  assert.equal(slipOutcome(0, card(1)), "Placed");
+  assert.equal(slipOutcome(0, card(2)), "Placed");
+  assert.equal(slipOutcome(0, null), "Placed");
+  // Settled: the contract's own mark
+  assert.equal(slipOutcome(1, card(4)), "Won");
+  assert.equal(slipOutcome(2, card(4)), "Lost");
+  assert.equal(slipOutcome(3, card(4)), "Refunded");
+  // Nobody won, or the card was refunded or cancelled: every stake came back, though the slip was never marked
+  assert.equal(slipOutcome(2, card(4, true)), "Refunded");
+  assert.equal(slipOutcome(0, card(5)), "Refunded");
+  assert.equal(slipOutcome(0, card(6)), "Refunded");
+});
