@@ -1047,7 +1047,7 @@ export default function App() {
 
   // Owner's request (11 Dec 2026): the Home page's live markets show the most active first.
   const homeMarkets = sortByActivity(liveMarketsShown.map(withChainStats), marketActivity.data, feeDecimals);
-  // Home's top row (owner, 22 Dec 2026): Trending, Live, Disputed, Refunded and Settled, from every market but the range
+  // Home's top row (owner, 22 Dec 2026; Ended since 29 Dec 2026): Trending, Live and Ended, from every market but the range
   // sets (they keep their own cards), most active first. Live markets follow the one-AssetClaw rule above.
   const liveShownIds = new Set(liveMarketsShown.map((market) => market.id));
   const liveIds = new Set(liveMarkets.map((market) => market.id));

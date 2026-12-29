@@ -16,7 +16,7 @@ test("match cards go in Live, and in Trending once staked; never in the closed-m
   const staked = (card: { id: string }) => card.id === "b";
   assert.deepEqual(railCards("live", cards, staked).map((c) => c.id), ["a", "b"]);
   assert.deepEqual(railCards("trending", cards, staked).map((c) => c.id), ["b"]);
-  for (const tab of ["disputed", "refunded", "settled"]) assert.deepEqual(railCards(tab, cards, staked), []);
+  for (const tab of ["ended", "disputed", "refunded", "settled"]) assert.deepEqual(railCards(tab, cards, staked), []);
 });
 
 test("while the card list loads, cards count as on, so old game markets don't flash up", () => {

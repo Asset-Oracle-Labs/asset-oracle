@@ -6,6 +6,16 @@
   .qr-live { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); align-items: start; gap: 20px; }
   .qr-side { position: sticky; top: 96px; }
 }
+/* Phones (tester feedback, 29 Dec 2026): the ticket with UP and DOWN comes right after the rounds and the price to
+   beat, and the chart after it, instead of three screens down under the chart. */
+@media (max-width: 899px) {
+  .qr-main { display: contents; }
+  .qr-live > .qr-side { order: 1; }
+  .qr-main > .qr-chart { order: 2; }
+}
+/* The chart's explanation, folded under its own line. */
+.qr-chart-help > summary { min-height: 44px; display: flex; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+.qr-chart-help > .quick-round-note { margin-top: 0; }
 
 .qr-ticket { border-radius: 24px; overflow: hidden; border: 1px solid #1D6675; background: #0D2A36; }
 .qr-ticket-top {

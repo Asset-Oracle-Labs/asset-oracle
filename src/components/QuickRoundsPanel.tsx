@@ -945,7 +945,8 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
       <div className="qr-dots" aria-hidden="true">{TABS.map((key) => <span key={key} className={tab === key ? "is-active" : ""} />)}</div>
 
       {tab === "live" && <div className="qr-live">
-        {/* Computers: rounds and chart on the left, the ticket beside them (owner, 23 Dec 2026). Phones: one column. */}
+        {/* Computers: rounds and chart on the left, the ticket beside them (owner, 23 Dec 2026). Phones: one column, with
+            the ticket's UP and DOWN right under the round's price and the chart after them (tester feedback, 29 Dec 2026). */}
         <div className="qr-main">
         <nav ref={roundsRowRef} className={`qr-rounds ${roundsEdges}`} aria-label="Rounds">
           {([
@@ -1095,18 +1096,22 @@ function QuickRoundsAssetPanel({ asset }: { asset: QuickAsset }) {
               </div>
             );
           })()}
-          <p className="quick-round-note">
-            {step === 300 ? "5-minute" : "1-minute"} candles{feed.source === "Result price" ? " of the price that settles the rounds" : feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
-            {feed.source === "Result price"
-              ? (asset.key === "pi" || !NETWORK.isTestnet
-                ? ` That is the middle price of ${asset.key === "pi" ? "Kraken, OKX and Bitget" : "Coinbase, Binance and Kraken"}, worked out the same way as each round's result, and a finished round's candle closes on its recorded price.`
-                : " That is Coinbase's price (Binance's for a minute Coinbase has none), the same as each round's result, and a finished round's candle closes on its recorded price.")
-              : asset.key === "pi"
-              ? " Results use the middle price of Kraken, OKX and Bitget, so this chart can differ from it slightly."
-              : !NETWORK.isTestnet
-              ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
-              : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
-          </p>
+          {/* Folded (tester feedback, 29 Dec 2026): the long explanation pushed UP and DOWN down the page. */}
+          <details className="qr-chart-help">
+            <summary>How to read this chart</summary>
+            <p className="quick-round-note">
+              {step === 300 ? "5-minute" : "1-minute"} candles{feed.source === "Result price" ? " of the price that settles the rounds" : feed.source ? ` from ${feed.source}` : ""}, green when the price rose and red when it fell, with the highest and lowest price marked. Amber lines: each round's entry price as recorded on chain, the price every bet in that round is judged from, with how many wallets bet each way (dashed while the round runs).{step === 60 ? " Ticks along the bottom: the minutes whose close sets each round's price." : ""} Your own running bets: a green (UP) or red (DOWN) line at your start price, with what you'd win or lose if the round ended now, worked out from the round's own price, and a mark where each bet went in. The time beside the live price is when betting closes and the live round ends. The bar under the chart: how much is staked on UP and DOWN in the round taking bets.
+              {feed.source === "Result price"
+                ? (asset.key === "pi" || !NETWORK.isTestnet
+                  ? ` That is the middle price of ${asset.key === "pi" ? "Kraken, OKX and Bitget" : "Coinbase, Binance and Kraken"}, worked out the same way as each round's result, and a finished round's candle closes on its recorded price.`
+                  : " That is Coinbase's price (Binance's for a minute Coinbase has none), the same as each round's result, and a finished round's candle closes on its recorded price.")
+                : asset.key === "pi"
+                ? " Results use the middle price of Kraken, OKX and Bitget, so this chart can differ from it slightly."
+                : !NETWORK.isTestnet
+                ? " Results use the middle price of Coinbase, Binance and Kraken, so this chart can differ from it by a few cents."
+                : feed.source === "Binance" ? " Results use Coinbase's price, so this chart can differ from it by a few cents." : ""}
+            </p>
+          </details>
         </section>
         </div>
         <div className="qr-side">
