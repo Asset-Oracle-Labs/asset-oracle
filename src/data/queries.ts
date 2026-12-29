@@ -127,15 +127,40 @@ function publishedMarketsOptions(chainId = CONFIGURED_CHAIN_ID, managerAddress =
   });
 }
 
-export function usePublishedMarkets() {
+/** Where the published lists come from: this network's chain and market manager, and whether they can load yet. */
+function usePublishedMarketsSource() {
   const mainnet = useEvmChainContracts("USDT");
   const chainId = NETWORK.isTestnet ? CONFIGURED_CHAIN_ID : mainnet.chainId;
   const managerAddress = NETWORK.isTestnet ? assetOracleMarketManagerAddress : mainnet.deployment?.marketManagerAddress;
   const canLoad = NETWORK.isTestnet || Boolean(mainnet.isVerified && managerAddress);
+  return { chainId, managerAddress: managerAddress ?? assetOracleMarketManagerAddress, canLoad };
+}
+
+export function usePublishedMarkets() {
+  const { chainId, managerAddress, canLoad } = usePublishedMarketsSource();
   return useQuery({
-    ...publishedMarketsOptions(chainId, managerAddress ?? assetOracleMarketManagerAddress),
+    ...publishedMarketsOptions(chainId, managerAddress),
     enabled: canLoad,
     refetchInterval: canLoad ? 60_000 : false,
+  });
+}
+
+/**
+ * Every published market, finished ones of any age included (owner, 29 Dec 2026). The usual list leaves out
+ * settled, refunded and cancelled markets a week after they close; this one is loaded only when it is needed, for
+ * the admin page or a link to an older market, and is not saved in the browser because of its size.
+ */
+export function useAllPublishedMarkets(enabled = true) {
+  const { chainId, managerAddress, canLoad } = usePublishedMarketsSource();
+  const scope = `${chainId}:${managerAddress.toLowerCase()}`;
+  return useQuery({
+    queryKey: [...queryKeys.markets, scope, "with-finished"],
+    queryFn: async () => {
+      const result = await listPublishedMarkets(NETWORK.isTestnet ? undefined : chainId, { includeFinished: true });
+      return toDisplayMarkets(result.markets ?? [], chainId, managerAddress);
+    },
+    enabled: enabled && canLoad,
+    staleTime: 5 * 60_000,
   });
 }
 

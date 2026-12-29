@@ -781,13 +781,18 @@ export async function updateMarketProposal(
   });
 }
 
-export async function listPublishedMarkets(chainId?: number) {
+export async function listPublishedMarkets(chainId?: number, options: { includeFinished?: boolean } = {}) {
+  // The server leaves out finished markets a week after they close unless ?include=finished asks for all of them.
+  const params = new URLSearchParams();
+  if (chainId) params.set("chainId", String(chainId));
+  if (options.includeFinished) params.set("include", "finished");
+  const query = params.toString();
   return request<{
     markets: StoredMarketProposal[];
     count: number;
   // The server picks the chain from ?chainId= (it never read the X-Chain-ID header on this route), so BNB Smart Chain
   // and Base wallets were sent Asset Chain's list, which the site then filtered down to nothing.
-  }>(chainId ? `/api/markets/public?chainId=${encodeURIComponent(String(chainId))}` : "/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
+  }>(query ? `/api/markets/public?${query}` : "/api/markets/public", chainId ? { headers: { "X-Chain-ID": String(chainId) } } : {});
 }
 
 /** Milestone 3: today's headline market (owner's pin today, otherwise picked by importance). */

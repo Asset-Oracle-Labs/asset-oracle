@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readMarketInfluence } from "../utils/marketInfluence";
-import { useHasWalletSession, usePublishedMarkets } from "../data/queries";
+import { useAllPublishedMarkets, useHasWalletSession } from "../data/queries";
 import { createPortal } from "react-dom";
 import { ShieldCheck, RefreshCw, Check, X, MessageSquareWarning } from "lucide-react";
 import ReferralReviewPanel from "./ReferralReviewPanel";
@@ -161,7 +161,8 @@ export default function AdminDashboard({
   const [evidenceProposals, setEvidenceProposals] = useState<StoredMarketProposal[]>(cached.evidence);
   // Refundable or cancelled markets need no evidence any more (the bot and validators could not settle them),
   // so they leave the provider evidence page.
-  const publishedMarkets = usePublishedMarkets();
+  // The whole list, so older refunded markets stay off the evidence page too.
+  const publishedMarkets = useAllPublishedMarkets();
   const evidenceShown = useMemo(() => {
     const ended = new Set((publishedMarkets.data ?? [])
       .filter((market) => market.onchainLifecycleStatus === "REFUNDABLE" || market.onchainLifecycleStatus === "CANCELLED")
