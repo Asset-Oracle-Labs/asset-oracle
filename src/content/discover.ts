@@ -9,7 +9,7 @@ export const isRangeLevel = (market: HomeCategoryMarket) =>
  * Older markets (no Home tab carries them) are left out here and shown on the other side instead (owner, 22 Dec 2026).
  */
 export function discoverSections<T extends Parameters<typeof marketsInHomeCategory>[0][number]>(allMarkets: readonly T[]) {
-  // Range levels (owner, 27 Dec 2026) show as their set, in Discover's Range row, as on Home's Range and FX rate tabs:
+  // Range levels (owner, 27 Dec 2026) show as their set, in Discover's Range row, as on Home's Range tab:
   // never one level on its own in a category row, the odds strip or the spotlight.
   const markets = allMarkets.filter((market) => !isOlderMarket(market) && !isRangeLevel(market));
   const placed = new Set<T>();

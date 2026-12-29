@@ -313,15 +313,15 @@ test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemp
   assert.equal(marketsInHomeCategory([markets[8]], "economics").length, 0);
   assert.deepEqual(marketsInHomeCategory([markets[8]], "rwa", "stock"), [markets[8]]);
   assert.equal(isOlderMarket(markets[8]), false);
-  // The FX range sets go with them, not with Crypto > Range.
+  // isFxRateMarket still recognises an FX range level; Home shows the set under Crypto > Range, not FX rate.
   assert.equal(isFxRateMarket(rule("Will 1 USD buy more than 1,359 NGN on the daily rate a week from now?", "Economics", "exchangerate", { groupKey: "range:USD-NGN" })), true);
   assert.equal(isFxRateMarket(rule("Will Bitcoin be above $48,000?", "Digital Assets", "coingecko", { coinId: "bitcoin", groupKey: "range:btc" })), false);
 });
 
-test("Range Markets is now Range; Home keeps FX range sets out of it and shows them under FX rate", () => {
+test("Every range set sits under Range, whatever its asset, FX included (owner, 29 Dec 2026)", () => {
   const home = readFileSync("src/pages/HomePage.tsx", "utf8");
-  assert.match(home, /rangeMarkets=\{rangeMarkets\.filter\(\(market\) => !isFxRateMarket\(market\)\)\}/);
-  assert.match(home, /sub\?\.key === FX_RATE_SUBCATEGORY_KEY && fxRangeMarkets\.length > 0/);
+  assert.match(home, /<RangeMarketsSection rangeMarkets=\{rangeMarkets\} /);
+  assert.doesNotMatch(home, /isFxRateMarket|fxRangeMarkets|FX rate range markets/);
 });
 
 test("Live's tab carries a blinking green dot, like Trending's (owner, 22 Dec 2026)", () => {

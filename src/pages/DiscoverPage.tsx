@@ -50,7 +50,7 @@ export default function DiscoverPage({ markets, otherMarkets, liveMarketIds, set
   const openCards = cardList?.cards.length ?? 0;
   const sportsCardsOnly = openCards > 0 && !categorySections.some((section) => section.key === "sports")
     ? [{ key: "sports", label: "Sports", markets: [] as DisplayMarket[] }] : [];
-  // Range sets (owner, 27 Dec 2026): one card per set, as on Home's Range and FX rate tabs, in a row of their own.
+  // Range sets (owner, 27 Dec 2026): one card per set, as on Home's Range tab, in a row of their own.
   const rangeLevels = markets.filter(isRangeLevel);
   const rangeSets = new Set(rangeLevels.map((market) => String((market.resolutionRule?.query as { groupKey?: unknown } | undefined)?.groupKey ?? "").toLowerCase())).size;
   const rangeSection = rangeLevels.length > 0 ? [{ key: "range", label: "Range", markets: [] as DisplayMarket[] }] : [];
