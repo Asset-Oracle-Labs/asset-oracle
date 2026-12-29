@@ -3,7 +3,7 @@
  * initials "OR". Known releases get their own name, tag and badge; any other one gets the general release badge.
  * Wealth markets (a person on Forbes) and award markets (Culture > Awards) have their own cards, so they are left out.
  */
-export type OfficialReleaseTopic = "kenya-inflation" | "official-release";
+export type OfficialReleaseTopic = "kenya-inflation" | "nigeria-inflation" | "ghana-inflation" | "south-africa-inflation" | "official-release";
 
 export type OfficialRelease = {
   topic: OfficialReleaseTopic;
@@ -18,6 +18,9 @@ type KnownRelease = { host: string; about: RegExp } & Omit<OfficialRelease, "hea
 
 const KNOWN: readonly KnownRelease[] = [
   { host: "knbs.or.ke", about: /inflation/i, topic: "kenya-inflation", tag: "INFLATION", source: "KNBS", title: "Kenya Inflation", subtitle: "Monthly figure" },
+  { host: "nigerianstat.gov.ng", about: /inflation/i, topic: "nigeria-inflation", tag: "INFLATION", source: "NBS", title: "Nigeria Inflation", subtitle: "Monthly figure" },
+  { host: "statsghana.gov.gh", about: /inflation/i, topic: "ghana-inflation", tag: "INFLATION", source: "GSS", title: "Ghana Inflation", subtitle: "Monthly figure" },
+  { host: "statssa.gov.za", about: /inflation/i, topic: "south-africa-inflation", tag: "INFLATION", source: "STATS SA", title: "South Africa Inflation", subtitle: "Monthly figure" },
 ];
 
 /** "https://www.knbs.or.ke/release-calendar/" becomes "knbs.or.ke"; "" when there is no address. */

@@ -19,10 +19,21 @@ test("Kenya's inflation release gets its own name, tag, source and badge instead
   assert.equal(labels?.source, "KNBS");
 });
 
+test("Nigeria, Ghana and South Africa inflation releases get their own badges", () => {
+  const ng = officialReleaseOf({ officialUrl: "https://nigerianstat.gov.ng/" }, "Will Nigeria's inflation for January 2027 be higher than the month before? (NBS)");
+  assert.equal(ng?.topic, "nigeria-inflation"); assert.equal(ng?.source, "NBS"); assert.equal(ng?.title, "Nigeria Inflation");
+  const gh = officialReleaseOf({ officialUrl: "https://statsghana.gov.gh/highlights/inflation-rate" }, "Will Ghana's inflation for January 2027 be higher than the month before? (GSS)");
+  assert.equal(gh?.topic, "ghana-inflation"); assert.equal(gh?.source, "GSS");
+  const za = officialReleaseOf({ officialUrl: "https://statssa.gov.za/?PPN=P0141&SCH=73994&page_id=2643" }, "Will South Africa's inflation for December 2026 be higher than the month before? (Stats SA)");
+  assert.equal(za?.topic, "south-africa-inflation"); assert.equal(za?.title, "South Africa Inflation");
+  // Stats SA's jobless figure is not inflation, so it keeps the general release badge.
+  assert.equal(officialReleaseOf({ officialUrl: "https://statssa.gov.za/" }, "Will South Africa's unemployment rate be higher? (Stats SA)")?.topic, "official-release");
+});
+
 test("any other official release gets the general release badge and its site's name", () => {
-  const release = officialReleaseOf({ officialUrl: "https://www.statssa.gov.za/" }, "Will South Africa's jobless rate be above 32%?");
+  const release = officialReleaseOf({ officialUrl: "https://www.cbk.or.ke/" }, "Will the Central Bank of Kenya hold its rate?");
   assert.equal(release?.topic, "official-release");
-  assert.equal(release?.subtitle, "statssa.gov.za");
+  assert.equal(release?.subtitle, "cbk.or.ke");
   assert.deepEqual(release?.headline, { label: "Answer", value: "Yes or no" });
   assert.equal(releaseHost("not a link"), "");
 });
