@@ -173,20 +173,20 @@ test("soccer, basketball, NFL, hockey, UFC and tennis markets live on Home's Spo
   assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /category\.key === "sports" \? \([\s\S]*?<HomeSportsMarkets markets=\{inCategory\}/);
 });
 
-test("Home's top row: Trending (live markets with a stake), Live, Disputed, Refunded and Settled", async () => {
+test("Home's top row: Trending (live markets with a stake), Live and Ended (settled, refunded and disputed)", async () => {
   const { HOME_RAIL_TABS, railMarkets } = await import("../src/content/homeRail.ts");
-  assert.deepEqual(HOME_RAIL_TABS.map(([, label]) => label), ["Trending", "Live", "Disputed", "Refunded", "Settled"]);
+  // Tester feedback (29 Dec 2026): Disputed, Refunded and Settled became one Ended tab.
+  assert.deepEqual(HOME_RAIL_TABS.map(([, label]) => label), ["Trending", "Live", "Ended"]);
   const m = (id: string, status: string | null, people = 0, pool = "0") => ({ id, onchainLifecycleStatus: status, participantCount: people, totalStaked: pool });
-  const markets = [m("a", "OPEN", 1, "5"), m("b", "OPEN"), m("c", "OPEN", 0, "1"), m("d", "DISPUTED", 3, "9"), m("e", "ARBITRATION"), m("f", "REFUNDABLE", 2, "4"), m("g", "SETTLED", 4, "8")];
+  const markets = [m("a", "OPEN", 1, "5"), m("b", "OPEN"), m("c", "OPEN", 0, "1"), m("d", "DISPUTED", 3, "9"), m("e", "ARBITRATION"), m("f", "REFUNDABLE", 2, "4"), m("g", "SETTLED", 4, "8"), m("h", "CLOSED")];
   const live = new Set(["a", "b", "c"]);
   const settled = new Set(["g"]);
   const ids = (tab: Parameters<typeof railMarkets>[1]) => railMarkets(markets, tab, live, settled).map((market) => market.id);
   // Even a single stake makes a live market trending.
   assert.deepEqual(ids("trending"), ["a", "c"]);
   assert.deepEqual(ids("live"), ["a", "b", "c"]);
-  assert.deepEqual(ids("disputed"), ["d", "e"]);
-  assert.deepEqual(ids("refunded"), ["f"]);
-  assert.deepEqual(ids("settled"), ["g"]);
+  // A market waiting for its result (closed, not yet settled) is in none of them.
+  assert.deepEqual(ids("ended"), ["d", "e", "f", "g"]);
 });
 
 test("Home: the top row opens on Trending and moves by itself; All markets replaces What would you back?", () => {

@@ -13,12 +13,10 @@ import { cardsSwitchedOn, railCards, withoutReplaced } from "../utils/matchCardS
 const EMPTY: Record<HomeRailTab, string> = {
   trending: "No market has a stake yet. The first prediction puts it here.",
   live: "No live markets right now.",
-  disputed: "No disputed markets right now.",
-  refunded: "No refunded markets right now.",
-  settled: "No settled markets yet.",
+  ended: "No ended markets right now.",
 };
 
-/** Under Settled and Refunded (owner, 29 Dec 2026): finished markets don't stay on the site for long. */
+/** Under Ended (owner, 29 Dec 2026, under Settled and Refunded then): finished markets don't stay on the site for long. */
 const FINISHED_NOTE = "Settled and refunded markets leave these lists 7 days after they close. Their own pages stay open for 30 days, and winnings and refunds can still be claimed in Portfolio.";
 
 type HomeMarketRailProps = {
@@ -33,8 +31,8 @@ type HomeMarketRailProps = {
 };
 
 /**
- * The top of Home (owner, 22 Dec 2026), in place of "What would you back?": tabs Trending, Live, Disputed, Refunded and
- * Settled over one row of normal market cards. Home always opens on Trending, which moves by itself; the other tabs
+ * The top of Home (owner, 22 Dec 2026), in place of "What would you back?": tabs Trending, Live and Ended (tester
+ * feedback, 29 Dec 2026: Disputed, Refunded and Settled became one tab) over one row of normal market cards. Home always opens on Trending, which moves by itself; the other tabs
  * stay still and swipe left and right.
  */
 export default function HomeMarketRail({ markets, liveMarketIds, settledMarketIds, marketsLoading, marketsError, onRetryMarkets, onOpenMarket, onVerify }: HomeMarketRailProps) {
@@ -76,7 +74,7 @@ export default function HomeMarketRail({ markets, liveMarketIds, settledMarketId
           </button>
         ))}
       </div>
-      {(tab === "settled" || tab === "refunded") && <p className="home-rail-note">{FINISHED_NOTE}</p>}
+      {tab === "ended" && <p className="home-rail-note">{FINISHED_NOTE}</p>}
       {marketsLoading ? (
         <MarketGridSkeleton count={1} />
       ) : marketsError ? (

@@ -1,11 +1,12 @@
 /**
- * Home's top row (owner, 22 Dec 2026): Trending, Live, Disputed, Refunded and Settled. Home always opens on Trending:
- * every live market with at least one stake, however small. Pure, so it is easy to test.
+ * Home's top row (owner, 22 Dec 2026; tester feedback, 29 Dec 2026): Trending, Live and Ended, where Ended holds the
+ * settled, refunded and disputed markets that had a tab each before. Home always opens on Trending: every live market
+ * with at least one stake, however small. Pure, so it is easy to test.
  */
-export type HomeRailTab = "trending" | "live" | "disputed" | "refunded" | "settled";
+export type HomeRailTab = "trending" | "live" | "ended";
 
 export const HOME_RAIL_TABS: ReadonlyArray<readonly [HomeRailTab, string]> = [
-  ["trending", "Trending"], ["live", "Live"], ["disputed", "Disputed"], ["refunded", "Refunded"], ["settled", "Settled"],
+  ["trending", "Trending"], ["live", "Live"], ["ended", "Ended"],
 ];
 
 export type RailMarket = {
@@ -27,8 +28,8 @@ export function railMarkets<T extends RailMarket>(markets: readonly T[], tab: Ho
   switch (tab) {
     case "trending": return markets.filter((market) => liveIds.has(market.id) && hasStake(market));
     case "live": return markets.filter((market) => liveIds.has(market.id));
-    case "disputed": return markets.filter((market) => !settledIds.has(market.id) && (status(market) === "DISPUTED" || status(market) === "ARBITRATION"));
-    case "refunded": return markets.filter((market) => !settledIds.has(market.id) && status(market) === "REFUNDABLE");
-    case "settled": return markets.filter((market) => settledIds.has(market.id));
+    // Settled, refunded or disputed: each card still shows which.
+    case "ended": return markets.filter((market) => settledIds.has(market.id)
+      || ["DISPUTED", "ARBITRATION", "REFUNDABLE"].includes(status(market)));
   }
 }
