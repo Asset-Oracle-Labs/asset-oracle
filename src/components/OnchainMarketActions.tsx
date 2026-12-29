@@ -41,7 +41,6 @@ import { estimatePayout, getStakeTotalWithFee, maxStakeForBalance, tradingFeeLab
 import { useTradingFeeBps } from "../hooks/useTradingFeeBps";
 import ShareCardButton, { type ShareCardData } from "./ShareCardButton";
 import LocalAmount from "./LocalAmount";
-import { STAKE_SUCCESS_EVENT } from "./FirstPredictionGuide";
 import { useSettings } from "../settings/SettingsContext";
 import { oddsLabel } from "../settings/settingsStore";
 import { t } from "../i18n/t";
@@ -497,7 +496,6 @@ export default function OnchainMarketActions({ marketId, managerAddress, closeTi
     if (receipt.isSuccess && receipt.data?.status === "success") {
       if (lastAction === "stake" && txHash && stakeSuccessHandled !== txHash) {
         setMessage(`Successfully staked ${formatUnits(pendingStakeAmount ?? parsedAmount, decimals)} ${FEE_TOKEN_SYMBOL} on ${pendingStakeSide}.`);
-        window.dispatchEvent(new Event(STAKE_SUCCESS_EVENT));
         setAmount("");
         setStakeSuccessHandled(txHash);
       } else if (lastAction === "dispute") {

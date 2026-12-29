@@ -10,6 +10,4 @@
 .wrong-network-manual dt { font-size: .78rem; color: var(--ao-muted, #8DA9B3); }
 .wrong-network-manual dd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: .88rem; overflow-wrap: anywhere; }
 .wrong-network-manual dd button { flex: none; display: grid; place-items: center; min-width: 34px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--ao-border, #1D6675); border-radius: 8px; background: transparent; color: var(--ao-text, #F2FCFF); font: inherit; font-size: .75rem; cursor: pointer; }
-.extension-tip { display: flex; align-items: flex-start; gap: 10px; }
-.extension-tip button { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
 

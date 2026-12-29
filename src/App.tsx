@@ -70,7 +70,6 @@ import ChainComingSoon from "./components/ChainComingSoon";
 import { releasedChainNames } from "./config/chainRelease";
 import { unreleasedChainFor } from "./config/chainGate";
 import AgentChainBanner from "./components/AgentChainBanner";
-import ExtensionBrowserTip from "./components/ExtensionBrowserTip";
 import { useWalletStatus } from "./hooks/useWalletStatus";
 import { useValidatorAccess, useVerifyValidatorCheck } from "./hooks/useValidatorAccess";
 import { useQueryClient } from "@tanstack/react-query";
@@ -107,7 +106,6 @@ import RiskNotice from "./components/RiskNotice";
 import ProfileSetupPage from "./components/ProfileSetupPage";
 import SettingsPage from "./pages/SettingsPage";
 import { useSettings } from "./settings/SettingsContext";
-import FirstPredictionGuide from "./components/FirstPredictionGuide";
 import { siteBlockedHere } from "./markets/marketApi";
 import { isViewOnlyWalletRole, workspaceExtraPages } from "./utils/viewOnlyWallet";
 import { ViewOnlyWalletContext } from "./ui/viewOnlyWallet";
@@ -1700,11 +1698,9 @@ export default function App() {
       ) : (<>
       <WrongNetworkBanner networkState={networkState} onSwitch={handleSwitchNetwork} onDisconnect={() => void handleDisconnectWallet()} />
       {networkState !== "wrong" && <AgentChainBanner onSwitch={handleSwitchNetwork} />}
-      <ExtensionBrowserTip connected={Boolean(address)} />
       <ParlaySlipBar />
 
       <main key={page} className="page-content">
-        <FirstPredictionGuide connected={Boolean(address) && !isAdmin && !workspace} page={page} onOpenMarkets={() => navigateTo("Discover")} />
         <Suspense fallback={<RoleCheckSkeleton />}>
           {renderContent()}
         </Suspense>
