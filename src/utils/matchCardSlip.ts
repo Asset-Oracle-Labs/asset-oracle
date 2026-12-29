@@ -72,3 +72,20 @@ export function picksFromMasks(
   }
   return picks;
 }
+
+/**
+ * A slip's own page (owner, 29 Dec 2026): /match-cards/slip/<card>/<slip>. A wallet's own browser can refuse to save the
+ * slip picture, so the slip's panel offers this address to copy and open in a normal browser, where the picture is
+ * drawn again from the card and the slip on chain. It holds only the card's number on our server and the slip's
+ * number on chain, both public; no wallet address.
+ */
+export function slipLinkPath(cardKey: string, slipId: bigint | string): string {
+  return `/match-cards/slip/${encodeURIComponent(cardKey)}/${slipId.toString()}`;
+}
+
+/** Pure: the card and slip numbers in a slip page's address, or null for any other address. */
+export function parseSlipLink(pathname: string): { cardKey: string; slipId: bigint } | null {
+  const match = /^\/match-cards\/slip\/([0-9]{1,18})\/([0-9]{1,30})\/?$/.exec(pathname);
+  if (!match) return null;
+  return { cardKey: match[1]!, slipId: BigInt(match[2]!) };
+}

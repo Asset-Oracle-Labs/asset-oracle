@@ -19,7 +19,7 @@ import { formatPrice } from "../utils/orderBook";
 import { friendlyError } from "../utils/friendlyError";
 import { insufficientFundsMessage } from "../utils/funds";
 import { useViewOnlyWallet } from "../ui/viewOnlyWallet";
-import { cardWeight, pickProblem, picksFromMasks, togglePick, slipMasks, sampleShare, type CardPick } from "../utils/matchCardSlip";
+import { cardWeight, parseSlipLink, pickProblem, picksFromMasks, slipLinkPath, togglePick, slipMasks, sampleShare, type CardPick } from "../utils/matchCardSlip";
 import { canvasToPng, drawSlipStory, loadCrest } from "../utils/slipStory";
 
 /**
@@ -63,6 +63,11 @@ async function getJson<T>(path: string): Promise<T> {
 
 
 export default function MatchCardsPage() {
+  const slipLink = parseSlipLink(window.location.pathname);
+  return slipLink ? <SlipLinkPage link={slipLink} /> : <MatchCardsList />;
+}
+
+function MatchCardsList() {
   const list = useOpenMatchCards();
   const [openId, setOpenId] = useState<string | null>(null);
   const cards = list.data?.cards ?? [];
@@ -290,17 +295,21 @@ function useCardSlips(card: MatchCardSummary, enabled: boolean): CardSlips {
   const slips: CardSlip[] = [];
   (reads.data ?? []).forEach((entry, i) => {
     const value = entry.result as readonly unknown[] | undefined;
-    if (!value) return;
-    let picks = 0;
-    for (let m = BigInt(value[1] as bigint); m > 0n; m &= m - 1n) picks++;
-    const outcome = SLIP_RESULT[Number(value[3])] ?? "Placed";
-    slips.push({ id: list[i]!, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : outcome, outcome,
-      pickedMask: BigInt(value[1] as bigint), yesMask: BigInt(value[2] as bigint) });
+    if (value) slips.push(slipFromRead(list[i]!, value));
   });
   slips.reverse();
   const status = !card.cardId ? "none" : ids.isError || reads.isError ? "error" : ids.isLoading || (list.length > 0 && reads.isLoading) ? "loading" : "ready";
   const mine = address ? slips.filter((slip) => slip.owner.toLowerCase() === address.toLowerCase()) : [];
   return { status, slips, mine, address, decimals: transaction.feeTokenDecimals };
+}
+
+/** One slip as the contract's slips(id) returns it. */
+function slipFromRead(id: bigint, value: readonly unknown[]): CardSlip {
+  let picks = 0;
+  for (let m = BigInt(value[1] as bigint); m > 0n; m &= m - 1n) picks++;
+  const outcome = SLIP_RESULT[Number(value[3])] ?? "Placed";
+  return { id, owner: String(value[0]), picks, stake: BigInt(value[6] as bigint), result: value[4] ? "Paid" : outcome, outcome,
+    pickedMask: BigInt(value[1] as bigint), yesMask: BigInt(value[2] as bigint) };
 }
 
 const shortWallet = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
@@ -428,9 +437,9 @@ function CardRules({ card, questions }: { card: MatchCardSummary; questions: Car
  * The shareable slip (owner's pick, 26 Dec 2026: design C, a status-sized picture). Crests come through our server,
  * so the picture can be saved; a crest that can't be had shows the team's initials instead.
  */
-function ShareSlip({ card, slip, decimals, onClose }: { card: MatchCardSummary; slip: CardSlip; decimals: number; onClose: () => void }) {
+function ShareSlip({ card, slip, decimals, onClose }: { card: MatchCardSummary; slip: CardSlip; decimals: number; onClose?: () => void }) {
   const [state, setState] = useState<{ url: string; file: File } | { error: string } | null>(null);
-  const payout = useReadContract({ address: card.contract as Address, abi: matchCardsAbi, functionName: "payoutOf", args: [slip.id], query: { enabled: slip.outcome === "Won" } });
+  const payout = useReadContract({ address: card.contract as Address, abi: matchCardsAbi, functionName: "payoutOf", args: [slip.id], chainId: card.chainId, query: { enabled: slip.outcome === "Won" } });
   const waitingForPayout = slip.outcome === "Won" && payout.isLoading;
 
   useEffect(() => {
@@ -478,8 +487,63 @@ function ShareSlip({ card, slip, decimals, onClose }: { card: MatchCardSummary; 
       <div className="mc-share-buttons">
         {ready && <a className="primary-button" href={ready.url} download={ready.file.name}>Download</a>}
         {ready && canShare && <button type="button" className="secondary-button" onClick={() => void share()}>Share</button>}
-        <button type="button" className="secondary-button" onClick={onClose}>Close</button>
+        {onClose && <button type="button" className="secondary-button" onClick={onClose}>Close</button>}
       </div>
+      {onClose && <CopySlipLink card={card} slip={slip} />}
     </div>
+  );
+}
+
+/**
+ * Under Download (owner, 29 Dec 2026): a wallet's own browser can refuse to save the picture, so the slip's page can be
+ * copied and opened in a normal browser, where Download works. If copying is blocked too, the link shows to copy by hand.
+ */
+function CopySlipLink({ card, slip }: { card: MatchCardSummary; slip: CardSlip }) {
+  const [copied, setCopied] = useState<"yes" | "blocked" | null>(null);
+  const link = `${window.location.origin}${slipLinkPath(card.id, slip.id)}`;
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied("yes");
+      window.setTimeout(() => setCopied(null), 2500);
+    } catch {
+      setCopied("blocked");
+    }
+  }
+  return (
+    <div className="mc-share-link">
+      <p>Card not downloading? Copy the link and open it in your browser to download it there.</p>
+      <button type="button" className="secondary-button" onClick={() => void copy()}>{copied === "yes" ? "Link copied" : "Copy link"}</button>
+      {copied === "blocked" && (
+        <label>
+          <span>Copying is blocked here. Press and hold the link to copy it.</span>
+          <input type="text" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A slip's own page (owner, 29 Dec 2026), opened from a copied link in a normal browser. The card comes from our
+ * server and the slip from the contract, so it works without a wallet. Only a slip on that card is drawn.
+ */
+function SlipLinkPage({ link }: { link: { cardKey: string; slipId: bigint } }) {
+  const detail = useQuery({ queryKey: ["match-card", link.cardKey], queryFn: () => getJson<CardDetail>(`/api/match-cards/${link.cardKey}`), staleTime: 60_000, retry: 1 });
+  const card = detail.data && detail.data.cardId && cardContractAllowed(NETWORK, detail.data) ? detail.data : null;
+  const read = useReadContract({ address: card?.contract as Address, abi: matchCardsAbi, functionName: "slips", args: [link.slipId], chainId: card?.chainId, query: { enabled: Boolean(card) } });
+  const transaction = useSelectedTransactionContext();
+  const value = read.data as readonly unknown[] | undefined;
+  const slip = card && value && BigInt(value[1] as bigint) !== 0n && BigInt(value[5] as bigint).toString() === card.cardId ? slipFromRead(link.slipId, value) : null;
+  const missing = detail.isError || (detail.data && !card) || read.isError || (read.data && !slip);
+  return (
+    <section className="match-cards page-section mc-slip-page">
+      <h1>Slip #{link.slipId.toString()}</h1>
+      {card && <p className="mc-slip-page-title">{card.title}</p>}
+      {missing ? <p className="market-tab-empty">This slip can't be found. Check that the whole link was copied.</p>
+        : !slip || !card ? <p className="market-tab-empty" role="status">Loading the slip…</p>
+        : <ShareSlip card={card} slip={slip} decimals={transaction.feeTokenDecimals} />}
+      <p><a href="/match-cards">See match cards</a></p>
+    </section>
   );
 }
