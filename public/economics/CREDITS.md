@@ -8,3 +8,6 @@ mortgage-15y and financial-stress.
 
 The official-release badges added later on 29 Dec 2026 were drawn the same way, with no outside artwork:
 kenya-inflation, nigeria-inflation, ghana-inflation, south-africa-inflation and official-release.
+
+The real estate badges added later on 29 Dec 2026 (RWA > Real estate) were drawn the same way, with no outside artwork:
+home-prices, housing-starts and new-home-sales.

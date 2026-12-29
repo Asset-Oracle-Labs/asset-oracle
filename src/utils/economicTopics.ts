@@ -14,6 +14,8 @@ export const ECONOMIC_DATA_TOPICS: Record<string, EconomicDataTopic> = {
   DFEDTARU: "fed-rate", A191RL1Q225SBEA: "gdp", JTSJOL: "job-openings", RSAFS: "retail-sales", INDPRO: "industrial-output",
   ICSA: "jobless-claims", CCSA: "continuing-claims", WEI: "weekly-index", MORTGAGE30US: "mortgage-30y",
   MORTGAGE15US: "mortgage-15y", STLFSI4: "financial-stress",
+  // RWA > Real estate (owner, 29 Dec 2026).
+  CSUSHPINSA: "home-prices", HOUST: "housing-starts", HSN1F: "new-home-sales",
 };
 
 export function economicDataTopicOf(seriesId: string): EconomicDataTopic | null {

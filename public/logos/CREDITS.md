@@ -25,3 +25,6 @@ altcoin-season, total-crypto, stablecoins, sol-vs-eth (CoinMarketCap crypto mark
 tokenised-treasuries (CoinMarketCap RWA groups) and fuel-pump (US petrol and diesel, replacing the nozzle photo).
 The same day blackrock, brvm, gse, nse-kenya and egx were cropped tighter from the files above so each mark fills
 more of the circle; BRVM's keeps its letters and drops the small tagline.
+
+Also drawn on 29 Dec 2026, with no outside artwork and not the issuers' own marks: wisdomtree-wtgxx and superstate-ustb
+(RWA Pipe treasury funds under RWA > Yield).

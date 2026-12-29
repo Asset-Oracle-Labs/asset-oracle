@@ -5,7 +5,8 @@
  * Crypto (owner, 22 Dec 2026): Quick Rounds, Range, 24 hours, 7 days and NFT. A 15-minute tab was dropped
  * the same day: Zcash, HYPE and XRP joined the 5-minute Quick Rounds instead.
  * Sports (owner, 22 Dec 2026): Soccer, Basketball, NFL, Hockey, UFC and Tennis, each with its own picture.
- * RWA (owner, 22 Dec 2026): Stock, African stocks (Nigerian stocks until 27 Dec 2026), Commodities, Fintech, Yield and Wealth. Economics: Inflation, Interest rate, FX rate,
+ * RWA (owner, 22 Dec 2026): Stock, African stocks (Nigerian stocks until 27 Dec 2026), Commodities, Yield, Real estate and Wealth
+ * (Fintech left on 29 Dec 2026 with the AfriFlux markets; Real estate joined the same day). Economics: Inflation, Interest rate, FX rate,
  * Treasury and Unemployment.
  * No "All" tab (owner, 22 Dec 2026): people pick a subcategory directly, and a category opens on its first tab.
  */
@@ -182,13 +183,19 @@ export function isWealthMarket(market: HomeCategoryMarket): boolean {
   return market.category === "RWA" && /\bworth more than\b/.test(wordingOf(market)) && /\bforbes\b/.test(wordingOf(market));
 }
 
-/** Fintech: the stablecoin app markets (AfriFlux: money flowing into apps such as Spenda and Grey). */
 /** CoinMarketCap's crypto market figures (Fear and Greed, Altcoin Season, Bitcoin's share and the rest). */
 export const isCmcCryptoMarket = (market: HomeCategoryMarket) => market.category === "Digital Assets" && sourceOf(market) === "coinmarketcap";
 
-export const isStablecoinAppMarket = (market: HomeCategoryMarket) => sourceOf(market) === "afriflux";
-/** RWA > Fintech: Home also shows its AfriFlux markets while they wait for a result. */
-export const FINTECH_SUBCATEGORY_KEY = "fintech";
+/**
+ * Real estate (owner, 29 Dec 2026): US home prices (the Case-Shiller national index), housing starts and new home
+ * sales, read from FRED on the Census Bureau's and S&P's release dates. The RWA tab for property: tokenised property
+ * was too thin a market to settle on (one token made up half of it).
+ */
+const REAL_ESTATE_SERIES = new Set(["csushpinsa", "houst", "hsn1f"]);
+export function isRealEstateMarket(market: HomeCategoryMarket): boolean {
+  if (REAL_ESTATE_SERIES.has(queryText(market, "seriesId"))) return true;
+  return market.category === "RWA" && /\b(home prices|house prices|housing starts|new home sales|case-shiller|real estate)\b/.test(wordingOf(market));
+}
 
 /**
  * FX rate (owner, 22 Dec 2026): exchange-rate markets, such as the dollar against the naira, cedi, shilling or rand
@@ -352,17 +359,17 @@ export const HOME_CATEGORIES: readonly HomeCategory[] = [
     sportTab("ufc", "UFC", "mma"),
     sportTab("tennis", "Tennis", "tennis"),
   ] },
-  // RWA (owner, 22 Dec 2026): Stock, Commodities, Fintech, Yield and Wealth. Fintech holds the stablecoin
-  // app markets (AfriFlux), which are Regional markets, so RWA takes them in too.
-  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isStablecoinAppMarket(market) || isVixMarket(market) || isAfricanStockMarket(market), subcategories: [
+  // RWA (owner, 22 Dec 2026): Stock, Commodities, Yield and Wealth; Real estate from 29 Dec 2026, when Fintech (the
+  // AfriFlux stablecoin app markets) left. AfriFlux markets still waiting for a result show on Discover's other side.
+  { key: "rwa", label: "RWA", matches: (market) => market.category === "RWA" || isVixMarket(market) || isAfricanStockMarket(market), subcategories: [
     { key: "stock", label: "Stock", matches: (market) => (market.category === "RWA" && isStockMarket(market) && !isAfricanStockMarket(market)) || isVixMarket(market) },
     // African stocks (owner, 27 Dec 2026; "Nigerian stocks" from 22 Dec), right after Stock: NGX indices and shares,
     // and the other African exchanges.
     { key: "african-stocks", label: "African stocks", matches: isAfricanStockMarket },
     // Commodities also holds the fuel markets (owner, 27 Dec 2026: the Fuel tab is gone).
     { key: "commodities", label: "Commodities", matches: (market) => market.category === "RWA" && (isCommodityMarket(market) || isFuelMarket(market)) && !isWealthMarket(market) && !isAfricanStockMarket(market) },
-    { key: FINTECH_SUBCATEGORY_KEY, label: "Fintech", matches: isStablecoinAppMarket },
-    { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) },
+    { key: "yield", label: "Yield", matches: (market) => market.category === "RWA" && isYieldMarket(market) && !isRealEstateMarket(market) },
+    { key: "real-estate", label: "Real estate", matches: (market) => market.category === "RWA" && isRealEstateMarket(market) },
     { key: "wealth", label: "Wealth", matches: (market) => market.category === "RWA" && isWealthMarket(market) },
   ] },
   // Economics (owner, 22 Dec 2026): Inflation, Interest rate, FX rate (third), Treasury and Unemployment. Inflation and

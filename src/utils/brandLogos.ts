@@ -60,6 +60,9 @@ const BY_FUND_SYMBOL: Record<string, BrandLogo> = {
   USYC: logo("circle", "Circle USYC"),
   USDY: logo("ondo", "Ondo USDY"),
   OUSG: logo("ondo", "Ondo OUSG"),
+  // Drawn badges in the gold-ring style (owner, 29 Dec 2026), not the issuers' own marks.
+  WTGXX: logo("wisdomtree-wtgxx", "WisdomTree WTGXX"),
+  USTB: logo("superstate-ustb", "Superstate USTB"),
 };
 
 /**

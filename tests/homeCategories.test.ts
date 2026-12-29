@@ -248,25 +248,31 @@ const RWA_MARKETS = [
   rule("Will Franklin BENJI's total fund value be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "BENJI" }),
   rule("Will Ondo USDY's yield be lower in 7 days?", "RWA", "rwapipe", { fundSymbol: "USDY" }),
   rule("Will Circle USYC's market cap rise?", "RWA", "coinmarketcap-rwa", { cmcSlug: "hashnote-usyc" }),
+  rule("Will WisdomTree WTGXX's fund value be higher at 5 Jan, 08:31 UTC?", "RWA", "rwapipe", { fundSymbol: "WTGXX" }),
+  rule("Will US home prices for November 2026 be up more than 1.4% on a year earlier?", "RWA", "fred", { seriesId: "CSUSHPINSA", units: "pc1" }),
+  rule("Will US housing starts for December 2026 be higher than 1,191 thousand?", "RWA", "fred", { seriesId: "HOUST" }),
+  rule("Will US new home sales for December 2026 be higher than 562 thousand?", "RWA", "fred", { seriesId: "HSN1F" }),
   rule("Will Spenda take in more than $2,910,000 in stablecoins this week?", "Regional", "afriflux", { venue: "Spenda" }),
   rule("Will Obiex take in more than $3,290,000 in stablecoins on Mon 28 Dec?", "Regional", "afriflux", { venue: "Obiex" }),
 ];
 
-test("RWA tabs: Stock, African stocks, Commodities, Fintech, Yield, Wealth; fuel sits under Commodities (owner, 27 Dec 2026)", () => {
+test("RWA tabs: Stock, African stocks, Commodities, Yield, Real estate, Wealth; no Fintech (owner, 29 Dec 2026)", () => {
   const tabs = HOME_CATEGORIES.find((category) => category.key === "rwa")!.subcategories.map((sub) => sub.label);
-  assert.deepEqual(tabs, ["Stock", "African stocks", "Commodities", "Fintech", "Yield", "Wealth"]);
+  assert.deepEqual(tabs, ["Stock", "African stocks", "Commodities", "Yield", "Real estate", "Wealth"]);
   const under = (sub: string) => marketsInHomeCategory(RWA_MARKETS, "rwa", sub).map((item) => item.question.split(" ").slice(1, 4).join(" "));
   assert.deepEqual(under("stock"), ["tokenized Nvidia (NVDAX)", "tokenized S&P 500", "tokenized SpaceX (SPCXX)", "tokenized Nasdaq 100", "the Tesla (TSLA)"]);
   // The Fuel tab is gone (owner, 27 Dec 2026): US petrol, and African pump prices later, show under Commodities.
   assert.deepEqual(under("commodities"), ["tokenised gold (PAXG)", "Tether Gold (XAUT)", "silver (Kinesis KAG)", "WTI crude oil", "the US petrol"]);
-  assert.deepEqual(under("fintech"), ["Spenda take in", "Obiex take in"]);
   // DeFiLlama's total RWA value and Ondo moved here from Commodities, with the savings rates.
-  assert.deepEqual(under("yield"), ["total value locked", "Ondo's tokenized treasuries", "Aave's USDC savings", "BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market"]);
+  assert.deepEqual(under("yield"), ["total value locked", "Ondo's tokenized treasuries", "Aave's USDC savings", "BlackRock BUIDL's total", "Franklin BENJI's total", "Ondo USDY's yield", "Circle USYC's market", "WisdomTree WTGXX's fund"]);
+  // Real estate (owner, 29 Dec 2026): US housing figures from FRED.
+  assert.deepEqual(under("real-estate"), ["US home prices", "US housing starts", "US new home"]);
   assert.deepEqual(under("wealth"), ["Elon Musk be"]);
   // A stock with no data feed yet still lands under Stock by its name.
   assert.equal(marketsInHomeCategory([rule("Will Anthropic's tokenized shares trade above $500?", "RWA", "human-validation")], "rwa", "stock").length, 1);
-  // The stablecoin app markets stay out of the other categories.
+  // The AfriFlux markets have no tab any more (owner, 29 Dec 2026); they wait on Discover's other side until they settle.
   assert.equal(marketsInHomeCategory(RWA_MARKETS, "culture").length + marketsInHomeCategory(RWA_MARKETS, "weather").length, 0);
+  assert.equal(marketsInHomeCategory(RWA_MARKETS, "rwa").some((item) => item.resolutionRule.sourceId === "afriflux"), false);
 });
 
 test("Economics tabs: Inflation, Interest rate, FX rate (third), Treasury, Unemployment, Growth (owner, 22 Dec 2026)", () => {
@@ -329,14 +335,9 @@ test("Benji on the live site: the market list keeps who made each market, so Com
   assert.match(readFileSync("src/pages/HomePage.tsx", "utf8"), /origin\?: "MANUAL" \| "AUTOMATED" \| null;/);
 });
 
-test("RWA > Fintech holds the AfriFlux markets, also while they wait for a result; Home's top row leaves older markets out", async () => {
-  const { isStablecoinAppMarket, FINTECH_SUBCATEGORY_KEY } = await import("../src/content/homeCategories.ts");
-  const obiex = { question: "Will Obiex take in more than $24,800,000 in stablecoins this week?", category: "Regional", resolutionRule: { sourceId: "afriflux", metric: "inflow_usd", query: { venue: "Obiex" } } };
-  assert.equal(isStablecoinAppMarket(obiex), true);
-  assert.deepEqual(marketsInHomeCategory([obiex], "rwa", FINTECH_SUBCATEGORY_KEY), [obiex]);
-  assert.deepEqual(marketsInHomeCategory([obiex], "culture"), []);
+test("RWA has no Fintech tab (owner, 29 Dec 2026); Home's top row leaves older markets out", () => {
   const home = readFileSync("src/pages/HomePage.tsx", "utf8");
-  assert.match(home, /sub\?\.key === FINTECH_SUBCATEGORY_KEY\s*\? railMarkets\.filter\(\(market\) => isStablecoinAppMarket\(market\) && !liveMarketIds\.has\(market\.id\) && !settledMarketIds\.has\(market\.id\)/);
+  assert.doesNotMatch(home, /FINTECH|isStablecoinAppMarket/);
   assert.match(home, /const homeRailMarkets = railMarkets\.filter\(\(market\) => !isOlderMarket\(market\)\);/);
   assert.match(home, /<HomeMarketRail markets=\{homeRailMarkets\}/);
 });
