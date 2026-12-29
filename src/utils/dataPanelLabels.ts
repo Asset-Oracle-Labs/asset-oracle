@@ -42,6 +42,8 @@ const name = (map: Record<string, string>, slug: string) =>
   map[slug.toLowerCase()] ?? slug.split("-").filter(Boolean).map((word) => word[0].toUpperCase() + word.slice(1)).join(" ");
 
 /** FRED series the market templates read: plain name, tag, how often it comes out and its unit. */
+// The release markets whose line is half a step above the last figure (2.15%) show two decimals, so the card's
+// target matches the question (29 Dec 2026: a 2.15% line showed as 2.2%).
 const FRED: Record<string, { title: string; tag: string; subtitle: string; format: (value: number) => string }> = {
   DGS3MO: { title: "3-Month Treasury Bill", tag: "YIELD", subtitle: "US Treasury · daily", format: percent(2) },
   DGS2: { title: "2-Year Treasury Yield", tag: "YIELD", subtitle: "US Treasury · daily", format: percent(2) },
@@ -54,14 +56,14 @@ const FRED: Record<string, { title: string; tag: string; subtitle: string; forma
   SOFR: { title: "Overnight Lending Rate (SOFR)", tag: "RATE", subtitle: "New York Fed · daily", format: percent(2) },
   DFEDTARU: { title: "Fed Interest Rate", tag: "RATE", subtitle: "Top of the Fed's target range", format: percent(2) },
   A191RL1Q225SBEA: { title: "US GDP Growth", tag: "GDP", subtitle: "Yearly rate · each quarter", format: percent(1) },
-  CPIAUCNS: { title: "US Inflation", tag: "INFLATION", subtitle: "Change from a year earlier · monthly", format: percent(1) },
-  CPILFENS: { title: "US Core Inflation", tag: "INFLATION", subtitle: "Without food and energy · monthly", format: percent(1) },
-  PPIFIS: { title: "US Producer Prices", tag: "PRICES", subtitle: "Change on the month · monthly", format: percent(1) },
+  CPIAUCNS: { title: "US Inflation", tag: "INFLATION", subtitle: "Change from a year earlier · monthly", format: percent(2) },
+  CPILFENS: { title: "US Core Inflation", tag: "INFLATION", subtitle: "Without food and energy · monthly", format: percent(2) },
+  PPIFIS: { title: "US Producer Prices", tag: "PRICES", subtitle: "Change on the month · monthly", format: percent(2) },
   UNRATE: { title: "US Unemployment Rate", tag: "JOBS", subtitle: "Share of workers · monthly", format: percent(1) },
   PAYEMS: { title: "US Jobs Added", tag: "JOBS", subtitle: "New jobs, in thousands · monthly", format: thousands },
   JTSJOL: { title: "US Job Openings", tag: "JOBS", subtitle: "Open jobs, in thousands · monthly", format: thousands },
-  RSAFS: { title: "US Retail Sales", tag: "SPENDING", subtitle: "Change on the month · monthly", format: percent(1) },
-  INDPRO: { title: "US Industrial Output", tag: "INDUSTRY", subtitle: "Change on the month · monthly", format: percent(1) },
+  RSAFS: { title: "US Retail Sales", tag: "SPENDING", subtitle: "Change on the month · monthly", format: percent(2) },
+  INDPRO: { title: "US Industrial Output", tag: "INDUSTRY", subtitle: "Change on the month · monthly", format: percent(2) },
   ICSA: { title: "New Jobless Claims", tag: "JOBS", subtitle: "First-time claims · weekly", format: whole },
   CCSA: { title: "Continuing Jobless Claims", tag: "JOBS", subtitle: "Ongoing claims · weekly", format: whole },
   WEI: { title: "Weekly Economic Index", tag: "ECONOMY", subtitle: "US growth pace · weekly", format: plain(2) },
@@ -72,7 +74,7 @@ const FRED: Record<string, { title: string; tag: string; subtitle: string; forma
   DCOILWTICO: { title: "WTI Crude Oil", tag: "OIL PRICE", subtitle: "Per barrel · daily", format: (value) => `$${value.toFixed(2)}` },
   DCOILBRENTEU: { title: "Brent Crude Oil", tag: "OIL PRICE", subtitle: "Per barrel · daily", format: (value) => `$${value.toFixed(2)}` },
   // RWA > Real estate (owner, 29 Dec 2026).
-  CSUSHPINSA: { title: "US Home Prices", tag: "HOME PRICES", subtitle: "Case-Shiller · change from a year earlier · monthly", format: percent(1) },
+  CSUSHPINSA: { title: "US Home Prices", tag: "HOME PRICES", subtitle: "Case-Shiller · change from a year earlier · monthly", format: percent(2) },
   HOUST: { title: "US Housing Starts", tag: "HOUSING", subtitle: "New homes begun, thousands a year · monthly", format: thousands },
   HSN1F: { title: "US New Home Sales", tag: "HOUSING", subtitle: "New homes sold, thousands a year · monthly", format: thousands },
 };
